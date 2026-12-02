@@ -92,6 +92,7 @@ export const HttpsUrl = z.url().refine((u) => u.startsWith('https://'), 'must be
  *  not_applicable  the number makes no sense here (clean-up for the example basket)
  *  not_recorded    a recorded fixture does not contain it
  *  not_implemented the engine does not compute it yet
+ *  pending         still being read; a partial report fills it in on a later poll (see WalletReport.progress)
  */
 export const UnknownReason = z.enum([
   'not_listed',
@@ -104,6 +105,7 @@ export const UnknownReason = z.enum([
   'not_applicable',
   'not_recorded',
   'not_implemented',
+  'pending',
 ]);
 export type UnknownReason = z.infer<typeof UnknownReason>;
 

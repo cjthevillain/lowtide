@@ -35,12 +35,17 @@ export { SELLS_IN_FULL_LINE } from './rules';
  * The status pill on each row.
  *  sells_in_full  a full sale keeps 95% or more of the screen price
  *  price_slips    a full sale keeps less than 95%: the price moves as you sell
- *  no_buyers      we asked for a sell quote and no route came back
- *  dead           the pool is empty and a sale returns close to nothing
+ *  no_buyers      we asked for a sell quote and no route came back, but a pool still holds real money
+ *  dead           no route came back, and there is no pool or the best pool is empty and idle
+ *                 (reserve under DEAD_RESERVE_USD and 24h volume under DEAD_VOLUME_24H_USD, see rules.ts)
  *  lookalike      same name or symbol as a bigger token, different address
  *  unavailable    the quote call failed; we do not know (shown as "Not available", never as "No buyers")
+ *  checking       the sell quote is still on its way (only in a partial report; poll again)
+ *  not_checked    we did not ask for a quote: the row is under the dust line, or the account is frozen
+ *
+ * Precedence: a failed quote is always `unavailable`; otherwise a lookalike is always `lookalike`.
  */
-export const StatusPill = z.enum(['sells_in_full', 'price_slips', 'no_buyers', 'dead', 'lookalike', 'unavailable']);
+export const StatusPill = z.enum(['sells_in_full', 'price_slips', 'no_buyers', 'dead', 'lookalike', 'unavailable', 'checking', 'not_checked']);
 export type StatusPill = z.infer<typeof StatusPill>;
 
 /**
@@ -125,6 +130,19 @@ export const HoldingShape = z.object({
   lookalikeOf: z.object({ mint: SolanaAddress, symbol: Label, name: Label }).nullable(),
   /** Token-2022 transfer fee in basis points (0 for classic SPL tokens). */
   transferFeeBps: measured(z.number().int().min(0).max(10_000)),
+  /**
+   * Fees already inside this row's sell quote, as estimates (they are part of "Price slips as you sell"; never
+   * subtract them again). Set exactly when the quote found a route.
+   */
+  feesInQuote: z
+    .object({
+      /** Token-2022 transfer fee on the sale at the row's price. Jupiter's quote already nets it out (measured). */
+      transferUsd: Usd,
+      /** Pool fees on the route legs whose pool lists a fee (CoinGecko pool_fee_percentage). Unknown when none does. */
+      poolUsd: Usd,
+      poolLegs: z.object({ withFee: z.number().int().nonnegative(), total: z.number().int().nonnegative() }),
+    })
+    .nullable(),
   frozen: z.boolean(),
   inTotals: z.boolean(),
   notInTotalsReason: NotInTotalsReason.nullable(),
@@ -134,11 +152,23 @@ export const HoldingShape = z.object({
 export const Holding = HoldingShape.superRefine((h, ctx) => addIssues(ctx, checkHolding(h)));
 export type Holding = z.infer<typeof HoldingShape>;
 
-/** Fee estimates shown next to the totals. "If sold now" does not subtract them (pool fees are already in quotes). */
+/**
+ * Fee estimates shown next to the totals. None of them is subtracted from "If sold now" again:
+ *  - the network fee is paid on top, in SOL, once per sale (rows with a route);
+ *  - Token-2022 transfer fees and pool fees are already inside the quotes (part of "Price slips as you sell").
+ *    Jupiter's outAmount nets out the transfer fee: checked on 2 Dec 2026 by simulating a sale of a token with a
+ *    2.69% fee (see docs/ARCHITECTURE.md).
+ */
 export const FeeEstimates = z.object({
+  /** All sales together: (base fee + priority fee estimate) x the number of rows with a route. */
   networkFeeLamports: measured(z.number().int().nonnegative()),
   networkFeeUsd: Usd,
+  /** Sum of feesInQuote.transferUsd over the rows in the totals (already inside the quotes). */
   transferFeesUsd: Usd,
+  /** Sum of the known feesInQuote.poolUsd over the rows in the totals (already inside the quotes). */
+  poolFeesUsd: Usd,
+  /** Route legs with a listed pool fee, out of all legs in those quotes. */
+  poolFeeLegs: z.object({ withFee: z.number().int().nonnegative(), total: z.number().int().nonnegative() }),
   inIfSoldNow: z.literal(false),
 });
 export type FeeEstimates = z.infer<typeof FeeEstimates>;
@@ -169,6 +199,8 @@ export const Totals = z.object({
       dead: z.number().int().nonnegative(),
       lookalike: z.number().int().nonnegative(),
       unavailable: z.number().int().nonnegative(),
+      checking: z.number().int().nonnegative(),
+      not_checked: z.number().int().nonnegative(),
     }),
   }),
 });
@@ -187,6 +219,25 @@ export const Cleanup = z.union([
 ]);
 export type Cleanup = z.infer<typeof Cleanup>;
 
+/**
+ * Progressive delivery. A wallet with many tokens needs many sell quotes, and the free quote API allows about 10 a
+ * second for the whole server. The first answer comes back within a few seconds; if some quotes are still on their
+ * way the report is partial: those rows say `checking`, and the client asks again with
+ * `GET /api/wallet/$address?snapshot=<snapshotId>` after `pollAfterMs`. Every poll returns the SAME snapshot (same
+ * balances, same prices) with more quotes filled in, until `complete`. Totals in a partial report cover the rows
+ * quoted so far.
+ */
+export const Progress = z.object({
+  complete: z.boolean(),
+  /** Rows whose quotes are in (a route, no route or an error). */
+  rowsDone: z.number().int().nonnegative(),
+  /** Rows that get quotes in this snapshot (rows we chose not to quote are not counted). */
+  rowsToQuote: z.number().int().nonnegative(),
+  /** Ask again after this many milliseconds. Null exactly when complete. */
+  pollAfterMs: z.number().int().positive().nullable(),
+});
+export type Progress = z.infer<typeof Progress>;
+
 export const WalletReportShape = z.object({
   kind: z.literal('wallet_report'),
   schemaVersion: z.literal(1),
@@ -199,6 +250,7 @@ export const WalletReportShape = z.object({
   address: WalletAddress,
   /** Set only for the labelled example basket (then address is the placeholder). */
   example: ExampleInfo.nullable(),
+  progress: Progress,
   freshness: FreshnessBySource,
   sourceHealth: SourceHealthList,
   totals: Totals,

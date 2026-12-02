@@ -1,0 +1,35 @@
+{
+  "what": "Raw responses behind the engine golden run (example basket, two token pages, three round trips). Example amounts, no wallet.",
+  "clockMs": 1796239610635,
+  "startedAt": "2026-12-02T19:26:50.635Z",
+  "finishedAt": "2026-12-02T19:26:52.405Z",
+  "calls": 76,
+  "filtered": [
+    "coins/list: kept 20 of 21100 coins (same mint, symbol or name as a basket token)",
+    "coins/markets page: kept 3 of 250 coins (the ones kept from the coin list)",
+    "coins/markets page: kept 0 of 250 coins (the ones kept from the coin list)",
+    "getLatestBlockhash: the address rule removes the blockhash, so the replayed network fee is unknown (the live run read it)"
+  ],
+  "addressesRemoved": [
+    {
+      "key": "1b9c6cb6db0054e9c67b8c45",
+      "path": "body.result.value.blockhash"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.0.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.15.platforms.solana"
+    },
+    {
+      "key": "c9f3c3e8674cb3d4c68d88d5",
+      "path": "body.data.attributes.developer_address"
+    },
+    {
+      "key": "66eb2c1426670388619ed1c7",
+      "path": "body.data.attributes.developer_address"
+    }
+  ]
+}

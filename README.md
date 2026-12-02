@@ -20,7 +20,7 @@ npm run dev                     # http://127.0.0.1:4310
 | --- | --- |
 | `npm run dev` | Dev server on port 4310 |
 | `npm run build` / `npm start` | Production build into `.output/`, then serve it |
-| `npm test` | Unit tests (contracts, invariants, formatting, the example fixture) |
+| `npm test` | Unit tests (contracts, invariants, formatting, the example fixture, the engine and its golden run on recorded responses) |
 | `npm run ci` | Everything below, in order, with a PASS/FAIL summary |
 | `npm run lint`, `npm run typecheck` | ESLint, TypeScript |
 | `npm run hygiene` | Secret scan, forbidden words, address check, CoinGecko credit check, no example data in the build |
@@ -29,6 +29,8 @@ npm run dev                     # http://127.0.0.1:4310
 | `npm run smoke:live [-- <url>]` | Read-only checks against a running server |
 | `npm run shots` | Review screenshots into `ci-reports/shots/` |
 | `npm run fixture:record` / `fixture:build` | Record real responses for the example basket, then build `fixtures/example-basket.json` |
+| `npx tsx scripts/fixtures/record-engine.ts` | Record the engine golden run (`fixtures/engine/`); `--replay` rewrites its expected numbers |
+| `npx tsx scripts/canary-live.ts` | Live canary: the real engine against the real sources (needs the CoinGecko key in that command's environment) |
 
 CI servers use ports 4310 to 4314 only (`LOWTIDE_PORTS` changes the range) and are stopped by their own PID.
 
@@ -55,10 +57,13 @@ the server only, with the key in the `x-cg-pro-api-key` header:
 
 | Endpoint (`/api/v3/onchain/...`) | What Lowtide takes from it |
 | --- | --- |
-| `simple/networks/solana/token_price/{addresses}` | Price, 24h change, pool reserve and 24h volume, many tokens per call |
-| `networks/solana/tokens/multi/{addresses}?include=top_pools` | Name, symbol, decimals, logo, top pool |
+| `simple/networks/solana/token_price/{addresses}` | Price and 24h change, 100 tokens per call |
+| `networks/solana/tokens/multi/{addresses}?include=top_pools` | Name, symbol, logo, and the top pools' reserve and 24h volume (the Dead rule), 50 per call |
+| `networks/solana/pools/multi/{addresses}` | `pool_fee_percentage`, size, age and volume of the pools a sell route goes through (fee estimates, token page tiles) |
 | `networks/solana/tokens/{address}/info` | Holders, top-10 share, creator share (token page tiles) |
-| `networks/solana/tokens/{address}/pools` | Pool size, age and volume (token page tiles) |
+
+Plus `/api/v3/coins/list?include_platform=true` and the top 500 of `/api/v3/coins/markets` (once a day) for the
+lookalike check: a token with the same symbol or name as a big coin but a different mint.
 
 Every screen that shows CoinGecko data carries the credit "Powered by CoinGecko API", linked to
 <https://www.coingecko.com/en/api>; a CI check fails the build when a page loses it. Prices are cached for 60 seconds
@@ -69,8 +74,9 @@ and requests are shared between visitors (see the caching plan in the architectu
 - **Solana RPC** reads the wallet: token balances under both token programs (SPL Token and Token-2022), each mint's
   decimals, program and transfer-fee settings, frozen accounts, empty accounts and their rent, and the network fee.
 - **Jupiter** (the Solana swap aggregator) answers "what would this sale pay right now": a sell quote from each token
-  to USDC for the whole amount, plus smaller sizes for the exit-door curve. No route means "No buyers right now". A
-  failed call means "Not available", never 0.
+  to USDC for the whole amount, a small one to cross-check the screen price, about 16 sizes for the exit-door curve,
+  and the round trip for "Check before you buy". No route means "No buyers right now" (or "Dead" when the pools are
+  empty). A failed call means "Not available", never 0.
 - The report needs only a public address. Nothing in this build asks a wallet to sign anything.
 
 ## Example basket

@@ -23,14 +23,15 @@ import {
   EXAMPLE_ADDRESS,
   FRESHNESS_TTL_SEC,
   SELLS_IN_FULL_LINE,
+  StatusPill,
   WalletReport,
   pctRealOf,
   type CrossCheck,
   type ExitDoor,
   type Holding,
   type QuoteOutcome,
-  type StatusPill,
 } from '../../src/contracts';
+import { noRouteStatus } from '../../src/engine/classify';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const RECORDED_DIR = path.join(root, 'fixtures/recorded');
@@ -104,6 +105,20 @@ export function buildExampleBasket(dir: string): WalletReport {
     return m;
   };
   const usdcDecimals = num(meta(USDC).decimals, 'USDC decimals');
+  // Top pools (included with tokens/multi): the best one (largest reserve) decides Dead vs No buyers.
+  const multiRows = (obj(multiEntry.response.body, 'multi body').data as unknown[]).map((d) => obj(d, 'multi row'));
+  const included = (Array.isArray(obj(multiEntry.response.body, 'multi body').included) ? (obj(multiEntry.response.body, 'multi body').included as unknown[]) : []).map((p) => obj(p, 'pool'));
+  const bestPoolOf = (mint: string) => {
+    const row = multiRows.find((r) => obj(r.attributes, 'multi attributes').address === mint);
+    const ids = ((obj(obj(row?.relationships ?? {}, 'relationships').top_pools ?? { data: [] }, 'top_pools').data as { id: string }[]) ?? []).map((d) => d.id);
+    const pools = included
+      .filter((p) => ids.includes(String(p.id)))
+      .map((p) => {
+        const a = obj(p.attributes, 'pool attributes');
+        return { reserveUsd: a.reserve_in_usd == null ? null : num(a.reserve_in_usd, 'reserve'), volume24hUsd: a.volume_usd == null ? null : num(obj(a.volume_usd, 'volume').h24 ?? NaN, 'volume') };
+      });
+    return pools.sort((x, y) => (y.reserveUsd ?? -1) - (x.reserveUsd ?? -1))[0] ?? null;
+  };
 
   // Solana RPC: token program (account owner) and decimals (one byte at offset 44).
   const rpcEntry = read('solana-rpc/get-multiple-accounts.json') as Entry & { request: { body: { params: [string[]] } } };
@@ -183,7 +198,7 @@ export function buildExampleBasket(dir: string): WalletReport {
 
     let status: StatusPill;
     if (q.kind === 'error') status = 'unavailable';
-    else if (q.kind === 'no_route') status = 'no_buyers';
+    else if (q.kind === 'no_route') status = noRouteStatus(bestPoolOf(t.mint));
     else status = pctReal.value !== null && pctReal.raw >= SELLS_IN_FULL_LINE ? 'sells_in_full' : 'price_slips';
 
     // Exit door: the largest sampled size that keeps the line.
@@ -226,6 +241,17 @@ export function buildExampleBasket(dir: string): WalletReport {
         tokenProgram === 'spl_token'
           ? { value: 0, source: 'lowtide', from: ['solana_rpc'], at: rpcAt }
           : { value: null, reason: 'not_recorded', source: 'solana_rpc', note: 'The recording did not read the Token-2022 fee settings.' },
+      feesInQuote:
+        q.kind === 'quoted'
+          ? {
+              transferUsd:
+                tokenProgram === 'spl_token'
+                  ? { value: 0, source: 'lowtide', from: ['solana_rpc'], at: rpcAt }
+                  : { value: null, reason: 'not_recorded', source: 'solana_rpc', note: 'The recording did not read the Token-2022 fee settings.' },
+              poolUsd: { value: null, reason: 'not_recorded', source: 'coingecko', note: 'The recording did not read the pool fees.' },
+              poolLegs: { withFee: 0, total: q.routeLegs ?? 0 },
+            }
+          : null,
       frozen: false,
       inTotals,
       notInTotalsReason: inTotals ? null : 'quote_failed',
@@ -248,7 +274,7 @@ export function buildExampleBasket(dir: string): WalletReport {
   const quotedTo = sorted.at(-1) ?? null;
   const totalsAt = quotedTo ?? cgPriceAt;
   const byStatus = Object.fromEntries(
-    (['sells_in_full', 'price_slips', 'no_buyers', 'dead', 'lookalike', 'unavailable'] as const).map((s) => [s, holdings.filter((h) => h.status === s).length]),
+    StatusPill.options.map((s) => [s, holdings.filter((h) => h.status === s).length]),
   ) as Record<StatusPill, number>;
   const notRecorded = { value: null, reason: 'not_recorded' } as const;
 
@@ -261,6 +287,7 @@ export function buildExampleBasket(dir: string): WalletReport {
     quotedTo,
     address: EXAMPLE_ADDRESS,
     example: { label: `Example basket, real quotes recorded ${minuteUtc(manifest.startedAt)} UTC`, recordedAt: manifest.startedAt },
+    progress: { complete: true, rowsDone: holdings.length, rowsToQuote: holdings.length, pollAfterMs: null },
     freshness: {
       // A recording is older than every refresh target, so each source reads as stale; the UI shows the example label.
       coingecko: { source: 'coingecko', fetchedAt: [cgPriceAt, multiEntry.request.at].sort().at(-1)!, targetTtlSec: FRESHNESS_TTL_SEC.coingecko, state: 'stale' },
@@ -282,6 +309,11 @@ export function buildExampleBasket(dir: string): WalletReport {
         networkFeeLamports: { ...notRecorded, source: 'solana_rpc' },
         networkFeeUsd: { ...notRecorded, source: 'solana_rpc' },
         transferFeesUsd: { ...notRecorded, source: 'solana_rpc', note: 'The recording did not read the Token-2022 fee settings.' },
+        poolFeesUsd: { ...notRecorded, source: 'coingecko', note: 'The recording did not read the pool fees.' },
+        poolFeeLegs: {
+          withFee: 0,
+          total: inT.reduce((n, h) => n + (h.feesInQuote?.poolLegs.total ?? 0), 0),
+        },
         inIfSoldNow: false,
       },
       counts: { holdings: holdings.length, inTotals: inT.length, notInTotals: holdings.length - inT.length, byStatus },

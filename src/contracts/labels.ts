@@ -3,6 +3,7 @@
  * calculate" page say the same thing. Plain English, no advice words, no "safe".
  */
 import type { SourceId, UnknownReason } from './primitives';
+import { DEAD_RESERVE_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD } from './rules';
 import type { SourceStatus } from './source-health';
 import type { ExitDoor, StatusPill } from './wallet-report';
 
@@ -15,6 +16,8 @@ export const STATUS_LABEL: Record<StatusPill, string> = {
   dead: 'Dead',
   lookalike: 'Lookalike',
   unavailable: NOT_AVAILABLE,
+  checking: 'Checking',
+  not_checked: 'Not checked',
 };
 
 /** Pill colour per status (design tokens: up / warn / down / neutral). */
@@ -25,16 +28,20 @@ export const STATUS_TONE: Record<StatusPill, 'up' | 'warn' | 'down' | 'neutral'>
   dead: 'neutral',
   lookalike: 'down',
   unavailable: 'neutral',
+  checking: 'neutral',
+  not_checked: 'neutral',
 };
 
 /** "Status words" on the How we calculate page. */
 export const STATUS_MEANING: Record<StatusPill, string> = {
   sells_in_full: 'A full sale keeps 95% or more of the screen price.',
   price_slips: 'A full sale keeps less than 95%. The price moves as you sell.',
-  no_buyers: 'We asked for a sell quote and no route came back.',
-  dead: 'The pool is empty and a sale returns close to nothing.',
-  lookalike: 'Same name as a bigger token, different address.',
+  no_buyers: 'We asked for a sell quote and no route came back, but a pool still holds money.',
+  dead: `No route came back, and there is no pool, or the best pool holds under $${DEAD_RESERVE_USD} and traded under $${DEAD_VOLUME_24H_USD} in 24 hours.`,
+  lookalike: 'Same name or symbol as a bigger token, different address.',
   unavailable: 'We could not get a quote just now. This is not the same as no buyers.',
+  checking: 'The sell quote is still on its way.',
+  not_checked: `We did not ask for a quote: it is worth under $${DUST_LINE_USD} on screen, or the account is frozen.`,
 };
 
 export const EXIT_DOOR_LABEL: Record<ExitDoor['kind'], string> = {
@@ -84,6 +91,7 @@ export const UNKNOWN_NOTE: Record<UnknownReason, string> = {
   not_applicable: 'Does not apply here.',
   not_recorded: 'Not part of this recorded example.',
   not_implemented: 'Coming soon.',
+  pending: 'Still checking.',
 };
 
 export const PRICE_LAG_NOTE = 'The quote beat the screen price, so the price on screen is behind. Shown as about 100%.';

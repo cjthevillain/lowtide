@@ -7,7 +7,9 @@
  *   npm run smoke:live -- https://preview.example   a private preview (GET only, about 20 requests)
  *
  * Env: SMOKE_BASIC_AUTH="user:password" for a gated preview. Never sends a POST, never prints a key. Exit 1 on failure.
- * Until the engine lands, the data routes answer 501 not_implemented; the test accepts that or a valid 200 payload.
+ * Data routes answer a valid 200 payload, or with live data off (the default local run) a contract-valid 503. When the
+ * example basket answers 200 the test follows it: polls a partial report to the end (same snapshot id throughout),
+ * opens one token page in the same snapshot and runs one round trip. About 30 GETs in all.
  */
 import { API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, TokenDetail, WalletReport } from '../src/contracts';
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from '../src/contracts/constants';
@@ -116,19 +118,51 @@ try {
   check('health: names every outside source once', h.success && ['coingecko', 'jupiter', 'solana_rpc'].every((s) => h.data.sources.some((x) => x.source === s)));
   check('health: leaks no key or env name', !/CG-[A-Za-z0-9]{10,}|COINGECKO_PRO|x-cg-pro-api-key/i.test(health.text));
 
+  const probe = await get('/api/health?probe=1');
+  check('GET /api/health?probe=1: 200 and matches the contract', probe.status === 200 && Health.safeParse(probe.body).success, `status ${probe.status}`);
+
   // ---- data routes
-  dataRoute(`GET /api/wallet/<test key>`, await get(`/api/wallet/${TEST_WALLET}`), WalletReport, ['not_implemented']);
-  const ex = await get(`/api/wallet/${EXAMPLE_ADDRESS}`);
-  dataRoute('GET /api/wallet/example-basket', ex, WalletReport, ['not_implemented']);
+  const busy = ['upstream_unavailable', 'rate_limited'];
+  dataRoute(`GET /api/wallet/<test key>`, await get(`/api/wallet/${TEST_WALLET}`), WalletReport, busy);
+  let ex = await get(`/api/wallet/${EXAMPLE_ADDRESS}`);
+  dataRoute('GET /api/wallet/example-basket', ex, WalletReport, busy);
   if (ex.status === 200) {
-    const r = WalletReport.safeParse(ex.body);
-    check('example basket: carries the Example label', r.success && r.data.example !== null && r.data.example.label.startsWith('Example'));
+    const first = WalletReport.safeParse(ex.body);
+    check('example basket: carries the Example label', first.success && first.data.example !== null && first.data.example.label.startsWith('Example'));
+    check('example basket: credits CoinGecko', first.success && first.data.attribution.text === COINGECKO_ATTRIBUTION_TEXT);
+    // Progressive delivery: poll the same snapshot until every quote is in.
+    let r = first.success ? first.data : null;
+    let polls = 0;
+    let sameSnapshot = true;
+    while (r && !r.progress.complete && polls < 30) {
+      await new Promise((res) => setTimeout(res, r!.progress.pollAfterMs ?? 1000));
+      ex = await get(`/api/wallet/${EXAMPLE_ADDRESS}?snapshot=${r.snapshotId}`);
+      polls++;
+      const next = WalletReport.safeParse(ex.body);
+      if (ex.status !== 200 || !next.success) break;
+      sameSnapshot &&= next.data.snapshotId === r.snapshotId && next.data.progress.rowsDone >= r.progress.rowsDone;
+      r = next.data;
+    }
+    check(`example basket: complete after ${polls} poll(s), same snapshot throughout`, !!r && r.progress.complete && sameSnapshot, r ? JSON.stringify(r.progress) : `status ${ex.status}`);
+    const row = r?.holdings.find((x) => x.quote.kind === 'quoted');
+    if (r && row) {
+      const t = await get(`/api/token/${row.token.mint}?address=${EXAMPLE_ADDRESS}`);
+      dataRoute(`GET /api/token/<${row.token.symbol}>?address=example-basket`, t, TokenDetail, busy);
+      const td = TokenDetail.safeParse(t.body);
+      check('token page: same snapshot as the wallet report, curve of at least 2 points', td.success && td.data.snapshotId === r.snapshotId && 'points' in td.data.curve);
+      const c = await get(`/api/check?mint=${row.token.mint}&usd=250`);
+      dataRoute(`GET /api/check?mint=<${row.token.symbol}>&usd=250`, c, RoundTripCheck, busy);
+      const rc = RoundTripCheck.safeParse(c.body);
+      check('round trip: says "if the price stays the same" and includes $250', rc.success && rc.data.assumption === 'if the price stays the same' && rc.data.rows.some((x) => x.putInUsd === 250));
+    }
   }
   dataRoute('GET /api/wallet/not-a-wallet', await get('/api/wallet/not-a-wallet'), WalletReport, ['invalid_address']);
-  dataRoute(`GET /api/token/<JUP>`, await get(`/api/token/${JUP_MINT}?address=${TEST_WALLET}`), TokenDetail, ['not_implemented']);
+  dataRoute('GET /api/wallet/<test key>?snapshot=bad', await get(`/api/wallet/${TEST_WALLET}?snapshot=bad`), WalletReport, ['invalid_request']);
+  dataRoute(`GET /api/token/<JUP>?address=<test key>`, await get(`/api/token/${JUP_MINT}?address=${TEST_WALLET}`), TokenDetail, ['not_found', ...busy]);
+  dataRoute('GET /api/token/<JUP> (no address)', await get(`/api/token/${JUP_MINT}`), TokenDetail, ['invalid_request']);
   dataRoute('GET /api/token/not-a-mint', await get('/api/token/not-a-mint'), TokenDetail, ['invalid_address']);
   dataRoute('GET /api/check (no query)', await get('/api/check'), RoundTripCheck, ['invalid_request']);
-  dataRoute('GET /api/check?mint=<JUP>&usd=500', await get(`/api/check?mint=${JUP_MINT}&usd=500`), RoundTripCheck, ['not_implemented']);
+  dataRoute('GET /api/check?mint=<JUP>&usd=500', await get(`/api/check?mint=${JUP_MINT}&usd=500`), RoundTripCheck, busy);
 
   // ---- pages: credit, words, headers
   const pages = ['/', `/w/${TEST_WALLET}`, `/w/${EXAMPLE_ADDRESS}`, `/w/${TEST_WALLET}/t/${JUP_MINT}`, '/check', '/watch', '/how'];

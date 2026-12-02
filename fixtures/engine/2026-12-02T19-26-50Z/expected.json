@@ -1,0 +1,568 @@
+{
+ "wallet": {
+  "progress": {
+   "complete": true,
+   "rowsDone": 6,
+   "rowsToQuote": 6,
+   "pollAfterMs": null
+  },
+  "totals": {
+   "onScreenUsd": 3544.356141195465,
+   "ifSoldNowUsd": 2959.173431046986,
+   "pctReal": {
+    "value": 83.48973165120182,
+    "raw": 83.48973165120182
+   },
+   "gap": {
+    "total": 585.1827101484791,
+    "priceSlips": 183.43989851262714,
+    "noBuyers": 401.7428116358519
+   },
+   "byStatus": {
+    "sells_in_full": 3,
+    "price_slips": 2,
+    "no_buyers": 1,
+    "dead": 0,
+    "lookalike": 0,
+    "unavailable": 0,
+    "checking": 0,
+    "not_checked": 0
+   },
+   "fees": {
+    "networkFeeLamports": null,
+    "transferFeesUsd": 0,
+    "poolFeesUsd": null,
+    "poolFeeLegs": {
+     "withFee": 0,
+     "total": 14
+    }
+   }
+  },
+  "rows": [
+   {
+    "symbol": "TED",
+    "program": "spl_token",
+    "amountRaw": "2800000000000",
+    "status": "no_buyers",
+    "priceUsd": 0.00014347957558423282,
+    "priceFrom": "coingecko",
+    "onScreenUsd": 401.7428116358519,
+    "sellNowUsd": 0,
+    "pctReal": 0,
+    "quote": "no_route",
+    "outAmountRaw": null,
+    "crossCheck": "not_checked",
+    "exitDoor": {
+     "kind": "none"
+    },
+    "transferFeeBps": 0,
+    "inTotals": true,
+    "reasons": [
+     "No route came back for a sale of this size right now.",
+     "The biggest pool still holds $0.0000008."
+    ]
+   },
+   {
+    "symbol": "DELIA",
+    "program": "token_2022",
+    "amountRaw": "13000000000000",
+    "status": "price_slips",
+    "priceUsd": 0.00009905640560557341,
+    "priceFrom": "coingecko",
+    "onScreenUsd": 1287.7332728724543,
+    "sellNowUsd": 1167.6311995961096,
+    "pctReal": 90.67337345346046,
+    "quote": "quoted",
+    "outAmountRaw": "1166910635",
+    "crossCheck": "agree",
+    "exitDoor": {
+     "kind": "part_of_bag",
+     "measuredUsd": null
+    },
+    "transferFeeBps": 0,
+    "inTotals": true,
+    "reasons": []
+   },
+   {
+    "symbol": "INFINITE",
+    "program": "token_2022",
+    "amountRaw": "6900000000000",
+    "status": "price_slips",
+    "priceUsd": 0.00015732713240022055,
+    "priceFrom": "coingecko",
+    "onScreenUsd": 1085.5572135615218,
+    "sellNowUsd": 1019.5286900789646,
+    "pctReal": 93.917545509561,
+    "quote": "quoted",
+    "outAmountRaw": "1018899522",
+    "crossCheck": "agree",
+    "exitDoor": {
+     "kind": "part_of_bag",
+     "measuredUsd": null
+    },
+    "transferFeeBps": 0,
+    "inTotals": true,
+    "reasons": []
+   },
+   {
+    "symbol": "JUP",
+    "program": "spl_token",
+    "amountRaw": "1300000000",
+    "status": "sells_in_full",
+    "priceUsd": 0.2376510877354227,
+    "priceFrom": "coingecko",
+    "onScreenUsd": 308.9464140560495,
+    "sellNowUsd": 308.92952253663003,
+    "pctReal": 99.99453254070903,
+    "quote": "quoted",
+    "outAmountRaw": "308738877",
+    "crossCheck": "agree",
+    "exitDoor": {
+     "kind": "whole_bag"
+    },
+    "transferFeeBps": 0,
+    "inTotals": true,
+    "reasons": []
+   },
+   {
+    "symbol": "Bonk",
+    "program": "spl_token",
+    "amountRaw": "12000000000000",
+    "status": "sells_in_full",
+    "priceUsd": 0.0000021533092041098933,
+    "priceFrom": "coingecko",
+    "onScreenUsd": 258.3971044931872,
+    "sellNowUsd": 259.6224123003984,
+    "pctReal": 100,
+    "quote": "quoted",
+    "outAmountRaw": "259462195",
+    "crossCheck": "agree",
+    "exitDoor": {
+     "kind": "whole_bag"
+    },
+    "transferFeeBps": 0,
+    "inTotals": true,
+    "reasons": [
+     "The quote beat the screen price, so the price on screen is behind. Shown as about 100%."
+    ]
+   },
+   {
+    "symbol": "SOL",
+    "program": "spl_token",
+    "amountRaw": "2800000000",
+    "status": "sells_in_full",
+    "priceUsd": 72.1354730630001,
+    "priceFrom": "coingecko",
+    "onScreenUsd": 201.97932457640027,
+    "sellNowUsd": 203.4616065348834,
+    "pctReal": 100,
+    "quote": "quoted",
+    "outAmountRaw": "203336047",
+    "crossCheck": "agree",
+    "exitDoor": {
+     "kind": "whole_bag"
+    },
+    "transferFeeBps": 0,
+    "inTotals": true,
+    "reasons": [
+     "The quote beat the screen price, so the price on screen is behind. Shown as about 100%."
+    ]
+   }
+  ]
+ },
+ "tokens": [
+  {
+   "symbol": "DELIA",
+   "sameSnapshot": true,
+   "curve": [
+    [
+     1,
+     12.877332728724545,
+     "quoted",
+     12.866940402515375
+    ],
+    [
+     2,
+     25.75466545744909,
+     "quoted",
+     25.715869690072726
+    ],
+    [
+     3,
+     38.63199818617363,
+     "quoted",
+     38.40596595913771
+    ],
+    [
+     5,
+     64.38666364362273,
+     "quoted",
+     63.88296924078458
+    ],
+    [
+     7.5,
+     96.57999546543408,
+     "quoted",
+     95.58898955224309
+    ],
+    [
+     10,
+     128.77332728724545,
+     "quoted",
+     127.13545740122841
+    ],
+    [
+     15,
+     193.15999093086816,
+     "quoted",
+     189.76710843277402
+    ],
+    [
+     20,
+     257.5466545744909,
+     "quoted",
+     251.7863815557467
+    ],
+    [
+     25,
+     321.9333182181136,
+     "quoted",
+     313.19785459519824
+    ],
+    [
+     30,
+     386.3199818617363,
+     "quoted",
+     374.0183119090346
+    ],
+    [
+     40,
+     515.0933091489818,
+     "quoted",
+     493.92495128666127
+    ],
+    [
+     50,
+     643.8666364362272,
+     "quoted",
+     611.5422088487655
+    ],
+    [
+     60,
+     772.6399637234726,
+     "quoted",
+     726.9463086344673
+    ],
+    [
+     75,
+     965.7999546543408,
+     "quoted",
+     896.0375056190636
+    ],
+    [
+     90,
+     1158.959945585209,
+     "quoted",
+     1060.518251417699
+    ],
+    [
+     100,
+     1287.7332728724543,
+     "quoted",
+     1167.6311995961096
+    ]
+   ],
+   "exitDoor": {
+    "kind": "part_of_bag",
+    "measured": {
+     "amountRaw": "5200000000000",
+     "usd": 515.0933091489818,
+     "pctOfBag": 40
+    }
+   },
+   "tiles": [
+    [
+     "pool_size",
+     24947.0197
+    ],
+    [
+     "volume_24h",
+     440314.764285374
+    ],
+    [
+     "holders",
+     931
+    ],
+    [
+     "top10_holders",
+     33.416
+    ],
+    [
+     "creator_share",
+     0
+    ]
+   ],
+   "reasons": [
+    "full_sale",
+    "exit_door",
+    "pool_age",
+    "top10"
+   ]
+  },
+  {
+   "symbol": "TED",
+   "sameSnapshot": true,
+   "curve": [
+    [
+     1,
+     4.017428116358519,
+     "no_route",
+     0
+    ],
+    [
+     2,
+     8.034856232717038,
+     "no_route",
+     0
+    ],
+    [
+     3,
+     12.052284349075556,
+     "no_route",
+     0
+    ],
+    [
+     5,
+     20.087140581792596,
+     "no_route",
+     0
+    ],
+    [
+     7.5,
+     30.130710872688894,
+     "no_route",
+     0
+    ],
+    [
+     10,
+     40.17428116358519,
+     "no_route",
+     0
+    ],
+    [
+     15,
+     60.26142174537779,
+     "no_route",
+     0
+    ],
+    [
+     20,
+     80.34856232717038,
+     "no_route",
+     0
+    ],
+    [
+     25,
+     100.43570290896298,
+     "no_route",
+     0
+    ],
+    [
+     30,
+     120.52284349075558,
+     "no_route",
+     0
+    ],
+    [
+     40,
+     160.69712465434077,
+     "no_route",
+     0
+    ],
+    [
+     50,
+     200.87140581792596,
+     "no_route",
+     0
+    ],
+    [
+     60,
+     241.04568698151115,
+     "no_route",
+     0
+    ],
+    [
+     75,
+     301.30710872688894,
+     "no_route",
+     0
+    ],
+    [
+     90,
+     361.56853047226673,
+     "no_route",
+     0
+    ],
+    [
+     100,
+     401.7428116358519,
+     "no_route",
+     0
+    ]
+   ],
+   "exitDoor": {
+    "kind": "none"
+   },
+   "tiles": [
+    [
+     "pool_size",
+     7.999568973e-7
+    ],
+    [
+     "volume_24h",
+     10754183.4988783
+    ],
+    [
+     "holders",
+     24
+    ],
+    [
+     "top10_holders",
+     97.9486
+    ],
+    [
+     "creator_share",
+     95.21
+    ]
+   ],
+   "reasons": [
+    "no_route",
+    "pool_size",
+    "pool_age",
+    "top10",
+    "creator_share"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "symbol": "DELIA",
+   "selectedUsd": 250,
+   "rows": [
+    [
+     50,
+     "quoted",
+     "quoted",
+     48.447,
+     96.894
+    ],
+    [
+     100,
+     "quoted",
+     "quoted",
+     96.1705,
+     96.1705
+    ],
+    [
+     250,
+     "quoted",
+     "quoted",
+     235.128664,
+     94.0514656
+    ],
+    [
+     500,
+     "quoted",
+     "quoted",
+     453.696633,
+     90.7393266
+    ],
+    [
+     1000,
+     "quoted",
+     "quoted",
+     847.599966,
+     84.7599966
+    ]
+   ],
+   "reasons": [
+    "$250.00 in comes back as $235.13 (94%), if the price stays the same."
+   ]
+  },
+  {
+   "symbol": "TED",
+   "selectedUsd": 100,
+   "rows": [
+    [
+     50,
+     "quoted",
+     "no_route",
+     0,
+     0
+    ],
+    [
+     100,
+     "quoted",
+     "no_route",
+     0,
+     0
+    ],
+    [
+     500,
+     "quoted",
+     "no_route",
+     0,
+     0
+    ],
+    [
+     1000,
+     "quoted",
+     "no_route",
+     0,
+     0
+    ]
+   ],
+   "reasons": [
+    "$100.00 in comes back as $0 (0%), if the price stays the same.",
+    "Nothing comes back: no route to sell it straight back right now."
+   ]
+  },
+  {
+   "symbol": "JUP",
+   "selectedUsd": 1000,
+   "rows": [
+    [
+     50,
+     "quoted",
+     "quoted",
+     49.96928,
+     99.93856
+    ],
+    [
+     100,
+     "quoted",
+     "quoted",
+     99.936892,
+     99.936892
+    ],
+    [
+     500,
+     "quoted",
+     "quoted",
+     499.420196,
+     99.88403919999999
+    ],
+    [
+     1000,
+     "quoted",
+     "quoted",
+     998.485909,
+     99.8485909
+    ]
+   ],
+   "reasons": [
+    "$1,000 in comes back as $998.49 (99.8%), if the price stays the same."
+   ]
+  }
+ ]
+}

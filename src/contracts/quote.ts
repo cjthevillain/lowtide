@@ -10,7 +10,8 @@ export type SourceErrorCode = z.infer<typeof SourceErrorCode>;
  *  quoted      a route came back; `outUsd` is what the sale pays (after price impact and pool fees)
  *  no_route    Jupiter answered and found no route: "No buyers right now". A real answer, worth 0.
  *  error       the call failed (429, timeout, 5xx...). We do NOT know the value. Never shown as "No buyers".
- *  not_quoted  we did not ask (no price to compare with, frozen account, dust, engine not built yet)
+ *  not_quoted  we did not ask (no price to compare with, frozen account, dust, engine not built yet), or, with
+ *              reason `pending`, we asked and the answer is not in yet (a partial report; poll again)
  */
 export const QuoteOutcome = z.discriminatedUnion('kind', [
   z.object({
@@ -46,7 +47,7 @@ export const QuoteOutcome = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('not_quoted'),
-    reason: z.enum(['no_price', 'frozen', 'dust', 'nothing_to_sell', 'not_implemented']),
+    reason: z.enum(['no_price', 'frozen', 'dust', 'nothing_to_sell', 'not_implemented', 'pending']),
   }),
 ]);
 export type QuoteOutcome = z.infer<typeof QuoteOutcome>;

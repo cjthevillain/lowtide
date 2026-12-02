@@ -10,6 +10,12 @@
     "label": "Example basket, real quotes recorded 2026-12-02 18:12 UTC",
     "recordedAt": "2026-12-02T18:12:19.506Z"
   },
+  "progress": {
+    "complete": true,
+    "rowsDone": 6,
+    "rowsToQuote": 6,
+    "pollAfterMs": null
+  },
   "freshness": {
     "coingecko": {
       "source": "coingecko",
@@ -111,6 +117,16 @@
         "source": "solana_rpc",
         "note": "The recording did not read the Token-2022 fee settings."
       },
+      "poolFeesUsd": {
+        "value": null,
+        "reason": "not_recorded",
+        "source": "coingecko",
+        "note": "The recording did not read the pool fees."
+      },
+      "poolFeeLegs": {
+        "withFee": 0,
+        "total": 11
+      },
       "inIfSoldNow": false
     },
     "counts": {
@@ -123,7 +139,9 @@
         "no_buyers": 1,
         "dead": 0,
         "lookalike": 0,
-        "unavailable": 0
+        "unavailable": 0,
+        "checking": 0,
+        "not_checked": 0
       }
     }
   },
@@ -209,6 +227,7 @@
           "solana_rpc"
         ]
       },
+      "feesInQuote": null,
       "frozen": false,
       "inTotals": true,
       "notInTotalsReason": null,
@@ -307,6 +326,24 @@
         "reason": "not_recorded",
         "source": "solana_rpc",
         "note": "The recording did not read the Token-2022 fee settings."
+      },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": null,
+          "reason": "not_recorded",
+          "source": "solana_rpc",
+          "note": "The recording did not read the Token-2022 fee settings."
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_recorded",
+          "source": "coingecko",
+          "note": "The recording did not read the pool fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 4
+        }
       },
       "frozen": false,
       "inTotals": true,
@@ -407,6 +444,24 @@
         "source": "solana_rpc",
         "note": "The recording did not read the Token-2022 fee settings."
       },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": null,
+          "reason": "not_recorded",
+          "source": "solana_rpc",
+          "note": "The recording did not read the Token-2022 fee settings."
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_recorded",
+          "source": "coingecko",
+          "note": "The recording did not read the pool fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 3
+        }
+      },
       "frozen": false,
       "inTotals": true,
       "notInTotalsReason": null,
@@ -502,6 +557,26 @@
         "from": [
           "solana_rpc"
         ]
+      },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": 0,
+          "source": "lowtide",
+          "at": "2026-12-02T18:12:30.905Z",
+          "from": [
+            "solana_rpc"
+          ]
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_recorded",
+          "source": "coingecko",
+          "note": "The recording did not read the pool fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 1
+        }
       },
       "frozen": false,
       "inTotals": true,
@@ -599,6 +674,26 @@
           "solana_rpc"
         ]
       },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": 0,
+          "source": "lowtide",
+          "at": "2026-12-02T18:12:30.905Z",
+          "from": [
+            "solana_rpc"
+          ]
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_recorded",
+          "source": "coingecko",
+          "note": "The recording did not read the pool fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 2
+        }
+      },
       "frozen": false,
       "inTotals": true,
       "notInTotalsReason": null,
@@ -694,6 +789,26 @@
         "from": [
           "solana_rpc"
         ]
+      },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": 0,
+          "source": "lowtide",
+          "at": "2026-12-02T18:12:30.905Z",
+          "from": [
+            "solana_rpc"
+          ]
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_recorded",
+          "source": "coingecko",
+          "note": "The recording did not read the pool fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 1
+        }
       },
       "frozen": false,
       "inTotals": true,

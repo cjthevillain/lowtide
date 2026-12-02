@@ -56,6 +56,9 @@ export function testHolding(n: number, screen: number, sell: number | null, stat
     exitDoor: noRoute ? { kind: 'none', source: 'jupiter', at: T1 } : { kind: 'whole_bag', source: 'jupiter', at: T1 },
     lookalikeOf: null,
     transferFeeBps: { value: 0, source: 'solana_rpc', at: T0 },
+    feesInQuote: noRoute
+      ? null
+      : { transferUsd: { value: 0, source: 'lowtide', from: ['solana_rpc'], at: T0 }, poolUsd: { value: null, reason: 'not_listed', source: 'coingecko' }, poolLegs: { withFee: 0, total: 1 } },
     frozen: false,
     inTotals: true,
     notInTotalsReason: null,
@@ -83,6 +86,7 @@ export function testReport(holdings: Holding[] = [testHolding(1, 100, 99), testH
     quotedTo: T1,
     address: TEST_WALLET,
     example: null,
+    progress: { complete: true, rowsDone: holdings.filter((h) => h.quote.kind !== 'not_quoted').length, rowsToQuote: holdings.filter((h) => h.quote.kind !== 'not_quoted').length, pollAfterMs: null },
     freshness: { coingecko: fresh('coingecko'), jupiter: fresh('jupiter'), solana_rpc: fresh('solana_rpc') },
     sourceHealth: [],
     totals: {
@@ -98,6 +102,8 @@ export function testReport(holdings: Holding[] = [testHolding(1, 100, 99), testH
         networkFeeLamports: { value: null, reason: 'not_requested' },
         networkFeeUsd: { value: null, reason: 'not_requested' },
         transferFeesUsd: { value: 0, ...derived },
+        poolFeesUsd: { value: null, reason: 'not_listed', source: 'coingecko' },
+        poolFeeLegs: inT.reduce((a, h) => ({ withFee: a.withFee + (h.feesInQuote?.poolLegs.withFee ?? 0), total: a.total + (h.feesInQuote?.poolLegs.total ?? 0) }), { withFee: 0, total: 0 }),
         inIfSoldNow: false,
       },
       counts: {
@@ -111,6 +117,8 @@ export function testReport(holdings: Holding[] = [testHolding(1, 100, 99), testH
           dead: by('dead'),
           lookalike: by('lookalike'),
           unavailable: by('unavailable'),
+          checking: by('checking'),
+          not_checked: by('not_checked'),
         },
       },
     },

@@ -133,6 +133,7 @@ describe('WalletReport', () => {
     const base = testReport();
     const h = clone(base.holdings[1]!);
     h.quote = { kind: 'error', source: 'jupiter', at: T1, error: 'rate_limited', message: null };
+    h.feesInQuote = null;
     // A failed quote is NOT no buyers and NOT a 0.
     const asNoBuyers: Holding = { ...h, status: 'no_buyers', sellNowUsd: { value: 0, source: 'jupiter', at: T1 } };
     const msgs = issues(WalletReport.safeParse(testReport([base.holdings[0]!, asNoBuyers]))).join('\n');

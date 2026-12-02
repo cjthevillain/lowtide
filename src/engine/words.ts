@@ -1,0 +1,37 @@
+/** Small number formats for the plain-English "What we see" lines the engine writes. */
+
+const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const usd2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usdSig = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 2 });
+
+/** $24,816 · $12.50 · $0.0000008 */
+export function usdWords(v: number): string {
+  if (!Number.isFinite(v)) return 'an unknown amount';
+  const a = Math.abs(v);
+  const s = a >= 1000 ? usd0.format(a) : a >= 1 ? usd2.format(a) : a === 0 ? '$0' : usdSig.format(a);
+  return v < 0 ? `−${s}` : s;
+}
+
+/** 2.69% · 23% · 0.5% · 99.8% (never rounds up to 100% when it is under 100) */
+export function pctWords(v: number): string {
+  const a = Math.abs(v);
+  if (a >= 99 && a < 100) return `${Math.floor(a * 10) / 10}%`;
+  return `${Number(a.toFixed(a >= 10 ? 0 : 2))}%`;
+}
+
+/** 16 hours ago · 3 days ago */
+export function ageWords(hours: number): string {
+  if (hours < 1) return 'less than an hour ago';
+  if (hours < 48) return `${Math.round(hours)} hour${Math.round(hours) === 1 ? '' : 's'} ago`;
+  const d = Math.round(hours / 24);
+  return d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`;
+}
+
+/** One-line, trimmed, at most `max` characters: for token names and symbols that reach the UI. */
+export function cleanLabel(s: string | null | undefined, max = 80): string | null {
+  if (!s) return null;
+  // eslint-disable-next-line no-control-regex
+  const t = s.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}

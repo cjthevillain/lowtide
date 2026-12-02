@@ -79,18 +79,19 @@ test.describe('layout chrome', () => {
   });
 });
 
-test.describe('API stubs', () => {
-  test('answer contract-valid errors, and health is up', async ({ request }) => {
+test.describe('API (live data is off in CI)', () => {
+  test('answers contract-valid errors, never made-up numbers, and health is up', async ({ request }) => {
     const health = await request.get('/api/health');
     expect(health.status()).toBe(200);
     expect(await health.json()).toMatchObject({ ok: true, name: 'lowtide' });
     const wallet = await request.get(`/api/wallet/${TEST_WALLET}`);
-    expect(wallet.status()).toBe(501);
-    expect((await wallet.json()).error.code).toBe('not_implemented');
+    expect(wallet.status()).toBe(503);
+    expect((await wallet.json()).error.code).toBe('upstream_unavailable');
     expect((await request.get('/api/wallet/nope')).status()).toBe(400);
-    expect((await request.get(`/api/token/${JUP_MINT}`)).status()).toBe(501);
+    expect((await request.get(`/api/token/${JUP_MINT}`)).status()).toBe(400);
+    expect((await request.get(`/api/token/${JUP_MINT}?address=${TEST_WALLET}`)).status()).toBe(503);
     expect((await request.get('/api/check')).status()).toBe(400);
-    expect((await request.get(`/api/check?mint=${JUP_MINT}&usd=500`)).status()).toBe(501);
+    expect((await request.get(`/api/check?mint=${JUP_MINT}&usd=500`)).status()).toBe(503);
   });
 
   test('the token lab is not served in production', async ({ page }) => {

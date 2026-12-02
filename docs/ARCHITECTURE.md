@@ -29,24 +29,34 @@ src/
     quote.ts        One Jupiter quote outcome: quoted | no_route | error | not_quoted.
     wallet-report.ts, token-detail.ts, round-trip.ts, watch.ts, share.ts, source-health.ts, api.ts
     invariants.ts   Cross-field checks (sums, gap breakdown, statuses, snapshot ids, no NaN, no blank labels).
-    rules.ts        Rule constants: the 95% line, cross-check line, refresh targets, curve size.
+    rules.ts        Rule constants: the 95% line, cross-check, Dead and dust lines, refresh targets, curve and round-trip sizes.
     labels.ts       The words the UI uses for statuses, sources and unknowns.
     test-factory.ts Synthetic builders for unit tests only.
   design/tokens.ts  Token values in TypeScript, plus contrast checks.
   styles.css        Tailwind theme tokens, CSS variables, Geist, base layer, shell CSS.
   lib/              format.ts (money, %, amounts, short addresses), lab-flag.ts.
-  server/           Server-only code: http.ts (JSON and errors), health.ts, api-stubs.ts, security-headers.ts,
-                    compress.ts, lab.ts.
-  engine/           (to come) Source clients, cache, snapshot builder, report builders.
+  server/           Server-only code: http.ts (JSON and errors), api.ts (the data API), fns.ts (server functions for
+                    loaders), rate-limit.ts (per-IP limits), health.ts, security-headers.ts, compress.ts, lab.ts.
+  engine/           Server only. Turns sources into contract payloads.
+    sources/          rpc.ts, coingecko.ts, jupiter.ts (clients), schemas.ts (zod for every upstream answer).
+    upstream.ts       The one way out: limiter turn, timeout, 429 backoff, zod check, health bookkeeping.
+    limiter.ts, cache.ts, health.ts, context.ts (limits, config, clock; measured limits in its header).
+    snapshot.ts       One wallet snapshot: holdings, facts, prices, then quotes filling in.
+    report.ts, token.ts, check.ts  WalletReport, TokenDetail, RoundTripCheck from a snapshot.
+    classify.ts, amounts.ts, lookalike.ts, words.ts  Rules, BigInt amount maths, lookalikes, plain-English lines.
+    engine.ts         Snapshot store, parse-before-serve, getEngine(). transport.ts: record and replay (tests only).
   components/       Attribution, SourceHealthBanner, ExampleLabel, EmptyState, PageHeader, RouteStates, Icon,
                     shell/ (AppShell, NavLinks, Logo, nav.ts). New: components/app/, components/landing/.
   routes/           File routes (see the route map). routeTree.gen.ts is written by the router plugin.
   server-entry.ts   Adds security headers and compression to every response.
 public/brand/       Mark, lockups, favicon, app icon.
-fixtures/           example-basket.json (built), recorded/<UTC time>/ (raw responses), golden test.
+fixtures/           example-basket.json (built), recorded/<UTC time>/ (raw responses), golden test,
+                    engine/<UTC time>/ (the engine golden run: calls, expected numbers, manifest).
 scripts/ci/         Local CI: run-all, hygiene checks, e2e and Lighthouse runners, bundle budget, screenshots.
-scripts/fixtures/   record-example-basket.mjs (calls the APIs), build-example-basket.ts (pure, deterministic).
+scripts/fixtures/   record-example-basket.mjs (calls the APIs), build-example-basket.ts (pure, deterministic),
+                    record-engine.ts and engine-golden.ts (the engine golden run).
 scripts/smoke-live.ts  Read-only checks against a running server.
+scripts/canary-live.ts The real engine against the real sources, run by hand.
 e2e/                Playwright specs and fixtures.
 ```
 
@@ -69,15 +79,25 @@ e2e/                Playwright specs and fixtures.
 
 ### API
 
-| Route | Answers | Now |
+| Route | Answers | Errors |
 | --- | --- | --- |
-| `GET /api/health` | `Health` (always 200 while the process runs; per-source status inside) | Every source `unknown` |
-| `GET /api/wallet/$address` | `WalletReport` | 400 `invalid_address` or 501 `not_implemented` |
-| `GET /api/token/$mint?address=` | `TokenDetail` | 400 or 501 |
-| `GET /api/check?mint=&usd=` | `RoundTripCheck` | 400 `invalid_request` or 501 |
+| `GET /api/health` | `Health` (always 200 while the process runs). Source health from the calls the engine made; `?probe=1` first makes one light call to each source (cached, per-IP limited) | None |
+| `GET /api/wallet/$address[?snapshot=]` | `WalletReport` for a wallet or `example-basket` (live prices and quotes, labelled "Example basket, live prices and quotes"). May be partial: see Progressive reports | 400 `invalid_address` / `invalid_request`, 429, 503 |
+| `GET /api/token/$mint?address=` | `TokenDetail`. `address` (a wallet or `example-basket`) is required | 400, 404 `not_found` (not held, or no price), 429, 503 |
+| `GET /api/check?mint=&usd=` | `RoundTripCheck`. `usd` from 1 to 1,000,000 | 400, 404 (not a token, or no price), 429, 503 |
 
 Errors are always `{ error: ApiError }` with the status from `API_ERROR_STATUS` and `cache-control: no-store`.
 "No buyers" is never an API error: it is a normal 200 payload whose row has `quote.kind = 'no_route'`.
+
+- **503 `upstream_unavailable`** when the balances (RPC) or the prices (CoinGecko) cannot be read, with the source and
+  `retryAfterSec` when known. With `LOWTIDE_OFFLINE=1` (CI) every data route answers this, never made-up numbers.
+- **429 `rate_limited`** per client IP (`src/server/rate-limit.ts`): bursts of 60 calls then 1 a second, and calls
+  that start new upstream work (a wallet not cached, a token curve not yet taken, a round trip not cached) bursts of
+  6 then 1 every 10 s. Polls and cached answers cost no work. The client IP is the socket address, or behind a private
+  proxy the last `X-Forwarded-For` entry (else `X-Real-IP`).
+- **Server functions for loaders** (`src/server/fns.ts`): `fetchWalletReport({ data: { address, snapshot? } })`,
+  `fetchTokenDetail({ data: { mint, address } })`, `fetchRoundTrip({ data: { mint, usd } })`. Each returns
+  `{ ok: true, value }` or `{ ok: false, status, error }`, the same answers as the HTTP routes, with the same limits.
 
 ## Contracts
 
@@ -85,8 +105,8 @@ All in `src/contracts/`; each schema exports its inferred type.
 
 | Contract | For | Key rules |
 | --- | --- | --- |
-| `WalletReport` | Wallet screen, landing example, share | One `snapshotId` on every row. Rows in the totals sum to `onScreenUsd` and `ifSoldNowUsd`. `gap.priceSlipsUsd + gap.noBuyersUsd = gap.totalUsd`. Status counts match the rows. Every quote time sits inside `quotedFrom`..`quotedTo` |
-| `Holding` (row) | Wallet rows, token page | `onScreenUsd = amount x price`. A quoted row's `sellNowUsd` equals the quote's `outUsd`. `no_route` means a measured 0 and the status No buyers, Dead or Lookalike. A failed quote means the status `unavailable`, an unknown sell value and the row left out of the totals |
+| `WalletReport` | Wallet screen, landing example, share | One `snapshotId` on every row. Rows in the totals sum to `onScreenUsd` and `ifSoldNowUsd`. `gap.priceSlipsUsd + gap.noBuyersUsd = gap.totalUsd`. Status counts match the rows. Every quote time sits inside `quotedFrom`..`quotedTo`. `progress` says whether every quote is in (see Progressive reports) |
+| `Holding` (row) | Wallet rows, token page | `onScreenUsd = amount x price`. A quoted row's `sellNowUsd` equals the quote's `outUsd`. `no_route` means a measured 0 and the status No buyers, Dead or Lookalike. A failed quote means the status `unavailable`, an unknown sell value and the row left out of the totals. A row still waiting for its quote says `checking`; a row we chose not to quote (dust, frozen) says `not_checked`; both stay out of the totals. `feesInQuote` is set exactly when the quote found a route |
 | `QuoteOutcome` | Inside rows and curves | `quoted`, `no_route`, `error` and `not_quoted` are four different things and never mix |
 | `TokenDetail` | Token page | The row, the curve (2 to 24 points; errors are gaps, not zeros) and the tiles share the snapshot id. One AI line at most: labelled "AI explanation" and based only on numbers on the page |
 | `RoundTripCheck` | Check before you buy | Amounts go up; a failed leg leaves the result unknown; no route back is a measured 0; always carries "if the price stays the same" |
@@ -107,10 +127,47 @@ The rules behind them:
 - **Amounts are strings.** Raw token amounts are u64 decimal strings: parse them with BigInt.
 - **Example data is labelled.** Example data uses the placeholder address `example-basket` and `example.label`, which
   starts with "Example". The `example` amount source is allowed only there.
-- **Fees are shown, not subtracted.** Pool fees are already inside quotes. Network and Token-2022 transfer fees are
-  shown as estimates next to the totals (`fees.inIfSoldNow: false`).
+- **Fees are shown, not subtracted.** Pool fees and Token-2022 transfer fees are already inside the quotes: Jupiter's
+  `outAmount` nets both (checked by simulation, see Token-2022 transfer fees below). Each quoted row says how much of
+  each is inside (`feesInQuote`, estimates), and the totals add them up (`fees.transferFeesUsd`, `fees.poolFeesUsd`,
+  with `fees.poolFeeLegs` saying how many route legs list a pool fee). The network fee is paid on top, in SOL. None of
+  them is subtracted again (`fees.inIfSoldNow: false`).
 - **Parse before serving.** Schemas run the invariants in `superRefine`. The engine parses every payload before
   serving it. A payload that fails is a 500 `internal`, never a wrong number.
+
+### Status rules
+
+Each row gets one status. The thresholds live in `src/contracts/rules.ts`; the words in `labels.ts`.
+
+| Status | When |
+| --- | --- |
+| Sells in full | The whole-bag quote pays at least 95% of the on-screen value (`SELLS_IN_FULL_LINE`) |
+| Price slips | It has a route but pays under 95% |
+| No buyers | No route for the whole bag, but CoinGecko's biggest pool for the token still holds money |
+| Dead | No route, and either CoinGecko lists no pool at all, or the biggest pool holds under $100 (`DEAD_RESERVE_USD`) **and** traded under $1 in 24 h (`DEAD_VOLUME_24H_USD`). A missing volume counts as none; an unknown reserve does not count as empty |
+| Lookalike | Same symbol or name (ignoring case and punctuation) as one of the 500 biggest coins on CoinGecko that has a Solana mint, with a different mint. A mint CoinGecko lists as a coin's own Solana mint is never a lookalike. Native SOL counts as the wrapped SOL mint |
+| Not available (`unavailable`) | The quote call failed (rate limit, timeout, bad answer). Never 0, never No buyers |
+| Checking | The quote is still on its way (partial report) |
+| Not checked | We chose not to quote: worth under $0.01 on screen (`DUST_LINE_USD`), or the account is frozen |
+
+Precedence: a failed quote is always Not available; otherwise a lookalike is always Lookalike. Rows with no CoinGecko
+price are not rows at all (they are counted in `unpricedAccounts`), unless they are lookalikes.
+
+### Progressive reports
+
+A wallet with many tokens needs many quotes, and keyless Jupiter allows about 10 a second for the whole server. So a
+report can arrive in steps (additive: a client that ignores `progress` still gets a valid report).
+
+1. `GET /api/wallet/$address` answers within about 8 s of the request (and at least 1.5 s after the balances are
+   read). If every quote is in, `progress.complete` is true and `pollAfterMs` is null.
+2. Otherwise rows still waiting say `checking` (`quote.kind = 'not_quoted'`, `reason: 'pending'`), the totals cover
+   the rows quoted so far, and `progress` says `{ complete: false, rowsDone, rowsToQuote, pollAfterMs: 1000 }`.
+3. The client waits `pollAfterMs`, then asks `GET /api/wallet/$address?snapshot=<snapshotId>`. Each poll returns the
+   same snapshot (same id, balances and prices) as soon as another row is in, or after about 2.5 s.
+4. Repeat until `progress.complete`. A snapshot is kept for 10 minutes; after that the poll starts a new snapshot (a
+   new id), which the client shows in place of the old one.
+
+Page loaders get the same through `fetchWalletReport({ data: { address, snapshot } })` (`src/server/fns.ts`).
 
 **Imports.** Browser code (app and landing components and routes) imports from `@/contracts/client`, which has no zod.
 Server and engine code imports from `@/contracts`. A unit test fails if zod reaches the client entry.
@@ -139,23 +196,33 @@ address --> [1] Solana RPC ----> balances, mints, programs, fees, frozen and emp
 1. **Solana RPC.** The address is checked first (`isWalletAddress`: base58 that decodes to 32 bytes).
    - `getTokenAccountsByOwner`, once for SPL Token and once for Token-2022, gives the balances, frozen state and
      empty accounts. Empty accounts become clean-up rent, measured per account.
-   - `getMultipleAccounts` on the mints gives decimals, the program and Token-2022 transfer-fee settings.
-   - A network fee estimate comes from recent fees.
-   - Dust and frozen accounts are `not_quoted`.
+   - `getMultipleAccounts` on the mints gives decimals, the program and Token-2022 transfer-fee settings (the
+     setting in force at the current epoch) and the Token-2022 metadata name and symbol.
+   - The network fee per sale is the base fee for one signature (`getFeeForMessage` on a message with one signer)
+     plus the median recent priority fee times an assumed 300,000 compute units.
+   - Native SOL is valued as wrapped SOL. Several accounts of one mint are added up.
+   - Dust (under $0.01 on screen) and frozen accounts are `not_quoted`.
 2. **CoinGecko** (server only, key in the header).
-   - The simple token price call takes many mints at once. A mint it does not list gets `priceUsd` unknown
-     (`not_listed`) and the row stays out of the totals (`no_price`).
-   - `tokens/multi` gives the name, symbol and logo.
-   - The token page adds `info` (holders) and `pools` (tiles).
+   - The simple token price call takes 100 mints at once. A mint without a price is not a row (counted in
+     `unpricedAccounts`) unless it is a lookalike, which is shown with its price unknown.
+   - `tokens/multi?include=top_pools` (50 per call) gives the name, symbol, logo and the top pools (reserve, 24 h
+     volume) for the Dead rule.
+   - `pools/multi` (30 per call) gives `pool_fee_percentage` for the pools a route goes through (pool fee estimates).
+   - `/coins/list?include_platform=true` and the top 500 of `/coins/markets` give the lookalike reference (24 h).
+   - The token page adds `info` (holders, top-10 and creator share) and the pool of the route's first leg (tiles).
 3. **Jupiter.**
-   - `GET /swap/v1/quote?inputMint=<token>&outputMint=USDC&amount=<whole raw amount>&slippageBps=50` (ExactIn).
+   - `GET /swap/v1/quote?inputMint=<token>&outputMint=USDC&amount=<whole raw amount>&slippageBps=50` (ExactIn), plus
+     the cross-check quote (1% of the bag, at most $50). USDC itself is quoted into wrapped SOL.
    - `outUsd` = USDC out x the CoinGecko USDC price.
-   - The token page samples about 16 sizes for the exit-door curve.
-   - The round trip quotes USDC to the token, then the token back to USDC.
+   - The token page samples about 16 sizes for the exit-door curve (`CURVE_SIZES_PCT`), reusing the row's own two
+     quotes as its first and last points, and writes the door it finds back to the row.
+   - The round trip quotes USDC to the token for $50, $100, $500, $1,000 and the amount asked, then sells exactly
+     what comes out back to USDC.
 4. **Engine.**
    - % real = sell now / on screen x 100.
-   - Status: 95% or more is Sells in full, below that is Price slips, and no route is No buyers.
-   - Exit door: the largest sampled size that keeps 95%.
+   - Status: see Status rules.
+   - Exit door: the largest sampled size that keeps 95%. The wallet report samples two sizes, so it can say "part of
+     the bag" without placing the door; the token page places it.
    - Gap = price slips + no buyers. Rows are sorted biggest gap first.
    - Everything carries one snapshot id and the quote window.
 5. **API.** The route handlers in `src/routes/api/**` call the engine and answer JSON. Page loaders call the same
@@ -176,15 +243,18 @@ address --> [1] Solana RPC ----> balances, mints, programs, fees, frozen and emp
 
 | Data | Call | Refresh target (TTL) |
 | --- | --- | --- |
-| Balances, frozen and empty accounts | RPC `getTokenAccountsByOwner` x2 | 30 s per address |
-| Mint facts (decimals, program, transfer fee) | RPC `getMultipleAccounts` | 1 h |
-| Network fee estimate | RPC recent fees | 60 s |
-| Price, 24h change, reserve, volume | CoinGecko simple token price (batched) | 60 s |
-| Name, symbol, logo, top pool | CoinGecko `tokens/multi` | 1 h |
-| Holders, creator share | CoinGecko `tokens/{a}/info` | 15 min |
-| Pools (size, age, volume) | CoinGecko `tokens/{a}/pools` | 5 min |
-| Sell quotes | Jupiter `/swap/v1/quote`, keyed by mint and raw amount | 20 s |
-| Built report | Engine snapshot, keyed by address | 30 s (same snapshot id for repeat views in the window) |
+| Balances, frozen and empty accounts | RPC `getBalance`, `getTokenAccountsByOwner` x2 | 30 s per address (the snapshot) |
+| Mint facts (decimals, program, transfer fee, metadata) | RPC `getMultipleAccounts` (100 per call) | 1 h |
+| Epoch (which transfer-fee setting is in force) | RPC `getEpochInfo` | 10 min |
+| Network fee estimate | RPC `getLatestBlockhash`, `getFeeForMessage`, `getRecentPrioritizationFees` | 60 s |
+| Price, 24h change | CoinGecko simple token price (100 per call) | 60 s |
+| Name, symbol, logo, top pools | CoinGecko `tokens/multi` (50 per call) | 5 min |
+| Pool fee, size, age, volume of route pools | CoinGecko `pools/multi` (30 per call) | 1 h |
+| Holders, top-10 and creator share | CoinGecko `tokens/{a}/info` | 15 min |
+| Lookalike reference | CoinGecko `/coins/list` and the top 500 of `/coins/markets` | 24 h |
+| Sell quotes | Jupiter `/swap/v1/quote`, keyed by input, output and raw amount | 20 s |
+| Built report | Engine snapshot, keyed by address | 30 s (same snapshot id for repeat views in the window); polls by id for 10 min |
+| Round trip | Engine, keyed by mint and amount | 20 s |
 
 The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts/rules.ts`: CoinGecko 60 s, Jupiter
 20 s and RPC 30 s. Freshness states:
@@ -199,10 +269,16 @@ The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts
 - CoinGecko calls are batched: all mints of a wallet go in as few calls as the per-call address limit allows.
 - The report cache means a reload or a shared link inside 30 s costs no upstream calls.
 
-**Rate limits and 429 backoff.**
-- Jupiter (keyless `lite-api`) goes through one process-wide queue, starting at about 1 request per second. Raise the
-  rate only after measuring.
-- RPC and CoinGecko use small per-source concurrency limits.
+**Rate limits and 429 backoff.** Measured on 2 Dec 2026 from response headers and a short, paced ramp:
+
+| Source | Measured | Engine budget |
+| --- | --- | --- |
+| Jupiter `lite-api` | 100 quotes per 10 s per IP (`x-ratelimit-remaining`, `x-ratelimit-reset`); about 60 ms a quote from the server | 90 per 10 s, 8 at a time, one queue for the whole process, biggest holding first; pauses when the header says 3 or fewer are left |
+| Public Solana RPC | Per method, per 10 s, sliding: `getTokenAccountsByOwner` 10, `getMultipleAccounts` 50, `getRecentPrioritizationFees` 20, `getLatestBlockhash` 100, `getBalance` and `getEpochInfo` 150; 429s carry `Retry-After: 10`; `getTokenLargestAccounts` refused | 9 / 45 / 18 / 90 / 130 per 10 s (4x on a custom `SOLANA_RPC_URL`, steered by its 429s) |
+| CoinGecko Pro | About 500 calls a minute on the current plan | 80 per 10 s, 6 at a time |
+
+- `getTokenAccountsByOwner` is the binding limit: two calls per wallet means about 0.5 new wallets a second for the
+  whole server on the public RPC. Jupiter allows about 4 wallets of 10 tokens every 10 s.
 - On a 429, honour `Retry-After`. Without it, back off for 1 s, 2 s, then 4 s, plus jitter, with at most 3 retries
   inside the request's deadline.
 - After that:
@@ -237,24 +313,56 @@ The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts
 
 ## Known risks
 
-- **Quote throughput.** A wallet with 40 tokens needs 40 or more Jupiter quotes. At about 1 request per second that is
-  40 s for a cold report. Mitigations: quote by on-screen value (largest first), skip dust (`not_quoted`), cache
-  quotes by mint and amount, and coalesce. If that is not enough, the report may need to arrive in two steps (rows
-  first, quotes filling in), which would change the contract.
+- **Quote throughput.** A cold wallet needs two quotes per token above $1 (one under). Quotes go biggest first, dust
+  is skipped, quotes are cached by mint and amount and shared, and a report that is not done in about 8 s arrives
+  partial and fills in (Progressive reports). Measured locally on 2 Dec 2026: a cold report for 5 real wallets of 10
+  to 30 rows took 0.6 to 1.2 s each one after another (8.2 s for one that queued behind the Jupiter window), and
+  0.01 to 0.03 s warm. Six cold reports at once: the first two in 1.9 s, the rest partial at 9.5 to 11.6 s and
+  complete by 12.6 s. The example basket: 1.1 to 1.3 s cold, 0.01 s warm. A token page curve: 0.4 s. A round trip:
+  under 0.1 s.
 - **Keyless Jupiter.** `lite-api.jup.ag` is rate-limited and may require a key or move. The base URL is configurable
   (`JUPITER_BASE_URL`).
-- **Public RPC.** `api.mainnet-beta.solana.com` rate-limits `getTokenAccountsByOwner` hard, and large wallets will hit
-  429s. A dedicated endpoint is needed before launch (`SOLANA_RPC_URL`).
+- **Public RPC.** `api.mainnet-beta.solana.com` allows 10 `getTokenAccountsByOwner` calls per 10 s, so about 0.5 new
+  wallets a second for everybody together; beyond that visitors wait in the queue (and see a partial report or a 503
+  after 25 s). A free dedicated endpoint (`SOLANA_RPC_URL`) lifts that limit; the engine then starts at 4x the public
+  budgets and lets the endpoint's 429s steer it. A free Jupiter key (`JUPITER_BASE_URL` pointing at the keyed API)
+  would move quotes off the shared per-IP `lite-api` window. Neither was signed up for.
 - **CoinGecko key term.** The current Pro key ends 31 Dec 2026, after the 15 Dec deadline. Judging that runs past
   31 Dec would see source errors.
 - **Price lag.** The CoinGecko price can trail the pools (the recording shows a small quote 6% above the screen price
   for one token). Mitigations: % real is capped at 100 with `priceLag`, and the cross-check catches large
   differences.
-- **Dead pools.** An empty pool can keep an old price. In the recording, one token has a $0.0000004 reserve, a
-  $0.000143 price and no route. Whether such a row says "Dead" or "No buyers" needs a rule.
-- **Token-2022 transfer fees.** It is unverified whether Jupiter's `outAmount` already nets out the transfer fee. Until
-  that is checked, fees are shown as estimates beside the total, not subtracted.
+- **Stale prices on unsellable tokens.** CoinGecko keeps a price for tokens nobody can sell; for one research wallet
+  two such tokens moved "on screen" from about $800 to $3,500 within the day while "if sold now" stayed under $1.
+  The % real stays right (about 0.01%), but the on-screen total of such wallets swings.
+- **Pool fees are mostly not listed.** CoinGecko fills `pool_fee_percentage` mostly for Raydium CLMM pools, so pool fee
+  estimates are often unknown; `fees.poolFeeLegs` says how many legs were covered. Pool fees are inside the quotes
+  either way.
+- **Junk top pools.** CoinGecko's top pools for a token can include a pool of another token pair with a huge reserve.
+  The token page uses the pool the route actually goes through first; the Dead rule uses the token's own top pools.
+- **Lookalikes.** The reference is the 500 biggest coins that have a Solana mint (plus native SOL). A Solana token
+  called "BTC" is not flagged, because Bitcoin has no Solana mint on CoinGecko.
 - **Bundle weight.** The wallet-connect libraries are large. They must load only when someone connects, or the
   first-load budget (170 KB gzip) and the Lighthouse budgets fail.
 - **Fixture age.** The example basket was recorded on 2 Dec 2026. Re-record it before the demo with
   `npm run fixture:record` and `npm run fixture:build`. The golden test checks that the file matches its recording.
+  The engine golden run (`fixtures/engine/`) is re-recorded with `npx tsx scripts/fixtures/record-engine.ts`; after an
+  intended engine change, `--replay` rewrites its expected numbers from the same recording. In the replay the network
+  fee is unknown, because the address rule removes the recorded blockhash.
+
+## Token-2022 transfer fees (checked 2 Dec 2026)
+
+Question: does Jupiter's quoted `outAmount` already take off a Token-2022 transfer fee, or would the seller get less?
+
+How: read-only `simulateTransaction` (no signature, no funds moved) of real Jupiter swap transactions for BERN, a
+Token-2022 token with a 2.69% transfer fee, built for a holder's public address. Local only; no address was saved.
+
+- **Sell (BERN to USDC):** the fee is withheld at the pool's vault (2.69% of the amount sent), and the USDC the seller
+  receives equals the quote's `outAmount`. The quote already accounts for it.
+- **Buy (SOL to BERN, 0.01 SOL):** the pool sent 83,499,032 raw units; 2.69% (2,246,124) was withheld at the buyer's
+  account; the buyer's balance rose by 81,252,908, exactly the quote's `outAmount`.
+
+So both legs of a quote are net of the transfer fee. The engine does not subtract it again: each quoted row shows it
+as `feesInQuote.transferUsd` (an estimate: the fee rule `ceil(amount x bps / 10,000)` capped at the maximum, valued at
+the row's price), and the round trip shows a fee paid on the way in and again on the way out. A transfer-fee setting
+the engine cannot read leaves the fee unknown, never 0.

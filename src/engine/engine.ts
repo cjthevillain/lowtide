@@ -1,0 +1,239 @@
+/**
+ * The engine: fills the contracts with live data. One instance per server process (getEngine), holding the caches,
+ * the limiters, the source health and the wallet snapshots.
+ *
+ *   wallet(address, { snapshotId })  -> WalletReport   (example-basket works like any address)
+ *   token(mint, address)             -> TokenDetail
+ *   check(mint, usd)                 -> RoundTripCheck
+ *   health()                         -> SourceHealth[]
+ *
+ * Every payload is parsed against its zod contract before it leaves: a payload that breaks a rule is a 500
+ * `internal`, never a wrong number. A source that cannot give the basics (balances, prices) is a 503
+ * `upstream_unavailable`. "No buyers" is never an error.
+ */
+import { RoundTripCheck, TokenDetail, WalletReport, type ApiError, type SourceHealth } from '@/contracts';
+import { TtlCache } from './cache';
+import { roundTripOf } from './check';
+import { createContext, type ContextOverrides, type EngineContext } from './context';
+import { healthList } from './health';
+import { walletReportOf } from './report';
+import { CoinGecko } from './sources/coingecko';
+import { Jupiter } from './sources/jupiter';
+import { activeTransferFee, SolanaRpc, WSOL_MINT } from './sources/rpc';
+import { BaseError, USDC_MINT, WalletSnapshot } from './snapshot';
+import { hasCurve, TOKEN_PAGE_PRIORITY, tokenDetailOf } from './token';
+import { cleanLabel } from './words';
+
+export type EngineResult<T> = { ok: true; value: T } | { ok: false; error: ApiError };
+
+/** A new request within this long of a snapshot gets the same snapshot (same id, same numbers). */
+export const REPORT_TTL_MS = 30_000;
+/** Snapshots stay available for polls this long. */
+const SNAPSHOT_KEEP_MS = 10 * 60_000;
+const SNAPSHOT_MAX = 300;
+/** The first answer goes out by this long after the request (partial if quotes are still coming)... */
+export const FIRST_WAIT_MS = 8_000;
+/** ...but always gives the quotes at least this long once the holdings are read. */
+export const MIN_QUOTE_WAIT_MS = 1_500;
+/** How long a poll waits for the next row before answering. */
+export const POLL_WAIT_MS = 2_500;
+const CHECK_TTL_MS = 20_000;
+
+const SOURCE_DOWN: Record<'solana_rpc' | 'coingecko' | 'jupiter', string> = {
+  solana_rpc: 'We could not read the balances just now. Try again in a minute.',
+  coingecko: 'Prices are not available just now. Try again in a minute.',
+  jupiter: 'Sell quotes are not available just now. Try again in a minute.',
+};
+
+export class Engine {
+  readonly rpc: SolanaRpc;
+  readonly cg: CoinGecko;
+  readonly jup: Jupiter;
+  private readonly byAddress = new Map<string, WalletSnapshot>();
+  private readonly byId = new Map<string, WalletSnapshot>();
+  private readonly checks: TtlCache<EngineResult<RoundTripCheck>>;
+
+  constructor(readonly ctx: EngineContext) {
+    this.rpc = new SolanaRpc(ctx);
+    this.cg = new CoinGecko(ctx);
+    this.jup = new Jupiter(ctx);
+    this.checks = new TtlCache(CHECK_TTL_MS, ctx.now, 500);
+  }
+
+  health(): SourceHealth[] {
+    return healthList(this.ctx.health);
+  }
+
+  private upstream(source: 'solana_rpc' | 'coingecko' | 'jupiter', retryAfterSec: number | null): EngineResult<never> {
+    return { ok: false, error: { code: 'upstream_unavailable', message: SOURCE_DOWN[source], source, retryAfterSec: retryAfterSec && retryAfterSec > 0 ? retryAfterSec : null } };
+  }
+
+  private internal(what: string, issues: { path: PropertyKey[]; message: string }[]): EngineResult<never> {
+    const requestId = `req_${this.ctx.now().toString(36)}${Math.floor(this.ctx.random() * 1e6).toString(36)}`;
+    // Server log only: paths and rule messages, never keys or addresses.
+    console.error(`[engine] ${what} broke the contract (${requestId}):`, issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`).join(' | '));
+    return { ok: false, error: { code: 'internal', message: 'Something went wrong on our side. Try again.', requestId } };
+  }
+
+  /** A snapshot that a request would reuse (by id for polls, else the address's fresh one), without making one. */
+  private existing(address: string, snapshotId?: string | null): WalletSnapshot | null {
+    if (snapshotId) {
+      const s = this.byId.get(snapshotId);
+      if (s && s.address === address && this.ctx.now() - s.createdAt <= SNAPSHOT_KEEP_MS) return s;
+    }
+    const current = this.byAddress.get(address);
+    return current && this.ctx.now() - current.createdAt < REPORT_TTL_MS ? current : null;
+  }
+
+  /** Whether answering would start new upstream calls (for the per-IP work limit). Polls and cache hits do not. */
+  startsWork(req: { kind: 'wallet'; address: string; snapshotId?: string | null } | { kind: 'token'; address: string; mint: string } | { kind: 'check'; mint: string; usd: number }): boolean {
+    if (this.ctx.offline) return false; // nothing goes out
+    if (req.kind === 'check') return !this.checks.fresh(`${req.mint}:${req.usd}`);
+    const s = this.existing(req.address, req.kind === 'wallet' ? req.snapshotId : null);
+    if (!s) return true;
+    if (req.kind === 'wallet') return false;
+    const row = s.rowFor(req.mint);
+    return !!row && row.plan === 'quote' && !hasCurve(row);
+  }
+
+  /**
+   * A light live check of each source for GET /api/health?probe=1: the epoch (RPC), the USDC price (CoinGecko) and a
+   * 0.1 SOL sell quote (Jupiter). Each is cached like any other call, so probing often costs little.
+   */
+  async probe(): Promise<SourceHealth[]> {
+    const deadline = this.ctx.now() + 8_000;
+    await Promise.allSettled([
+      this.rpc.epoch(deadline),
+      this.cg.tokenPrices([USDC_MINT], deadline),
+      this.jup.quote(WSOL_MINT, USDC_MINT, 100_000_000n, { priority: 1, deadline, tag: 'probe' }),
+    ]);
+    return this.health();
+  }
+
+  /** The snapshot for an address: the one asked for by id, else a fresh-enough one, else a new one. */
+  snapshotFor(address: string, snapshotId?: string | null): WalletSnapshot {
+    const now = this.ctx.now();
+    for (const [id, s] of this.byId) {
+      if (now - s.createdAt > SNAPSHOT_KEEP_MS || this.byId.size > SNAPSHOT_MAX) this.byId.delete(id);
+      else break;
+    }
+    const reuse = this.existing(address, snapshotId);
+    if (reuse) return reuse;
+    const s = new WalletSnapshot(this.ctx, { rpc: this.rpc, cg: this.cg, jup: this.jup }, address);
+    this.byAddress.set(address, s);
+    this.byId.set(s.id, s);
+    s.ready.catch(() => {
+      // A failed snapshot is forgotten at once, so the next request tries again.
+      if (this.byAddress.get(address) === s) this.byAddress.delete(address);
+      this.byId.delete(s.id);
+    });
+    if (this.byAddress.size > SNAPSHOT_MAX) {
+      const oldest = this.byAddress.keys().next().value;
+      if (oldest !== undefined) this.byAddress.delete(oldest);
+    }
+    return s;
+  }
+
+  async wallet(address: string, opts: { snapshotId?: string | null; waitMs?: number } = {}): Promise<EngineResult<WalletReport>> {
+    const start = this.ctx.now();
+    const s = this.snapshotFor(address, opts.snapshotId);
+    try {
+      if (opts.snapshotId && s.id === opts.snapshotId) await s.nextChange(opts.waitMs ?? POLL_WAIT_MS);
+      else {
+        await s.ready;
+        const left = start + (opts.waitMs ?? FIRST_WAIT_MS) - this.ctx.now();
+        await s.settle(opts.waitMs === undefined ? Math.max(MIN_QUOTE_WAIT_MS, left) : Math.max(0, left));
+      }
+    } catch (e) {
+      if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
+      throw e;
+    }
+    const report = walletReportOf(s, this.health(), this.ctx.now());
+    const parsed = WalletReport.safeParse(report);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal('wallet report', parsed.error.issues);
+  }
+
+  async token(mint: string, address: string, opts: { waitMs?: number } = {}): Promise<EngineResult<TokenDetail>> {
+    const s = this.snapshotFor(address);
+    try {
+      await s.ready;
+    } catch (e) {
+      if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
+      throw e;
+    }
+    const row = s.rowFor(mint);
+    if (!row) return { ok: false, error: { code: 'not_found', message: s.example ? 'This token is not in the example basket.' : 'This wallet does not hold this token right now, or it has no price.' } };
+    if (row.plan === 'quote' && !row.done) {
+      this.jup.bump(row.mint, TOKEN_PAGE_PRIORITY);
+      const until = this.ctx.now() + (opts.waitMs ?? 20_000);
+      while (!row.done && this.ctx.now() < until) await s.nextChange(Math.min(1000, until - this.ctx.now()));
+    }
+    const detail = await tokenDetailOf(s, row, { jup: this.jup, cg: this.cg, now: this.ctx.now, sourceHealth: () => this.health() });
+    const parsed = TokenDetail.safeParse(detail);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal('token detail', parsed.error.issues);
+  }
+
+  async check(mint: string, usd: number): Promise<EngineResult<RoundTripCheck>> {
+    const key = `${mint}:${usd}`;
+    const hit = this.checks.fresh(key);
+    if (hit) return hit.value;
+    return this.checks.coalesce(key, async () => {
+      const r = await this.checkNow(mint, usd);
+      if (r.ok) this.checks.set(key, r);
+      return r;
+    });
+  }
+
+  private async checkNow(mint: string, usd: number): Promise<EngineResult<RoundTripCheck>> {
+    const deadline = this.ctx.now() + 15_000;
+    const [facts, prices, tokens, epoch] = await Promise.all([
+      this.rpc.mintFacts([mint], deadline),
+      this.cg.tokenPrices([mint, USDC_MINT], deadline),
+      this.cg.tokenData([mint], deadline),
+      this.rpc.epoch(deadline),
+    ]);
+    if (!facts.ok) return this.upstream('solana_rpc', facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null);
+    const f = facts.value.get(mint);
+    if (!f) return { ok: false, error: { code: 'not_found', message: 'That address is not a token.' } };
+    const p = prices.get(mint);
+    const usdc = prices.get(USDC_MINT);
+    if (p?.kind === 'error' || usdc?.kind === 'error' || usdc?.kind !== 'ok' || usdc.value.priceUsd === null) return this.upstream('coingecko', null);
+    const t = tokens.get(mint);
+    const meta = t?.kind === 'ok' ? t.value : null;
+    const symbol = cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40);
+    const name = cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol;
+    if (p?.kind !== 'ok' || p.value.priceUsd === null || !symbol || !name) {
+      return { ok: false, error: { code: 'not_found', message: 'We could not find a price for this token.' } };
+    }
+    const transfer = !f.transferFeeReadable ? null : f.transferFee === null ? 0 : epoch.ok ? activeTransferFee(f.transferFee, epoch.value).bps : null;
+    const check = await roundTripOf(
+      this.jup,
+      mint,
+      usd,
+      {
+        token: { mint, symbol, name, logoUrl: meta?.logoUrl ?? null, tokenProgram: f.program },
+        decimals: f.decimals,
+        tokenPriceUsd: p.value.priceUsd,
+        usdcPriceUsd: usdc.value.priceUsd,
+        transferBps: transfer,
+        factsAt: facts.at,
+      },
+      { now: this.ctx.now, random: this.ctx.random, sourceHealth: () => this.health() },
+    );
+    const parsed = RoundTripCheck.safeParse(check);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal('round trip', parsed.error.issues);
+  }
+}
+
+let engine: Engine | null = null;
+
+/** The process-wide engine (server only). */
+export function getEngine(): Engine {
+  engine ??= new Engine(createContext());
+  return engine;
+}
+
+/** A separate engine with swapped parts (tests, the canary script). */
+export function createEngine(overrides: ContextOverrides = {}): Engine {
+  return new Engine(createContext(overrides));
+}

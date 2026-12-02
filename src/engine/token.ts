@@ -1,0 +1,181 @@
+/**
+ * TokenDetail: one row of a wallet snapshot, plus the exit-door curve (about 16 real sell quotes of growing size,
+ * taken for this page and kept on the snapshot), the stat tiles and the "What we see" lines.
+ *
+ * The curve's first and last points ARE the row's cross-check and full-sale quotes, so the row and the curve agree.
+ * The door measured on the curve is written back to the snapshot row, so the wallet report shows the same door.
+ */
+import { ATTRIBUTION, type CurvePoint, type Reason, type SourceHealth, type Tile, type TokenDetail, type Unknown } from '@/contracts';
+import { SELLS_IN_FULL_LINE } from '@/contracts/rules';
+import { usdOf } from './amounts';
+import { bestPool, crossCheckRaw, curvePlan, exitDoorOf, type DoorSample } from './classify';
+import { EXAMPLE_LABEL } from './example-basket';
+import { errorReason, freshnessOf, holdingOf, iso, quoteOutUsd } from './report';
+import type { CgInfo, CgPoolMeta, CoinGecko } from './sources/coingecko';
+import type { Jupiter, QuoteResult } from './sources/jupiter';
+import type { Row, WalletSnapshot } from './snapshot';
+import { ageWords, pctWords, usdWords } from './words';
+
+/** Token-page quotes go ahead of wallet rows in the queue. */
+export const TOKEN_PAGE_PRIORITY = 1e15;
+
+type CurveQuote = { raw: bigint; pctOfBag: number; q: QuoteResult };
+const curves = new WeakMap<Row, Promise<CurveQuote[]>>();
+
+/** Whether the curve for this row has been asked for already (the next visit costs no quotes). */
+export function hasCurve(r: Row): boolean {
+  return curves.has(r);
+}
+
+/** The curve's quotes for a row, taken once per snapshot row and shared by every visitor of the page. */
+export function curveQuotes(jup: Jupiter, r: Row, deadline: number): Promise<CurveQuote[]> {
+  let p = curves.get(r);
+  if (!p) {
+    const small = r.smallRaw ?? crossCheckRaw(r.amountRaw, r.facts.decimals, r.price.usd ?? 0);
+    const plan = curvePlan(r.amountRaw, small);
+    p = Promise.all(
+      plan.map(async (pt) => {
+        const reuse = pt.raw === r.amountRaw ? r.full : pt.raw === r.smallRaw ? r.small : null;
+        const q = reuse ?? (await jup.quote(r.mint, r.outMint, pt.raw, { priority: TOKEN_PAGE_PRIORITY, deadline, tag: r.mint }));
+        return { raw: pt.raw, pctOfBag: pt.pctOfBag, q };
+      }),
+    );
+    curves.set(r, p);
+  }
+  return p;
+}
+
+export async function tokenDetailOf(
+  snap: WalletSnapshot,
+  r: Row,
+  deps: { jup: Jupiter; cg: CoinGecko; now: () => number; sourceHealth: () => SourceHealth[] },
+): Promise<TokenDetail> {
+  const deadline = deps.now() + 25_000;
+  let curve: TokenDetail['curve'];
+  const curveTimes: number[] = [];
+  const holdingNow = () => holdingOf(snap, r);
+
+  if (r.plan === 'quote' && r.done && r.full) {
+    const h0 = holdingNow();
+    const price = h0.priceUsd.value ?? r.price.usd ?? 0;
+    const quotes = await curveQuotes(deps.jup, r, deadline);
+    const points: CurvePoint[] = [];
+    const samples: DoorSample[] = [];
+    for (const c of quotes) {
+      const sizeUsd = usdOf(c.raw, r.facts.decimals, price);
+      if (points.length && !(sizeUsd > points.at(-1)!.sizeUsd)) continue;
+      curveTimes.push(c.q.at);
+      const at = iso(c.q.at);
+      if (c.q.kind === 'route') {
+        const out = quoteOutUsd(snap, c.q);
+        if (out === null) {
+          points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'error', receivedUsd: null, pctReceived: null, at });
+          samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'error', keepsPct: null, at, errorReason: 'no_price' });
+        } else {
+          const pct = sizeUsd > 0 ? (out / sizeUsd) * 100 : 0;
+          points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'quoted', receivedUsd: out, pctReceived: pct, at });
+          samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'quoted', keepsPct: pct, at });
+        }
+      } else if (c.q.kind === 'no_route') {
+        points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'no_route', receivedUsd: 0, pctReceived: 0, at });
+        samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'no_route', keepsPct: 0, at });
+      } else {
+        points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'error', receivedUsd: null, pctReceived: null, at });
+        samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'error', keepsPct: null, at, errorReason: errorReason(c.q.error) });
+      }
+    }
+    if (points.length >= 2) {
+      curve = { snapshotId: snap.id, source: 'jupiter', line: 95, points: points.slice(0, 24), at: iso(Math.max(...curveTimes)) };
+      if (r.full.kind !== 'error') r.curveDoor = exitDoorOf(samples, true);
+    } else curve = { value: null, reason: 'not_applicable', note: 'This balance is too small to sample at several sizes.' };
+  } else {
+    curve = curveUnknown(r);
+  }
+
+  const holding = holdingNow();
+  const [info, routePool] = await Promise.all([deps.cg.tokenInfo(r.mint, deadline), poolForPage(deps.cg, r, deadline)]);
+  const now = deps.now();
+  const tiles = tilesOf(info.ok ? info.value : null, info.ok ? null : errorReason(info.error), routePool, now);
+  const reasons: Reason[] = [...holding.reasons];
+  const say = (code: string, tone: Reason['tone'], text: string, source: Reason['source'], at: number) => {
+    if (reasons.length < 10 && !reasons.some((x) => x.code === code)) reasons.push({ code, tone, text, source, at: iso(at) });
+  };
+  if ('points' in curve) {
+    const full = curve.points.at(-1)!;
+    if (full.outcome === 'quoted' && full.pctReceived !== null) say('full_sale', full.pctReceived >= SELLS_IN_FULL_LINE ? 'good' : 'warn', `Selling the whole bag pays ${pctWords(Math.min(full.pctReceived, 100))} of the screen price.`, 'jupiter', Date.parse(full.at));
+    const door = r.curveDoor;
+    if (door?.kind === 'part_of_bag' && door.measured) {
+      say('exit_door', 'neutral', `Up to ${usdWords(door.measured.usd)} sells while keeping ${SELLS_IN_FULL_LINE}% of the screen price.`, 'jupiter', Date.parse(door.at));
+    }
+  }
+  if (routePool?.createdAt) {
+    const hours = (now - Date.parse(routePool.createdAt)) / 3_600_000;
+    if (Number.isFinite(hours) && hours >= 0) say('pool_age', hours < 48 ? 'warn' : 'neutral', `The pool opened ${ageWords(hours)}.`, 'coingecko', routePool.at);
+  }
+  if (info.ok && info.value) {
+    const i = info.value;
+    if (i.top10Pct !== null) say('top10', i.top10Pct >= 50 ? 'warn' : 'neutral', `The top 10 wallets hold ${pctWords(i.top10Pct)} of the supply.`, 'coingecko', i.at);
+    if (i.creatorPct !== null && i.creatorPct > 0) say('creator_share', i.creatorPct >= 10 ? 'warn' : 'neutral', `The creator holds ${pctWords(i.creatorPct)} of the supply.`, 'coingecko', i.at);
+  }
+  if (r.facts.mintAuthority) say('mint_authority', 'warn', 'Someone can still mint more of this token.', 'solana_rpc', r.factsAt);
+  if (r.facts.freezeAuthority) say('freeze_authority', 'warn', 'The token issuer can freeze accounts that hold it.', 'solana_rpc', r.factsAt);
+
+  const cgTimes = [r.price.at, ...(info.ok && info.value ? [info.value.at] : []), ...(routePool ? [routePool.at] : [])];
+  const jupTimes = [...curveTimes, ...(r.full ? [r.full.at] : [])];
+  return {
+    kind: 'token_detail',
+    schemaVersion: 1,
+    snapshotId: snap.id,
+    snapshotAt: iso(snap.holdingsAt || snap.createdAt),
+    address: snap.address as TokenDetail['address'],
+    example: snap.example ? { label: EXAMPLE_LABEL, recordedAt: null } : null,
+    token: holding.token,
+    holding,
+    price: { usd: holding.priceUsd, change24hPct: holding.change24hPct },
+    curve,
+    tiles,
+    reasons,
+    ai: null,
+    freshness: {
+      coingecko: freshnessOf('coingecko', Math.max(...cgTimes), now),
+      jupiter: freshnessOf('jupiter', jupTimes.length ? Math.max(...jupTimes) : null, now),
+      solana_rpc: freshnessOf('solana_rpc', snap.example ? r.factsAt : snap.holdingsAt, now),
+    },
+    sourceHealth: deps.sourceHealth(),
+    attribution: { ...ATTRIBUTION },
+  };
+}
+
+function curveUnknown(r: Row): Unknown {
+  if (r.plan === 'dust') return { value: null, reason: 'not_requested', note: 'Worth under one cent on screen, so we did not ask for quotes.' };
+  if (r.plan === 'frozen') return { value: null, reason: 'not_applicable', note: 'This account is frozen, so it cannot be sold.' };
+  if (r.plan === 'unpriced') return { value: null, reason: 'no_price', note: 'There is no price to compare the quotes with.' };
+  return { value: null, reason: 'pending', note: 'Sell quotes are still coming in.' };
+}
+
+/** The pool the full sale goes into first (its first route leg), else CoinGecko's biggest pool for the token. */
+async function poolForPage(cg: CoinGecko, r: Row, deadline: number): Promise<CgPoolMeta | null> {
+  const first = r.full?.kind === 'route' ? r.full.legs[0]?.ammKey : null;
+  if (first) {
+    const got = (await cg.poolData([first], deadline)).get(first);
+    if (got?.kind === 'ok') return got.value;
+  }
+  const best = bestPool(r.topPools);
+  return (best as CgPoolMeta | null) ?? null;
+}
+
+function tilesOf(info: CgInfo | null, infoError: Unknown['reason'] | null, pool: CgPoolMeta | null, now: number): Tile[] {
+  const cg = (value: number | null, at: number | undefined, missing: Unknown['reason'] = 'not_listed'): Tile['value'] =>
+    value !== null && at !== undefined && Number.isFinite(value) ? { value, source: 'coingecko', at: iso(at) } : { value: null, reason: infoError ?? missing, source: 'coingecko' };
+  const poolValue = (v: number | null): Tile['value'] => (pool && v !== null ? { value: v, source: 'coingecko', at: iso(pool.at) } : { value: null, reason: 'not_listed', source: 'coingecko' });
+  const ageHours = pool?.createdAt ? (now - Date.parse(pool.createdAt)) / 3_600_000 : null;
+  return [
+    { id: 'pool_size', label: 'Pool size', value: poolValue(pool?.reserveUsd ?? null), unit: 'usd' },
+    { id: 'volume_24h', label: '24h volume', value: poolValue(pool?.volume24hUsd ?? null), unit: 'usd' },
+    { id: 'pool_age', label: 'Pool age', value: poolValue(ageHours !== null && Number.isFinite(ageHours) && ageHours >= 0 ? Math.round(ageHours * 10) / 10 : null), unit: 'hours' },
+    { id: 'holders', label: 'Holders', value: cg(info?.holders ?? null, info?.at), unit: 'count' },
+    { id: 'top10_holders', label: 'Top 10 holders', value: cg(info?.top10Pct ?? null, info?.at), unit: 'pct' },
+    { id: 'creator_share', label: 'Creator share', value: cg(info?.creatorPct ?? null, info?.at), unit: 'pct' },
+  ];
+}
+

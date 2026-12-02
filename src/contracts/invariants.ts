@@ -82,6 +82,19 @@ export function checkHolding(h: Holding): Violation[] {
     if (!['no_buyers', 'dead', 'lookalike'].includes(h.status)) bad(['status'], 'no route shows as No buyers, Dead or Lookalike');
   }
   if ((h.status === 'lookalike') !== (h.lookalikeOf !== null)) bad(['lookalikeOf'], 'lookalikeOf is set exactly for lookalikes');
+  if (h.status === 'dead' && q.kind !== 'no_route') bad(['status'], 'Dead needs a quote that found no route');
+  const pending = q.kind === 'not_quoted' && q.reason === 'pending';
+  if (h.status === 'checking' && !pending) bad(['status'], 'Checking means the quote is still on its way');
+  if (pending && h.status !== 'checking' && h.status !== 'lookalike') bad(['status'], 'a row whose quote is on its way shows Checking');
+  if (h.status === 'not_checked' && (q.kind !== 'not_quoted' || pending)) bad(['status'], 'Not checked means we chose not to quote');
+  if (q.kind === 'not_quoted' && !pending && h.status !== 'not_checked' && h.status !== 'lookalike') bad(['status'], 'a row we chose not to quote shows Not checked');
+  if (q.kind === 'not_quoted') {
+    if (h.inTotals) bad(['inTotals'], 'a row without a quote is left out of the totals');
+    if (h.sellNowUsd.value !== null) bad(['sellNowUsd'], 'a row without a quote has an unknown sell value, not 0');
+  }
+  if ((q.kind === 'quoted') !== (h.feesInQuote !== null)) bad(['feesInQuote'], 'fees inside the quote are set exactly when the quote found a route');
+  if (h.feesInQuote && h.feesInQuote.poolLegs.withFee > h.feesInQuote.poolLegs.total) bad(['feesInQuote', 'poolLegs'], 'legs with a fee are some of the legs');
+  if (h.feesInQuote && h.feesInQuote.poolUsd.value !== null && h.feesInQuote.poolLegs.withFee === 0) bad(['feesInQuote', 'poolUsd'], 'a pool fee estimate needs a leg with a listed fee');
   if (h.status === 'sells_in_full' || h.status === 'price_slips') {
     if (q.kind !== 'quoted') bad(['quote'], `${h.status} needs a quote with a route`);
     if (h.pctReal.value === null) bad(['pctReal'], `${h.status} needs a known % real`);
@@ -165,6 +178,26 @@ export function checkWalletReport(r: WalletReport): Violation[] {
   if (t.gap.totalUsd.value !== null && t.gap.priceSlipsUsd.value !== null && t.gap.noBuyersUsd.value !== null) {
     check(['totals', 'gap'], t.gap.priceSlipsUsd.value + t.gap.noBuyersUsd.value, t.gap.totalUsd.value, 'breakdown sums to the gap');
   }
+
+  // Fees inside the quotes: the totals add up the rows.
+  const quotedIn = inT.filter((h) => h.feesInQuote !== null);
+  const legs = quotedIn.reduce((a, h) => ({ withFee: a.withFee + h.feesInQuote!.poolLegs.withFee, total: a.total + h.feesInQuote!.poolLegs.total }), { withFee: 0, total: 0 });
+  if (t.fees.poolFeeLegs.withFee !== legs.withFee || t.fees.poolFeeLegs.total !== legs.total) bad(['totals', 'fees', 'poolFeeLegs'], 'pool fee legs add up the rows in the totals');
+  if (t.fees.poolFeesUsd.value !== null) {
+    const pool = quotedIn.reduce((s, h) => s + (h.feesInQuote!.poolUsd.value ?? 0), 0);
+    check(['totals', 'fees', 'poolFeesUsd'], t.fees.poolFeesUsd.value, pool, 'pool fees add up the rows in the totals');
+  }
+  if (t.fees.transferFeesUsd.value !== null && quotedIn.length) {
+    check(['totals', 'fees', 'transferFeesUsd'], t.fees.transferFeesUsd.value, sumKnown(quotedIn.map((h) => h.feesInQuote!.transferUsd)), 'transfer fees add up the rows in the totals');
+  }
+
+  // Progress: a partial report says how many rows are still on their way.
+  const p = r.progress;
+  const waiting = r.holdings.filter((h) => h.quote.kind === 'not_quoted' && h.quote.reason === 'pending').length;
+  if (p.rowsDone > p.rowsToQuote) bad(['progress', 'rowsDone'], 'rows done are some of the rows to quote');
+  if (p.rowsToQuote - p.rowsDone !== waiting) bad(['progress'], 'rows still to quote match the rows whose quote is on its way');
+  if (p.complete !== (waiting === 0)) bad(['progress', 'complete'], 'a report is complete exactly when no quote is on its way');
+  if (p.complete !== (p.pollAfterMs === null)) bad(['progress', 'pollAfterMs'], 'only a partial report asks to poll again');
 
   // Counts match the rows.
   const c = t.counts;
