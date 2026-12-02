@@ -1,0 +1,72 @@
+{
+  "request": {
+    "source": "jupiter",
+    "method": "GET",
+    "url": "https://lite-api.jup.ag/swap/v1/quote?inputMint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1200000000000&slippageBps=50",
+    "at": "2026-12-02T18:12:44.577Z",
+    "attempt": 1
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:44 GMT",
+      "content-type": "application/json"
+    },
+    "body": {
+      "inputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "inAmount": "1200000000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "25927500",
+      "otherAmountThreshold": "25797863",
+      "swapMode": "ExactIn",
+      "slippageBps": 50,
+      "platformFee": null,
+      "priceImpactPct": "0.0017905783757089669302449877",
+      "routePlan": [
+        {
+          "swapInfo": {
+            "ammKey": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+            "label": "Whirlpool",
+            "inputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+            "outputMint": "So11111111111111111111111111111111111111112",
+            "inAmount": "1200000000000",
+            "outAmount": "359950011",
+            "updateContextSlot": "476664888"
+          },
+          "percent": 100,
+          "bps": null
+        },
+        {
+          "swapInfo": {
+            "ammKey": "14tzZ3gQUPbDFvb7RvWKsWADFGj7tVg3x356wzNguy2",
+            "label": "Phoenix",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "inAmount": "359950011",
+            "outAmount": "25927500",
+            "updateContextSlot": "476664889"
+          },
+          "percent": 100,
+          "bps": null
+        }
+      ],
+      "contextSlot": 476664889,
+      "timeTaken": 0.001797978,
+      "swapUsdValue": "25.91528687529212646",
+      "mostReliableAmmsQuoteReport": {
+        "info": {
+          "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": "25922213",
+          "8B8KYcFPMjZyDtJ1BENsqhW3fEmMrB4ekoEQJiM6z3SC": "TesseraV has been paused...",
+          "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU": "25923406"
+        }
+      },
+      "longtailMarketQuoteReport": null,
+      "useIncurredSlippageForQuoting": null,
+      "useRewards": null,
+      "loadedLongtailToken": false,
+      "instructionVersion": null,
+      "transactionVersion": 0
+    }
+  },
+  "error": null
+}

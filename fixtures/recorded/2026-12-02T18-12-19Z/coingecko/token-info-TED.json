@@ -1,0 +1,71 @@
+{
+  "request": {
+    "source": "coingecko",
+    "method": "GET",
+    "url": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z/info",
+    "at": "2026-12-02T18:12:29.528Z",
+    "attempt": 1
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:29 GMT",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "id": "solana_AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z",
+        "type": "token",
+        "attributes": {
+          "address": "AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z",
+          "name": "Ted Crypto",
+          "symbol": "TED",
+          "decimals": 6,
+          "image_url": "https://assets.geckoterminal.com/gnevxodptxiwnca1g34d6ub8ih5e",
+          "image": {
+            "thumb": "https://assets.geckoterminal.com/jkbjwjw5f20hqhj45hxycr1tibdu",
+            "small": "https://assets.geckoterminal.com/2qw4dkmjamyfq2z8b5i3v90e5x32",
+            "large": "https://assets.geckoterminal.com/gnevxodptxiwnca1g34d6ub8ih5e"
+          },
+          "banner_image_url": null,
+          "coingecko_coin_id": null,
+          "websites": [],
+          "discord_url": null,
+          "farcaster_url": null,
+          "zora_url": null,
+          "telegram_handle": "tedcryptosol",
+          "twitter_handle": "TedCryptoSol",
+          "description": "investor & trader",
+          "gt_score": 20.12987012987013,
+          "gt_score_details": {
+            "pool": 28.571,
+            "transaction": 100,
+            "creation": 0,
+            "info": 60,
+            "holders": 25
+          },
+          "gt_verified": false,
+          "categories": [],
+          "gt_category_ids": [],
+          "holders": {
+            "count": 25,
+            "distribution_percentage": {
+              "top_10": "97.9486",
+              "11_20": "2.0514",
+              "21_40": "0.0",
+              "rest": "0.0"
+            },
+            "last_updated": "2026-12-02T18:07:29Z"
+          },
+          "mint_authority": "no",
+          "freeze_authority": "no",
+          "is_honeypot": "unknown",
+          "is_nsfw": false,
+          "developer_address": "[address removed]",
+          "developer_holding_percentage": "95.21"
+        }
+      }
+    }
+  },
+  "error": null
+}

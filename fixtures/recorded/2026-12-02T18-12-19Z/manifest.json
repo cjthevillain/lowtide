@@ -1,0 +1,367 @@
+{
+  "what": "Raw responses for the labelled example basket. Amounts are an example chosen from a target USD value at the recorded price; they are not a wallet.",
+  "startedAt": "2026-12-02T18:12:19.506Z",
+  "finishedAt": "2026-12-02T18:13:05.788Z",
+  "auth": "CoinGecko Pro key sent as the x-cg-pro-api-key header; the value is not stored anywhere.",
+  "endpoints": {
+    "coingecko": "https://pro-api.coingecko.com/api/v3/onchain",
+    "jupiter": "https://lite-api.jup.ag/swap/v1/quote",
+    "solana_rpc": "https://api.mainnet-beta.solana.com"
+  },
+  "slippageBps": 50,
+  "sizesPct": [
+    1,
+    10,
+    25,
+    50,
+    100
+  ],
+  "basket": [
+    {
+      "symbol": "SOL",
+      "mint": "So11111111111111111111111111111111111111112",
+      "targetUsd": 200,
+      "decimals": 9,
+      "uiAmount": 2.8,
+      "raw": "2800000000"
+    },
+    {
+      "symbol": "JUP",
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "targetUsd": 300,
+      "decimals": 6,
+      "uiAmount": 1300,
+      "raw": "1300000000"
+    },
+    {
+      "symbol": "BONK",
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "targetUsd": 250,
+      "decimals": 5,
+      "uiAmount": 120000000,
+      "raw": "12000000000000"
+    },
+    {
+      "symbol": "DELIA",
+      "mint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+      "targetUsd": 1500,
+      "decimals": 6,
+      "uiAmount": 13000000,
+      "raw": "13000000000000"
+    },
+    {
+      "symbol": "INFINITE",
+      "mint": "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or",
+      "targetUsd": 1000,
+      "decimals": 6,
+      "uiAmount": 6900000,
+      "raw": "6900000000000"
+    },
+    {
+      "symbol": "TED",
+      "mint": "AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z",
+      "targetUsd": 400,
+      "decimals": 6,
+      "uiAmount": 2800000,
+      "raw": "2800000000000"
+    }
+  ],
+  "calls": [
+    {
+      "file": "coingecko/simple-token-price.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:19.507Z",
+      "error": null
+    },
+    {
+      "file": "coingecko/tokens-multi.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:21.061Z",
+      "error": null
+    },
+    {
+      "file": "coingecko/token-info-SOL.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:22.445Z",
+      "error": null
+    },
+    {
+      "file": "coingecko/token-info-JUP.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:23.808Z",
+      "error": null
+    },
+    {
+      "file": "coingecko/token-info-BONK.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:25.190Z",
+      "error": null
+    },
+    {
+      "file": "coingecko/token-info-DELIA.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:26.732Z",
+      "error": null
+    },
+    {
+      "file": "coingecko/token-info-INFINITE.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:28.145Z",
+      "error": null
+    },
+    {
+      "file": "coingecko/token-info-TED.json",
+      "source": "coingecko",
+      "status": 200,
+      "at": "2026-12-02T18:12:29.528Z",
+      "error": null
+    },
+    {
+      "file": "solana-rpc/get-multiple-accounts.json",
+      "source": "solana_rpc",
+      "status": 200,
+      "at": "2026-12-02T18:12:30.905Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-SOL-001pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:32.256Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-SOL-010pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:33.396Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-SOL-025pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:34.521Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-SOL-050pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:35.639Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-SOL-100pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:36.755Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-JUP-001pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:37.870Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-JUP-010pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:38.989Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-JUP-025pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:40.109Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-JUP-050pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:41.226Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-JUP-100pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:42.343Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-BONK-001pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:43.461Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-BONK-010pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:44.577Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-BONK-025pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:45.695Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-BONK-050pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:46.811Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-BONK-100pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:47.929Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-DELIA-001pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:49.046Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-DELIA-010pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:50.161Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-DELIA-025pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:51.278Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-DELIA-050pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:52.392Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-DELIA-100pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:53.506Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-INFINITE-001pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:54.637Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-INFINITE-010pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:55.753Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-INFINITE-025pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:56.869Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-INFINITE-050pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:57.984Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-INFINITE-100pct.json",
+      "source": "jupiter",
+      "status": 200,
+      "at": "2026-12-02T18:12:59.098Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-TED-001pct.json",
+      "source": "jupiter",
+      "status": 400,
+      "at": "2026-12-02T18:13:00.213Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-TED-010pct.json",
+      "source": "jupiter",
+      "status": 400,
+      "at": "2026-12-02T18:13:01.325Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-TED-025pct.json",
+      "source": "jupiter",
+      "status": 400,
+      "at": "2026-12-02T18:13:02.436Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-TED-050pct.json",
+      "source": "jupiter",
+      "status": 400,
+      "at": "2026-12-02T18:13:03.550Z",
+      "error": null
+    },
+    {
+      "file": "jupiter/quote-TED-100pct.json",
+      "source": "jupiter",
+      "status": 400,
+      "at": "2026-12-02T18:13:04.673Z",
+      "error": null
+    }
+  ],
+  "failures": [],
+  "addressesRemoved": [
+    {
+      "file": "coingecko/token-info-JUP.json",
+      "path": "response.body.data.attributes.developer_address"
+    },
+    {
+      "file": "coingecko/token-info-BONK.json",
+      "path": "response.body.data.attributes.developer_address"
+    },
+    {
+      "file": "coingecko/token-info-DELIA.json",
+      "path": "response.body.data.attributes.developer_address"
+    },
+    {
+      "file": "coingecko/token-info-INFINITE.json",
+      "path": "response.body.data.attributes.developer_address"
+    },
+    {
+      "file": "coingecko/token-info-TED.json",
+      "path": "response.body.data.attributes.developer_address"
+    }
+  ]
+}

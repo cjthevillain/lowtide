@@ -1,0 +1,36 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/** A generated 32-byte key (all bytes 7), not anybody's wallet. Listed in scripts/ci/public-addresses.json. */
+export const TEST_WALLET = 'US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx';
+export const JUP_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+
+// 1x1 transparent PNG, served for every third-party image so tests never touch the network.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+/** Page fixture: blocks all non-local requests (images get a stub) and collects console errors. */
+export const test = base.extend<{ errors: string[]; page: Page }>({
+  // eslint-disable-next-line no-empty-pattern
+  errors: async ({}, provide) => provide([]),
+  page: async ({ page, errors }, provide) => {
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) =>
+      route.request().resourceType() === 'image' ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : route.abort(),
+    );
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+    });
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await provide(page);
+  },
+});
+export { expect };
+
+/** Fail on serious or critical axe violations (WCAG 2.1 A and AA). */
+export async function expectNoSeriousA11y(page: Page) {
+  const { violations } = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(
+    bad.map((v) => `${v.impact}: ${v.id} (${v.nodes.length}) ${v.help} -> ${v.nodes[0]?.target.join(' ')}`),
+    'axe serious/critical violations',
+  ).toEqual([]);
+}

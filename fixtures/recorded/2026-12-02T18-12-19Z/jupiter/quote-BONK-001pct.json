@@ -1,0 +1,72 @@
+{
+  "request": {
+    "source": "jupiter",
+    "method": "GET",
+    "url": "https://lite-api.jup.ag/swap/v1/quote?inputMint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=120000000000&slippageBps=50",
+    "at": "2026-12-02T18:12:43.461Z",
+    "attempt": 1
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:43 GMT",
+      "content-type": "application/json"
+    },
+    "body": {
+      "inputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "inAmount": "120000000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "2594519",
+      "otherAmountThreshold": "2581547",
+      "swapMode": "ExactIn",
+      "slippageBps": 50,
+      "platformFee": null,
+      "priceImpactPct": "0.0010344917724955752515953213",
+      "routePlan": [
+        {
+          "swapInfo": {
+            "ammKey": "954xhUdxro5gewS9TG385HtgWu5dwZMGfQ9JAUEz33Ux",
+            "label": "Bonkswap",
+            "inputMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+            "outputMint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+            "inAmount": "120000000000",
+            "outAmount": "2597645",
+            "updateContextSlot": "476664449"
+          },
+          "percent": 100,
+          "bps": null
+        },
+        {
+          "swapInfo": {
+            "ammKey": "BCDdHonby65iduz3Ev3c9v5XjNkzyu5e56KRFHpBM4T9",
+            "label": "Raydium CLMM",
+            "inputMint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "inAmount": "2597645",
+            "outAmount": "2594519",
+            "updateContextSlot": "476664875"
+          },
+          "percent": 100,
+          "bps": null
+        }
+      ],
+      "contextSlot": 476664884,
+      "timeTaken": 0.002148759,
+      "swapUsdValue": "2.593296854243411537976",
+      "mostReliableAmmsQuoteReport": {
+        "info": {
+          "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU": "2594147",
+          "8B8KYcFPMjZyDtJ1BENsqhW3fEmMrB4ekoEQJiM6z3SC": "TesseraV has been paused...",
+          "BCDdHonby65iduz3Ev3c9v5XjNkzyu5e56KRFHpBM4T9": "2581481"
+        }
+      },
+      "longtailMarketQuoteReport": null,
+      "useIncurredSlippageForQuoting": null,
+      "useRewards": null,
+      "loadedLongtailToken": false,
+      "instructionVersion": null,
+      "transactionVersion": 0
+    }
+  },
+  "error": null
+}

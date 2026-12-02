@@ -1,0 +1,25 @@
+import { defineConfig } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
+import viteReact from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import path from "node:path";
+
+export default defineConfig({
+  // Dev server: ports 4310-4314 are reserved for this project on the shared machine (see docs/ARCHITECTURE.md).
+  server: { port: 4310, strictPort: true },
+  resolve: {
+    alias: { "@": path.resolve(import.meta.dirname, "src") },
+  },
+  plugins: [
+    // Order matters: Start first, then Nitro (server output), then React.
+    tanstackStart({
+      server: { entry: "server-entry" },
+      // Route code splitting (autoCodeSplitting) is on by default in Start 1.170: one chunk per route.
+    }),
+    // Node server build: `node .output/server/index.mjs` (honours PORT and HOST).
+    nitro({ preset: "node-server", compressPublicAssets: { gzip: true, brotli: true } }),
+    viteReact(),
+    tailwindcss(),
+  ],
+});

@@ -1,0 +1,109 @@
+/**
+ * TokenDetail: one token inside a wallet report (or the example basket). Served by GET /api/token/$mint?address=...
+ * Shows: you hold, price and 24h, the exit-door curve from about 16 real quotes, tiles, "What we see", one labelled
+ * AI line, and the sell review entry point.
+ */
+import { z } from 'zod';
+import { addIssues, checkTokenDetail } from './invariants';
+import {
+  Attribution,
+  ExampleInfo,
+  FreshnessBySource,
+  IsoUtc,
+  Label,
+  Percent,
+  PlainText,
+  RawAmount,
+  Reason,
+  SnapshotId,
+  TokenRef,
+  Unknown,
+  Usd,
+  WalletAddress,
+  measured,
+} from './primitives';
+import { CURVE_POINTS_MAX, CURVE_POINTS_MIN } from './rules';
+import { SourceHealthList } from './source-health';
+import { HoldingShape } from './wallet-report';
+
+/**
+ * One sampled sale size on the exit-door curve. x = size (on-screen USD), y = share of the screen price received.
+ *  quoted    received and pctReceived are known
+ *  no_route  nothing comes back at this size (received 0, pctReceived 0)
+ *  error     the quote failed; the point is a gap in the line, not a drop to 0
+ */
+export const CurvePoint = z
+  .object({
+    sizeRaw: RawAmount,
+    sizeUsd: z.number().nonnegative(),
+    /** Share of the bag this size is (0-100]. */
+    pctOfBag: z.number().gt(0).max(100),
+    outcome: z.enum(['quoted', 'no_route', 'error']),
+    receivedUsd: z.number().nonnegative().nullable(),
+    pctReceived: z.number().nonnegative().nullable(),
+    at: IsoUtc,
+  })
+  .refine(
+    (p) =>
+      p.outcome === 'quoted'
+        ? p.receivedUsd !== null && p.pctReceived !== null
+        : p.outcome === 'no_route'
+          ? p.receivedUsd === 0 && p.pctReceived === 0
+          : p.receivedUsd === null && p.pctReceived === null,
+    'curve point values match its outcome (errors are gaps, never zeros)',
+  );
+export type CurvePoint = z.infer<typeof CurvePoint>;
+
+export const ExitCurve = z.object({
+  snapshotId: SnapshotId,
+  source: z.literal('jupiter'),
+  /** The 95% line drawn across the chart. */
+  line: z.literal(95),
+  points: z.array(CurvePoint).min(CURVE_POINTS_MIN).max(CURVE_POINTS_MAX),
+  at: IsoUtc,
+});
+export type ExitCurve = z.infer<typeof ExitCurve>;
+
+/** The stat tiles under the chart ("Pool size", "24h volume", "Top 10 holders", "Creator share", ...). */
+export const TileId = z.enum(['pool_size', 'volume_24h', 'top10_holders', 'creator_share', 'holders', 'pool_age']);
+export const Tile = z.object({
+  id: TileId,
+  label: Label,
+  value: measured(z.number()),
+  unit: z.enum(['usd', 'pct', 'count', 'hours']),
+});
+export type Tile = z.infer<typeof Tile>;
+
+/**
+ * The one labelled AI line. Written only from the numbers on this page, never names a model, never gives advice.
+ * The UI always shows `label` with it.
+ */
+export const AiLine = z.object({
+  label: z.literal('AI explanation'),
+  text: PlainText,
+  generatedAt: IsoUtc,
+  basedOn: z.literal('numbers_on_this_page'),
+});
+export type AiLine = z.infer<typeof AiLine>;
+
+export const TokenDetailShape = z.object({
+  kind: z.literal('token_detail'),
+  schemaVersion: z.literal(1),
+  snapshotId: SnapshotId,
+  snapshotAt: IsoUtc,
+  address: WalletAddress,
+  example: ExampleInfo.nullable(),
+  token: TokenRef,
+  /** The same row as in the wallet report (same snapshot). */
+  holding: HoldingShape,
+  price: z.object({ usd: Usd, change24hPct: Percent }),
+  curve: z.union([ExitCurve, Unknown]),
+  tiles: z.array(Tile).max(6),
+  reasons: z.array(Reason).max(10),
+  ai: AiLine.nullable(),
+  freshness: FreshnessBySource,
+  sourceHealth: SourceHealthList,
+  attribution: Attribution,
+});
+export const TokenDetail = TokenDetailShape.superRefine((t, ctx) => addIssues(ctx, checkTokenDetail(t)));
+export type TokenDetail = z.infer<typeof TokenDetailShape>;

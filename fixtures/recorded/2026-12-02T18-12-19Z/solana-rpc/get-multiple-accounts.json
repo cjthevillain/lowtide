@@ -1,0 +1,117 @@
+{
+  "request": {
+    "source": "solana_rpc",
+    "method": "POST",
+    "url": "https://api.mainnet-beta.solana.com",
+    "at": "2026-12-02T18:12:30.905Z",
+    "attempt": 1,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getMultipleAccounts",
+      "params": [
+        [
+          "So11111111111111111111111111111111111111112",
+          "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+          "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+          "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+          "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or",
+          "AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z"
+        ],
+        {
+          "encoding": "base64",
+          "dataSlice": {
+            "offset": 44,
+            "length": 1
+          }
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:30 GMT",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "result": {
+        "context": {
+          "apiVersion": "4.4.2",
+          "slot": 476664823
+        },
+        "value": [
+          {
+            "data": [
+              "CQ==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 1937889064065,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709552000,
+            "space": 82
+          },
+          {
+            "data": [
+              "Bg==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 74282537543,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709552000,
+            "space": 82
+          },
+          {
+            "data": [
+              "BQ==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 1092343898134,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709552000,
+            "space": 82
+          },
+          {
+            "data": [
+              "Bg==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 2545080,
+            "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            "rentEpoch": 18446744073709552000,
+            "space": 373
+          },
+          {
+            "data": [
+              "Bg==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 602621280,
+            "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            "rentEpoch": 18446744073709552000,
+            "space": 388
+          },
+          {
+            "data": [
+              "Bg==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 1066800,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709552000,
+            "space": 82
+          }
+        ]
+      },
+      "id": 1
+    }
+  },
+  "error": null
+}

@@ -1,0 +1,76 @@
+{
+  "request": {
+    "source": "jupiter",
+    "method": "GET",
+    "url": "https://lite-api.jup.ag/swap/v1/quote?inputMint=daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=690000000000&slippageBps=50",
+    "at": "2026-12-02T18:12:55.753Z",
+    "attempt": 1
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:55 GMT",
+      "content-type": "application/json"
+    },
+    "body": {
+      "inputMint": "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or",
+      "inAmount": "690000000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "99274231",
+      "otherAmountThreshold": "98777860",
+      "swapMode": "ExactIn",
+      "slippageBps": 50,
+      "platformFee": null,
+      "priceImpactPct": "0.0064405101539191564741341139",
+      "routePlan": [
+        {
+          "swapInfo": {
+            "ammKey": "D4vs4bTfSRRPaew5uLSkxbsgSTxYqkGRJiokfNMwSHKt",
+            "label": "Pump.fun Amm",
+            "inputMint": "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or",
+            "outputMint": "So11111111111111111111111111111111111111112",
+            "inAmount": "690000000000",
+            "outAmount": "1378004244",
+            "updateContextSlot": "476664760"
+          },
+          "percent": 100,
+          "bps": null
+        },
+        {
+          "swapInfo": {
+            "ammKey": "8FnX3xo2yYw3EUE6w3nQA4GfXGS9wpK6oj3veJpbFzLo",
+            "label": "BisonFi",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "inAmount": "1378004244",
+            "outAmount": "99274231",
+            "updateContextSlot": "476664941"
+          },
+          "percent": 100,
+          "bps": null
+        }
+      ],
+      "contextSlot": 476664941,
+      "timeTaken": 0.001184313,
+      "swapUsdValue": "99.227467966021357812024",
+      "mostReliableAmmsQuoteReport": {
+        "info": {
+          "D4vs4bTfSRRPaew5uLSkxbsgSTxYqkGRJiokfNMwSHKt": "1378004244",
+          "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU": "99256612",
+          "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": "99238510"
+        }
+      },
+      "longtailMarketQuoteReport": null,
+      "useIncurredSlippageForQuoting": null,
+      "useRewards": null,
+      "loadedLongtailToken": false,
+      "instructionVersion": null,
+      "transactionVersion": 0,
+      "additionalIntermediateTokens": [
+        "3v39wuiJ4kGzsmd1w4DCFDWfGC2ScaJ9mXfZJaXvoREV",
+        "9XwQZG9ozhyYcFU4z7WLwhxAtVuGJ93sELNvMP9TyJUQ"
+      ]
+    }
+  },
+  "error": null
+}

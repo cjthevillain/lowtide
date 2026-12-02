@@ -1,5 +1,27 @@
+# dependencies
 node_modules/
+# env files: never commit real keys
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+# build output
 .output/
+/.nitro/
+/.tanstack/
+/dist/
+/coverage
+*.tsbuildinfo
+# misc
+.DS_Store
+*.pem
+*.log
+# runtime state
+/.data/
+# CI output (reports, screenshots, Lighthouse runs)
+/.e2e/
+/playwright-report/
+/test-results/
+/.lighthouseci/
+/ci-reports/

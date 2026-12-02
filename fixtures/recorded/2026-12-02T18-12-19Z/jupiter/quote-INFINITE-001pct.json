@@ -1,0 +1,76 @@
+{
+  "request": {
+    "source": "jupiter",
+    "method": "GET",
+    "url": "https://lite-api.jup.ag/swap/v1/quote?inputMint=daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=69000000000&slippageBps=50",
+    "at": "2026-12-02T18:12:54.637Z",
+    "attempt": 1
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:54 GMT",
+      "content-type": "application/json"
+    },
+    "body": {
+      "inputMint": "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or",
+      "inAmount": "69000000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "9982000",
+      "otherAmountThreshold": "9932090",
+      "swapMode": "ExactIn",
+      "slippageBps": 50,
+      "platformFee": null,
+      "priceImpactPct": "0.0009783276343305061637603342",
+      "routePlan": [
+        {
+          "swapInfo": {
+            "ammKey": "E69ekbiwbbfX27cPe6uMRbMTaBU7Sd4nvAQxWcMhggF4",
+            "label": "Whirlpool",
+            "inputMint": "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or",
+            "outputMint": "So11111111111111111111111111111111111111112",
+            "inAmount": "69000000000",
+            "outAmount": "138550224",
+            "updateContextSlot": "476664808"
+          },
+          "percent": 100,
+          "bps": null
+        },
+        {
+          "swapInfo": {
+            "ammKey": "EKmGhX4PYx14iKYsXmBgL5eLrQbix8PxU2Jfdk8XN5ue",
+            "label": "Phoenix",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "inAmount": "138550224",
+            "outAmount": "9982000",
+            "updateContextSlot": "476664935"
+          },
+          "percent": 100,
+          "bps": null
+        }
+      ],
+      "contextSlot": 476664935,
+      "timeTaken": 0.001460423,
+      "swapUsdValue": "9.977297988204262128",
+      "mostReliableAmmsQuoteReport": {
+        "info": {
+          "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": "9973425",
+          "D4vs4bTfSRRPaew5uLSkxbsgSTxYqkGRJiokfNMwSHKt": "138488723",
+          "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU": "9979406"
+        }
+      },
+      "longtailMarketQuoteReport": null,
+      "useIncurredSlippageForQuoting": null,
+      "useRewards": null,
+      "loadedLongtailToken": false,
+      "instructionVersion": null,
+      "transactionVersion": 0,
+      "additionalIntermediateTokens": [
+        "3v39wuiJ4kGzsmd1w4DCFDWfGC2ScaJ9mXfZJaXvoREV",
+        "9XwQZG9ozhyYcFU4z7WLwhxAtVuGJ93sELNvMP9TyJUQ"
+      ]
+    }
+  },
+  "error": null
+}

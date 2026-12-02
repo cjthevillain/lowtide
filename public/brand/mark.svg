@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>
+<radialGradient id="vdb" cx="0.34" cy="0.22" r="0.95"><stop offset="0" stop-color="#2A3D49"/><stop offset="0.45" stop-color="#0E161B"/><stop offset="1" stop-color="#030506"/></radialGradient>
+<linearGradient id="vdr" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.42" stop-color="#BFEFFF" stop-opacity="0.22"/><stop offset="0.7" stop-color="#62E0FF" stop-opacity="0.35"/><stop offset="1" stop-color="#8FEAFF" stop-opacity="0.95"/></linearGradient>
+<linearGradient id="vdl" x1="0" y1="338" x2="0" y2="449" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7CE6FF"/><stop offset="0.45" stop-color="#38C2EA"/><stop offset="1" stop-color="#0B6485"/></linearGradient>
+<linearGradient id="vds" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8DEAFF"/><stop offset="0.36" stop-color="#E4FAFF"/><stop offset="0.62" stop-color="#A5EEFF"/><stop offset="1" stop-color="#63DDFB"/></linearGradient>
+<radialGradient id="vdk" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.7"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+<linearGradient id="vdsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="vdc"><circle cx="256" cy="256" r="193"/></clipPath><clipPath id="vdc0"><circle cx="256" cy="256" r="206"/></clipPath>
+<clipPath id="vdcl"><path d="M81.29 338A174.71 17.47 0 0 1 430.71 338V512H81.29Z M0 338H512V512H0Z"/></clipPath>
+<filter id="vdf3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="vdf8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="vdf16" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<g opacity="1">
+<circle cx="256" cy="256" r="206" fill="url(#vdb)"/>
+<g clip-path="url(#vdc)">
+ <ellipse cx="256" cy="332" rx="157.24" ry="70" fill="#62E0FF" opacity="0.16" filter="url(#vdf16)"/>
+ <path d="M76.14 186A179.86 13 0 0 0 435.86 186" fill="none" stroke="#DFF8FF" stroke-width="2.5" opacity="0.1"/>
+ <g clip-path="url(#vdcl)">
+  <rect x="0" y="318.53" width="512" height="193.47" fill="url(#vdl)"/>
+  <circle cx="256" cy="256" r="193" fill="none" stroke="#03222E" stroke-width="44" opacity="0.55" filter="url(#vdf16)"/>
+  <ellipse cx="256" cy="427" rx="120" ry="40" fill="url(#vdk)" opacity="0.75"/>
+ </g>
+ <ellipse cx="256" cy="338" rx="174.71" ry="17.47" fill="url(#vds)"/>
+ <ellipse cx="256" cy="338" rx="174.71" ry="17.47" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.5"/>
+</g>
+<circle cx="256" cy="256" r="203" fill="none" stroke="url(#vdr)" stroke-width="6"/>
+<circle cx="256" cy="256" r="193" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1.5"/>
+<path d="M391.83,406.86 A203 203 0 0 1 120.17,406.86" fill="none" stroke="#62E0FF" stroke-width="9" stroke-linecap="round" opacity="0.8" filter="url(#vdf8)"/>
+<path d="M104.35,188.48 A166 166 0 0 1 215.84,94.93" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" opacity="0.92" filter="url(#vdf3)"/>
+<g clip-path="url(#vdc)"><ellipse cx="190" cy="150" rx="150" ry="74" transform="rotate(-38 190 150)" fill="url(#vdk)" opacity="0.2"/></g>
+<path d="M92.04,230.03 A166 166 0 0 1 94.93,215.84" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.7" filter="url(#vdf3)"/>
+
+</g></svg>

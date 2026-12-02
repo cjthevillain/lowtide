@@ -1,0 +1,55 @@
+/**
+ * API envelope. A success returns the payload itself (WalletReport, TokenDetail, RoundTripCheck, Health).
+ * A failure returns `{ error: ApiError }` with the HTTP status from API_ERROR_STATUS.
+ *
+ * "No buyers" is NEVER an API error: it is a normal 200 payload whose rows carry `quote.kind = 'no_route'`.
+ * A failed source call inside a 200 payload is a row with `quote.kind = 'error'` (shown as "Not available").
+ */
+import { z } from 'zod';
+import { ExternalSource, PlainText } from './primitives';
+import { SourceHealthList } from './source-health';
+
+export const ApiError = z.discriminatedUnion('code', [
+  z.object({ code: z.literal('invalid_address'), message: PlainText, field: z.string().min(1) }),
+  z.object({
+    code: z.literal('invalid_request'),
+    message: PlainText,
+    issues: z.array(z.object({ path: z.string(), message: z.string().min(1) })).max(20),
+  }),
+  z.object({ code: z.literal('not_found'), message: PlainText }),
+  z.object({ code: z.literal('rate_limited'), message: PlainText, retryAfterSec: z.number().int().positive() }),
+  z.object({
+    code: z.literal('upstream_unavailable'),
+    message: PlainText,
+    source: ExternalSource,
+    retryAfterSec: z.number().int().positive().nullable(),
+  }),
+  z.object({ code: z.literal('not_implemented'), message: PlainText, route: z.string().startsWith('/api/') }),
+  z.object({ code: z.literal('internal'), message: PlainText, requestId: z.string().nullable() }),
+]);
+export type ApiError = z.infer<typeof ApiError>;
+export type ApiErrorCode = ApiError['code'];
+
+export const ApiErrorBody = z.object({ error: ApiError });
+export type ApiErrorBody = z.infer<typeof ApiErrorBody>;
+
+export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
+  invalid_address: 400,
+  invalid_request: 400,
+  not_found: 404,
+  rate_limited: 429,
+  upstream_unavailable: 503,
+  not_implemented: 501,
+  internal: 500,
+};
+
+/** GET /api/health: always 200 while the process runs; per-source health says what works. */
+export const Health = z.object({
+  ok: z.literal(true),
+  name: z.literal('lowtide'),
+  version: z.string().min(1),
+  commit: z.string().nullable(),
+  uptimeSec: z.number().int().nonnegative(),
+  sources: SourceHealthList,
+});
+export type Health = z.infer<typeof Health>;

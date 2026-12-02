@@ -1,0 +1,158 @@
+/**
+ * Smoke test for a RUNNING Lowtide server: read-only GETs that check every API answer against the zod contracts and
+ * every page against the hard rules (CoinGecko credit, no advice words, no "safe", real 404s, security headers).
+ *
+ *   npm run smoke:live                          builds nothing; starts .output on a free port 4310-4314, stops it by PID
+ *   npm run smoke:live -- http://127.0.0.1:4311 a server you started
+ *   npm run smoke:live -- https://preview.example   a private preview (GET only, about 20 requests)
+ *
+ * Env: SMOKE_BASIC_AUTH="user:password" for a gated preview. Never sends a POST, never prints a key. Exit 1 on failure.
+ * Until the engine lands, the data routes answer 501 not_implemented; the test accepts that or a valid 200 payload.
+ */
+import { API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, TokenDetail, WalletReport } from '../src/contracts';
+import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from '../src/contracts/constants';
+// @ts-expect-error plain .mjs helper without types
+import { COPY } from './ci/copy-rules.mjs';
+// @ts-expect-error plain .mjs helper without types
+import { ciServerEnv } from './ci/config.mjs';
+// @ts-expect-error plain .mjs helper without types
+import { freePort, startServer, waitForUrl } from './ci/lib.mjs';
+
+const TEST_WALLET = 'US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx'; // generated test key, not a wallet
+const JUP_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+const copyRules = COPY as [RegExp, string][];
+
+let base = (process.argv[2] || process.env.SMOKE_URL || '').replace(/\/+$/, '');
+let server: { stop: () => Promise<void> } | null = null;
+if (!base) {
+  const port: number = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  server = startServer(port, ciServerEnv);
+  await waitForUrl(base + '/api/health');
+} else if (!/^https?:\/\//.test(base)) {
+  console.error('Usage: npm run smoke:live [-- <baseUrl>]');
+  process.exit(2);
+}
+const auth: Record<string, string> = process.env.SMOKE_BASIC_AUTH ? { authorization: 'Basic ' + Buffer.from(process.env.SMOKE_BASIC_AUTH).toString('base64') } : {};
+
+const results: { name: string; ok: boolean; detail: string }[] = [];
+function check(name: string, ok: unknown, detail = '') {
+  results.push({ name, ok: !!ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '  -> ' + detail : ''}`);
+}
+
+type Got = { status: number; text: string; body: unknown; headers: Headers; error?: string };
+async function get(path: string, accept = 'application/json'): Promise<Got> {
+  try {
+    const res = await fetch(base + path, { headers: { accept, ...auth }, redirect: 'manual', signal: AbortSignal.timeout(60_000) });
+    const text = await res.text();
+    let body: unknown = null;
+    if (accept === 'application/json') {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        /* checked by callers */
+      }
+    }
+    return { status: res.status, text, body, headers: res.headers };
+  } catch (e) {
+    return { status: 0, text: '', body: null, headers: new Headers(), error: String((e as Error).message) };
+  }
+}
+
+// Strings in an API payload that are our words (not token names, symbols, ids or links).
+const NOT_COPY = new Set(['name', 'symbol', 'mint', 'inMint', 'outMint', 'address', 'id', 'url', 'logoUrl', 'route', 'path', 'snapshotId', 'requestId', 'commit']);
+function copyOf(v: unknown, key = '', out: string[] = [], names: string[] = []): string[] {
+  if (typeof v === 'string') {
+    if (!NOT_COPY.has(key) && !/^https?:\/\//.test(v)) out.push(names.reduce((s, n) => s.split(n).join(' '), v));
+  } else if (Array.isArray(v)) v.forEach((x) => copyOf(x, key, out, names));
+  else if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    const own = [o.name, o.symbol].filter((n): n is string => typeof n === 'string' && n.trim().length > 1);
+    for (const [k, x] of Object.entries(o)) copyOf(x, k, out, [...names, ...own]);
+  }
+  return out;
+}
+function noBannedWords(name: string, pieces: string[]) {
+  const bad = pieces.flatMap((s) => copyRules.filter(([re]) => re.test(s)).map(([, why]) => `${why}: "${s.slice(0, 60)}"`));
+  check(`${name}: no "safe", advice or promise words`, bad.length === 0, bad.slice(0, 2).join(' | '));
+}
+/** A data route: a valid payload (200) or a contract-valid error with the matching status. */
+function dataRoute(name: string, r: Got, schema: { safeParse: (x: unknown) => { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } } }, allowed: string[]) {
+  if (r.status === 200) {
+    const p = schema.safeParse(r.body);
+    check(`${name}: 200 payload matches the contract`, p.success, p.error?.issues.slice(0, 2).map((i) => `${i.path.join('.')}: ${i.message}`).join(' | '));
+  } else {
+    const e = ApiErrorBody.safeParse(r.body);
+    const code = e.success ? e.data.error.code : null;
+    check(
+      `${name}: answers ${allowed.join(' or ')}`,
+      e.success && code && allowed.includes(code) && API_ERROR_STATUS[code] === r.status,
+      `status ${r.status} ${code ?? r.error ?? r.text.slice(0, 80)}`,
+    );
+    check(`${name}: error is not cached`, /no-store/.test(r.headers.get('cache-control') ?? ''));
+  }
+  if (r.body) noBannedWords(name, copyOf(r.body));
+}
+const visibleText = (html: string) =>
+  html
+    .replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, '') // React text separators sit inside words ("Data<!-- -->:")
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ');
+
+let code = 1;
+try {
+  console.log(`Lowtide smoke test against ${base}\n`);
+
+  // ---- health
+  const health = await get('/api/health');
+  const h = Health.safeParse(health.body);
+  check('GET /api/health: 200 and matches the contract', health.status === 200 && h.success, `status ${health.status} ${health.error ?? ''}`);
+  check('health: names every outside source once', h.success && ['coingecko', 'jupiter', 'solana_rpc'].every((s) => h.data.sources.some((x) => x.source === s)));
+  check('health: leaks no key or env name', !/CG-[A-Za-z0-9]{10,}|COINGECKO_PRO|x-cg-pro-api-key/i.test(health.text));
+
+  // ---- data routes
+  dataRoute(`GET /api/wallet/<test key>`, await get(`/api/wallet/${TEST_WALLET}`), WalletReport, ['not_implemented']);
+  const ex = await get(`/api/wallet/${EXAMPLE_ADDRESS}`);
+  dataRoute('GET /api/wallet/example-basket', ex, WalletReport, ['not_implemented']);
+  if (ex.status === 200) {
+    const r = WalletReport.safeParse(ex.body);
+    check('example basket: carries the Example label', r.success && r.data.example !== null && r.data.example.label.startsWith('Example'));
+  }
+  dataRoute('GET /api/wallet/not-a-wallet', await get('/api/wallet/not-a-wallet'), WalletReport, ['invalid_address']);
+  dataRoute(`GET /api/token/<JUP>`, await get(`/api/token/${JUP_MINT}?address=${TEST_WALLET}`), TokenDetail, ['not_implemented']);
+  dataRoute('GET /api/token/not-a-mint', await get('/api/token/not-a-mint'), TokenDetail, ['invalid_address']);
+  dataRoute('GET /api/check (no query)', await get('/api/check'), RoundTripCheck, ['invalid_request']);
+  dataRoute('GET /api/check?mint=<JUP>&usd=500', await get(`/api/check?mint=${JUP_MINT}&usd=500`), RoundTripCheck, ['not_implemented']);
+
+  // ---- pages: credit, words, headers
+  const pages = ['/', `/w/${TEST_WALLET}`, `/w/${EXAMPLE_ADDRESS}`, `/w/${TEST_WALLET}/t/${JUP_MINT}`, '/check', '/watch', '/how'];
+  for (const path of pages) {
+    const p = await get(path, 'text/html');
+    const text = visibleText(p.text);
+    check(`page ${path}: 200 HTML`, p.status === 200 && /<html/i.test(p.text), `status ${p.status} ${p.error ?? ''}`);
+    check(`page ${path}: "${COINGECKO_ATTRIBUTION_TEXT}" credit, linked`, text.includes(COINGECKO_ATTRIBUTION_TEXT) && p.text.includes(`href="${COINGECKO_API_URL}"`));
+    check(`page ${path}: security headers`, !!p.headers.get('content-security-policy') && p.headers.get('x-content-type-options') === 'nosniff');
+    noBannedWords(`page ${path}`, [text]);
+    if (path.includes(TEST_WALLET)) check(`page ${path}: no recorded example data`, !/real quotes recorded/i.test(text));
+  }
+  const bad = await get('/w/not-a-wallet', 'text/html');
+  check('page /w/not-a-wallet: plain error, not a crash', bad.status < 500 && /not a Solana address/i.test(visibleText(bad.text)), `status ${bad.status}`);
+  const nf = await get('/no-such-page', 'text/html');
+  check('unknown page is a real 404', nf.status === 404, `status ${nf.status}`);
+  const lab = await get('/lab/tokens', 'text/html');
+  check('token lab is not served (404) unless LOWTIDE_LAB=1', lab.status === 404, `status ${lab.status}`);
+
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\nSummary: ${results.length - failed.length}/${results.length} checks passed against ${base}`);
+  if (failed.length) console.log('Failed:\n' + failed.map((f) => `  - ${f.name}${f.detail ? ' (' + f.detail + ')' : ''}`).join('\n'));
+  code = failed.length ? 1 : 0;
+} finally {
+  await server?.stop();
+}
+process.exit(code);

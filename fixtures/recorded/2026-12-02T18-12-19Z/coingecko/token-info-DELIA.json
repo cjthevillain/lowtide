@@ -1,0 +1,83 @@
+{
+  "request": {
+    "source": "coingecko",
+    "method": "GET",
+    "url": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6/info",
+    "at": "2026-12-02T18:12:26.732Z",
+    "attempt": 1
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:27 GMT",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "data": {
+        "id": "solana_3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+        "type": "token",
+        "attributes": {
+          "address": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+          "name": "Delia",
+          "symbol": "DELIA",
+          "decimals": 6,
+          "image_url": "https://coin-images.coingecko.com/coins/images/102180505/large/y1c1dai5rdjota4kclbmvfg0vx90.?1796193762",
+          "image": {
+            "thumb": "https://coin-images.coingecko.com/coins/images/102180505/thumb/y1c1dai5rdjota4kclbmvfg0vx90.?1796193762",
+            "small": "https://coin-images.coingecko.com/coins/images/102180505/small/y1c1dai5rdjota4kclbmvfg0vx90.?1796193762",
+            "large": "https://coin-images.coingecko.com/coins/images/102180505/large/y1c1dai5rdjota4kclbmvfg0vx90.?1796193762"
+          },
+          "banner_image_url": null,
+          "coingecko_coin_id": "delia",
+          "websites": [
+            "https://delia.lol"
+          ],
+          "discord_url": null,
+          "farcaster_url": null,
+          "zora_url": null,
+          "telegram_handle": null,
+          "twitter_handle": "sappyalien",
+          "description": "",
+          "gt_score": 68.31168831168831,
+          "gt_score_details": {
+            "pool": 54.286,
+            "transaction": 80,
+            "creation": 0,
+            "info": 100,
+            "holders": 71.25
+          },
+          "gt_verified": true,
+          "categories": [
+            "Pump Fun"
+          ],
+          "gt_category_ids": [
+            "pump-fun"
+          ],
+          "holders": {
+            "count": 949,
+            "distribution_percentage": {
+              "top_10": "34.4444",
+              "11_20": "9.5441",
+              "21_40": "12.964",
+              "rest": "43.0475"
+            },
+            "last_updated": "2026-12-02T18:11:55Z"
+          },
+          "mint_authority": "no",
+          "freeze_authority": "no",
+          "is_honeypot": "unknown",
+          "is_nsfw": false,
+          "developer_address": "[address removed]",
+          "developer_holding_percentage": "0.0",
+          "launchpad_details": {
+            "graduation_percentage": 100,
+            "completed": true,
+            "completed_at": "2026-11-30T16:08:00.000Z",
+            "migrated_destination_pool_address": "7hd1X8mJcBfZKsHNH14FjSEzhXv11WsbYtV78hKQvJai"
+          }
+        }
+      }
+    }
+  },
+  "error": null
+}

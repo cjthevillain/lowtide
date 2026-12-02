@@ -1,0 +1,72 @@
+{
+  "request": {
+    "source": "jupiter",
+    "method": "GET",
+    "url": "https://lite-api.jup.ag/swap/v1/quote?inputMint=3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=130000000000&slippageBps=50",
+    "at": "2026-12-02T18:12:49.046Z",
+    "attempt": 1
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Wed, 02 Dec 2026 18:12:49 GMT",
+      "content-type": "application/json"
+    },
+    "body": {
+      "inputMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+      "inAmount": "130000000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "16140000",
+      "otherAmountThreshold": "16059300",
+      "swapMode": "ExactIn",
+      "slippageBps": 50,
+      "platformFee": null,
+      "priceImpactPct": "0.003022120181140885184180584",
+      "routePlan": [
+        {
+          "swapInfo": {
+            "ammKey": "7hd1X8mJcBfZKsHNH14FjSEzhXv11WsbYtV78hKQvJai",
+            "label": "Pump.fun Amm",
+            "inputMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+            "outputMint": "So11111111111111111111111111111111111111112",
+            "inAmount": "130000000000",
+            "outAmount": "224040935",
+            "updateContextSlot": "476664883"
+          },
+          "percent": 100,
+          "bps": null
+        },
+        {
+          "swapInfo": {
+            "ammKey": "5eXgTpUCEKwUg9Ruud3zdpx1wW5QaZs4eCMLYzP7ksfT",
+            "label": "Phoenix",
+            "inputMint": "So11111111111111111111111111111111111111112",
+            "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "inAmount": "224040935",
+            "outAmount": "16140000",
+            "updateContextSlot": "476664910"
+          },
+          "percent": 100,
+          "bps": null
+        }
+      ],
+      "contextSlot": 476664910,
+      "timeTaken": 0.001058681,
+      "swapUsdValue": "16.13239726804415856",
+      "mostReliableAmmsQuoteReport": {
+        "info": {
+          "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU": "16136855",
+          "7hd1X8mJcBfZKsHNH14FjSEzhXv11WsbYtV78hKQvJai": "224040935",
+          "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": "16134566"
+        }
+      },
+      "longtailMarketQuoteReport": null,
+      "useIncurredSlippageForQuoting": null,
+      "useRewards": null,
+      "loadedLongtailToken": false,
+      "instructionVersion": null,
+      "transactionVersion": 0
+    }
+  },
+  "error": null
+}

@@ -1,0 +1,38 @@
+/**
+ * App chrome for every app page: desktop sidebar from 1024 px, mobile bottom tab bar below that, and the
+ * source-health banner slot above the page content. The landing page does not use it.
+ */
+import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { SourceHealthProvider, SourceHealthSlot } from "../SourceHealthBanner";
+import { Logo } from "./Logo";
+import { SidebarLinks, TabLinks } from "./NavLinks";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <SourceHealthProvider>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-fg-1 focus:px-4 focus:py-2 focus:text-on-light">
+        Skip to content
+      </a>
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-sidebar flex-col gap-8 border-r border-hairline bg-bg px-4 py-6 lg:flex" aria-label="Sidebar">
+        <Link to="/" className="px-3" aria-label="Lowtide home">
+          <Logo />
+        </Link>
+        <nav aria-label="Main">
+          <SidebarLinks />
+        </nav>
+        {/* Bottom of the sidebar: the wallet chip. */}
+        <div className="mt-auto" data-slot="sidebar-footer" />
+      </aside>
+      <div className="lg:pl-sidebar">
+        <main id="main" className="app-main mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 lg:px-8 lg:pt-8">
+          <SourceHealthSlot />
+          {children}
+        </main>
+      </div>
+      <nav aria-label="Tabs" className="tabbar-pos fixed inset-x-4 z-20 lg:hidden">
+        <TabLinks />
+      </nav>
+    </SourceHealthProvider>
+  );
+}

@@ -1,0 +1,52 @@
+import { z } from 'zod';
+import { Decimals, ExternalSource, IsoUtc, PlainText, RawAmount, SolanaAddress } from './primitives';
+
+/** What went wrong when a source call failed. Never the same thing as "no buyers". */
+export const SourceErrorCode = z.enum(['rate_limited', 'timeout', 'http_error', 'bad_response', 'network']);
+export type SourceErrorCode = z.infer<typeof SourceErrorCode>;
+
+/**
+ * The outcome of one Jupiter quote. Four different things, kept apart on purpose:
+ *  quoted      a route came back; `outUsd` is what the sale pays (after price impact and pool fees)
+ *  no_route    Jupiter answered and found no route: "No buyers right now". A real answer, worth 0.
+ *  error       the call failed (429, timeout, 5xx...). We do NOT know the value. Never shown as "No buyers".
+ *  not_quoted  we did not ask (no price to compare with, frozen account, dust, engine not built yet)
+ */
+export const QuoteOutcome = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('quoted'),
+    source: z.literal('jupiter'),
+    at: IsoUtc,
+    inMint: SolanaAddress,
+    inAmountRaw: RawAmount,
+    outMint: SolanaAddress,
+    outAmountRaw: RawAmount,
+    outDecimals: Decimals,
+    /** outAmount in USD (out token amount x its CoinGecko price). */
+    outUsd: z.number().nonnegative(),
+    /** Number of route legs, when Jupiter reports them. */
+    routeLegs: z.number().int().min(1).nullable(),
+    /** Jupiter's own price-impact figure. Kept for QA only: never headline it. */
+    jupiterPriceImpactPct: z.number().nullable(),
+    slippageBps: z.number().int().min(0).max(10_000),
+  }),
+  z.object({
+    kind: z.literal('no_route'),
+    source: z.literal('jupiter'),
+    at: IsoUtc,
+    inMint: SolanaAddress,
+    inAmountRaw: RawAmount,
+  }),
+  z.object({
+    kind: z.literal('error'),
+    source: ExternalSource,
+    at: IsoUtc,
+    error: SourceErrorCode,
+    message: PlainText.nullable(),
+  }),
+  z.object({
+    kind: z.literal('not_quoted'),
+    reason: z.enum(['no_price', 'frozen', 'dust', 'nothing_to_sell', 'not_implemented']),
+  }),
+]);
+export type QuoteOutcome = z.infer<typeof QuoteOutcome>;

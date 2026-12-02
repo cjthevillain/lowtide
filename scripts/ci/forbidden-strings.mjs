@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+// Forbidden strings.
+//  1. Everywhere (tracked files, commit messages, author and committer): tool or model names, co-author trailers,
+//     local paths, leftovers from the earlier project.
+//  2. UI copy (string literals and JSX text in src, plus README.md): no "safe" (say "protect"), no advice words,
+//     no old product name.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { root } from './lib.mjs';
+import { extractCopy } from './copy-extract.mjs';
+import { COPY } from './copy-rules.mjs';
+
+const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+
+const EVERYWHERE = [
+  [/co-authored-by/i, 'co-author trailer'],
+  [/generated (with|by)/i, '"Generated with/by" line'],
+  [/pm\.me\b/i, 'private email domain'],
+];
+
+// Files that state the rules themselves, the lockfile, and the router's generated route tree.
+const ALLOW_FILES = new Set(['scripts/ci/forbidden-strings.mjs', 'package-lock.json', 'src/routeTree.gen.ts']);
+const BINARY = /\.(png|jpe?g|gif|ico|webp|woff2?)$/i;
+// UI copy lives in src (not tests, not the synthetic test factory) and in the README.
+const isCopyFile = (f) => (f === 'README.md' || (/^src\/.*\.(tsx?|json)$/.test(f) && !/\.test\.tsx?$|test-factory\.ts$|routeTree\.gen\.ts$/.test(f)));
+
+const problems = [];
+const files = [...new Set([...git('ls-files').split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean);
+for (const f of files) {
+  if (ALLOW_FILES.has(f) || BINARY.test(f)) continue;
+  const p = path.join(root, f);
+  if (!fs.existsSync(p)) continue;
+  const text = fs.readFileSync(p, 'utf8');
+  text.split('\n').forEach((line, i) => {
+    for (const [re, why] of EVERYWHERE) if (re.test(line)) problems.push(`${f}:${i + 1}: ${why}: ${line.trim().slice(0, 100)}`);
+  });
+  if (isCopyFile(f)) {
+    const pieces = f.endsWith('.md') || f.endsWith('.json') ? text.split('\n').map((s, i) => ({ text: s, line: i + 1 })) : extractCopy(text);
+    const srcLines = text.split('\n');
+    for (const { text: s, line } of pieces) {
+      // A line that holds a technical token, not words for people (e.g. a CSP keyword), opts out with this marker.
+      if (srcLines[line - 1]?.includes('copy-check: not-copy')) continue;
+      for (const [re, why] of COPY) if (re.test(s)) problems.push(`${f}:${line}: ${why}: "${s.trim().slice(0, 100)}"`);
+    }
+  }
+}
+
+// Commit messages and author/committer identities. CI_BASE_REF limits the range (e.g. main); default: whole history.
+const range = process.env.CI_BASE_REF ? [`${process.env.CI_BASE_REF}..HEAD`] : ['HEAD'];
+const log = git('log', ...range, '--format=%H%x1f%an <%ae>%x1f%cn <%ce>%x1f%B%x1e').split('\x1e').filter((s) => s.trim());
+for (const rec of log) {
+  const [sha, author, committer, body] = rec.trim().split('\x1f');
+  for (const [re, why] of EVERYWHERE) {
+    for (const [where, text] of [['message', body], ['author', author], ['committer', committer]]) {
+      if (text && re.test(text)) problems.push(`commit ${sha.slice(0, 8)} ${where}: ${why}`);
+    }
+  }
+}
+
+if (problems.length) {
+  console.error('Forbidden strings found:\n' + problems.map((p) => '  - ' + p).join('\n'));
+  process.exit(1);
+}
+console.log(`Forbidden-strings check passed (${files.length} files, ${log.length} commits).`);
