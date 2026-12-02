@@ -60,7 +60,7 @@ the server only, with the key in the `x-cg-pro-api-key` header:
 | `networks/solana/tokens/{address}/info` | Holders, top-10 share, creator share (token page tiles) |
 | `networks/solana/tokens/{address}/pools` | Pool size, age and volume (token page tiles) |
 
-Every screen that shows CoinGecko data carries the credit "Data: CoinGecko API", linked to
+Every screen that shows CoinGecko data carries the credit "Powered by CoinGecko API", linked to
 <https://www.coingecko.com/en/api>; a CI check fails the build when a page loses it. Prices are cached for 60 seconds
 and requests are shared between visitors (see the caching plan in the architecture doc).
 

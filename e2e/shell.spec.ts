@@ -19,7 +19,7 @@ test.describe('shell routes', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
       await expect(page).toHaveTitle(/Lowtide/);
       const credit = page.getByTestId('attribution').locator('visible=true').first();
-      await expect(credit).toContainText('Data: CoinGecko API');
+      await expect(credit).toContainText('Powered by CoinGecko API');
       await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
       if (path !== '/how') await expect(page.getByTestId('empty-state')).toBeVisible();
       await expectNoSeriousA11y(page);

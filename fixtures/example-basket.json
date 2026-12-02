@@ -711,7 +711,7 @@
     "reason": "not_applicable"
   },
   "attribution": {
-    "text": "Data: CoinGecko API",
+    "text": "Powered by CoinGecko API",
     "url": "https://www.coingecko.com/en/api",
     "quotes": "Jupiter"
   }
