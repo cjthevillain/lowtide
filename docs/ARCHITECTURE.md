@@ -38,7 +38,8 @@ src/
   lib/              format.ts (money, %, amounts, short addresses), lab-flag.ts.
   server/           Server-only code: http.ts (JSON and errors), api.ts (the data API), fns.ts (server functions for
                     loaders), rate-limit.ts (per-IP limits), health.ts, security-headers.ts (CSP with the request's
-                    nonce), api-routes.ts (JSON 404 and 405 for /api paths and methods with no route), compress.ts, lab.ts.
+                    nonce), api-routes.ts (JSON 404 and 405 for /api paths and methods with no route), compress.ts, lab.ts,
+                    preview-gate.ts (the private preview password, off unless PREVIEW_PASSWORD is set).
     watch/            Watch (see Watch): rules.ts (pure alert rules), store.ts (watch files), push.ts (VAPID, web
                       push), watcher.ts (the loop), service.ts (the Watch API, capacity, the process-wide service).
     plugins/          watcher.ts: the Nitro plugin that starts the Watch loop on boot.
@@ -391,6 +392,27 @@ Referrer-Policy and a Permissions-Policy everywhere; HTML pages also get the Con
 - Tests: `security-headers.test.ts` (the policy), `e2e/csp.spec.ts` (landing, wallet, holdings, Check, Watch, How
   and a share page: no `securitypolicyviolation` event and no CSP console message, a control that needs hydration
   works, a nonce in `script-src` and no `'unsafe-inline'`, a fresh nonce per response).
+
+## Private preview gate
+
+`src/server/preview-gate.ts`, run first by `src/server-entry.ts`. Off unless `PREVIEW_PASSWORD` is set (a private
+preview deployment only; never local dev, CI or the public launch).
+
+- With it set, every request needs the password except `GET`/`HEAD /api/health` (the container healthcheck) and
+  `/sw.js`, `/manifest.webmanifest`, `/favicon.ico` (nothing private; an installed home-screen app or a service worker
+  update check may fetch them without the page's cookies).
+- A page navigation without the password gets a small password page (401, no-store, no script). The form posts to
+  `/_preview`, which sets the `lt_preview` cookie (an HMAC of a fixed label keyed by the password, never the password;
+  HttpOnly, SameSite=Lax, Secure over HTTPS, 30 days) and redirects back to the page (same-site paths only).
+  Changing `PREVIEW_PASSWORD` signs everyone out. A cookie rather than Basic auth, because an installed home-screen
+  app does not keep a Basic login.
+- Scripts can send HTTP Basic auth with any username instead (`SMOKE_BASIC_AUTH` for `npm run smoke:live`).
+- API calls without the password get a plain 401. Password tries are limited per IP (10, then one every 30 s),
+  right or wrong. Every page and API response carries `X-Robots-Tag: noindex` while the gate is on.
+- Not gated: the built static files in `.output/public` (hashed JS and CSS, `public/` images, icons, the hero
+  video). The production server serves them before the server entry runs. They hold no data and no keys; every
+  page, every API answer and every share card is gated.
+- Tests: `src/server/preview-gate.test.ts`.
 
 ## Conventions
 

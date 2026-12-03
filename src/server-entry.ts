@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { apiRefusal } from "@/server/api-routes";
 import { compressResponse } from "@/server/compress";
+import { previewGate, withNoindex } from "@/server/preview-gate";
 import { withSecurityHeaders } from "@/server/security-headers";
 
 /**
@@ -15,13 +16,19 @@ import { withSecurityHeaders } from "@/server/security-headers";
  *
  * Under /api/ a path with no API route answers a JSON 404 and a method the route does not take a JSON 405 with an
  * Allow header (src/server/api-routes.ts), before the page renderer could answer HTML.
+ *
+ * With PREVIEW_PASSWORD set (a private preview deployment) the preview gate runs first: every request except the
+ * healthcheck and a few public files needs the password, and every response carries `X-Robots-Tag: noindex`
+ * (src/server/preview-gate.ts). Unset, the gate does nothing.
  */
 export default createServerEntry({
   async fetch(request) {
+    const gated = await previewGate(request);
+    if (gated) return withNoindex(withSecurityHeaders(request, gated));
     const refused = apiRefusal(request.method, new URL(request.url).pathname);
-    if (refused) return withSecurityHeaders(request, compressResponse(request, refused));
+    if (refused) return withNoindex(withSecurityHeaders(request, compressResponse(request, refused)));
     const nonce = randomBytes(16).toString("base64");
     const res = await handler.fetch(request, { context: { nonce } });
-    return withSecurityHeaders(request, compressResponse(request, res), process.env, nonce);
+    return withNoindex(withSecurityHeaders(request, compressResponse(request, res), process.env, nonce));
   },
 });
