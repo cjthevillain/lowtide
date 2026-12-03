@@ -83,7 +83,11 @@ function TokenPage() {
       <Attribution className="text-center" />
     </>
   ) : (
-    <TokenSkeleton />
+    <>
+      <TokenSkeleton />
+      {/* The credit is in the server HTML too: the token's numbers are CoinGecko's from the first paint on. */}
+      <Attribution className="text-center" />
+    </>
   );
 
   const view = (layout: "page" | "panel", header: ReactNode) =>
@@ -156,7 +160,9 @@ function TokenPage() {
         ) : null}
       </header>
       <SourceHealthSlot />
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,520px)] items-start gap-6">
+      {/* The list keeps at least 300 px (logo, name, value, status): from 1024 to about 1150 px the panel gives up the
+          rest, instead of the list cutting off its status pills and names. */}
+      <div className="grid grid-cols-[minmax(300px,1fr)_minmax(0,520px)] items-start gap-6">
         {report ? (
           <CompactHoldings report={report} selected={mint} />
         ) : wallet.status === "error" ? (

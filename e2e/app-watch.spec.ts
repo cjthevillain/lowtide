@@ -11,6 +11,7 @@ import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { TEST_WATCH_ID, emptyReport, walletReport, watchAlerts, watchConfig, watchLeftAlerts, watchLeftState, watchState } from './app-data';
 import type { WatchAlert } from '../src/contracts';
 import { mockWallet } from './app-mock';
+import { hasCredit } from './app-html';
 import { createdFrom, fakePush, mockWatchApi, pushCounts, storeWatchIds, storedWatchIds } from './watch-mock';
 import { pctRealWhole } from '../src/lib/format';
 
@@ -46,6 +47,22 @@ test.describe('watch', () => {
     await page.getByTestId('empty-state').getByRole('link', { name: 'Check a wallet' }).click();
     await expect(page).toHaveURL(/\/w$/);
     expect(api.calls).toEqual([]);
+  });
+
+  test('the CoinGecko credit is in the server HTML and on screen while this device’s watches load', async ({ page, request }) => {
+    // The server cannot see the device's watches, so it renders the loading state: the credit must be in it.
+    const html = await (await request.get('/watch')).text();
+    expect(html).toContain('data-testid="watch-loading"');
+    expect(hasCredit(html), 'credit in the server HTML').toBe(true);
+    // In the browser: a stored watch whose state has not arrived yet keeps the loading state on screen.
+    await page.route(/\/api\/watch\/(?!config)/, () => {});
+    await storeWatchIds(page, [TEST_WATCH_ID]);
+    await page.goto('/watch');
+    await expect(page.getByTestId('watch-loading')).toBeVisible();
+    const credit = page.getByTestId('attribution').locator('visible=true').first();
+    await expect(credit).toContainText('Powered by CoinGecko API');
+    await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
+    await expectNoSeriousA11y(page);
   });
 
   test('alerts not switched on: it says so, offers no button, the rules stay off and the example says it is one', async ({ page, errors }) => {

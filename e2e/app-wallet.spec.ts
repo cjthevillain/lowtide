@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { apiError, emptyReport, exampleReport, nothingQuotedReport, partialReport, retotal, slowReport, staleReport, statesReport, tokenDetail, walletReport } from './app-data';
 import { mockToken, mockWallet, mockWalletSequence } from './app-mock';
+import { acrossDesktopLine, framesSince, watchCountedNumbers } from './app-motion';
 import { formatUsd, pctRealWhole } from '../src/lib/format';
 import type { WalletReport } from '../src/contracts';
 
@@ -359,6 +360,57 @@ test.describe('wallet report', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByTestId('dust-row')).toHaveCount(3);
     await expectNoSeriousA11y(page);
+  });
+
+  test('If sold now and % real count up once: not again on a resize across 1024 px, nor on the way back from a token', async ({ page }) => {
+    const r = walletReport();
+    const sold = formatUsd(r.totals.ifSoldNowUsd.value!);
+    const pct = String(pctRealWhole(r.totals.pctReal.value!));
+    await watchCountedNumbers(page);
+    await mockWallet(page, TEST_WALLET, r);
+    await mockToken(page, mintOf('DELIA'), tokenDetail(r, 'DELIA'));
+    await page.goto(`/w/${TEST_WALLET}`);
+    const summary = visible(page, 'summary');
+    await expect(summary.getByTestId('hero-value').locator('[aria-hidden]').first()).toHaveText(sold);
+    await expect(summary.getByRole('img', { name: `${pct}% real` }).locator('visible=true').first()).toHaveText(pct);
+    const first = await framesSince(page, 'summary');
+    // The first time, it counts up from below.
+    expect(first.hero.length).toBeGreaterThan(1);
+
+    const size = page.viewportSize()!;
+    for (const width of [acrossDesktopLine(size.width), size.width]) {
+      await page.setViewportSize({ width, height: size.height });
+      await page.waitForTimeout(700);
+      expect(await framesSince(page, 'summary'), `after a resize to ${width} px`).toEqual({ hero: [sold], gauge: [pct] });
+    }
+    // A full-page screenshot (the page grows to its whole height, then back).
+    await page.screenshot({ fullPage: true });
+    await page.waitForTimeout(300);
+    expect(await framesSince(page, 'summary'), 'after a full-page screenshot').toEqual({ hero: [sold], gauge: [pct] });
+
+    // To a token and back: the report is shown again with the same numbers, so nothing moves.
+    await page.getByRole('link', { name: 'Delia' }).locator('visible=true').first().click();
+    await expect(page).toHaveURL(new RegExp(`/t/${mintOf('DELIA')}$`));
+    const token = tokenDetail(r, 'DELIA');
+    await expect(page.getByTestId('token-hero').getByTestId('hero-value').locator('[aria-hidden]')).toHaveText(formatUsd(token.holding.sellNowUsd.value!));
+    await framesSince(page); // the token's own count-up
+    await page.goBack();
+    await expect(visible(page, 'summary').getByTestId('hero-value').locator('[aria-hidden]').first()).toHaveText(sold);
+    await page.waitForTimeout(700);
+    const back = await framesSince(page, 'summary');
+    expect(back.hero, 'If sold now, shown again').toEqual([sold]);
+    expect(back.gauge, '% real, shown again').toEqual([pct]);
+  });
+
+  test('with reduced motion the numbers appear at once', async ({ page }) => {
+    const r = walletReport();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await watchCountedNumbers(page);
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(visible(page, 'summary').getByTestId('hero-value')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await framesSince(page, 'summary')).toEqual({ hero: [formatUsd(r.totals.ifSoldNowUsd.value!)], gauge: [String(pctRealWhole(r.totals.pctReal.value!))] });
   });
 
   test('the share sheet shows the percentage only, square or wide', async ({ page }) => {

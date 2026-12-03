@@ -164,6 +164,8 @@ function WatchPage() {
           <Skeleton className="h-48 w-full rounded-card" />
           <Skeleton className="h-32 w-full rounded-card" />
         </div>
+        {/* The server renders this state (the watches live on the device), so the credit is in the first HTML. */}
+        <footer className="mt-auto pt-6">{credit}</footer>
       </>
     );
   }
@@ -369,6 +371,7 @@ function WatchPage() {
                   priceLag={report.totals.pctReal.value !== null && report.totals.pctReal.priceLag}
                   size={96}
                   numberClass="text-title"
+                  countKey={`wallet:${address}:pct`}
                   label={word ? `${word} real` : `% real: ${NOT_AVAILABLE}`}
                 />
               ) : res.status === "error" && !report ? null : (

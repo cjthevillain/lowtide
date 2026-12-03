@@ -373,7 +373,7 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
           Put in {formatUsdWhole(row.putInUsd)} → you could get back out right now
         </h2>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <HeroValue value={back} />
+          <HeroValue value={back} countKey={`check:${check.token.mint}:${row.putInUsd}`} />
           <p className="text-callout text-fg-2 lg:text-right">
             {lost !== null ? <span className={`font-medium ${lost >= 0 ? "text-down" : "text-up"}`}>{formatLoss(lost)}</span> : null}
             {lost !== null ? " · " : null}

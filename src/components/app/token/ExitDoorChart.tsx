@@ -15,7 +15,52 @@ const H = 196;
 const TOP = 16;
 const BOTTOM = 160;
 const PAD_L = 24;
+/** The least room right of the grid (the % labels sit there); wider labels ("102.5%") get more, see axisPadRight. */
 const PAD_R = 40;
+/** Between the grid's right end and its % labels. */
+const AXIS_GAP = 6;
+/** Between two x-axis labels. */
+const X_LABEL_GAP = 8;
+const Y_LABEL_SIZE = 12;
+const X_LABEL_SIZE = 13;
+
+/**
+ * About how wide a label draws in Geist (tabular figures: every digit the same width), in px. A little generous (by a
+ * few px on "102.5%"), so a label is never placed where it would run past the edge of the chart.
+ */
+export function labelWidth(text: string, size: number): number {
+  let em = 0;
+  for (const ch of text) em += ch === "." || ch === "," ? 0.26 : ch === "%" ? 0.86 : ch === "$" ? 0.66 : 0.62;
+  return em * size;
+}
+
+/** An axis label for a share: "100%", "97.5%". */
+export const axisPct = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
+
+/** Room right of the grid for the % labels: the gap and the widest label, never less than the usual 40 px. */
+export function axisPadRight(labels: string[]): number {
+  const widest = Math.max(0, ...labels.map((l) => labelWidth(l, Y_LABEL_SIZE)));
+  return Math.max(PAD_R, Math.ceil(AXIS_GAP + widest + 1));
+}
+
+/**
+ * The x-axis labels that fit: "$0" at the start, the whole bag at the end (centred under the last point, moved in so
+ * it stays inside the chart) and the round sizes between, each only where it touches neither its neighbours nor the
+ * two ends. Positions are the label centres.
+ */
+export function xAxisLabels(ticks: { v: number; at: number }[], end: { v: number; at: number }, width: number): { ticks: { v: number; at: number }[]; endAt: number } {
+  const half = (v: number) => labelWidth(formatUsdWhole(v), X_LABEL_SIZE) / 2;
+  const endAt = Math.min(end.at, width - 2 - half(end.v));
+  const kept: { v: number; at: number }[] = [];
+  let leftEdge = PAD_L + labelWidth(formatUsdWhole(0), X_LABEL_SIZE) + X_LABEL_GAP;
+  for (const t of ticks) {
+    const h = half(t.v);
+    if (t.at - h < leftEdge || t.at + h + X_LABEL_GAP > endAt - half(end.v)) continue;
+    kept.push(t);
+    leftEdge = t.at + h + X_LABEL_GAP;
+  }
+  return { ticks: kept, endAt };
+}
 
 /** One decimal, rounded down, so a share is never overstated ("keep 96.1%"). */
 export const keepPct = (p: number) => `${(Math.floor(p * 10) / 10).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
@@ -106,7 +151,8 @@ export function ExitDoorChart({
   const sorted = points;
   const maxX = Math.max(...sorted.map((p) => p.sizeUsd), 0);
   const { lo, hi, step } = yRange(sorted);
-  const right = width - PAD_R;
+  const yLabels = [0, 1, 2, 3, 4].map((k) => hi - k * step);
+  const right = width - axisPadRight(yLabels.map(axisPct));
   const x = (v: number) => PAD_L + (maxX > 0 ? (v / maxX) * (right - PAD_L) : 0);
   const y = (v: number) => BOTTOM - ((Math.min(v, hi) - lo) / (hi - lo || 1)) * (BOTTOM - TOP);
 
@@ -134,6 +180,11 @@ export function ExitDoorChart({
             : null;
   const sel = sorted[selected];
   const selWords = sel ? pointWords(sel) : null;
+  const xAxis = xAxisLabels(
+    xTicks(maxX).map((v) => ({ v, at: x(v) })),
+    { v: maxX, at: right },
+    width,
+  );
 
   const nearest = (clientX: number, el: Element) => {
     const r = el.getBoundingClientRect();
@@ -228,17 +279,14 @@ export function ExitDoorChart({
               <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0.04" />
             </linearGradient>
           </defs>
-          {[0, 1, 2, 3, 4].map((k) => {
-            const v = hi - k * step;
-            return (
-              <g key={k}>
-                <line x1={PAD_L} x2={right} y1={y(v)} y2={y(v)} stroke="var(--color-hairline)" />
-                <text x={right + 6} y={y(v) + 4} fontSize={12} fill="var(--color-fg-3)">
-                  {Number.isInteger(v) ? v : v.toFixed(1)}%
-                </text>
-              </g>
-            );
-          })}
+          {yLabels.map((v, k) => (
+            <g key={k}>
+              <line x1={PAD_L} x2={right} y1={y(v)} y2={y(v)} stroke="var(--color-hairline)" />
+              <text x={right + AXIS_GAP} y={y(v) + 4} fontSize={Y_LABEL_SIZE} fill="var(--color-fg-3)">
+                {axisPct(v)}
+              </text>
+            </g>
+          ))}
           {doorX !== null ? (
             <>
               <rect x={PAD_L} y={TOP} width={Math.max(0, doorX - PAD_L)} height={BOTTOM - TOP} fill="url(#door-shade)" />
@@ -264,15 +312,15 @@ export function ExitDoorChart({
           {sorted.map((p, i) =>
             p.outcome === "error" ? <circle key={i} cx={x(p.sizeUsd)} cy={BOTTOM} r={3} fill="none" stroke="var(--color-fg-3)" strokeDasharray="2 2" /> : null,
           )}
-          <text x={PAD_L} y={H - 8} fontSize={13} fill="var(--color-fg-3)">
-            $0
+          <text x={PAD_L} y={H - 8} fontSize={X_LABEL_SIZE} fill="var(--color-fg-3)">
+            {formatUsdWhole(0)}
           </text>
-          {xTicks(maxX).map((v) => (
-            <text key={v} x={x(v)} y={H - 8} fontSize={13} textAnchor="middle" fill="var(--color-fg-3)">
-              {formatUsdWhole(v)}
+          {xAxis.ticks.map((t) => (
+            <text key={t.v} x={t.at} y={H - 8} fontSize={X_LABEL_SIZE} textAnchor="middle" fill="var(--color-fg-3)">
+              {formatUsdWhole(t.v)}
             </text>
           ))}
-          <text x={right} y={H - 8} fontSize={13} textAnchor="middle" fill="var(--color-fg-3)">
+          <text x={xAxis.endAt} y={H - 8} fontSize={X_LABEL_SIZE} textAnchor="middle" fill="var(--color-fg-3)">
             {formatUsdWhole(maxX)}
           </text>
           {sel ? (
@@ -301,25 +349,28 @@ export function ExitDoorChart({
         ) : null}
       </div>
       {footer}
-      <table className="sr-only">
-        <caption>Sell quotes for your {symbol}, by sale size</caption>
-        <thead>
-          <tr>
-            <th scope="col">Sale size</th>
-            <th scope="col">Share of the bag</th>
-            <th scope="col">What comes back</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((p, i) => (
-            <tr key={i}>
-              <td>{formatUsdWhole(p.sizeUsd)}</td>
-              <td>{Math.round(p.pctOfBag)}%</td>
-              <td>{pointWords(p).result}</td>
+      {/* sr-only on the table itself does not clip its cells (tables ignore overflow), so they widened the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>Sell quotes for your {symbol}, by sale size</caption>
+          <thead>
+            <tr>
+              <th scope="col">Sale size</th>
+              <th scope="col">Share of the bag</th>
+              <th scope="col">What comes back</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sorted.map((p, i) => (
+              <tr key={i}>
+                <td>{formatUsdWhole(p.sizeUsd)}</td>
+                <td>{Math.round(p.pctOfBag)}%</td>
+                <td>{pointWords(p).result}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

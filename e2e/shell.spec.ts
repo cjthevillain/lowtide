@@ -42,10 +42,15 @@ test.describe('shell routes', () => {
     });
   }
 
-  test('bad wallet address shows the plain error state', async ({ page }) => {
+  test('bad wallet address shows the plain error state', async ({ page, isMobile }) => {
     await page.goto('/w/not-a-wallet');
     await expect(page.getByText('That is not a Solana address')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Check another wallet' })).toBeVisible();
+    if (isMobile) return;
+    // The sidebar never shows the bad address as the wallet in view (it showed "not-…llet, Read-only").
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+    await expect(sidebar.getByRole('link', { name: 'Check a wallet' })).toBeVisible();
+    await expect(sidebar.getByTestId('sidebar-wallet')).toHaveCount(0);
   });
 
   test('unknown page is a real 404', async ({ page }) => {

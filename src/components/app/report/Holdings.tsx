@@ -220,94 +220,99 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
         </h2>
         <p className="text-right text-footnote text-fg-3">{meta}</p>
       </div>
-      <table className="w-full table-fixed border-collapse text-callout">
-        <caption className="sr-only">
-          Holdings, sorted by {COLS.find((c) => c.key === sort.key)?.label}, {sort.dir === "asc" ? "lowest first" : "highest first"}
-        </caption>
-        <colgroup>
-          {COLS.map((c) => (
-            <col key={c.label} style={c.width ? { width: c.width } : undefined} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className="h-10 border-b border-hairline">
-            {COLS.map((c) => {
-              const active = c.key !== null && sort.key === c.key;
+      {/* The fixed columns take 840 px and the Token column the rest: 88 px at 1280 px. Narrower (1024 to 1279 px), the
+          table keeps that width and scrolls inside its card, instead of the page scrolling and the Token column
+          vanishing. The padding keeps the focus ring of the first column visible. */}
+      <div className="-mx-2 overflow-x-auto px-2" data-testid="holdings-table-scroll">
+        <table className="w-full min-w-[928px] table-fixed border-collapse text-callout">
+          <caption className="sr-only">
+            Holdings, sorted by {COLS.find((c) => c.key === sort.key)?.label}, {sort.dir === "asc" ? "lowest first" : "highest first"}
+          </caption>
+          <colgroup>
+            {COLS.map((c) => (
+              <col key={c.label} style={c.width ? { width: c.width } : undefined} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr className="h-10 border-b border-hairline">
+              {COLS.map((c) => {
+                const active = c.key !== null && sort.key === c.key;
+                return (
+                  <th
+                    key={c.label}
+                    scope="col"
+                    aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                    className={`text-footnote font-medium ${c.align === "right" ? "text-right" : "text-left"} ${active ? "text-fg-1" : "text-fg-2"}`}
+                  >
+                    {c.key ? (
+                      <button
+                        type="button"
+                        onClick={() => toggle(c.key!)}
+                        className={`-mx-2 inline-flex min-h-chip items-center gap-1 rounded-tile px-2 hover:text-fg-1 ${active ? "font-semibold" : ""}`}
+                      >
+                        {c.label}
+                        <Icon name={active ? (sort.dir === "asc" ? "up" : "down") : "up"} size={14} strokeWidth={2} className={active ? "" : "opacity-0"} />
+                      </button>
+                    ) : (
+                      c.label
+                    )}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((h) => {
+              const pending = isQuotePending(h);
+              const tone = TONE_TEXT[toneOf(h.status)];
               return (
-                <th
-                  key={c.label}
-                  scope="col"
-                  aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
-                  className={`text-footnote font-medium ${c.align === "right" ? "text-right" : "text-left"} ${active ? "text-fg-1" : "text-fg-2"}`}
+                <tr
+                  key={h.token.mint}
+                  className="relative h-13 border-b border-hairline last:border-b-0 hover:bg-surface-2"
+                  data-testid="holding-row"
+                  data-status={pending ? "pending" : h.status}
                 >
-                  {c.key ? (
-                    <button
-                      type="button"
-                      onClick={() => toggle(c.key!)}
-                      className={`-mx-2 inline-flex min-h-chip items-center gap-1 rounded-tile px-2 hover:text-fg-1 ${active ? "font-semibold" : ""}`}
+                  <td className="py-2 pr-4">
+                    <Link
+                      {...tokenLink(report.address, h.token.mint)}
+                      className="flex min-w-0 items-center gap-2 font-medium text-fg-1 after:absolute after:inset-0 after:content-['']"
                     >
-                      {c.label}
-                      <Icon name={active ? (sort.dir === "asc" ? "up" : "down") : "up"} size={14} strokeWidth={2} className={active ? "" : "opacity-0"} />
-                    </button>
+                      <TokenLogo token={h.token} size={28} />
+                      <span className="truncate">{h.token.name}</span>
+                    </Link>
+                  </td>
+                  <td className="truncate text-right text-fg-2">
+                    {formatTokenAmount(h.amount.raw, h.amount.decimals)} {h.token.symbol}
+                  </td>
+                  <td className="text-right text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</td>
+                  {pending ? (
+                    <>
+                      <td colSpan={3} className="text-right">
+                        <span className="sr-only">Getting a sell quote</span>
+                        <Skeleton className="ml-auto h-5 w-64 rounded-tile" />
+                      </td>
+                      <td className="text-right">
+                        <StatusPill status={h.status} />
+                      </td>
+                    </>
                   ) : (
-                    c.label
+                    <>
+                      <td className={`text-right font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>{sellNowText(h)}</td>
+                      <td className={`text-right ${h.pctReal.value === null ? "text-fg-2" : tone}`}>{pctText(h)}</td>
+                      <td className="truncate text-right text-fg-2">
+                        {h.exitDoor.kind === "part_of_bag" && h.exitDoor.measured ? formatUsdWhole(h.exitDoor.measured.usd) : EXIT_DOOR_LABEL[h.exitDoor.kind]}
+                      </td>
+                      <td className="text-right">
+                        <StatusPill status={h.status} />
+                      </td>
+                    </>
                   )}
-                </th>
+                </tr>
               );
             })}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((h) => {
-            const pending = isQuotePending(h);
-            const tone = TONE_TEXT[toneOf(h.status)];
-            return (
-              <tr
-                key={h.token.mint}
-                className="relative h-13 border-b border-hairline last:border-b-0 hover:bg-surface-2"
-                data-testid="holding-row"
-                data-status={pending ? "pending" : h.status}
-              >
-                <td className="py-2 pr-4">
-                  <Link
-                    {...tokenLink(report.address, h.token.mint)}
-                    className="flex min-w-0 items-center gap-2 font-medium text-fg-1 after:absolute after:inset-0 after:content-['']"
-                  >
-                    <TokenLogo token={h.token} size={28} />
-                    <span className="truncate">{h.token.name}</span>
-                  </Link>
-                </td>
-                <td className="truncate text-right text-fg-2">
-                  {formatTokenAmount(h.amount.raw, h.amount.decimals)} {h.token.symbol}
-                </td>
-                <td className="text-right text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</td>
-                {pending ? (
-                  <>
-                    <td colSpan={3} className="text-right">
-                      <span className="sr-only">Getting a sell quote</span>
-                      <Skeleton className="ml-auto h-5 w-64 rounded-tile" />
-                    </td>
-                    <td className="text-right">
-                      <StatusPill status={h.status} />
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <td className={`text-right font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>{sellNowText(h)}</td>
-                    <td className={`text-right ${h.pctReal.value === null ? "text-fg-2" : tone}`}>{pctText(h)}</td>
-                    <td className="truncate text-right text-fg-2">
-                      {h.exitDoor.kind === "part_of_bag" && h.exitDoor.measured ? formatUsdWhole(h.exitDoor.measured.usd) : EXIT_DOOR_LABEL[h.exitDoor.kind]}
-                    </td>
-                    <td className="text-right">
-                      <StatusPill status={h.status} />
-                    </td>
-                  </>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

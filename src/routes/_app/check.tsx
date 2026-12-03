@@ -177,7 +177,7 @@ function CheckPage() {
       {!mint ? (
         empty
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
           <section aria-label="Amount" className="flex flex-col gap-6 lg:rounded-card lg:bg-surface-1 lg:p-6">
             <div className="flex flex-col gap-3">
               <TokenCard choice={choice!} onOpen={() => setPicker(true)} />

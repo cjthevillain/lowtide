@@ -7,6 +7,8 @@ import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { apiError, exampleReport, partialReport, statesReport, tokenDetail, v2Report, walletReport } from './app-data';
 import { mockToken, mockWallet } from './app-mock';
+import { hasCredit } from './app-html';
+import { acrossDesktopLine, framesSince, watchCountedNumbers } from './app-motion';
 import { formatUsd } from '../src/lib/format';
 import type { CurvePoint, TokenDetail, WalletReport } from '../src/contracts';
 import { SCREEN_ABOVE_SMALL_SALE_LABEL } from '../src/contracts/labels';
@@ -41,6 +43,75 @@ test.describe('token: a token that sells', () => {
     await expect(page.getByTestId('attribution').locator('visible=true').first()).toContainText('Powered by CoinGecko API');
     await expectNoSeriousA11y(page);
     expect(errors).toEqual([]);
+  });
+
+  test('If you sold all of it now counts up once, not again when a resize swaps the page and the panel', async ({ page }) => {
+    const r = walletReport();
+    const d = tokenDetail(r, 'DELIA');
+    const all = formatUsd(d.holding.sellNowUsd.value!);
+    await watchCountedNumbers(page);
+    await openToken(page, r, 'DELIA', d);
+    const hero = () => page.getByTestId('token-hero').getByTestId('hero-value').locator('[aria-hidden]');
+    await expect(hero()).toHaveText(all);
+    expect((await framesSince(page, 'token-hero')).hero.length, 'the first time, it counts up').toBeGreaterThan(1);
+    const size = page.viewportSize()!;
+    for (const width of [acrossDesktopLine(size.width), size.width]) {
+      // Phone page on one side, desktop panel on the other: the token view is mounted again.
+      await page.setViewportSize({ width, height: size.height });
+      await expect(hero()).toHaveText(all);
+      await page.waitForTimeout(700);
+      expect((await framesSince(page, 'token-hero')).hero, `after a resize to ${width} px`).toEqual([all]);
+    }
+    // A new size still glides to its own value.
+    await page.getByRole('radio', { name: '50%' }).click();
+    const half = formatUsd(pointsOf(d).find((p) => p.pctOfBag === 50)!.receivedUsd!);
+    await expect(hero()).toHaveText(half);
+    expect((await framesSince(page, 'token-hero')).hero.length, 'a new value moves').toBeGreaterThan(1);
+  });
+
+  test('no chart label is cut off, runs past the chart or covers another, at any width from 320 to 1920 px (test data)', async ({ page }) => {
+    const r = walletReport();
+    const d = tokenDetail(r, 'DELIA');
+    // A quote a little above the screen price puts "102.5%" at the top of the axis (as on the preview, 3 Dec), and a
+    // big bag puts a long sale size at the end of the x axis.
+    const pts = pointsOf(d);
+    const pcts = [101.2, 100.4, 99.1, 97.0, 96.1, 95.3, 94.6, 94.2].slice(0, pts.length - 1).concat(93.1);
+    const scale = 12_345_678 / pts[pts.length - 1]!.sizeUsd;
+    d.curve = {
+      ...(d.curve as Extract<TokenDetail['curve'], { points: unknown }>),
+      points: pts.map((p, i) => {
+        const pct = pcts[i]!;
+        const sizeUsd = p.sizeUsd * scale;
+        return p.outcome === 'quoted' ? { ...p, sizeUsd, pctReceived: pct, receivedUsd: (sizeUsd * pct) / 100 } : { ...p, sizeUsd };
+      }),
+    };
+    await openToken(page, r, 'DELIA', d);
+    await expect(page.getByTestId('exit-chart').locator('svg text').first()).toBeVisible();
+    await expect(page.getByTestId('exit-chart')).toContainText('102.5%');
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const out = await page.getByTestId('exit-chart').evaluate((chart) => {
+        const svg = chart.querySelector('svg')!;
+        const box = svg.getBoundingClientRect();
+        const texts = [...svg.querySelectorAll('text')].map((t) => ({ text: t.textContent ?? '', r: t.getBoundingClientRect() }));
+        const yLabels = texts.filter((t) => /%$/.test(t.text));
+        const lines = [...svg.querySelectorAll('line')].map((l) => l.getBoundingClientRect());
+        const gridRight = Math.max(...lines.map((l) => l.right));
+        const xLabels = texts.filter((t) => /^\$/.test(t.text)).sort((a, b) => a.r.left - b.r.left);
+        return {
+          overlapping: xLabels.slice(1).filter((t, i) => t.r.left < xLabels[i]!.r.right).map((t, i) => `${xLabels[i]!.text} / ${t.text}`),
+          svg: Math.round(box.width),
+          clipped: texts.filter((t) => t.r.left < box.left - 0.5 || t.r.right > box.right + 0.5).map((t) => `${t.text} (${Math.round(t.r.left - box.left)} to ${Math.round(t.r.right - box.left)} of ${Math.round(box.width)})`),
+          overGrid: yLabels.filter((t) => t.r.left < gridRight).map((t) => t.text),
+          yLabels: yLabels.length,
+        };
+      });
+      expect(out.yLabels, `${width} px: five axis labels`).toBe(5);
+      expect(out.clipped, `${width} px: labels inside the chart (${out.svg} px wide)`).toEqual([]);
+      expect(out.overGrid, `${width} px: axis labels clear of the grid lines`).toEqual([]);
+      expect(out.overlapping, `${width} px: sale sizes apart`).toEqual([]);
+    }
   });
 
   test('the curve is a keyboard slider with a table for screen readers', async ({ page }) => {
@@ -231,6 +302,20 @@ test.describe('token: when a sale would not work', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await openToken(page, walletReport(), 'DELIA', 'hang');
     await expect(page.getByTestId('token-loading')).toBeVisible();
+  });
+
+  test('the CoinGecko credit is in the server HTML and on screen while the token loads', async ({ page, request }) => {
+    const mint = mintOf('DELIA');
+    // The server renders the loading state (the token's numbers arrive in the browser).
+    const html = await (await request.get(`/w/${TEST_WALLET}/t/${mint}`)).text();
+    expect(html).toContain('data-testid="token-loading"');
+    expect(hasCredit(html), 'credit in the server HTML').toBe(true);
+    await openToken(page, walletReport(), 'DELIA', 'hang');
+    await expect(page.getByTestId('token-loading')).toBeVisible();
+    const credit = page.getByTestId('attribution').locator('visible=true').first();
+    await expect(credit).toContainText('Powered by CoinGecko API');
+    await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
+    await expectNoSeriousA11y(page);
   });
 
   test('a token whose quote is still on its way says so, then fills in by itself (test data)', async ({ page }) => {

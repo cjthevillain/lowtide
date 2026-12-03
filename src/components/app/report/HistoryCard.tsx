@@ -17,14 +17,15 @@ export function HistoryCard({ points, recorded }: { points: HistoryPoint[]; reco
   const sub = recorded ? "A recorded example has a single check" : `History starts today · ${n} ${n === 1 ? "check" : "checks"}`;
   return (
     <section aria-labelledby="history-h" className="flex min-w-0 flex-col gap-4 rounded-card bg-surface-1 p-6" data-testid="history-card">
-      <div className="flex items-start justify-between gap-4">
+      {/* Wraps when the card is narrow (about 176 px wide at 1024 px), so the legend stays inside it. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div>
           <h2 id="history-h" className="text-body font-medium text-fg-1">
             On screen vs if sold now
           </h2>
           <p className="text-footnote text-fg-2">{sub}</p>
         </div>
-        <ul className="flex gap-4 text-footnote text-fg-2" aria-hidden>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-footnote text-fg-2" aria-hidden>
           <li className="flex items-center gap-2">
             <span className="size-2 rounded-pill bg-fg-2" />
             On screen
@@ -38,25 +39,28 @@ export function HistoryCard({ points, recorded }: { points: HistoryPoint[]; reco
       <div ref={ref} className="mt-auto">
         {n ? <Chart points={points} width={width} /> : <div style={{ height: H }} />}
       </div>
-      <table className="sr-only">
-        <caption>Checks in this tab</caption>
-        <thead>
-          <tr>
-            <th scope="col">Time</th>
-            <th scope="col">On screen</th>
-            <th scope="col">If sold now</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.snapshotId}>
-              <td>{formatClockUtc(p.at)} UTC</td>
-              <td>{formatUsdWhole(p.onScreenUsd)}</td>
-              <td>{formatUsdWhole(p.ifSoldNowUsd)}</td>
+      {/* Clipped by a box: sr-only on a table does not clip its cells. */}
+      <div className="sr-only">
+        <table>
+          <caption>Checks in this tab</caption>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">On screen</th>
+              <th scope="col">If sold now</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.snapshotId}>
+                <td>{formatClockUtc(p.at)} UTC</td>
+                <td>{formatUsdWhole(p.onScreenUsd)}</td>
+                <td>{formatUsdWhole(p.ifSoldNowUsd)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

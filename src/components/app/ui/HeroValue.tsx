@@ -2,13 +2,14 @@
  * The Display value ("$8,605.58" with dimmed decimals). Counts up when it first appears and glides when it changes.
  * Screen readers get the exact value once; the moving digits are hidden from them. Very large values (a whale or an
  * exchange wallet: "$79,598,661.38") step the size down so they stay on one line on a phone; the line height stays.
+ * `countKey` names the number (see useCountUp): shown again with the same value, it does not count up again.
  */
 import { NOT_AVAILABLE } from "@/contracts/client";
 import { splitUsd } from "@/lib/format";
 import { useCountUp } from "./motion";
 
-export function HeroValue({ value, className = "" }: { value: number | null; className?: string }) {
-  const shown = useCountUp(value ?? 0, 900);
+export function HeroValue({ value, countKey, className = "" }: { value: number | null; countKey?: string; className?: string }) {
+  const shown = useCountUp(value ?? 0, 900, countKey);
   if (value === null) {
     return <p className={`text-title text-fg-2 ${className}`}>{NOT_AVAILABLE}</p>;
   }

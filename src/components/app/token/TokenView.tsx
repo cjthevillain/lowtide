@@ -192,7 +192,7 @@ export function TokenView({
           </h2>
           <StatusPill status={h.status} />
         </div>
-        <HeroValue value={received} />
+        <HeroValue value={received} countKey={`token:${address}:${detail.token.mint}`} />
         <p className="text-callout text-fg-2">
           On screen {onScreen === null ? NOT_AVAILABLE : formatUsd(onScreen)}
           {gap !== null ? (

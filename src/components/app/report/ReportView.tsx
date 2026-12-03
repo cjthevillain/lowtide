@@ -77,7 +77,7 @@ export function ReportBody({
   return (
     <>
       {error ? <RefreshError error={error} onRetry={onRetry} partial={!report.progress.complete} /> : null}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
         <Summary report={report} freshness={freshness} onShare={onShare} />
         {desktop ? <HistoryCard points={history} recorded={Boolean(report.example?.recordedAt)} /> : null}
       </div>

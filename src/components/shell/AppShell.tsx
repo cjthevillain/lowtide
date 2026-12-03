@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
+import { isWalletAddress } from "@/contracts/client";
 import { SourceHealthProvider } from "../SourceHealthBanner";
 import { SidebarWallet } from "../app/WalletMenu";
 import { useSession } from "../app/data/session";
@@ -14,6 +15,8 @@ import { SidebarLinks, TabLinks } from "./NavLinks";
 export function AppShell({ children }: { children: ReactNode }) {
   const params = useParams({ strict: false }) as { address?: string };
   const inView = useSession((s) => s.walletInView);
+  // A wallet link with a bad address shows its error page; the sidebar keeps the last wallet opened (or none).
+  const address = params.address && isWalletAddress(params.address) ? params.address : inView;
   return (
     <SourceHealthProvider>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-fg-1 focus:px-4 focus:py-2 focus:text-on-light">
@@ -27,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarLinks />
         </nav>
         <div className="mt-auto" data-slot="sidebar-footer">
-          <SidebarWallet address={params.address ?? inView} />
+          <SidebarWallet address={address} />
         </div>
       </aside>
       <div className="lg:pl-sidebar">

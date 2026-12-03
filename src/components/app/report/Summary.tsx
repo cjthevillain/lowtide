@@ -13,6 +13,7 @@ import { barShares, isPendingValue, listRows, networkFeePerSale } from "../data/
 import { sharePct } from "../data/share";
 import { Gauge } from "../ui/Gauge";
 import { HeroValue } from "../ui/HeroValue";
+import { rest, restedAt } from "../ui/motion";
 import { Skeleton, Spinner, buttonClass } from "../ui/primitives";
 
 export function pctWord(report: WalletReport): string | null {
@@ -55,6 +56,7 @@ export function Summary({
       size={size}
       stroke={stroke}
       numberClass={numberClass}
+      countKey={`wallet:${report.address}:pct`}
       label={word ? `${word} real${partial ? " so far" : ""}` : `% real: ${isPendingValue(pct) ? "still checking" : NOT_AVAILABLE}`}
     />
   );
@@ -76,7 +78,7 @@ export function Summary({
             </div>
           ) : (
             <>
-              <HeroValue value={t.ifSoldNowUsd.value} />
+              <HeroValue value={t.ifSoldNowUsd.value} countKey={`wallet:${report.address}:sold-now`} />
               <p className="text-callout text-fg-2" data-testid="on-screen-line">
                 On screen {t.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(t.onScreenUsd.value)}
                 {t.gap.totalUsd.value !== null ? (
@@ -107,10 +109,10 @@ export function Summary({
         <div className="flex items-center gap-3 lg:hidden">
           {gauge(64, 5, "text-body font-semibold")}
           <div className="min-w-0 flex-1">
-            <p className="whitespace-nowrap text-body font-medium text-fg-1">
+            <p className="text-body font-medium text-fg-1">
               {word ? `${word} real` : isPendingValue(pct) ? "Still checking" : NOT_AVAILABLE}
             </p>
-            <p className="whitespace-nowrap text-callout text-fg-2">{partial ? "of the screen price, so far" : "of the screen price"}</p>
+            <p className="text-callout text-fg-2">{partial ? "of the screen price, so far" : "of the screen price"}</p>
           </div>
           {onShare && report.share ? (
             <button type="button" onClick={onShare} className={buttonClass("secondary", "chip", "shrink-0")}>
@@ -134,11 +136,16 @@ export function Summary({
 function Breakdown({ report }: { report: WalletReport }) {
   const t = report.totals;
   const shares = barShares(t);
-  const [grown, setGrown] = useState(false);
+  // The bar grows once per wallet in this tab, like the numbers above it (not again on a resize or a page shown again).
+  const barKey = `wallet:${report.address}:bar`;
+  const [grown, setGrown] = useState(() => restedAt(barKey) !== undefined);
   useEffect(() => {
-    const id = requestAnimationFrame(() => setGrown(true));
+    const id = requestAnimationFrame(() => {
+      setGrown(true);
+      rest(barKey, 1);
+    });
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [barKey]);
   const rows: [string, string, number | null][] = [
     [GAP_LABEL.priceSlips, "bg-warn", t.gap.priceSlipsUsd.value],
     [GAP_LABEL.noBuyers, "bg-down", t.gap.noBuyersUsd.value],

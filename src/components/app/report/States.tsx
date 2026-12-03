@@ -144,7 +144,7 @@ export function LoadErrorState({
 export function ReportSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" data-testid="report-loading">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
         <div className="flex flex-col lg:h-[280px] lg:rounded-card lg:bg-surface-1 lg:p-6">
           <div className="flex flex-col gap-2 px-2 py-8 lg:p-0">
             <span className="text-callout text-fg-2">If sold now</span>
