@@ -51,8 +51,8 @@ export function heroPreloads(): LinkHTMLAttributes<HTMLLinkElement>[] {
   if (HERO_MOTION === "video") {
     const { wide, phone } = HERO_POSTER;
     return [
-      { rel: "preload", as: "image", type: "image/avif", href: `${phone.base}.avif`, media: PHONE_MEDIA, fetchPriority: "high" },
-      { rel: "preload", as: "image", type: "image/avif", href: `${wide.base}.avif`, media: WIDE_MEDIA, fetchPriority: "high" },
+      { rel: "preload", as: "image", type: "image/avif", href: phone.avif, media: PHONE_MEDIA, fetchPriority: "high" },
+      { rel: "preload", as: "image", type: "image/avif", href: wide.avif, media: WIDE_MEDIA, fetchPriority: "high" },
     ];
   }
   const s = tideSources("hero");

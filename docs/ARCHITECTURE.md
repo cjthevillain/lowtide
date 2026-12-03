@@ -35,11 +35,13 @@ src/
     test-factory.ts Synthetic builders for unit tests only.
   design/tokens.ts  Token values in TypeScript, plus contrast checks.
   styles.css        Tailwind theme tokens, CSS variables, Geist, base layer, shell CSS.
-  lib/              format.ts (money, %, amounts, short addresses), lab-flag.ts.
+  lib/              format.ts (money, %, amounts, short addresses), lab-flag.ts, media.ts (the /media/ allowlist,
+                    version and URLs, shared by the hero and the server).
   server/           Server-only code: http.ts (JSON and errors), api.ts (the data API), fns.ts (server functions for
                     loaders), rate-limit.ts (per-IP limits), health.ts, security-headers.ts (CSP with the request's
                     nonce), api-routes.ts (JSON 404 and 405 for /api paths and methods with no route), compress.ts, lab.ts,
-                    preview-gate.ts (the private preview password, off unless PREVIEW_PASSWORD is set).
+                    preview-gate.ts (the private preview password, off unless PREVIEW_PASSWORD is set), media.ts
+                    (the hero video from media/ with byte ranges, see Landing hero).
     watch/            Watch (see Watch): rules.ts (pure alert rules), store.ts (watch files), push.ts (VAPID, web
                       push), watcher.ts (the loop), service.ts (the Watch API, capacity, the process-wide service).
     plugins/          watcher.ts: the Nitro plugin that starts the Watch loop on boot.
@@ -56,11 +58,14 @@ src/
   components/       Attribution, SourceHealthBanner, ExampleLabel, EmptyState, PageHeader, RouteStates, Icon,
                     shell/ (AppShell, NavLinks, Logo, nav.ts). New: components/app/, components/landing/.
   routes/           File routes (see the route map). routeTree.gen.ts is written by the router plugin.
-  server-entry.ts   Makes each request's CSP nonce, answers /api paths and methods with no route (404, 405), adds
-                    security headers and compression to every response.
+  server-entry.ts   Makes each request's CSP nonce, answers /media/ (the hero video, with byte ranges) and /api
+                    paths and methods with no route (404, 405), adds security headers and compression to every
+                    response (not to video).
   router.tsx        The router; on the server it takes the request's CSP nonce for every inline script it renders.
 public/brand/       Mark, lockups, favicon, app icon.
-public/landing/     Landing pictures (tide stills, sand) and the hero loop with its posters (shore-*, see Landing hero).
+public/landing/     Landing pictures (tide stills, sand) and the hero posters (shore-*-poster.*, see Landing hero).
+media/              The hero loop (shore-*.webm, shore-*.mp4), streamed by the server with byte ranges at /media/
+                    (outside public/, which is sent whole). Copied into the image next to .output.
 fixtures/           example-basket.json (built), recorded/<UTC time>/ (raw responses), golden test,
                     engine/<UTC time>/ (the engine golden run: calls, expected numbers, manifest),
                     round-trip-check.json (one real /api/check answer, DELIA at $100, rebuilt exactly from
@@ -375,13 +380,14 @@ a seamless 20.4 s loop, full-bleed behind the copy under a dark scrim. Source: P
 free for commercial use, edits allowed). Code: `src/components/landing/hero-motion.ts` (`HERO_MOTION`, file names
 and types only: the route head reads it, so it ships with every page), `video-layer.ts` (`videoLayer`, landing
 only), `HeroMotion.tsx` (the loader), `Hero.tsx`, `TidePicture.tsx` (`HeroPoster`), `tide-images.ts`
-(`heroPreloads`), styles `.lt-scene`, `.lt-vig`, `.lt-fxv`, `.lt-hero-shore` in `landing.css`.
+(`heroPreloads`), styles `.lt-scene`, `.lt-vig`, `.lt-fxv`, `.lt-hero-shore` in `landing.css`. The video is served
+by `src/server/media.ts` (see Hero media below).
 
-| File (`public/landing/`) | What | Size |
+| File | What | Size |
 |---|---|---|
-| `shore-desk.webm` / `.mp4` | AV1 1920x1080 / H.264 High 1920x1080, 25 fps | 3.96 / 6.54 MB |
-| `shore-phone.webm` / `.mp4` | AV1 608x1080 / H.264 540x960, a portrait crop around the glint | 2.65 / 3.56 MB |
-| `shore-{desk,phone}-poster.{avif,webp,jpg}` | each cut's first frame | desk 17 / 44 / 97 KB, phone 11 / 25 / 52 KB |
+| `media/shore-desk.webm` / `.mp4` | AV1 1920x1080 / H.264 High 1920x1080, 25 fps | 3.96 / 6.54 MB |
+| `media/shore-phone.webm` / `.mp4` | AV1 608x1080 / H.264 540x960, a portrait crop around the glint | 2.65 / 3.56 MB |
+| `public/landing/shore-{desk,phone}-poster.{avif,webp,jpg}` | each cut's first frame | desk 17 / 44 / 97 KB, phone 11 / 25 / 52 KB |
 
 - **Largest paint:** the poster `<picture>` (AVIF, WebP, JPEG; the phone cut up to 700 px wide), eager,
   `fetchpriority="high"` and preloaded in the route head (`heroPreloads()`, one AVIF per screen by `media`). It is
@@ -389,7 +395,8 @@ only), `HeroMotion.tsx` (the loader), `Hero.tsx`, `TidePicture.tsx` (`HeroPoster
   The first load of `/` asks for the poster only; no video byte before `load`.
 - **Loader:** `<video muted playsinline loop preload="none" disablepictureinpicture aria-hidden>`, no controls, no
   source in the HTML. After `load` and idle it gets AV1 WebM first (`video/webm; codecs="av01.0.08M.08"`), then
-  H.264 MP4 (`video/mp4; codecs="avc1.640028"`), for the screen's cut, and fades in (1.2 s) once its first frame is
+  H.264 MP4 (`video/mp4; codecs="avc1.640028"`), for the screen's cut (`/media/shore-<cut>.<ext>?v=<version>`; the
+  posters carry the same `?v=`), and fades in (1.2 s) once its first frame is
   presented (`playing`, then `requestVideoFrameCallback`). The poster is that same frame in the same box
   (`object-fit: cover`, `50% 60%` on desk, `50% 50%` on phones), so nothing moves when the loop arrives. It pauses
   off screen and in a hidden tab, never starts under reduced motion or Save-Data, and switches cut when the screen
@@ -403,13 +410,40 @@ only), `HeroMotion.tsx` (the loader), `Hero.tsx`, `TidePicture.tsx` (`HeroPoster
 - **The switch:** `HERO_MOTION = "water"` is the moonlit still (`hero-tide-*`) with its horizon, glow and light
   sweep and the WebGL water shader over it (`tide-fx.ts`, `hero-water-mask-960.jpg`); `"still"` is that still alone.
   Both keep their files in `public/landing/`.
-- **Byte ranges:** the server sends `public/` files whole (a `Range` request gets a 200 with the full file).
-  Chromium plays and loops the loop that way (checked). Safari (iPhone, iPad, Mac) needs byte ranges (206) for video,
-  so there the hero stays on the poster until a proxy or CDN in front, or a range-aware handler, answers ranges.
-  `/landing/` files carry an ETag and Last-Modified, not a long `cache-control`.
 - Tests: `e2e/landing.spec.ts` (the poster in the first HTML with its preloads; the poster before any video byte and
-  the loop only after `load`; the two sources in order; it plays with no CSP violation; no horizon, glow or sweep;
-  pause off screen and in a hidden tab; nothing loads under reduced motion or Save-Data).
+  the loop only after `load`; the two sources in order; it plays with no CSP violation, its media request got a 206
+  and the whole loop is seekable; no horizon, glow or sweep; pause off screen and in a hidden tab; nothing loads
+  under reduced motion or Save-Data).
+
+### Hero media (byte ranges)
+
+Safari (iPhone, iPad, Mac) plays video only from a server that answers byte ranges (206). The production server
+sends the files in `.output/public` whole (a `Range` request gets a 200), and it serves them before the server entry
+runs. So the hero video lives outside `public/`, in `media/` at the repo root, and `src/server-entry.ts` answers
+`/media/<name>` itself (`src/server/media.ts`), after the preview gate and before the app:
+
+- **Allowlist:** only the names in `MEDIA_TYPES` (`src/lib/media.ts`); nothing from the URL is joined into a path.
+  Anything else under `/media/` is a plain 404. GET and HEAD only (else 405 with `Allow`).
+- **Ranges:** one range per request, `bytes=N-M`, `bytes=N-` or `bytes=-N`: 206 with `Content-Range: bytes
+  start-end/size` and exactly those bytes, streamed from disk. A range past the end, backwards or `-0`: 416 with
+  `Content-Range: bytes */size`. Anything that is not one byte range (another unit, several ranges, bad syntax) is
+  ignored and the whole file is sent (200), as HTTP allows; so is a range whose `If-Range` is no longer current.
+  HEAD answers the GET headers with no body and ignores `Range`.
+- **Headers:** `Accept-Ranges: bytes`, the `Content-Type` from the allowlist, `Content-Length`, a strong `ETag`
+  (size and modification time) and `Last-Modified`. `If-None-Match` (checked first) or `If-Modified-Since` answer
+  304. Never compressed.
+- **Cache:** the URL with the current `?v=` (`MEDIA_VERSION`) is cached for a year (`immutable`); any other URL
+  revalidates every time. Bump `MEDIA_VERSION` whenever a file in `media/` or a hero poster changes.
+- **Where the files are:** `media/` under the working directory: the repo root in `npm run dev` and in CI, `/app` in
+  the image (the Dockerfile copies `media/` next to `.output`). In `npm run dev` Vite's own file server answers these
+  GETs first (it serves the project root, with ranges); the module answers the rest.
+- **Landing pictures:** each file in `public/landing/` gets `Cache-Control: public, max-age=604800` (a week; Nitro
+  route rules built from the folder in `vite.config.ts`). A week, not a year, because these keep their names when
+  they change; one rule per file, so a missing name still gets the 404 page's own `private, no-cache`. Hashed
+  `/assets/` files keep their year.
+- Tests: `src/server/media.test.ts` (range parsing and every answer above on a test file), `e2e/media.spec.ts` (the
+  real files on the production server: 206 with the right bytes, 416, HEAD, 304, If-Range, 404 and 405, the cache
+  headers), and `npm run smoke:live` asks a running server for the first 100 bytes and expects a 206.
 
 ## Security headers and CSP
 
@@ -453,9 +487,10 @@ preview deployment only; never local dev, CI or the public launch).
 - Scripts can send HTTP Basic auth with any username instead (`SMOKE_BASIC_AUTH` for `npm run smoke:live`).
 - API calls without the password get a plain 401. Password tries are limited per IP (10, then one every 30 s),
   right or wrong. Every page and API response carries `X-Robots-Tag: noindex` while the gate is on.
-- Not gated: the built static files in `.output/public` (hashed JS and CSS, `public/` images, icons, the hero
-  video). The production server serves them before the server entry runs. They hold no data and no keys; every
-  page, every API answer and every share card is gated.
+- Not gated: the built static files in `.output/public` (hashed JS and CSS, `public/` images and the hero posters,
+  icons). The production server serves them before the server entry runs. They hold no data and no keys; every
+  page, every API answer and every share card is gated, and so is the hero video (`/media/`, answered by the server
+  entry after the gate; the page's video requests carry its cookie).
 - Tests: `src/server/preview-gate.test.ts`.
 
 ## Conventions

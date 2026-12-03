@@ -94,5 +94,6 @@ _Screenshots of the wallet report, token page and landing go here once the scree
 
 Geist is used under the SIL Open Font License (`src/assets/fonts/OFL.txt`).
 
-The landing hero loop (`public/landing/shore-*`) is cut and graded from Pexels video 4441009, under the Pexels
-licence (free for commercial use, edits allowed, no credit required; the raw clip may not be resold).
+The landing hero loop (`media/shore-*`, its posters `public/landing/shore-*-poster.*`) is cut and graded from Pexels
+video 4441009, under the Pexels licence (free for commercial use, edits allowed, no credit required; the raw clip may
+not be resold).

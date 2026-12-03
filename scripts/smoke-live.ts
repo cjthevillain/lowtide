@@ -9,10 +9,12 @@
  * Env: SMOKE_BASIC_AUTH="user:password" for a gated preview. Never sends a POST, never prints a key. Exit 1 on failure.
  * Data routes answer a valid 200 payload, or with live data off (the default local run) a contract-valid 503. When the
  * example basket answers 200 the test follows it: polls a partial report to the end (same snapshot id throughout),
- * opens one token page in the same snapshot and runs one round trip. Token info is asked for JUP. About 32 GETs in all.
+ * opens one token page in the same snapshot and runs one round trip. Token info is asked for JUP. The hero video is asked
+ * for its first 100 bytes (a 206 shows the server answers byte ranges). About 33 GETs in all.
  */
 import { API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, SharePayload, TokenDetail, TokenInfo, WalletReport } from '../src/contracts';
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from '../src/contracts/constants';
+import { mediaUrl } from '../src/lib/media';
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from './ci/copy-rules.mjs';
 // @ts-expect-error plain .mjs helper without types
@@ -189,6 +191,20 @@ try {
   check('unknown page is a real 404', nf.status === 404, `status ${nf.status}`);
   const lab = await get('/lab/tokens', 'text/html');
   check('token lab is not served (404) unless LOWTIDE_LAB=1', lab.status === 404, `status ${lab.status}`);
+
+  // The hero video answers byte ranges (Safari plays video only then): one GET for the first 100 bytes.
+  try {
+    const res = await fetch(base + mediaUrl('shore-phone.webm'), { headers: { range: 'bytes=0-99', ...auth }, redirect: 'manual', signal: AbortSignal.timeout(60_000) });
+    const got = (await res.arrayBuffer()).byteLength;
+    const cr = res.headers.get('content-range') ?? '';
+    check(
+      'hero video: a Range request answers 206 with Content-Range and 100 bytes',
+      res.status === 206 && /^bytes 0-99\/\d+$/.test(cr) && res.headers.get('accept-ranges') === 'bytes' && got === 100,
+      `status ${res.status}, content-range "${cr}", ${got} bytes`,
+    );
+  } catch (e) {
+    check('hero video: a Range request answers 206 with Content-Range and 100 bytes', false, String((e as Error).message));
+  }
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\nSummary: ${results.length - failed.length}/${results.length} checks passed against ${base}`);

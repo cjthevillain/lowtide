@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import { CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_TEXT, CURVE_POINTS_TARGET, DEAD_RESERVE_USD, DUST_LINE_USD } from '../src/contracts/rules';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from './landing-mock';
+import { MEDIA_VERSION } from '../src/lib/media';
 
 const LABEL = fixture.example!.label;
 const isPoll = (u: URL) => u.pathname === '/api/wallet/example-basket' && u.searchParams.has('snapshot');
@@ -176,9 +177,17 @@ test.describe('landing hero (shore loop)', () => {
     await mockLanding(page);
     await watchCsp(page);
     const asked: string[] = [];
+    const askedAt: number[] = [];
+    const media: { status: number; range: string; ranges: string }[] = [];
     page.on('request', (r) => {
       const p = new URL(r.url()).pathname;
-      if (p.startsWith('/landing/shore-')) asked.push(p);
+      if (!p.startsWith('/landing/shore-') && !p.startsWith('/media/')) return;
+      asked.push(p);
+      askedAt.push(Date.now());
+    });
+    page.on('response', (r) => {
+      if (new URL(r.url()).pathname.startsWith('/media/'))
+        media.push({ status: r.status(), range: r.headers()['content-range'] ?? '', ranges: r.headers()['accept-ranges'] ?? '' });
     });
     await page.goto('/');
 
@@ -186,7 +195,8 @@ test.describe('landing hero (shore loop)', () => {
     const poster = page.locator('.lt-scene img');
     await expect(poster).toBeVisible();
     await expect.poll(() => poster.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-    expect(await poster.evaluate((i: HTMLImageElement) => new URL(i.currentSrc).pathname)).toBe(`/landing/shore-${cut}-poster.avif`);
+    const posterUrl = new URL(await poster.evaluate((i: HTMLImageElement) => i.currentSrc));
+    expect(posterUrl.pathname + posterUrl.search).toBe(`/landing/shore-${cut}-poster.avif?v=${MEDIA_VERSION}`);
     expect(await poster.getAttribute('fetchpriority')).toBe('high');
 
     // This hero has no horizon line, glow or light sweep.
@@ -198,28 +208,35 @@ test.describe('landing hero (shore loop)', () => {
     await expect(v).toHaveAttribute('aria-hidden', 'true');
     await expect(v).not.toHaveAttribute('controls');
 
-    // After load and idle: AV1 WebM first, H.264 MP4 next, for this screen's cut. It plays and fades in.
+    // After load and idle: AV1 WebM first, H.264 MP4 next, for this screen's cut, from /media/. It plays and fades in.
     await expect(v.locator('source')).toHaveCount(2, { timeout: 15_000 });
     expect(await v.locator('source').evaluateAll((els) => els.map((e) => [e.getAttribute('src'), e.getAttribute('type')]))).toEqual([
-      [`/landing/shore-${cut}.webm`, 'video/webm; codecs="av01.0.08M.08"'],
-      [`/landing/shore-${cut}.mp4`, 'video/mp4; codecs="avc1.640028"'],
+      [`/media/shore-${cut}.webm?v=${MEDIA_VERSION}`, 'video/webm; codecs="av01.0.08M.08"'],
+      [`/media/shore-${cut}.mp4?v=${MEDIA_VERSION}`, 'video/mp4; codecs="avc1.640028"'],
     ]);
     await expect(v).toHaveClass(/\bis-on\b/, { timeout: 20_000 });
     const t0 = (await state(page)).t;
     await expect.poll(async () => (await state(page)).t, { timeout: 10_000 }).toBeGreaterThan(t0);
-    expect(new URL(await v.evaluate((el: HTMLVideoElement) => el.currentSrc)).pathname).toMatch(new RegExp(`^/landing/shore-${cut}\\.(webm|mp4)$`));
+    expect(new URL(await v.evaluate((el: HTMLVideoElement) => el.currentSrc)).pathname).toMatch(new RegExp(`^/media/shore-${cut}\\.(webm|mp4)$`));
+
+    // The server answers byte ranges (Safari plays video only then): the browser's media request got a 206 with a
+    // Content-Range, and the browser can seek anywhere in the loop.
+    expect(media.some((m) => m.status === 206 && /^bytes \d+-\d+\/\d+$/.test(m.range) && m.ranges === 'bytes'), JSON.stringify(media)).toBe(true);
+    await expect
+      .poll(() => v.evaluate((el: HTMLVideoElement) => (el.seekable.length ? el.seekable.end(el.seekable.length - 1) : 0)))
+      .toBeGreaterThan(20);
 
     // The poster was asked for before any video byte, and the video only after the page had loaded. (This project
     // emulates a phone on a desktop-sized screen, so its preload scanner may also fetch the desk poster.)
-    const firstVideo = asked.findIndex((p) => /\.(webm|mp4)$/.test(p));
+    const firstVideo = asked.findIndex((p) => p.startsWith('/media/'));
+    expect(firstVideo).toBeGreaterThan(0);
     expect(asked.indexOf(`/landing/shore-${cut}-poster.avif`)).toBeGreaterThanOrEqual(0);
     expect(asked.indexOf(`/landing/shore-${cut}-poster.avif`)).toBeLessThan(firstVideo);
-    const timing = await page.evaluate(() => {
+    const { loadedAt } = await page.evaluate(() => {
       const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-      const vid = performance.getEntriesByType('resource').filter((r) => /\.(webm|mp4)$/.test(r.name));
-      return { loaded: nav.loadEventEnd, firstVideo: Math.min(...vid.map((r) => r.startTime)) };
+      return { loadedAt: performance.timeOrigin + nav.loadEventEnd };
     });
-    expect(timing.firstVideo).toBeGreaterThanOrEqual(timing.loaded);
+    expect(askedAt[firstVideo]!).toBeGreaterThanOrEqual(Math.floor(loadedAt));
 
     // The policy lets it play: no CSP violation, no page error.
     expect(await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)).toEqual([]);

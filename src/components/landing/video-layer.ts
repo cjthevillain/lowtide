@@ -1,5 +1,5 @@
 /** The shore loop as a motion layer (see hero-motion.ts for the rules the slot keeps). */
-import type { MotionLayer } from "./hero-motion";
+import type { HeroVideoCut, MotionLayer } from "./hero-motion";
 
 /** 8-bit AV1 Main profile (level 4.0 covers both cuts), then H.264 High for browsers without AV1. */
 export const VIDEO_TYPES = {
@@ -10,7 +10,7 @@ export const VIDEO_TYPES = {
 type FrameVideo = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
 
 /** The video loop as a motion layer, on the slot's own <video> element. */
-export function videoLayer(v: HTMLVideoElement, base: string): MotionLayer {
+export function videoLayer(v: HTMLVideoElement, cut: HeroVideoCut): MotionLayer {
   const source = (src: string, type: string) => {
     const el = document.createElement("source");
     el.src = src;
@@ -21,8 +21,8 @@ export function videoLayer(v: HTMLVideoElement, base: string): MotionLayer {
   v.defaultMuted = true;
   v.loop = true;
   v.playsInline = true;
-  const mp4 = source(`${base}.mp4`, VIDEO_TYPES.mp4);
-  v.replaceChildren(source(`${base}.webm`, VIDEO_TYPES.webm), mp4);
+  const mp4 = source(cut.mp4, VIDEO_TYPES.mp4);
+  v.replaceChildren(source(cut.webm, VIDEO_TYPES.webm), mp4);
   // This layer's listeners go with it, so a later layer on the same element never settles this one.
   const off = new AbortController();
   const ready = new Promise<void>((resolve, reject) => {

@@ -3,7 +3,20 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { nitro } from "nitro/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import fs from "node:fs";
 import path from "node:path";
+
+/**
+ * A week of cache for each file in public/landing (the landing pictures and the hero poster). Not a year: these keep
+ * their names when they change (the hero poster carries the media version in its URL, so it changes with the video).
+ * One rule per file rather than /landing/**, so a missing name still gets the 404 page's own no-cache header. Hashed
+ * /assets/ files keep Nitro's year.
+ */
+function landingCacheRules() {
+  const dir = path.resolve(import.meta.dirname, "public/landing");
+  const headers = { "cache-control": "public, max-age=604800" };
+  return Object.fromEntries(fs.readdirSync(dir).map((f) => [`/landing/${f}`, { headers }]));
+}
 
 export default defineConfig({
   // Dev server: ports 4310-4314 are reserved for this project on the shared machine (see docs/ARCHITECTURE.md).
@@ -23,7 +36,12 @@ export default defineConfig({
     }),
     // Node server build: `node .output/server/index.mjs` (honours PORT and HOST). The plugin starts the Watch loop on
     // boot (off when offline or without VAPID keys).
-    nitro({ preset: "node-server", plugins: ["./src/server/plugins/watcher.ts"], compressPublicAssets: { gzip: true, brotli: true } }),
+    nitro({
+      preset: "node-server",
+      plugins: ["./src/server/plugins/watcher.ts"],
+      compressPublicAssets: { gzip: true, brotli: true },
+      routeRules: landingCacheRules(),
+    }),
     viteReact(),
     tailwindcss(),
   ],

@@ -18,8 +18,9 @@ import { clientIp, IpRateLimiter } from './rate-limit';
  * Without it, a page navigation gets the password page (401) and anything else a plain 401. Password tries are
  * limited per IP. Every response carries `X-Robots-Tag: noindex` while the gate is on.
  *
- * The built static files (.output/public: hashed JS/CSS, images, the hero video) are served by the production server
- * before this entry runs, so they are not gated. They hold no data and no keys.
+ * The built static files (.output/public: hashed JS/CSS, images, the hero posters) are served by the production server
+ * before this entry runs, so they are not gated. They hold no data and no keys. The hero video (/media/) is answered
+ * by the server entry after this gate, so it is gated like a page (the page's video requests carry its cookie).
  */
 
 export const PREVIEW_PATH = '/_preview';

@@ -32,6 +32,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends tini curl ca-ce
 WORKDIR /app
 # .output is self-contained: Nitro traces and copies the node_modules the server needs.
 COPY --from=build --chown=node:node /app/.output ./.output
+# The hero video, streamed with byte ranges by the server from media/ under the working directory (src/server/media.ts).
+COPY --from=build --chown=node:node /app/media ./media
 # The Watch store (one 0600 file per watch). A new named volume takes this folder's owner, so node can write to it.
 RUN mkdir -p /data && chown node:node /data && chmod 700 /data
 USER node

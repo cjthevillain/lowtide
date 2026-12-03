@@ -33,12 +33,12 @@ export function HeroPoster() {
   const { wide, phone } = HERO_POSTER;
   return (
     <picture>
-      <source media={PHONE_MEDIA} type="image/avif" srcSet={`${phone.base}.avif`} width={phone.width} height={phone.height} />
-      <source media={PHONE_MEDIA} type="image/webp" srcSet={`${phone.base}.webp`} width={phone.width} height={phone.height} />
-      <source media={PHONE_MEDIA} srcSet={`${phone.base}.jpg`} width={phone.width} height={phone.height} />
-      <source type="image/avif" srcSet={`${wide.base}.avif`} />
-      <source type="image/webp" srcSet={`${wide.base}.webp`} />
-      <img src={`${wide.base}.jpg`} alt="" width={wide.width} height={wide.height} loading="eager" fetchPriority="high" decoding="async" draggable={false} />
+      <source media={PHONE_MEDIA} type="image/avif" srcSet={phone.avif} width={phone.width} height={phone.height} />
+      <source media={PHONE_MEDIA} type="image/webp" srcSet={phone.webp} width={phone.width} height={phone.height} />
+      <source media={PHONE_MEDIA} srcSet={phone.jpg} width={phone.width} height={phone.height} />
+      <source type="image/avif" srcSet={wide.avif} />
+      <source type="image/webp" srcSet={wide.webp} />
+      <img src={wide.jpg} alt="" width={wide.width} height={wide.height} loading="eager" fetchPriority="high" decoding="async" draggable={false} />
     </picture>
   );
 }

@@ -18,6 +18,8 @@
  *    a video that cannot load or decode, blocked autoplay) leaves the poster or still in place.
  */
 
+import { MEDIA_VERSION, mediaUrl } from "@/lib/media";
+
 export type HeroMotionKind = "video" | "water" | "still";
 
 // This file holds only the switch, file names and types: the route head reads it for the preload, so it ships with
@@ -29,18 +31,26 @@ export const HERO_MOTION: HeroMotionKind = "video";
 export const WATER_MASK = "/landing/hero-water-mask-960.jpg";
 
 /**
- * The shore loop's file names without extension: `.webm` (AV1) and `.mp4` (H.264) must both exist. Desk: 1920x1080
- * (both codecs). Phone: a portrait crop around the moon glint, 608x1080 (AV1) and 540x960 (H.264).
+ * The shore loop: AV1 WebM and H.264 MP4 of each cut, streamed with byte ranges from /media/ (src/lib/media.ts;
+ * Safari needs the ranges). Desk: 1920x1080 (both codecs). Phone: a portrait crop around the moon glint, 608x1080
+ * (AV1) and 540x960 (H.264).
  */
 export const HERO_VIDEO = {
-  wide: "/landing/shore-desk",
-  phone: "/landing/shore-phone",
+  wide: { webm: mediaUrl("shore-desk.webm"), mp4: mediaUrl("shore-desk.mp4") },
+  phone: { webm: mediaUrl("shore-phone.webm"), mp4: mediaUrl("shore-phone.mp4") },
+};
+export type HeroVideoCut = (typeof HERO_VIDEO)["wide"];
+
+/** A poster in AVIF, WebP and JPEG. Its URL carries the media version, so a new loop never shows an old first frame. */
+const poster = (base: string, width: number, height: number) => {
+  const q = `?v=${MEDIA_VERSION}`;
+  return { avif: `${base}.avif${q}`, webp: `${base}.webp${q}`, jpg: `${base}.jpg${q}`, width, height };
 };
 
-/** The loop's first frame, without extension: `.avif`, `.webp` and `.jpg`. Desk 1920x1080, phone 608x1080. */
+/** The loop's first frame (public/landing/): desk 1920x1080, phone 608x1080. */
 export const HERO_POSTER = {
-  wide: { base: "/landing/shore-desk-poster", width: 1920, height: 1080 },
-  phone: { base: "/landing/shore-phone-poster", width: 608, height: 1080 },
+  wide: poster("/landing/shore-desk-poster", 1920, 1080),
+  phone: poster("/landing/shore-phone-poster", 608, 1080),
 };
 
 export type MotionLayer = {
