@@ -358,6 +358,103 @@ test.describe('token page from 1024 to 1279 px: one column', () => {
   });
 });
 
+test.describe('the exit chart stays in its card whatever the timing (the 1024 px offset, 3 Dec)', () => {
+  test.skip(({ isMobile }) => isMobile, 'desktop widths');
+
+  /**
+   * Checks every frame (not only at rest): the chart's SVG box and each of its texts inside the chart card. A frame
+   * where the box took the old width while the drawing had the new one drew the chart off to the right on the preview.
+   */
+  const FRAME_WATCH = `(() => {
+    window.__chartOut = [];
+    const tick = () => {
+      for (const card of document.querySelectorAll('[data-testid="exit-chart"]')) {
+        const svg = card.querySelector('svg');
+        if (!svg) continue;
+        const c = card.getBoundingClientRect();
+        const items = [svg, ...svg.querySelectorAll('text')].map((el) => ({ what: el === svg ? 'svg' : el.textContent, r: el.getBoundingClientRect() }));
+        for (const it of items) {
+          if (it.r.width === 0) continue;
+          if (it.r.left < c.left - 0.5 || it.r.right > c.right + 0.5) window.__chartOut.push(innerWidth + ' px: ' + it.what + ' at ' + Math.round(it.r.left - c.left) + ' to ' + Math.round(it.r.right - c.left) + ' of ' + Math.round(c.width));
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })()`;
+
+  /** At rest: the SVG box fills its host, the drawing is exactly as wide as the box, and nothing is outside the card. */
+  async function atRest(page: Page, label: string) {
+    const r = await page.getByTestId('exit-chart').evaluate((card) => {
+      const c = card.getBoundingClientRect();
+      const svg = card.querySelector('svg')!;
+      const s = svg.getBoundingClientRect();
+      const host = svg.parentElement!.getBoundingClientRect();
+      const texts = [...svg.querySelectorAll('text')].map((t) => ({ text: t.textContent ?? '', r: t.getBoundingClientRect() }));
+      return {
+        fills: Math.abs(s.left - host.left) < 0.5 && Math.abs(s.width - host.width) < 0.5,
+        drawn: Math.abs(svg.viewBox.baseVal.width - Math.floor(s.width)) <= 1,
+        svgInside: s.left >= c.left - 0.5 && s.right <= c.right + 0.5,
+        outside: texts.filter((t) => t.r.left < c.left - 0.5 || t.r.right > c.right + 0.5).map((t) => t.text),
+        texts: texts.length,
+      };
+    });
+    expect(r.texts, `${label}: the chart has its labels`).toBeGreaterThan(5);
+    expect(r.fills, `${label}: the SVG box is its host's width`).toBe(true);
+    expect(r.drawn, `${label}: the drawing is as wide as its box`).toBe(true);
+    expect(r.svgInside, `${label}: the SVG inside the card`).toBe(true);
+    expect(r.outside, `${label}: every label inside the card`).toEqual([]);
+  }
+
+  test('5 loads each at 1024, 1279 and 1440 px (full navigation from the wallet, then reloads), reduced motion, full-page screenshot', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(FRAME_WATCH);
+    const r = walletReport();
+    const mint = mintOf('DELIA');
+    const detail = tokenDetail(r, 'DELIA');
+    await mockWallet(page, TEST_WALLET, r);
+    // The token answer comes back after a different delay on each load, so the chart arrives at different moments.
+    const delays = [0, 80, 300, 700, 1500];
+    let n = 0;
+    await page.route(`**/api/token/${mint}?*`, async (route) => {
+      await new Promise((res) => setTimeout(res, delays[n++ % delays.length]));
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detail) });
+    });
+    for (const width of [1024, 1279, 1440]) {
+      await page.setViewportSize({ width, height: 768 });
+      for (let i = 0; i < 5; i++) {
+        if (i === 0) {
+          // As on the preview: the wallet page first, then a full page load of its second holding.
+          await page.goto(`/w/${TEST_WALLET}`);
+          await expect(page.getByTestId('summary').locator('visible=true').first()).toBeVisible();
+          await page.goto(`/w/${TEST_WALLET}/t/${mint}`);
+        } else await page.reload();
+        await expect(page.getByTestId('exit-chart').locator('svg text').first()).toBeVisible();
+        await page.screenshot({ fullPage: true });
+        await atRest(page, `${width} px, load ${i + 1}`);
+        expect(await page.evaluate('window.__chartOut'), `${width} px, load ${i + 1}: no frame drew the chart outside its card`).toEqual([]);
+      }
+    }
+  });
+
+  test('resizing across 1440, 1279 and 1024 px never draws a frame outside the card (reduced motion and full motion)', async ({ page }) => {
+    await page.addInitScript(FRAME_WATCH);
+    for (const motion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.setViewportSize({ width: 1440, height: 768 });
+      await openToken(page, walletReport(), 'DELIA');
+      await expect(page.getByTestId('exit-chart').locator('svg text').first()).toBeVisible();
+      for (const width of [1279, 1024, 1279, 1440, 1024]) {
+        await page.setViewportSize({ width, height: 768 });
+        await page.waitForTimeout(120);
+        await atRest(page, `${motion}, ${width} px`);
+      }
+      expect(await page.evaluate('window.__chartOut'), `${motion}: no frame drew the chart outside its card`).toEqual([]);
+    }
+  });
+});
+
 test.describe('token: engine v2 lines (test data)', () => {
   test('the hero shows "At least" and the route for the size picked, from that quote', async ({ page }) => {
     const r = walletReport();

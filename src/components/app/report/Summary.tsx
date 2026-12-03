@@ -156,7 +156,7 @@ function Breakdown({ report }: { report: WalletReport }) {
         <div
           className="flex h-2 gap-1"
           role="img"
-          aria-label={`Of the screen price: ${Math.round(shares.kept * 100)}% sells now, ${Math.round(shares.slips * 100)}% lost to price slips, ${Math.round(shares.noBuyers * 100)}% has no buyers.`}
+          aria-label={`Of the screen price: ${pctRealWhole(shares.kept * 100)}% sells now, ${Math.round(shares.slips * 100)}% lost to price slips, ${Math.round(shares.noBuyers * 100)}% has no buyers.`}
         >
           {(
             [

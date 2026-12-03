@@ -8,8 +8,8 @@
  */
 import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, test } from './fixtures';
-import { exampleReport, partialReport, roundTrip, statesReport, tokenDetail, tokenInfo, walletReport, watchConfig } from './app-data';
-import { mockCheck, mockToken, mockTokenInfo, mockWallet } from './app-mock';
+import { exampleReport, marketLists, partialReport, roundTrip, statesReport, tokenDetail, tokenInfo, walletReport, watchConfig } from './app-data';
+import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet } from './app-mock';
 import { mockWatchApi } from './watch-mock';
 import { formatUsdWhole } from '../src/lib/format';
 
@@ -34,6 +34,19 @@ const PAGES: [string, string, (page: Page) => Promise<void>, string][] = [
       await mockToken(p, DELIA, tokenDetail(r, 'DELIA'));
     },
     'exit-chart',
+  ],
+  ['check, start', '/check', (p) => mockMarketLists(p, marketLists()).then(() => {}), 'market-row'],
+  [
+    'check, start with a wallet in view',
+    '', // the mock opens the wallet, then Check (the wallet in view is kept in the tab)
+    async (p) => {
+      await mockWallet(p, TEST_WALLET, walletReport());
+      await mockMarketLists(p, marketLists());
+      await p.goto(`/w/${TEST_WALLET}`);
+      await expect(p.getByTestId('summary').locator('visible=true').first()).toBeVisible();
+      await p.getByRole('link', { name: 'Check', exact: true }).locator('visible=true').first().click();
+    },
+    'market-row',
   ],
   ['check, amount', `/check?mint=${DELIA}`, (p) => mockTokenInfo(p, DELIA, tokenInfo('DELIA')).then(() => {}), 'review'],
   [
@@ -64,7 +77,7 @@ test.describe('layout from 320 to 1920 px', () => {
       test.setTimeout(90_000);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await mock(page);
-      await page.goto(path);
+      if (path) await page.goto(path);
       await expect(page.getByTestId(ready).locator('visible=true').first()).toBeVisible();
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
@@ -147,7 +160,7 @@ test.describe('layout from 320 to 1920 px', () => {
     expect(names.filter((n) => n.cut)).toEqual([]);
   });
 
-  test('wallet history: a strip under the summary from 1024 to 1279 px, a card beside it (520 px) from 1280 px', async ({ page }) => {
+  test('wallet gap card: under the summary, full width, from 1024 to 1279 px, beside it (520 px) from 1280 px; History keeps the strip and the card', async ({ page }) => {
     const r = walletReport();
     await mockWallet(page, TEST_WALLET, r);
     await page.setViewportSize({ width: 1024, height: 900 });
@@ -158,21 +171,22 @@ test.describe('layout from 320 to 1920 px', () => {
     for (const width of [1024, 1279]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(150);
-      const strip = await box('history-strip');
+      const gap = await box('gap-card');
       const s = (await summary.boundingBox())!;
-      expect(Math.round(strip.width), `${width} px: full width`).toBe(Math.round(s.width));
-      expect(strip.y, `${width} px: under the summary`).toBeGreaterThanOrEqual(s.y + s.height);
+      expect(Math.round(gap.width), `${width} px: full width`).toBe(Math.round(s.width));
+      expect(gap.y, `${width} px: under the summary`).toBeGreaterThanOrEqual(s.y + s.height);
+      await expect(page.getByTestId('history-strip')).toHaveCount(0);
       await expect(page.getByTestId('history-card')).toHaveCount(0);
     }
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.waitForTimeout(150);
     const s = (await summary.boundingBox())!;
-    const card = await box('history-card');
+    const card = await box('gap-card');
     expect(Math.round(s.width)).toBe(520);
     expect(Math.round(card.y)).toBe(Math.round(s.y));
     expect(card.x).toBeGreaterThan(s.x + s.width);
-    await expect(page.getByTestId('history-strip')).toHaveCount(0);
-    // One check: its two values, not a chart with two dots.
+    // History: one check is its two values, not a chart with two dots.
+    await page.getByTestId('gap-switch').getByRole('tab', { name: /^History/ }).click();
     const values = page.getByTestId('history-card').getByTestId('history-values');
     await expect(values).toContainText(`On screen${formatUsdWhole(r.totals.onScreenUsd.value!)}`);
     await expect(values).toContainText(`If sold now${formatUsdWhole(r.totals.ifSoldNowUsd.value!)}`);

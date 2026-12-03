@@ -2,6 +2,7 @@
   "_about": "Every Solana address written in source, docs or tests must be listed here with what it is. Token mints, programs and generated test keys only. Never a person's wallet. Recorded JSON fixtures are checked by field name instead (see check-addresses.mjs).",
   "So11111111111111111111111111111111111111112": "mint: wrapped SOL",
   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "mint: USDC",
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "mint: USDT",
   "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": "mint: Jupiter (JUP)",
   "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": "mint: Bonk (BONK)",
   "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6": "mint: DELIA (example basket, thin pool)",

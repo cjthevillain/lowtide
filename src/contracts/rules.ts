@@ -173,3 +173,30 @@ export const WATCH_RULE_TEXT = {
     `Only tokens worth at least $${WATCH_MIN_BAG_USD} on screen. The first check sets the starting point; the same alert ` +
     `is not repeated within ${WATCH_COOL_DOWN_MINUTES / 60} hours.`,
 } as const;
+
+// ---------------------------------------------------------------- Check's market lists (trending and new pools)
+
+/** Each market list on Check shows at most this many tokens. */
+export const MARKET_LIST_ROWS = 6;
+/** Base tokens the market lists leave out: wrapped SOL, USDC and USDT (the money side of most pools). */
+export const MARKET_LIST_SKIP_MINTS: ReadonlySet<string> = new Set([
+  'So11111111111111111111111111111111111111112',
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+]);
+/** The same three by symbol, so a copy under another address is left out too. */
+export const MARKET_LIST_SKIP_SYMBOLS: ReadonlySet<string> = new Set(['sol', 'wsol', 'usdc', 'usdt']);
+
+/**
+ * A token name or symbol that reads as a number or a percentage ("34%", "100", "$5", "1,000"): the lists leave such
+ * tokens out, since the name would read like one of our own figures.
+ */
+export function readsAsNumber(s: string): boolean {
+  const t = s.normalize('NFKC').trim();
+  return /^[+\-−$\s]*\d[\d,.\s]*%?$/.test(t) || /^%+$/.test(t);
+}
+
+/** Whether a market list leaves this base token out (SOL, USDC, USDT, or a name that reads as a number). */
+export function marketListSkips(t: { mint: string; symbol: string; name: string }): boolean {
+  return MARKET_LIST_SKIP_MINTS.has(t.mint) || MARKET_LIST_SKIP_SYMBOLS.has(t.symbol.trim().toLowerCase()) || readsAsNumber(t.symbol) || readsAsNumber(t.name);
+}

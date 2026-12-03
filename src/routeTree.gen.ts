@@ -17,6 +17,7 @@ import { Route as AppHowRouteImport } from './routes/_app/how'
 import { Route as AppWatchRouteImport } from './routes/_app/watch'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiMarketListsRouteImport } from './routes/api/market-lists'
 import { Route as LabTokensRouteImport } from './routes/lab/tokens'
 import { Route as SPctRouteImport } from './routes/s/$pct'
 import { Route as AppWIndexRouteImport } from './routes/_app/w/index'
@@ -76,6 +77,11 @@ const ApiCheckRoute = ApiCheckRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMarketListsRoute = ApiMarketListsRouteImport.update({
+  id: '/api/market-lists',
+  path: '/api/market-lists',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabTokensRoute = LabTokensRouteImport.update({
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/watch': typeof AppWatchRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/market-lists': typeof ApiMarketListsRoute
   '/lab/tokens': typeof LabTokensRoute
   '/s/$pct': typeof SPctRoute
   '/w/$address': typeof AppWAddressRouteRouteWithChildren
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/watch': typeof AppWatchRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/market-lists': typeof ApiMarketListsRoute
   '/lab/tokens': typeof LabTokensRoute
   '/s/$pct': typeof SPctRoute
   '/api/actions/check': typeof ApiActionsCheckRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/_app/watch': typeof AppWatchRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/market-lists': typeof ApiMarketListsRoute
   '/lab/tokens': typeof LabTokensRoute
   '/s/$pct': typeof SPctRoute
   '/_app/w/$address': typeof AppWAddressRouteRouteWithChildren
@@ -285,6 +294,7 @@ export interface FileRouteTypes {
     | '/watch'
     | '/api/check'
     | '/api/health'
+    | '/api/market-lists'
     | '/lab/tokens'
     | '/s/$pct'
     | '/w/$address'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/watch'
     | '/api/check'
     | '/api/health'
+    | '/api/market-lists'
     | '/lab/tokens'
     | '/s/$pct'
     | '/api/actions/check'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/_app/watch'
     | '/api/check'
     | '/api/health'
+    | '/api/market-lists'
     | '/lab/tokens'
     | '/s/$pct'
     | '/_app/w/$address'
@@ -374,6 +386,7 @@ export interface RootRouteChildren {
   ActionsDotjsonRoute: typeof ActionsDotjsonRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiMarketListsRoute: typeof ApiMarketListsRoute
   LabTokensRoute: typeof LabTokensRoute
   SPctRoute: typeof SPctRoute
   ApiActionsCheckRoute: typeof ApiActionsCheckRoute
@@ -448,6 +461,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/market-lists': {
+      id: '/api/market-lists'
+      path: '/api/market-lists'
+      fullPath: '/api/market-lists'
+      preLoaderRoute: typeof ApiMarketListsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lab/tokens': {
@@ -639,6 +659,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActionsDotjsonRoute: ActionsDotjsonRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiMarketListsRoute: ApiMarketListsRoute,
   LabTokensRoute: LabTokensRoute,
   SPctRoute: SPctRoute,
   ApiActionsCheckRoute: ApiActionsCheckRoute,

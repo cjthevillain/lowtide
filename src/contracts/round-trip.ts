@@ -43,6 +43,11 @@ export const RoundTripCheckShape = z.object({
   /** Sorted by putInUsd, each size once (for example 50, 100, 500, 1,000). */
   rows: z.array(RoundTripRow).min(1).max(8),
   reasons: z.array(Reason).max(10),
+  /**
+   * Only when the selected amount found no route (to buy, or to sell back): Dead or No buyers, by the wallet rows'
+   * rule (rules.ts) from the token's pools on CoinGecko. Absent when its pools could not be read.
+   */
+  noRouteStatus: z.enum(['dead', 'no_buyers']).optional(),
   sourceHealth: SourceHealthList,
   attribution: Attribution,
 });

@@ -9,11 +9,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CurvePoint, Holding, Reason, RoundTripCheck, SourceHealth, Tile, TokenDetail, TokenInfo, WalletReport, WatchAlert } from '../src/contracts';
-import type { WatchConfig, WatchState } from '../src/contracts';
+import type { CurvePoint, Holding, MarketLists, Reason, RoundTripCheck, SourceHealth, Tile, TokenDetail, TokenInfo, WalletReport, WatchAlert } from '../src/contracts';
+import type { MarketList, MarketListRow, WatchConfig, WatchState } from '../src/contracts';
+import { MarketLists as MarketListsContract, RoundTripCheck as RoundTripContract } from '../src/contracts';
 import bs58 from 'bs58';
 import { sharePctOf } from '../src/contracts/rules';
 import { ageWords } from '../src/engine/words';
+import { marketListsOf } from '../src/engine/market-lists';
+import { listedPoolsOf, tokensMultiOf } from '../src/engine/sources/coingecko';
+import { CgPoolList, CgTokensMulti } from '../src/engine/sources/schemas';
+import { poolActivityOf } from '../src/engine/token';
 import { TEST_WALLET } from './fixtures';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -248,6 +253,22 @@ export function slowReport(): WalletReport {
 }
 
 /** Checked ten minutes ago: stale. Test data. */
+/**
+ * Check number `i` of the test wallet, made at `at` (its own snapshot id), with every row's price, on-screen and sell
+ * value times `scale`, and every source stale so the page offers Refresh. TEST DATA for the history strip.
+ */
+export function walletCheckAt(i: number, at: string, scale = 1): WalletReport {
+  const base = walletReport();
+  const r = shiftTimes(base, base.snapshotAt, (Date.now() - Date.parse(at)) / 1000);
+  r.snapshotId = `snap_e2e_hist_${String(i).padStart(4, '0')}`;
+  for (const h of r.holdings) {
+    h.snapshotId = r.snapshotId;
+    for (const m of [h.priceUsd, h.onScreenUsd, h.sellNowUsd]) if (m.value !== null) m.value *= scale;
+  }
+  for (const f of Object.values(r.freshness)) f.state = 'stale';
+  return retotal(r);
+}
+
 export function staleReport(): WalletReport {
   const r = walletReport(600);
   for (const f of Object.values(r.freshness)) f.state = 'stale';
@@ -497,6 +518,7 @@ export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
     reasons,
     ai: null,
     fees: rowFees(report, h),
+    poolActivity: poolActivityFor(h.token.mint, at),
     freshness: report.freshness,
     sourceHealth: report.sourceHealth,
     attribution: report.attribution,
@@ -788,4 +810,90 @@ export function watchLeftAlerts(): WatchAlert[] {
 /** The test wallet's watch after its tokens left (the two alerts above), with every rule on. TEST DATA. */
 export function watchLeftState(over: Partial<WatchState> = {}): WatchState {
   return watchState({ alerts: watchLeftAlerts(), ...over });
+}
+
+// ---------------------------------------------------------------- pool activity and Check's market lists
+
+/**
+ * The token page's pool activity for a basket token: the engine's own reading (poolActivityOf) of the recorded
+ * tokens/multi answer, its time moved to the report's. Null when the token's biggest pool is not its own (SOL).
+ */
+export function poolActivityFor(mint: string, at: string): TokenDetail['poolActivity'] {
+  const body = CgTokensMulti.parse(readJson<{ response: { body: unknown } }>(path.join(RECORDED, 'coingecko/tokens-multi.json')).response.body);
+  const t = tokensMultiOf(body, Date.parse(at)).get(mint);
+  return t ? poolActivityOf({ mint, topPools: t.topPools }) : null;
+}
+
+const MARKET_LISTS_DIR = path.join(root, 'fixtures/market-lists/2026-12-03T21-06-18Z');
+
+/** GET /api/market-lists as the server answers it, from the recorded trending and new pools (the engine's own filters). */
+export function marketLists(): MarketLists {
+  const at = Date.parse('2026-12-03T21:06:18Z');
+  const list = (kind: 'trending' | 'new') => {
+    const body = CgPoolList.parse(readJson<{ response: { body: unknown } }>(path.join(MARKET_LISTS_DIR, `${kind}-pools.json`)).response.body);
+    return { ok: true as const, value: { pools: listedPoolsOf(body), at }, at, ms: 0 };
+  };
+  return marketListsOf(list('trending'), list('new'), [], at);
+}
+
+/** The market lists with one list CoinGecko could not give (the card says Not available right now). */
+export function marketListsDown(which: 'trending' | 'new' | 'both' = 'both'): MarketLists {
+  const m = marketLists();
+  const down = { value: null, reason: 'source_error' as const, source: 'coingecko' as const, note: 'CoinGecko’s list could not be read just now.' };
+  if (which !== 'new') m.trending = down;
+  if (which !== 'trending') m.new = down;
+  return m;
+}
+
+/**
+ * The recorded lists with the flags none of their tokens had. TEST DATA: the second trending row is marked a
+ * Lookalike and the third carries a 2.5% transfer fee (250 basis points); nothing else changes.
+ */
+export function marketListsFlagged(): MarketLists {
+  const m = marketLists();
+  const t = m.trending as MarketList;
+  t.rows[1] = { ...t.rows[1]!, lookalike: true };
+  t.rows[2] = { ...t.rows[2]!, transferFeeBps: 250 };
+  return MarketListsContract.parse(m);
+}
+
+/**
+ * A check of a listed token that found no route, with the engine's Dead or No buyers. TEST DATA, shape only:
+ * `leg` "buy" = no route to buy (nothing to sell back); "sell" = bought, but no route sells it back (a measured 0).
+ */
+export function roundTripNoRoute(row: MarketListRow, status: 'dead' | 'no_buyers', leg: 'buy' | 'sell', selectedUsd = 100): RoundTripCheck {
+  const rt = roundTrip(selectedUsd);
+  const at = rt.snapshotAt;
+  const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const rows = rt.rows.map((r) => {
+    if (leg === 'buy') {
+      const buy = { kind: 'no_route' as const, source: 'jupiter' as const, at, inMint: USDC, inAmountRaw: String(r.putInUsd * 1e6) };
+      return {
+        putInUsd: r.putInUsd,
+        buy,
+        sell: { kind: 'not_quoted' as const, reason: 'nothing_to_sell' as const },
+        backOutUsd: { value: null, reason: 'not_applicable' as const, source: 'jupiter' as const, note: 'No route to buy this token right now.' },
+        comesBackPct: { value: null, reason: 'not_applicable' as const, note: 'No route to buy this token right now.' },
+      };
+    }
+    const bought = r.buy.kind === 'quoted' ? r.buy : null;
+    const sell = { kind: 'no_route' as const, source: 'jupiter' as const, at, inMint: row.token.mint, inAmountRaw: bought?.outAmountRaw ?? '1' };
+    return { ...r, buy: bought ? { ...bought, outMint: row.token.mint } : r.buy, sell, backOutUsd: { value: 0, source: 'jupiter' as const, at }, comesBackPct: { value: 0, ...lowtide(at, ['jupiter']) } };
+  });
+  const text = leg === 'buy' ? 'No route to buy this token right now.' : 'Nothing comes back: no route to sell it straight back right now.';
+  return RoundTripContract.parse({
+    ...rt,
+    token: { ...row.token, tokenProgram: 'spl_token' },
+    rows,
+    reasons: [reason(leg === 'buy' ? 'no_buy_route' : 'no_sell_route', 'bad', text, 'jupiter', at)],
+    noRouteStatus: status,
+  });
+}
+
+/** A round trip for any basket token (the DELIA round trip with that token's name and logo). TEST DATA. */
+export function roundTripFor(mint: string, selectedUsd = 100): RoundTripCheck {
+  const rt = roundTrip(selectedUsd);
+  const h = walletReport(5).holdings.find((x) => x.token.mint === mint);
+  if (!h) return rt;
+  return { ...rt, token: h.token };
 }

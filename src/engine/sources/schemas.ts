@@ -96,6 +96,31 @@ export const CgSimpleTokenPrice = z.object({
   }),
 });
 
+/** One trading window of a pool: trades and the distinct wallets behind them. */
+const CgTradeWindow = z.object({
+  buys: z.number().int().nonnegative(),
+  sells: z.number().int().nonnegative(),
+  buyers: z.number().int().nonnegative(),
+  sellers: z.number().int().nonnegative(),
+});
+/**
+ * A pool's trades per window (pool activity on the token page). Read leniently: an odd or missing value makes the
+ * whole block null (the card then hides), never a failed pools answer.
+ */
+const CgPoolTransactions = z
+  .object({ m5: CgTradeWindow, h1: CgTradeWindow, h6: CgTradeWindow, h24: CgTradeWindow })
+  .nullable()
+  .optional()
+  .catch(null)
+  .transform((v) => v ?? null);
+/** The pool's base token price change per window, in percent (each one null when missing or odd). */
+const CgPoolPriceChange = z
+  .object({ m5: NumLikeNullable.catch(null), h1: NumLikeNullable.catch(null), h6: NumLikeNullable.catch(null) })
+  .nullable()
+  .optional()
+  .catch(null)
+  .transform((v) => v ?? null);
+
 const CgPoolAttributes = z.object({
   address: B58,
   name: z.string(),
@@ -103,12 +128,15 @@ const CgPoolAttributes = z.object({
   volume_usd: z.object({ h24: NumLikeNullable }).partial().nullable().optional(),
   pool_created_at: z.string().nullable().optional(),
   pool_fee_percentage: NumLikeNullable,
+  transactions: CgPoolTransactions,
+  price_change_percentage: CgPoolPriceChange,
 });
+const CgRelId = z.object({ data: z.object({ id: z.string() }).nullable() }).optional();
 export const CgPool = z.object({
   id: z.string(),
   type: z.literal('pool'),
   attributes: CgPoolAttributes,
-  relationships: z.object({ dex: z.object({ data: z.object({ id: z.string() }).nullable() }).optional() }).optional(),
+  relationships: z.object({ dex: CgRelId, base_token: CgRelId.catch(undefined) }).optional(),
 });
 export type CgPool = z.infer<typeof CgPool>;
 
@@ -134,6 +162,41 @@ export const CgTokensMulti = z.object({
 });
 
 export const CgPoolsMulti = z.object({ data: z.array(CgPool) });
+
+/** A token as CoinGecko includes it next to a pool list (include=base_token): the market lists on Check. */
+export const CgIncludedToken = z.object({
+  id: z.string(),
+  type: z.literal('token'),
+  attributes: z.object({
+    address: B58,
+    name: z.string().nullable(),
+    symbol: z.string().nullable(),
+    image_url: z.string().nullable().optional(),
+  }),
+});
+/**
+ * trending_pools and new_pools (first page) with include=base_token,quote_token. Each pool is read on its own (a
+ * pool in an odd shape is left out, not the whole list); the volume is the pool's 24h volume.
+ */
+export const CgPoolList = z.object({
+  data: z.array(z.unknown()),
+  included: z.array(z.unknown()).optional(),
+});
+export const CgListedPool = z.object({
+  id: z.string(),
+  type: z.literal('pool'),
+  attributes: z.object({
+    address: B58,
+    name: z.string(),
+    reserve_in_usd: NumLikeNullable,
+    volume_usd: z.object({ h24: NumLikeNullable }).partial().nullable().optional(),
+    pool_created_at: z.string().nullable().optional(),
+  }),
+  relationships: z.object({
+    base_token: z.object({ data: z.object({ id: z.string() }) }),
+    quote_token: z.object({ data: z.object({ id: z.string() }) }).nullable().optional().catch(null),
+  }),
+});
 
 export const CgTokenInfo = z.object({
   data: z.object({

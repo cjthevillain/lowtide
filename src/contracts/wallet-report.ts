@@ -177,6 +177,12 @@ export const HoldingShape = z.object({
   notInTotalsReason: NotInTotalsReason.nullable(),
   /** Short "What we see" lines for this row. */
   reasons: z.array(Reason).max(8),
+  /**
+   * The money in the token's biggest pool on CoinGecko (its named top pool, plus its pool list when that was read):
+   * the wallet's "What we see" says it for a token with no sell route. Left out when no pool reserve is known. Since
+   * 4 Dec.
+   */
+  biggestPoolReserveUsd: Usd.optional(),
 });
 export const Holding = HoldingShape.superRefine((h, ctx) => addIssues(ctx, checkHolding(h)));
 export type Holding = z.infer<typeof HoldingShape>;

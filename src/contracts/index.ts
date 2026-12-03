@@ -10,6 +10,7 @@ export * from './wallet-report';
 export * from './token-detail';
 export * from './round-trip';
 export * from './token-info';
+export * from './market-lists';
 export * from './watch';
 export * from './share';
 export * from './api';

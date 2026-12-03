@@ -6,6 +6,7 @@
  *   token(mint, address)             -> TokenDetail
  *   check(mint, usd)                 -> RoundTripCheck
  *   tokenInfo(mint)                  -> TokenInfo        (name, price and pools for "Check before you buy")
+ *   marketLists()                    -> MarketLists      (Check's trending and new lists, cached 60 s)
  *   watchView(address, budget)       -> WatchView        (the watcher's complete report, see below)
  *   health()                         -> SourceHealth[]
  *
@@ -13,9 +14,10 @@
  * `internal`, never a wrong number. A source that cannot give the basics (balances, prices) is a 503
  * `upstream_unavailable`. "No buyers" is never an error.
  */
-import { RoundTripCheck, TokenDetail, TokenInfo, WalletReport, type ApiError, type SourceHealth } from '@/contracts';
+import { MarketLists, RoundTripCheck, TokenDetail, TokenInfo, WalletReport, type ApiError, type SourceHealth } from '@/contracts';
 import { TtlCache } from './cache';
 import { roundTripOf } from './check';
+import { bestPool, noRouteStatus } from './classify';
 import { createContext, type Budget, type ContextOverrides, type EngineContext } from './context';
 import { healthList } from './health';
 import { walletReportOf } from './report';
@@ -24,6 +26,7 @@ import { Jupiter } from './sources/jupiter';
 import { activeTransferFee, SolanaRpc, WSOL_MINT } from './sources/rpc';
 import { BaseError, USDC_MINT, WalletSnapshot, WATCH_QUOTE_DEADLINE_MS } from './snapshot';
 import { findLookalike } from './lookalike';
+import { marketListsOf } from './market-lists';
 import { hasCurve, TOKEN_PAGE_PRIORITY, tokenDetailOf } from './token';
 import { tokenInfoOf } from './token-info';
 import { cleanLabel } from './words';
@@ -113,9 +116,11 @@ export class Engine {
       | { kind: 'wallet'; address: string; snapshotId?: string | null }
       | { kind: 'token'; address: string; mint: string; snapshotId?: string | null }
       | { kind: 'check'; mint: string; usd: number }
-      | { kind: 'token_info'; mint: string },
+      | { kind: 'token_info'; mint: string }
+      | { kind: 'market_lists' },
   ): boolean {
     if (this.ctx.offline) return false; // nothing goes out
+    if (req.kind === 'market_lists') return !this.cg.hasMarketLists();
     if (req.kind === 'check') return !this.checks.fresh(`${req.mint}:${req.usd}`);
     if (req.kind === 'token_info') return !this.infos.fresh(req.mint);
     const s = this.existing(req.address, req.snapshotId);
@@ -274,6 +279,18 @@ export class Engine {
       },
       { now: this.ctx.now, random: this.ctx.random, sourceHealth: () => this.health() },
     );
+    // No route for the amount asked: Dead or No buyers by the wallet rows' rule. tokens/multi names one top pool;
+    // before calling the token Dead, look at every pool CoinGecko lists for it (as a wallet row does, snapshot.ts).
+    const sel = check.rows.find((r) => r.putInUsd === check.selectedUsd);
+    if (sel && (sel.buy.kind === 'no_route' || sel.sell.kind === 'no_route')) {
+      const top = t?.kind === 'ok' ? t.value.topPools : null;
+      let status = top ? noRouteStatus(bestPool(top)) : null;
+      if (status !== 'no_buyers') {
+        const list = await this.cg.tokenPools(mint, this.ctx.now() + 5_000);
+        if (list.ok) status = noRouteStatus(bestPool([...(top ?? []), ...(list.value ?? [])]));
+      }
+      if (status) check.noRouteStatus = status;
+    }
     const parsed = RoundTripCheck.safeParse(check);
     return parsed.success ? { ok: true, value: parsed.data } : this.internal('round trip', parsed.error.issues);
   }
@@ -333,6 +350,57 @@ export class Engine {
     return parsed.success ? { ok: true, value: parsed.data } : this.internal('token info', parsed.error.issues);
   }
 }
+
+
+/**
+ * Check's market lists: CoinGecko's Solana trending and new pools, each cached 60 s and shared by every visitor, with
+ * the Lookalike check from the coin list the engine already keeps and each listed mint's transfer fee from the mint
+ * reads (one batched getMultipleAccounts for the mints not read in the last hour, plus the cached epoch). The answer
+ * is built once per pair of lists: asks in between share it, so a list refresh costs one mint call at most.
+ */
+export async function marketListsFor(engine: Engine): Promise<EngineResult<MarketLists>> {
+  const now = engine.ctx.now;
+  const deadline = now() + 10_000;
+  const [trending, fresh, index] = await Promise.all([
+    engine.cg.marketList('trending', deadline),
+    engine.cg.marketList('new', deadline),
+    engine.cg.coinIndex(deadline),
+  ]);
+  const build = async (): Promise<EngineResult<MarketLists>> => {
+    const idx = index.ok ? index.value : null;
+    const draft = marketListsOf(trending, fresh, engine.health(), now(), idx);
+    const mints = [...new Set([draft.trending, draft.new].flatMap((l) => ('rows' in l ? l.rows.map((r) => r.token.mint) : [])))];
+    let feeOf: (mint: string) => number | null = () => null;
+    if (mints.length) {
+      const [facts, epoch] = await Promise.all([engine.rpc.mintFacts(mints, deadline), engine.rpc.epoch(deadline)]);
+      if (facts.ok) {
+        feeOf = (mint) => {
+          const f = facts.value.get(mint);
+          if (!f || !f.transferFeeReadable) return null;
+          if (f.transferFee === null) return 0;
+          return epoch.ok ? activeTransferFee(f.transferFee, epoch.value).bps : null;
+        };
+      }
+    }
+    const parsed = MarketLists.safeParse(marketListsOf(trending, fresh, engine.health(), now(), idx, feeOf));
+    if (parsed.success) return { ok: true, value: parsed.data };
+    console.error('[engine] market lists broke the contract:', parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`).join(' | '));
+    return { ok: false, error: { code: 'internal', message: 'Something went wrong on our side. Try again.', requestId: null } };
+  };
+  // Only a pair of lists that both came back is shared; while one is down, each ask builds its own answer (the mints
+  // already read stay cached for an hour, so that costs no new call).
+  if (!trending.ok || !fresh.ok) return build();
+  const key = `${trending.value.at}|${fresh.value.at}|${index.ok ? 'i' : '-'}`;
+  const memo = marketMemo.get(engine);
+  if (memo?.key === key) return memo.value;
+  const value = build();
+  marketMemo.set(engine, { key, value });
+  void value.then((r) => {
+    if (!r.ok && marketMemo.get(engine)?.key === key) marketMemo.delete(engine);
+  });
+  return value;
+}
+const marketMemo = new WeakMap<Engine, { key: string; value: Promise<EngineResult<MarketLists>> }>();
 
 // One engine per process, even when the server bundle loads this module twice (the routes and the watcher plugin are
 // separate entry points): the caches, the limiters and the snapshots must be shared to keep the budgets.

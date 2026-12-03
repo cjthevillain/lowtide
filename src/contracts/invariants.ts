@@ -8,7 +8,7 @@ import type { TokenDetail } from './token-detail';
 import type { Holding, WalletReport } from './wallet-report';
 import { EXAMPLE_ADDRESS } from './constants';
 import type { PctReal, PctRealOrUnknown, SourceId, Unknown } from './primitives';
-import { CROSS_CHECK_MIN_BAG_USD, SELLS_IN_FULL_LINE, crossCheckVerdict, nearlyEqual, sharePctOf } from './rules';
+import { CROSS_CHECK_MIN_BAG_USD, DEAD_RESERVE_USD, SELLS_IN_FULL_LINE, crossCheckVerdict, nearlyEqual, sharePctOf } from './rules';
 
 export type Violation = { path: (string | number)[]; message: string };
 
@@ -95,6 +95,9 @@ export function checkHolding(h: Holding): Violation[] {
   }
   if ((q.kind === 'quoted') !== (h.feesInQuote !== null)) bad(['feesInQuote'], 'fees inside the quote are set exactly when the quote found a route');
   if (h.feesInQuote && h.feesInQuote.poolLegs.withFee > h.feesInQuote.poolLegs.total) bad(['feesInQuote', 'poolLegs'], 'legs with a fee are some of the legs');
+  const pool = h.biggestPoolReserveUsd?.value ?? null;
+  if (h.status === 'dead' && pool !== null && pool >= DEAD_RESERVE_USD) bad(['biggestPoolReserveUsd'], 'a Dead token’s biggest pool holds under the Dead line');
+  if (h.biggestPoolReserveUsd && h.biggestPoolReserveUsd.value !== null && 'source' in h.biggestPoolReserveUsd && h.biggestPoolReserveUsd.source !== 'coingecko') bad(['biggestPoolReserveUsd'], 'the pool reserve is CoinGecko’s');
   if (h.feesInQuote && h.feesInQuote.poolUsd.value !== null && h.feesInQuote.poolLegs.withFee === 0) bad(['feesInQuote', 'poolUsd'], 'a pool fee estimate needs a leg with a listed fee');
   if (h.status === 'sells_in_full' || h.status === 'price_slips') {
     if (q.kind !== 'quoted') bad(['quote'], `${h.status} needs a quote with a route`);
@@ -303,7 +306,11 @@ export function checkRoundTrip(c: RoundTripCheck): Violation[] {
     }
     if ((row.backOutUsd.value === null) !== (row.comesBackPct.value === null)) bad(['rows', i, 'comesBackPct'], 'comes back % is known exactly when back out is');
   });
-  if (!c.rows.some((r) => r.putInUsd === c.selectedUsd)) bad(['selectedUsd'], 'the selected amount is one of the rows');
+  const sel = c.rows.find((r) => r.putInUsd === c.selectedUsd);
+  if (!sel) bad(['selectedUsd'], 'the selected amount is one of the rows');
+  else if (c.noRouteStatus !== undefined && sel.buy.kind !== 'no_route' && sel.sell.kind !== 'no_route') {
+    bad(['noRouteStatus'], 'Dead or No buyers only when the selected amount found no route');
+  }
   v.push(...findNonFinite(c), ...findBlankLabels(c));
   return v;
 }

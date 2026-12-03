@@ -1,0 +1,6 @@
+{
+  "what": "CoinGecko's Solana trending and new pool lists, first page with both tokens of each pool, as returned. Read-only; no wallet in it.",
+  "recordedAt": "2026-12-03T21-06-18Z",
+  "auth": "CoinGecko Pro key sent as the x-cg-pro-api-key header; the value is not stored anywhere.",
+  "removedAddresses": 0
+}

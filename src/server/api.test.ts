@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ApiErrorBody, Health } from '@/contracts';
+import { ApiErrorBody, Health, MarketLists } from '@/contracts';
 import { TEST_WALLET } from '@/contracts/test-factory';
 import { createEngine } from '@/engine/engine';
-import { checkResult, getCheck, getToken, getTokenInfo, getWallet, toResponse, tokenInfoResult, tokenResult, walletResult, type ApiDeps, type ApiResult } from './api';
+import { checkResult, getCheck, getToken, getTokenInfo, getWallet, marketListsResult, toResponse, tokenInfoResult, tokenResult, walletResult, type ApiDeps, type ApiResult } from './api';
 import { GET as health } from './health';
 import { API_LIMITS, clientIp, IpRateLimiter } from './rate-limit';
 
@@ -131,5 +131,17 @@ describe('health', () => {
     const h = Health.parse(JSON.parse(text));
     expect(h.sources.map((s) => s.source).sort()).toEqual(['coingecko', 'jupiter', 'solana_rpc']);
     expect(text).not.toMatch(/CG-|api[_-]?key/i);
+  });
+});
+
+describe('market lists (Check’s starting screen)', () => {
+  it('with CoinGecko out of reach, both lists are Unknown in a contract-valid answer (the screen says Not available right now)', async () => {
+    const r = await marketListsResult('192.0.2.1', offline());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const lists = MarketLists.parse(r.value);
+    expect(lists.trending).toMatchObject({ value: null, source: 'coingecko' });
+    expect(lists.new).toMatchObject({ value: null, source: 'coingecko' });
+    expect(lists.attribution.text).toBe('Powered by CoinGecko API');
   });
 });

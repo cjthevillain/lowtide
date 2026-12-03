@@ -1,6 +1,7 @@
 /**
- * The wallet report once it is here (partial or whole): the hero and gauge, history (desktop), the holdings, what is
- * out of the totals and clean-up; or the empty wallet. Loaded on its own (the page preloads it as soon as it mounts),
+ * The wallet report once it is here (partial or whole): the hero and gauge, "Where the gap comes from" (with the
+ * tab's history as its other view), "What we see", the holdings, what is out of the totals and clean-up; or the empty
+ * wallet. Loaded on its own (the page preloads it as soon as it mounts),
  * so the page's first load carries only the frame and the loading state.
  */
 import { useLayoutEffect } from "react";
@@ -12,9 +13,10 @@ import { takeWalletScroll, type HistoryPoint } from "../data/session";
 import type { LoadError } from "../data/api";
 import { listRows } from "../data/report";
 import { FreshnessLabel } from "./Freshness";
-import { HoldingsList, HoldingsTable, OutOfTotals } from "./Holdings";
+import { CountPills, HoldingsList, HoldingsTable, OutOfTotals } from "./Holdings";
 import { CleanupCard } from "./CleanupCard";
-import { HistoryCard } from "./HistoryCard";
+import { GapCard } from "./GapCard";
+import { WhatWeSeeCard } from "./WhatWeSee";
 import { ProgressLabel, Summary } from "./Summary";
 import { RefreshError } from "./ReportParts";
 import { useIsWide } from "../ui/motion";
@@ -76,38 +78,38 @@ export function ReportBody({
     );
   }
   const rows = listRows(report);
-  const meta = [
-    `${rows.length} ${rows.length === 1 ? "token" : "tokens"}`,
-    report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const meta = report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : "";
+  const layout = wide ? "wide" : desktop ? "strip" : "phone";
   return (
     <>
       {error ? <RefreshError error={error} onRetry={onRetry} partial={!report.progress.complete} /> : null}
-      {/* From 1280 px the summary (520 px) and the history card sit side by side; from 1024 to 1279 px the history is a
-          strip under the summary, so the holdings below get the full width. */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[520px_minmax(0,1fr)] xl:items-start">
+      {/* From 1280 px the summary (520 px) and the gap card sit side by side; below that the gap card is full width
+          under the summary, then What we see, then the holdings. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[520px_minmax(0,1fr)] xl:items-stretch">
         <Summary report={report} freshness={freshness} onShare={onShare} />
-        {desktop ? <HistoryCard points={history} recorded={Boolean(report.example?.recordedAt)} wide={wide} /> : null}
+        <GapCard report={report} history={history} layout={layout} />
       </div>
+      <WhatWeSeeCard report={report} layout={layout} />
       {desktop ? (
         <HoldingsTable report={report} meta={meta} />
       ) : rows.length ? (
         <section aria-labelledby="holdings-h" className="flex flex-col gap-2">
-          <div className="flex min-h-chip items-center justify-between px-2">
-            <h2 id="holdings-h" className="text-headline text-fg-1">
-              Holdings
-            </h2>
-            {rows.length > PHONE_ROWS ? (
-              <Link
-                to="/w/$address/holdings"
-                params={{ address }}
-                className="-mr-3 inline-flex min-h-chip items-center rounded-pill px-3 text-callout font-semibold text-accent hover:bg-surface-1"
-              >
-                See all {rows.length}
-              </Link>
-            ) : null}
+          <div className="flex flex-col gap-2 px-2 pt-2">
+            <div className="flex min-h-chip items-center justify-between">
+              <h2 id="holdings-h" className="text-headline text-fg-1">
+                Holdings
+              </h2>
+              {rows.length > PHONE_ROWS ? (
+                <Link
+                  to="/w/$address/holdings"
+                  params={{ address }}
+                  className="-mr-3 inline-flex min-h-chip items-center rounded-pill px-3 text-callout font-semibold text-accent hover:bg-surface-1"
+                >
+                  See all {rows.length}
+                </Link>
+              ) : null}
+            </div>
+            <CountPills report={report} />
           </div>
           <HoldingsList report={report} limit={PHONE_ROWS} />
         </section>

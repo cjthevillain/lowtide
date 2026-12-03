@@ -6,8 +6,8 @@ import '@tanstack/react-start/server-only';
  * The same functions back the HTTP routes (src/routes/api/**) and the server functions page loaders call
  * (src/server/fns.ts), so both give the same answers.
  */
-import { API_ERROR_STATUS, RoundTripRequest, SnapshotId, SolanaAddress, WalletAddress, type ApiError, type RoundTripCheck, type TokenDetail, type TokenInfo, type WalletReport } from '@/contracts';
-import { getEngine, type Engine } from '@/engine/engine';
+import { API_ERROR_STATUS, RoundTripRequest, SnapshotId, SolanaAddress, WalletAddress, type ApiError, type MarketLists, type RoundTripCheck, type TokenDetail, type TokenInfo, type WalletReport } from '@/contracts';
+import { getEngine, marketListsFor, type Engine } from '@/engine/engine';
 import { apiError, json } from './http';
 import { API_LIMITS, clientIp, IpRateLimiter } from './rate-limit';
 
@@ -106,6 +106,17 @@ export async function tokenInfoResult(mint: string | null, ip: string, d: ApiDep
   return fromEngine(await engine.tokenInfo(mint));
 }
 
+/**
+ * MarketLists for Check's starting screen: CoinGecko's Solana trending and new pools (rows only, no quotes). Each
+ * list is cached 60 s on the server; a list CoinGecko could not give is Unknown, never sample rows.
+ */
+export async function marketListsResult(ip: string, d: ApiDeps = deps()): Promise<ApiResult<MarketLists>> {
+  const engine = d.engine();
+  const limited = admit(d, ip, () => engine.startsWork({ kind: 'market_lists' }));
+  if (limited) return limited;
+  return fromEngine(await marketListsFor(engine));
+}
+
 export function toResponse<T>(r: ApiResult<T>): Response {
   return r.ok ? json(r.value) : apiError(r.error);
 }
@@ -131,4 +142,9 @@ export async function getCheck(request: Request): Promise<Response> {
 /** GET /api/token-info/$mint -> TokenInfo */
 export async function getTokenInfo(mint: string, request: Request): Promise<Response> {
   return toResponse(await tokenInfoResult(mint, clientIp(request)));
+}
+
+/** GET /api/market-lists -> MarketLists */
+export async function getMarketLists(request: Request): Promise<Response> {
+  return toResponse(await marketListsResult(clientIp(request)));
 }

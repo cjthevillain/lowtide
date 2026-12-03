@@ -3,12 +3,15 @@
  * Data: GET /api/token-info/$mint (what the token is, its CoinGecko price and pools, before any quote), then
  * GET /api/check?mint=&usd=. Steps live in the URL: no token yet, ?mint= (token info and the amount), ?mint=&usd=
  * (the result). A pasted token gets its amount step only once its token info is here.
+ *
+ * With no token picked, the starting screen (CheckStart): the address field, the last checks on this device, and
+ * lists to start from (the wallet in view, then GET /api/market-lists: CoinGecko's Solana trending and new pools).
+ * A tap on a list runs Check at $100; no quote is asked for before.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { isSolanaAddress, type RoundTripCheck, type SourceHealth, type TokenInfo } from "@/contracts/client";
+import { COINGECKO_API_URL, isSolanaAddress, type MarketLists, type RoundTripCheck, type SourceHealth, type TokenInfo } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
-import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHealthBanner";
 import { formatUtc } from "@/lib/format";
@@ -28,8 +31,10 @@ import {
   tokenChoices,
   type TokenChoice,
 } from "@/components/app/check/CheckParts";
+import { CheckStart, type StartProps } from "@/components/app/check/CheckStart";
+import { rememberCheck } from "@/components/app/check/recent";
 import { LoadErrorState } from "@/components/app/report/States";
-import { useIsDesktop } from "@/components/app/ui/motion";
+import { useIsDesktop, useIsTablet, useIsWide } from "@/components/app/ui/motion";
 import { Skeleton, TokenLogo, buttonClass } from "@/components/app/ui/primitives";
 
 type Search = { mint?: string; usd?: number };
@@ -51,6 +56,8 @@ function CheckPage() {
   const { mint, usd } = Route.useSearch();
   const navigate = useNavigate({ from: "/check" });
   const desktop = useIsDesktop();
+  const wide = useIsWide();
+  const tablet = useIsTablet();
   const inView = useSession((s) => s.walletInView);
   // Tokens to pick from: the wallet opened in this tab, if its report is already here (no extra request).
   const wallet = useWalletResource(inView, false);
@@ -58,11 +65,25 @@ function CheckPage() {
   const result = useResource<RoundTripCheck>(mint && usd ? keys.check(mint, usd) : null, (s) => api.check(mint!, usd!, s));
   // What the token is, before any quote (cached by the server for a minute; free to ask again).
   const info = useResource<TokenInfo>(mint ? keys.tokenInfo(mint) : null, (s) => api.tokenInfo(mint!, s));
-  usePublishSourceHealth(result.data?.sourceHealth ?? info.data?.sourceHealth ?? NO_SOURCES, result.data ? result.reload : info.reload);
   const [amount, setAmount] = useState(usd ? String(usd) : "500");
   const [picker, setPicker] = useState(false);
+  // A pasted address stays where it was pasted ("Checking…") until its token info is here (or has failed, which the
+  // page then explains); a token picked from a list, or one already looked up in this tab, moves on at once.
+  const [checking, setChecking] = useState<string | null>(null);
+  const infoHere = Boolean(info.data && info.data.token.mint === mint);
+  // The starting screen: no token yet, or a token pasted on it that is still being looked up.
+  const start = !mint || (checking === mint && !picker && !infoHere && info.status !== "error");
+  const lists = useResource<MarketLists>(start ? keys.marketLists() : null, (s) => api.marketLists(s));
+  usePublishSourceHealth(
+    result.data?.sourceHealth ?? info.data?.sourceHealth ?? (start ? lists.data?.sourceHealth : undefined) ?? NO_SOURCES,
+    result.data ? result.reload : mint ? info.reload : lists.reload,
+  );
 
   const check = result.data;
+  // "Recently checked": each result that comes back is kept on this device (the last three).
+  useEffect(() => {
+    if (check && mint && usd && check.token.mint === mint && check.selectedUsd === usd) rememberCheck(check);
+  }, [check, mint, usd]);
   const held = mint ? choices.find((c) => c.mint === mint) : undefined;
   const infoData = info.data && info.data.token.mint === mint ? info.data : null;
   const choice: TokenChoice | null = mint
@@ -90,17 +111,18 @@ function CheckPage() {
     <TokenInfoSkeleton />
   ) : null;
 
+  // Always fresh quotes for a review, a list tap or a recent check opened again.
+  const runCheck = (m: string, value: number) => {
+    load(keys.check(m, value), (s) => api.check(m, value, s), true);
+    setAmount(String(value));
+    setChecking(null);
+    void navigate({ search: { mint: m, usd: value } });
+  };
   const review = () => {
     const n = Number(amount);
     if (!mint || !(n > 0)) return;
-    const value = Math.round(n * 100) / 100;
-    // Always fresh quotes for a review.
-    load(keys.check(mint, value), (s) => api.check(mint, value, s), true);
-    void navigate({ search: { mint, usd: value } });
+    runCheck(mint, Math.round(n * 100) / 100);
   };
-  // A pasted address stays in the sheet ("Checking…") until its token info is here (or has failed, which the page
-  // then explains); a token picked from the list, or one already looked up in this tab, closes the sheet at once.
-  const [checking, setChecking] = useState<string | null>(null);
   const pick = (m: string, via: "field" | "list") => {
     void navigate({ search: { mint: m } });
     if (via === "field" && !peek<TokenInfo>(keys.tokenInfo(m))) {
@@ -152,16 +174,16 @@ function CheckPage() {
   const pickerSheet = (
     <TokenPickerSheet open={picker} onClose={closePicker} choices={choices} onPick={pick} checking={checking} known={atHand} />
   );
-  const empty = (
-    <EmptyState
-      icon="check"
-      title="Pick a token to check"
-      body="Paste a token address, or pick one you hold. Both quotes are live; nothing is bought or signed."
-      action={
-        <button type="button" onClick={() => setPicker(true)} className={buttonClass("secondary")}>
-          Pick a token
-        </button>
-      }
+  const startLayout: StartProps["layout"] = wide ? "wide" : desktop ? "desk" : tablet ? "tablet" : "phone";
+  const startScreen = (
+    <CheckStart
+      layout={startLayout}
+      wallet={wallet.data}
+      lists={lists}
+      onCheck={runCheck}
+      onPaste={(m) => pick(m, "field")}
+      checking={checking}
+      known={atHand}
     />
   );
 
@@ -195,13 +217,22 @@ function CheckPage() {
 
   return (
     <>
-      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-2 lg:px-0">
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-1 px-2 lg:px-0">
         <h1 className="text-title text-fg-1">{TITLE}</h1>
         <div className="hidden lg:block">{credit}</div>
+        {start ? (
+          <p className="w-full text-[12px] leading-4 text-fg-2 lg:hidden" data-testid="attribution">
+            Powered by{" "}
+            <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
+              CoinGecko API
+            </a>{" "}
+            · Buy and sell quotes: Jupiter
+          </p>
+        ) : null}
       </header>
       <SourceHealthSlot />
-      {!mint ? (
-        empty
+      {start ? (
+        startScreen
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
           <section aria-label="Amount" className="flex flex-col gap-6 lg:rounded-card lg:bg-surface-1 lg:p-6">
@@ -220,7 +251,7 @@ function CheckPage() {
           ) : null}
         </div>
       )}
-      <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>
+      {start ? null : <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>}
       {pickerSheet}
     </>
   );

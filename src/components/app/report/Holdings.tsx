@@ -9,7 +9,8 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { DUST_LINE_USD, EXIT_DOOR_LABEL, NOT_AVAILABLE, STATUS_LABEL, type Holding, type WalletReport } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
-import { formatTokenAmount, formatTokenAmountShort, formatUsd, formatUsdWhole, pctRealWhole } from "@/lib/format";
+import { formatPctChange, formatTokenAmount, formatTokenAmountShort, formatUsd, formatUsdWhole, pctRealWhole } from "@/lib/format";
+import { countPills, type CountPill } from "../data/insights";
 import { TONE_FILL, isQuotePending, listRows, notInTotalsWords, outRows, sortRows, toneOf, type SortKey } from "../data/report";
 import { setTableSort, useTableSort } from "../data/session";
 import { useIsWide } from "../ui/motion";
@@ -231,6 +232,45 @@ export function PctStatusPill({ h, size = "md", className }: { h: Holding; size?
   );
 }
 
+const COUNT_PILL: Record<CountPill["status"], string> = {
+  sells_in_full: "bg-up-tint text-up",
+  price_slips: "bg-warn-tint text-warn",
+  no_buyers: "bg-surface-3 text-down",
+  dead: "bg-surface-3 text-fg-2",
+  lookalike: "bg-down-tint text-down",
+};
+
+/** "3 sell in full", "2 price slips", "1 dead": counts of the rows by status, only those above 0. */
+export function CountPills({ report, className = "" }: { report: WalletReport; className?: string }) {
+  const pills = countPills(report);
+  if (!pills.length) return null;
+  return (
+    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="Tokens by status" data-testid="count-pills">
+      {pills.map((p) => (
+        <li key={p.status} className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 text-footnote font-medium ${COUNT_PILL[p.status]}`} data-status={p.status}>
+          <span aria-hidden className={`size-1.5 rounded-pill ${p.status === "dead" ? "bg-fg-3" : "bg-current"}`} />
+          {p.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The On screen cell: the value, and its 24h change under it ("−35.6% in 24h"; nothing when CoinGecko sent none). */
+function OnScreenCell({ h }: { h: Holding }) {
+  const change = h.change24hPct.value;
+  return (
+    <span className="flex flex-col items-end gap-0.5">
+      <span className="text-callout text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</span>
+      {change !== null ? (
+        <span className="text-footnote text-fg-3" data-testid="change-24h">
+          {formatPctChange(change)} in 24h
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function HoldingsTable({ report, meta }: { report: WalletReport; meta: string }) {
   const wide = useIsWide();
   const sort = useTableSort();
@@ -241,10 +281,13 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
   return (
     <section aria-labelledby="holdings-h" className="rounded-card bg-surface-1 px-6 pb-2 pt-2" data-testid="holdings-table">
       <div className="flex min-h-control items-center justify-between gap-6">
-        <h2 id="holdings-h" className="text-headline text-fg-1">
-          Holdings
-        </h2>
-        <p className="text-right text-footnote text-fg-3">{meta}</p>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <h2 id="holdings-h" className="text-headline text-fg-1">
+            Holdings
+          </h2>
+          <CountPills report={report} />
+        </div>
+        {meta ? <p className="shrink-0 text-right text-footnote text-fg-3">{meta}</p> : null}
       </div>
       {/* Fits its card at every desktop width (no inside scroll): at 1024 px the fixed columns take 408 of 672 px. */}
       <table className="w-full table-fixed border-collapse text-callout">
@@ -311,7 +354,9 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                     </span>
                   </span>
                 </td>
-                <td className="text-right text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</td>
+                <td className="text-right">
+                  <OnScreenCell h={h} />
+                </td>
                 {pending ? (
                   <>
                     <td className="text-right">

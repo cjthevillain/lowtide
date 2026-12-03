@@ -395,6 +395,16 @@ describe('RoundTripCheck', () => {
     expect(msgs).toMatch(/comes back % is back out/);
     expect(msgs).toMatch(/selected amount is one of the rows/);
   });
+  it('Dead or No buyers only when the selected amount found no route', () => {
+    const c = testRoundTrip();
+    expect(issues(RoundTripCheck.safeParse({ ...c, noRouteStatus: 'dead' })).join('\n')).toMatch(/only when the selected amount found no route/);
+    const row = c.rows[2]!;
+    row.buy = { kind: 'no_route', source: 'jupiter', at: T1, inMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', inAmountRaw: '500000000' };
+    row.backOutUsd = { value: null, reason: 'not_applicable' };
+    row.comesBackPct = { value: null, reason: 'not_applicable' };
+    expect(issues(RoundTripCheck.safeParse({ ...c, noRouteStatus: 'no_buyers' }))).toEqual([]);
+    expect(RoundTripCheck.safeParse({ ...c, noRouteStatus: 'gone' }).success).toBe(false);
+  });
 });
 
 describe('TokenInfo', () => {
@@ -526,5 +536,22 @@ describe('UI words', () => {
   });
   it('use no advice words and never say safe', () => {
     for (const s of all) expect(s).not.toMatch(/\bsafe|\bbuy now\b|\byou should\b|\bguarantee/i);
+  });
+});
+
+describe('pool fields: the biggest pool on a row', () => {
+  it('a row may carry its biggest pool’s reserve (CoinGecko); a Dead row’s biggest pool holds under the Dead line', () => {
+    const noBuyers = testHolding(3, 20, null);
+    noBuyers.biggestPoolReserveUsd = { value: 12.4, source: 'coingecko', at: T0 };
+    expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), noBuyers])).success).toBe(true);
+    const unknown = testHolding(3, 20, null);
+    unknown.biggestPoolReserveUsd = { value: null, reason: 'not_listed', source: 'coingecko' };
+    expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), unknown])).success).toBe(true);
+    const dead = testHolding(3, 20, null, 'dead');
+    dead.biggestPoolReserveUsd = { value: 5_000, source: 'coingecko', at: T0 };
+    expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), dead])).success).toBe(false);
+    const wrongSource = testHolding(3, 20, null);
+    wrongSource.biggestPoolReserveUsd = { value: 12.4, source: 'jupiter', at: T0 } as never;
+    expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), wrongSource])).success).toBe(false);
   });
 });

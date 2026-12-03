@@ -500,7 +500,7 @@
     ]
    ],
    "reasons": [
-    "$250.00 in comes back as $232.03 (93%), if the price stays the same."
+    "$250.00 in comes back as $232.03 (92%), if the price stays the same."
    ]
   },
   {
@@ -575,7 +575,7 @@
     ]
    ],
    "reasons": [
-    "$1,000 in comes back as $997.94 (99.7%), if the price stays the same."
+    "$1,000 in comes back as $997.94 (99%), if the price stays the same."
    ]
   }
  ],

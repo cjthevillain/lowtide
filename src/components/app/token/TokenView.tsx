@@ -19,6 +19,7 @@ import {
   type WalletReport,
 } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
+import { PoolActivityCard } from "./PoolActivity";
 import { Icon, type IconName } from "@/components/Icon";
 import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd, formatUsdCompact, formatHours, formatUtc } from "@/lib/format";
 import { AI_LINE_ENABLED } from "../flags";
@@ -272,6 +273,8 @@ export function TokenView({
       ) : null}
 
       <Tiles tiles={detail.tiles} layout={layout} card={card} />
+      {/* Below 1280 px the pool activity follows the tiles; from 1280 px it sits under the holdings list instead. */}
+      {layout !== "panel" && detail.poolActivity ? <PoolActivityCard activity={detail.poolActivity} name={detail.token.name} card={card} /> : null}
       <WhatWeSee reasons={reasons} card={card} inset={!column} />
       {AI_LINE_ENABLED && detail.ai ? <AiCard text={detail.ai.text} label={detail.ai.label} card={card} /> : null}
 

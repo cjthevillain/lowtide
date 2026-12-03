@@ -22,6 +22,7 @@ import { CompactHoldings } from "@/components/app/report/Holdings";
 import { LoadErrorState } from "@/components/app/report/States";
 import { ProgressLabel, pctWord } from "@/components/app/report/Summary";
 import { TokenSkeleton, TokenView } from "@/components/app/token/TokenView";
+import { PoolActivityCard } from "@/components/app/token/PoolActivity";
 import { useIsDesktop, useIsWide } from "@/components/app/ui/motion";
 import { Skeleton, TokenLogo } from "@/components/app/ui/primitives";
 
@@ -196,7 +197,10 @@ function TokenPage() {
           rest, instead of the list cutting off its status pills and names. */}
       <div className="grid grid-cols-[minmax(300px,1fr)_minmax(0,520px)] items-start gap-6">
         {report ? (
-          <CompactHoldings report={report} selected={mint} />
+          <div className="flex min-w-0 flex-col gap-6">
+            <CompactHoldings report={report} selected={mint} />
+            {detail?.poolActivity ? <PoolActivityCard activity={detail.poolActivity} name={detail.token.name} /> : null}
+          </div>
         ) : wallet.status === "error" ? (
           <div className="rounded-card bg-surface-1 p-6 text-callout text-fg-2">
             The wallet&rsquo;s holdings did not load.{" "}

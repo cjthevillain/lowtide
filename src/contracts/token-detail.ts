@@ -16,6 +16,7 @@ import {
   RawAmount,
   Reason,
   SnapshotId,
+  SolanaAddress,
   TokenRef,
   Unknown,
   Usd,
@@ -85,6 +86,46 @@ export const Tile = z.object({
 });
 export type Tile = z.infer<typeof Tile>;
 
+/** One window of a pool's trades: how many buys and sells, and how many distinct wallets made them. */
+export const PoolTradeWindow = z
+  .object({
+    buys: z.number().int().nonnegative(),
+    sells: z.number().int().nonnegative(),
+    buyers: z.number().int().nonnegative(),
+    sellers: z.number().int().nonnegative(),
+  })
+  .refine((w) => w.buyers <= w.buys && w.sellers <= w.sells, 'each wallet that bought made at least one buy, and each that sold one sale');
+export type PoolTradeWindow = z.infer<typeof PoolTradeWindow>;
+
+/**
+ * Pool activity on the token page: the trades of the token's biggest pool (CoinGecko's top pool for the token, from
+ * the tokens/multi answer the wallet already reads; no extra call). Sent only when CoinGecko gives every window and
+ * the token is the pool's base token (the buys and sells are of it). Since 4 Dec.
+ */
+export const PoolActivity = z
+  .object({
+    pool: z.object({
+      address: SolanaAddress,
+      /** CoinGecko's pool name, for example "DELIA / SOL". */
+      name: Label,
+      dex: Label.nullable(),
+    }),
+    source: z.literal('coingecko'),
+    at: IsoUtc,
+    trades: z.object({ m5: PoolTradeWindow, h1: PoolTradeWindow, h6: PoolTradeWindow, h24: PoolTradeWindow }),
+    /** The token's price change in the pool over 5 minutes, 1 hour and 6 hours, in percent; null when not sent. */
+    priceChangePct: z.object({ m5: z.number().nullable(), h1: z.number().nullable(), h6: z.number().nullable() }),
+  })
+  .superRefine((a, ctx) => {
+    const t = a.trades;
+    const order = [t.m5, t.h1, t.h6, t.h24];
+    for (let i = 1; i < order.length; i++) {
+      const [s, l] = [order[i - 1]!, order[i]!];
+      if (s.buys > l.buys || s.sells > l.sells) ctx.addIssue({ code: 'custom', message: 'a longer window holds every trade of a shorter one', path: ['trades'] });
+    }
+  });
+export type PoolActivity = z.infer<typeof PoolActivity>;
+
 /**
  * The one labelled AI line. Written only from the numbers on this page, never names a model, never gives advice.
  * The UI always shows `label` with it.
@@ -119,6 +160,8 @@ export const TokenDetailShape = z.object({
    * the engine since v2.
    */
   fees: FeeEstimates.optional(),
+  /** The biggest pool's trades (see PoolActivity); null when CoinGecko did not send them. Since 4 Dec. */
+  poolActivity: PoolActivity.nullable().optional(),
   freshness: FreshnessBySource,
   sourceHealth: SourceHealthList,
   attribution: Attribution,

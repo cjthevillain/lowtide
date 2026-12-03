@@ -14,6 +14,12 @@ const visible = (page: Page, testId: string) => page.getByTestId(testId).locator
 const pctOf = (r: WalletReport) => `${pctRealWhole(r.totals.pctReal.value!)}%`;
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 
+/** The gap card's History option (desktop): the history body it keeps from the History card. */
+async function showHistory(page: Page) {
+  await page.getByTestId('gap-switch').getByRole('tab', { name: /^History/ }).click();
+  await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'history');
+}
+
 test.describe('start', () => {
   test('a bad address turns the field red and keeps Check off; a good one opens the report', async ({ page, errors }) => {
     await mockWallet(page, TEST_WALLET, walletReport());
@@ -81,6 +87,9 @@ test.describe('wallet report', () => {
       await expect(page.getByRole('link', { name: 'See all 6' })).toBeVisible();
     } else {
       await expect(rows).toHaveCount(6);
+      // Under 3 checks the gap card opens on By token; its History option keeps the history card.
+      await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'token');
+      await showHistory(page);
       await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
     }
     await expect(rows.first()).toContainText('Ted Crypto');
@@ -150,6 +159,7 @@ test.describe('wallet report', () => {
     await expect(page.getByTestId('example-label')).toContainText('Example basket, live prices and quotes');
     await expect(visible(page, 'freshness')).toContainText('Live · updated');
     if (info.project.name !== 'mobile') {
+      await showHistory(page);
       await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
       await expect(page.getByTestId('history-card')).not.toContainText('recorded');
     }
@@ -200,15 +210,17 @@ test.describe('wallet report', () => {
     await expect(visible(page, 'freshness')).toHaveAttribute('data-state', 'live');
     expect(calls).toBe(2);
     if (info.project.name !== 'desktop') return;
-    // Two checks: the line chart in the card from 1280 px; the strip (1024 to 1279 px) keeps the latest values, no chart.
+    // Two checks: the line chart in the card from 1280 px; the strip (1024 to 1279 px) shows the latest values with
+    // their change and a spark (board C1).
+    await showHistory(page);
     const card = page.getByTestId('history-card');
     await expect(card).toContainText('History starts today · 2 checks');
     await expect(card.getByTestId('history-chart').locator('svg')).toHaveCount(1);
     await page.setViewportSize({ width: 1024, height: 900 });
     const strip = page.getByTestId('history-strip');
-    await expect(strip).toContainText('History starts today · 2 checks');
+    await expect(strip).toContainText(/(Today|Since \d+ \w{3}) · 2 checks/);
     await expect(strip.getByTestId('history-values')).toContainText(formatUsdWhole(second.totals.ifSoldNowUsd.value!));
-    await expect(strip.locator('svg')).toHaveCount(0);
+    await expect(strip.getByTestId('history-spark').locator('svg')).toHaveCount(1);
     await expectNoSeriousA11y(page);
   });
 

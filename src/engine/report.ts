@@ -79,6 +79,8 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
   }
   if (r.frozenPartRaw > 0n) say('frozen_part', 'neutral', 'Part of this balance sits in a frozen account and is not counted.', 'solana_rpc', r.amountAt);
 
+  // The biggest pool CoinGecko names for the token (its top pool, plus its pool list when that was read).
+  const biggest = bestPool([...r.topPools, ...(r.poolList ?? [])]) as (typeof r.topPools)[number] | null;
   const base = {
     snapshotId: snap.id,
     token: r.token,
@@ -87,6 +89,9 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
     transferFeeBps,
     frozen: r.frozen,
     reasons,
+    ...(biggest && biggest.reserveUsd !== null && Number.isFinite(biggest.reserveUsd) && biggest.reserveUsd >= 0
+      ? { biggestPoolReserveUsd: { value: biggest.reserveUsd, source: 'coingecko' as const, at: iso(biggest.at) } }
+      : {}),
   };
   const screenAtCg = (): Pick<Holding, 'priceUsd' | 'onScreenUsd'> =>
     cgPrice === null

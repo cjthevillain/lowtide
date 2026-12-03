@@ -1,0 +1,217 @@
+/**
+ * The wallet's "Where the gap comes from" rows, "What we see" sentences and the holdings count pills, on the recorded
+ * example basket (fixtures/example-basket.json) and on variants of it. The variants change the recorded rows to reach
+ * each case (every token sells in full, a dead biggest gap, a flat day...): they are test inputs, not market data.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { WalletReport, type Holding } from '@/contracts';
+import { change24h, countPills, gapRows, lossOf, pctRealText, wholeShares, whatWeSee } from './insights';
+
+const FIXTURE = path.resolve(import.meta.dirname, '../../../../fixtures/example-basket.json');
+const example = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE, 'utf8')));
+const row = (r: WalletReport, name: string): Holding => r.holdings.find((h) => h.token.name === name)!;
+const at = '2026-12-02T18:13:04.673Z';
+
+/** A row that sells for `pct` of its on-screen value. */
+function sellsAt(h: Holding, pct: number, status: Holding['status']) {
+  const on = h.onScreenUsd.value!;
+  h.status = status;
+  h.sellNowUsd = { value: (on * pct) / 100, source: 'lowtide', from: ['coingecko', 'jupiter'], at } as Holding['sellNowUsd'];
+  h.pctReal = { ...h.pctReal, value: pct, raw: pct, priceLag: false } as Holding['pctReal'];
+}
+
+describe('whole-number shares', () => {
+  it('add up to exactly 100, the remainder going to the largest value', () => {
+    expect(wholeShares([401.74, 91.7, 53.23, 3.05])).toEqual([72, 17, 10, 1]);
+    expect(wholeShares([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(wholeShares([0.004, 0.003]).reduce((a, b) => a + b, 0)).toBe(100);
+    expect(wholeShares([0, 0])).toEqual([0, 0]);
+    // A row that loses something never reads 0%.
+    expect(wholeShares([500, 1.47])).toEqual([99, 1]);
+    expect(wholeShares([401.74, 66.93, 41.06, 1.47])).toEqual([78, 13, 8, 1]);
+    expect(wholeShares([])).toEqual([]);
+  });
+});
+
+describe('% real as shown: rounded down, ≈100 kept', () => {
+  it('floors 92.9 to 92 and 99.92 to 99, and keeps ≈100 for a quote that beat the screen', () => {
+    const r = example();
+    const delia = row(r, 'Delia');
+    delia.pctReal = { ...delia.pctReal, value: 92.9 } as Holding['pctReal'];
+    expect(pctRealText(delia)).toBe('92%');
+    expect(pctRealText(row(r, 'Wrapped SOL'))).toBe('99%');
+    const lag = row(r, 'Bonk');
+    lag.pctReal = { ...lag.pctReal, value: 100, priceLag: true } as Holding['pctReal'];
+    expect(pctRealText(lag)).toBe('≈100%');
+  });
+});
+
+describe('where the gap comes from', () => {
+  it('the example basket: the top three on their own rows, the rest on one, shares adding up to 100', () => {
+    const { rows, totalLossUsd } = gapRows(example());
+    expect(rows.map((x) => x.name)).toEqual(['Ted Crypto', 'Delia', 'FORTNITE INFINITE', 'Jupiter, Bonk, Wrapped SOL']);
+    expect(rows.map((x) => x.reason)).toEqual(['No buyers right now', 'Price slips as you sell', 'Price slips as you sell', 'Sell in full, small slips']);
+    expect(rows.map((x) => x.tone)).toEqual(['down', 'warn', 'warn', 'up']);
+    expect(rows.map((x) => x.merged)).toEqual([false, false, false, true]);
+    expect(rows.reduce((a, x) => a + x.sharePct, 0)).toBe(100);
+    expect(rows.map((x) => x.sharePct)).toEqual([72, 17, 10, 1]);
+    expect(totalLossUsd).toBeCloseTo(401.74 + 91.7 + 53.23 + 1.97 + 0.92 + 0.157, 1);
+    // The top row fills the bar; every other row is a share of it, and a tiny loss still gets a bar (6 px minimum on screen).
+    expect(rows[0]!.fillPct).toBe(100);
+    expect(rows[3]!.fillPct).toBeGreaterThan(0);
+    expect(rows[3]!.fillPct).toBeLessThan(1);
+    expect(rows[1]!.fillPct).toBeCloseTo((rows[1]!.lossUsd / rows[0]!.lossUsd) * 100, 6);
+  });
+
+  it('a single token left after the top three keeps its own row; the merged row takes the worst status', () => {
+    const r = example();
+    r.holdings = r.holdings.filter((h) => h.token.name !== 'Bonk' && h.token.name !== 'Wrapped SOL');
+    expect(gapRows(r).rows.map((x) => x.merged)).toEqual([false, false, false, false]);
+    const m = example();
+    sellsAt(row(m, 'Bonk'), 90, 'price_slips');
+    const merged = gapRows(m).rows.find((x) => x.merged)!;
+    expect(merged.tone).toBe('warn');
+    expect(merged.reason).toBe('Price slips as you sell');
+  });
+
+  it('a sale that beats the screen loses nothing (never a negative loss), and a wallet that loses nothing has no rows to draw', () => {
+    const r = example();
+    for (const h of r.holdings) sellsAt(h, 100, 'sells_in_full');
+    sellsAt(row(r, 'Jupiter'), 101, 'sells_in_full');
+    expect(lossOf(row(r, 'Jupiter'))).toBe(0);
+    expect(gapRows(r).totalLossUsd).toBe(0);
+    expect(whatWeSee(r).map((s) => s.key)).not.toContain('biggest_gap');
+  });
+});
+
+describe('what we see', () => {
+  it('the example basket: three sentences in the design’s words', () => {
+    const s = whatWeSee(example());
+    expect(s.map((x) => [x.key, x.tone])).toEqual([
+      ['biggest_gap', 'down'],
+      ['change_24h', 'warn'],
+      ['cross_check', 'warn'],
+    ]);
+    // The recording has no pool size for Ted Crypto, so the second sentence is left out.
+    expect(s[0]!.text).toBe('No sell route came back for Ted Crypto.');
+    expect(s[1]!.text).toMatch(/^At screen prices, the tokens you hold are down \d+\.\d% from 24 hours ago\. FORTNITE INFINITE and Jupiter make up \d+% of that drop\.$/);
+    expect(s[2]!.text).toBe('A $1 test sale of Delia lands 7% above CoinGecko’s price.');
+  });
+
+  it('a no-buyers biggest gap names the size of its biggest pool', () => {
+    const r = example();
+    const ted = row(r, 'Ted Crypto');
+    const size = (v: number) => {
+      ted.biggestPoolReserveUsd = { value: v, source: 'coingecko', at };
+      return whatWeSee(r)[0]!.text;
+    };
+    expect(size(0.004)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds less than a cent.');
+    expect(size(12.4)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $12.40.');
+    expect(size(40_400)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $40.4K.');
+  });
+
+  it('a wallet where every token sells in full: the biggest gap in %, and the test sales within a few %', () => {
+    const r = example();
+    for (const h of r.holdings) {
+      sellsAt(h, 99.5, 'sells_in_full');
+      h.quote = row(example(), 'Jupiter').quote;
+      h.crossCheck = { ...row(example(), 'Jupiter').crossCheck };
+    }
+    const delia = row(r, 'Delia');
+    sellsAt(delia, 97.6, 'sells_in_full');
+    const s = whatWeSee(r);
+    const share = gapRows(r).rows[0]!.sharePct;
+    expect(s[0]).toEqual({ key: 'biggest_gap', tone: 'warn', text: `Delia is ${share}% of the gap. Selling all of it gets 97% of the screen price.` });
+    expect(s[2]).toEqual({
+      key: 'cross_check',
+      tone: 'neutral',
+      text: 'A $1 test sale of each other token lands within 1% of CoinGecko’s price. Their gap comes from selling the whole amount.',
+    });
+  });
+
+  it('a test sale more than 5% under CoinGecko’s price is named, rounded up', () => {
+    const r = example();
+    const delia = row(r, 'Delia');
+    if (delia.crossCheck.kind !== 'agree') throw new Error('recorded cross-check changed');
+    delia.crossCheck = { ...delia.crossCheck, kind: 'screen_above', diffPct: -8.2 } as Holding['crossCheck'];
+    expect(whatWeSee(r).find((x) => x.key === 'cross_check')).toEqual({ key: 'cross_check', tone: 'warn', text: 'A $1 test sale of Delia lands 9% under CoinGecko’s price.' });
+  });
+
+  it('24h: down, up and flat at screen prices, with the tokens that move it most', () => {
+    const r = example();
+    const set = (pcts: Record<string, number | null>) => {
+      for (const h of r.holdings) h.change24hPct = (pcts[h.token.name] ?? null) === null ? { value: null, reason: 'not_listed', source: 'coingecko' } : { value: pcts[h.token.name]!, source: 'coingecko', at };
+    };
+    const all = (v: number) => Object.fromEntries(r.holdings.map((h) => [h.token.name, v]));
+    set(all(-10));
+    expect(change24h(r)!.pct).toBeCloseTo(-10, 6);
+    expect(whatWeSee(r).find((x) => x.key === 'change_24h')).toMatchObject({ tone: 'warn', text: expect.stringMatching(/^At screen prices, the tokens you hold are down 10\.0% from 24 hours ago\./) });
+    set({ ...all(0), Delia: 20, Jupiter: 1 });
+    const up = whatWeSee(r).find((x) => x.key === 'change_24h')!;
+    expect(up.tone).toBe('up');
+    expect(up.text).toMatch(/^At screen prices, the tokens you hold are up \d+\.\d% from 24 hours ago\. Delia and Jupiter make up 100% of that rise\.$/);
+    // One token alone when it is the only one that moves that way.
+    set({ ...all(0), Delia: 20 });
+    expect(whatWeSee(r).find((x) => x.key === 'change_24h')!.text).toMatch(/ Delia makes up 100% of that rise\.$/);
+    // The two that move it most.
+    set({ ...all(0), Delia: 10, 'FORTNITE INFINITE': 12, Jupiter: 30, Bonk: 30, 'Wrapped SOL': 30 });
+    expect(whatWeSee(r).find((x) => x.key === 'change_24h')!.text).toMatch(/ Delia and FORTNITE INFINITE make up \d+% of that rise\.$/);
+    set(all(0.02));
+    expect(whatWeSee(r).find((x) => x.key === 'change_24h')).toEqual({ key: 'change_24h', tone: 'neutral', text: 'At screen prices, the tokens you hold are about where they were 24 hours ago.' });
+  });
+
+  it('24h: left out when no row has a change, or when the rows without one hold more than 10% of the screen value', () => {
+    const r = example();
+    for (const h of r.holdings) h.change24hPct = { value: null, reason: 'not_listed', source: 'coingecko' };
+    expect(change24h(r)).toBeNull();
+    expect(whatWeSee(r).map((x) => x.key)).toEqual(['biggest_gap', 'cross_check']);
+    const some = example();
+    row(some, 'Delia').change24hPct = { value: null, reason: 'not_listed', source: 'coingecko' }; // Delia is far over 10%
+    expect(change24h(some)).toBeNull();
+    const small = example();
+    row(small, 'Wrapped SOL').change24hPct = { value: null, reason: 'not_listed', source: 'coingecko' }; // under 10%
+    expect(change24h(small)).not.toBeNull();
+  });
+
+  it('never gives advice, and never says safe', () => {
+    for (const s of whatWeSee(example())) expect(s.text).not.toMatch(/\b(safe|should|buy now|sell now|avoid|recommend)\b/i);
+  });
+});
+
+describe('holdings count pills', () => {
+  it('counts the row statuses, only those above 0', () => {
+    expect(countPills(example()).map((p) => p.text)).toEqual(['3 sell in full', '2 price slips', '1 no buyers']);
+    const r = example();
+    r.holdings[0]!.status = 'dead';
+    expect(countPills(r).map((p) => p.text)).toEqual(['3 sell in full', '2 price slips', '1 dead']);
+  });
+});
+
+describe('the gap card’s first view', () => {
+  it('By token under 3 checks, History from 3, and the person’s pick holds', async () => {
+    const { gapViewOf } = await import('./session');
+    expect([gapViewOf(null, 1), gapViewOf(null, 2), gapViewOf(null, 3), gapViewOf(null, 7)]).toEqual(['token', 'token', 'history', 'history']);
+    expect([gapViewOf('token', 5), gapViewOf('history', 1)]).toEqual(['token', 'history']);
+  });
+});
+
+describe('one % real everywhere: pill, sentence, share card and Blink agree', () => {
+  it('rounds down the same way in the wallet, the engine’s words and the share payload', async () => {
+    const { sharePctOf } = await import('@/contracts/rules');
+    const { pctRealWords } = await import('@/engine/words');
+    const { pctRealWhole } = await import('@/lib/format');
+    for (const v of [92.9, 91.6, 85.11896658054408, 94.999, 99.97, 0.4, 100]) {
+      const pill = pctRealWhole(v);
+      expect(sharePctOf(v, false), `share at ${v}`).toBe(pill);
+      expect(pctRealWords(v), `words at ${v}`).toBe(`${pill}%`);
+    }
+    // A capped quote that beat the screen: ≈100 in the wallet, 100 with the price-lag flag in the share payload.
+    expect(sharePctOf(100, true)).toBe(100);
+    const r = example();
+    const h = row(r, 'Bonk');
+    h.pctReal = { ...h.pctReal, value: 100, priceLag: true } as Holding['pctReal'];
+    expect(pctRealText(h)).toBe('≈100%');
+  });
+});

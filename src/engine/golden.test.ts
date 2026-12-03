@@ -14,6 +14,8 @@ import { EXAMPLE_BASKET, EXAMPLE_FACTS_CHECKED_AT, exampleFacts } from './exampl
 import { sharePayloadOf } from './report';
 import { parseMint } from './sources/rpc';
 import { replayFetch, requestKey, type Exchange } from './transport';
+import { pctRealText, whatWeSee } from '@/components/app/data/insights';
+import { pctRealWhole } from '@/lib/format';
 
 const dir = newestEngineRecording();
 const { manifest, exchanges, expected } = loadEngineRecording(dir);
@@ -96,6 +98,26 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     expect(delia.attribution.text).toBe('Powered by CoinGecko API');
     const ted = run.tokens[1]!;
     expect(ted.holding.quote.kind).toBe('no_route');
+  });
+
+  it('a sentence and the pill of the same row give the same % real (both rounded down)', () => {
+    let compared = 0;
+    for (const t of run.tokens) {
+      const row = run.wallet.holdings.find((h) => h.token.mint === t.token.mint)!;
+      const line = t.reasons.find((r) => r.code === 'full_sale');
+      if (!line || row.pctReal.value === null) continue;
+      // The token page's "Selling the whole bag pays x% …" and the row's pill (the token page's own holding too).
+      expect(line.text).toContain(`pays ${pctRealText(row)} of the screen price`);
+      expect(pctRealText(t.holding)).toBe(pctRealText(row));
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(0);
+    // The wallet's "What we see": the biggest gap's "gets x%" is the pill of that row.
+    const gap = whatWeSee(run.wallet).find((s) => s.key === 'biggest_gap' && s.tone === 'warn');
+    if (gap) {
+      const named = run.wallet.holdings.find((h) => gap.text.startsWith(`${h.token.name} is `))!;
+      expect(gap.text).toContain(`gets ${pctRealWhole(named.pctReal.value!)}% of the screen price`);
+    }
   });
 
   it('each quoted curve point carries Jupiter’s minimum out and its route; the token page carries its fees', () => {

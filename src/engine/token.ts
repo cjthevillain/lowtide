@@ -6,7 +6,7 @@
  * agree. Every point is valued at the CoinGecko price, like the row's "On screen".
  * The door measured on the curve is written back to the snapshot row, so the wallet report shows the same door.
  */
-import { ATTRIBUTION, type CurvePoint, type MinReceived, type Reason, type RouteStep, type SourceHealth, type Tile, type TokenDetail, type Unknown } from '@/contracts';
+import { ATTRIBUTION, PoolActivity, type CurvePoint, type MinReceived, type Reason, type RouteStep, type SourceHealth, type Tile, type TokenDetail, type Unknown } from '@/contracts';
 import { SELLS_IN_FULL_LINE } from '@/contracts/rules';
 import { usdOf } from './amounts';
 import { bestPool, curvePlan, exitDoorOf, probeRaw, type DoorSample } from './classify';
@@ -16,7 +16,7 @@ import type { CgInfo, CgPoolMeta, CoinGecko } from './sources/coingecko';
 import type { Jupiter, QuoteResult } from './sources/jupiter';
 import { WSOL_MINT } from './sources/rpc';
 import { USDC_MINT, type Row, type WalletSnapshot } from './snapshot';
-import { ageWords, cleanLabel, pctWords, usdWords } from './words';
+import { ageWords, cleanLabel, pctRealWords, pctWords, usdWords } from './words';
 
 /** Token-page quotes go ahead of wallet rows in the queue. */
 export const TOKEN_PAGE_PRIORITY = 1e15;
@@ -46,6 +46,9 @@ export function curveQuotes(jup: Jupiter, r: Row, deadline: number): Promise<Cur
   }
   return p;
 }
+
+/** The token page's line for the whole-bag sale, with the same whole % as the row's pill (rounded down). */
+export const fullSaleWords = (pctReceived: number) => `Selling the whole bag pays ${pctRealWords(pctReceived)} of the screen price.`;
 
 export async function tokenDetailOf(
   snap: WalletSnapshot,
@@ -113,7 +116,7 @@ export async function tokenDetailOf(
   };
   if ('points' in curve) {
     const full = curve.points.at(-1)!;
-    if (full.outcome === 'quoted' && full.pctReceived !== null) say('full_sale', full.pctReceived >= SELLS_IN_FULL_LINE ? 'good' : 'warn', `Selling the whole bag pays ${pctWords(Math.min(full.pctReceived, 100))} of the screen price.`, 'jupiter', Date.parse(full.at));
+    if (full.outcome === 'quoted' && full.pctReceived !== null) say('full_sale', full.pctReceived >= SELLS_IN_FULL_LINE ? 'good' : 'warn', fullSaleWords(full.pctReceived), 'jupiter', Date.parse(full.at));
     const door = r.curveDoor;
     if (door?.kind === 'part_of_bag' && door.measured) {
       say('exit_door', 'neutral', `Up to ${usdWords(door.measured.usd)} sells while keeping ${SELLS_IN_FULL_LINE}% of the screen price.`, 'jupiter', Date.parse(door.at));
@@ -147,6 +150,7 @@ export async function tokenDetailOf(
     tiles,
     reasons,
     ai: null,
+    poolActivity: poolActivityOf(r),
     fees: feeEstimatesOf(snap, holding.inTotals ? [holding] : [], r.plan === 'quote' && !r.done, holding.quote.kind === 'quoted' || holding.quote.kind === 'no_route' ? holding.quote.at : iso(now)),
     freshness: {
       coingecko: freshnessOf('coingecko', Math.max(...cgTimes), now),
@@ -198,6 +202,27 @@ async function poolForPage(cg: CoinGecko, r: Row, deadline: number): Promise<CgP
   }
   const best = bestPool(r.topPools);
   return (best as CgPoolMeta | null) ?? null;
+}
+
+/**
+ * The trades of the token's biggest pool (CoinGecko's top pool for it, already read with the wallet), when CoinGecko
+ * sent every window and the token is the pool's base token (so the buys and sells are of this token). Anything else,
+ * including numbers that do not add up, is null: the page then leaves the card out.
+ */
+export function poolActivityOf(r: Pick<Row, 'mint' | 'topPools'>): TokenDetail['poolActivity'] {
+  const pool = bestPool(r.topPools) as CgPoolMeta | null;
+  if (!pool?.activity || pool.baseMint !== r.mint) return null;
+  const name = cleanLabel(pool.name);
+  if (!name) return null;
+  const pc = pool.activity.priceChangePct;
+  const parsed = PoolActivity.safeParse({
+    pool: { address: pool.address, name, dex: cleanLabel(pool.dex, 40) },
+    source: 'coingecko',
+    at: iso(pool.at),
+    trades: pool.activity.trades,
+    priceChangePct: { m5: pc.m5, h1: pc.h1, h6: pc.h6 },
+  });
+  return parsed.success ? parsed.data : null;
 }
 
 function tilesOf(info: CgInfo | null, infoError: Unknown['reason'] | null, pool: CgPoolMeta | null, now: number): Tile[] {

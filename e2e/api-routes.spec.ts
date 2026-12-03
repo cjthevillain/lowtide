@@ -52,6 +52,7 @@ test.describe('API paths and methods', () => {
       ['GET', `/api/watch/${WATCH_ID}/test`, 'POST'],
       ['POST', `/api/wallet/${TEST_WALLET}`, 'GET, HEAD'],
       ['POST', '/api/check', 'GET, HEAD'],
+      ['POST', '/api/market-lists', 'GET, HEAD'],
       ['PATCH', '/api/og/site', 'GET, HEAD'],
     ];
     for (const [method, path, allow] of cases) {

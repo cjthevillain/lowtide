@@ -42,12 +42,27 @@ export async function mockToken(page: Page, mint: string, payload: unknown, dela
   await page.route(`**/api/token/${mint}?*`, (route) => answer(route, asReply(payload), delayMs));
 }
 
-/** GET /api/check?mint=&usd= (any amount). */
-export async function mockCheck(page: Page, payload: unknown | ((usd: number) => unknown), delayMs = 0) {
+/** GET /api/check?mint=&usd= (any amount). Returns the URLs asked for. */
+export async function mockCheck(page: Page, payload: unknown | ((usd: number, mint: string) => unknown), delayMs = 0): Promise<string[]> {
+  const urls: string[] = [];
   await page.route('**/api/check?*', (route) => {
-    const usd = Number(new URL(route.request().url()).searchParams.get('usd'));
-    return answer(route, asReply(typeof payload === 'function' ? (payload as (u: number) => unknown)(usd) : payload), delayMs);
+    const url = new URL(route.request().url());
+    urls.push(url.pathname + url.search);
+    const usd = Number(url.searchParams.get('usd'));
+    const mint = url.searchParams.get('mint') ?? '';
+    return answer(route, asReply(typeof payload === 'function' ? (payload as (u: number, m: string) => unknown)(usd, mint) : payload), delayMs);
   });
+  return urls;
+}
+
+/** GET /api/market-lists (Check's starting screen). Returns the number of calls so far (a getter). */
+export async function mockMarketLists(page: Page, payload: unknown, delayMs = 0): Promise<() => number> {
+  let calls = 0;
+  await page.route(/\/api\/market-lists$/, (route) => {
+    calls += 1;
+    return answer(route, asReply(payload), delayMs);
+  });
+  return () => calls;
 }
 
 /** GET /api/token-info/<mint>. Returns the number of calls so far (a getter). */

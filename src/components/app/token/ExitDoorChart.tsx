@@ -9,7 +9,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { CurvePoint, ExitDoor } from "@/contracts/client";
 import { formatUsdWhole } from "@/lib/format";
-import { useMeasure } from "../ui/useMeasure";
+import { chartSvgBox, useMeasure } from "../ui/useMeasure";
 
 const H = 196;
 const TOP = 16;
@@ -208,7 +208,8 @@ export function ExitDoorChart({
 
   const nearest = (clientX: number, el: Element) => {
     const r = el.getBoundingClientRect();
-    const px = clientX - r.left;
+    // From screen px to the drawing's units (the same unless the width is a frame behind a resize).
+    const px = ((clientX - r.left) * width) / (r.width || width);
     let best = 0;
     let bestD = Infinity;
     sorted.forEach((p, i) => {
@@ -263,13 +264,13 @@ export function ExitDoorChart({
   const labelY = BOTTOM - 34;
 
   return (
-    <div className={`flex flex-col rounded-card ${wide ? "gap-4 p-6" : "gap-2 py-4"} ${card}`} data-testid="exit-chart">
+    <div className={`flex min-w-0 flex-col rounded-card ${wide ? "gap-4 p-6" : "gap-2 py-4"} ${card}`} data-testid="exit-chart">
       <h2 className={`text-callout font-medium text-fg-1 ${wide ? "" : "px-6"}`} id="exit-chart-h">
         What you keep as you sell more
       </h2>
       <div
         ref={ref}
-        className={`relative rounded-tile focus-visible:outline-offset-0 ${wide ? "" : "mx-2"}`}
+        className={`relative min-w-0 rounded-tile focus-visible:outline-offset-0 ${wide ? "" : "mx-2"}`}
         role="slider"
         tabIndex={0}
         aria-labelledby="exit-chart-h"
@@ -280,9 +281,7 @@ export function ExitDoorChart({
         onKeyDown={onKey}
       >
         <svg
-          width={width}
-          height={H}
-          viewBox={`0 0 ${width} ${H}`}
+          {...chartSvgBox(width, H)}
           className="lt-scrub block"
           aria-hidden
           onPointerDown={onPointerDown}

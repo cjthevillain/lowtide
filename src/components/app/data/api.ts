@@ -3,7 +3,7 @@
  * browser and returns the contract payload or a typed error. No zod here (it stays out of the first load): the server
  * parses every payload against the contracts before it answers, so the client checks only the envelope.
  */
-import type { ApiError, RoundTripCheck, TokenDetail, TokenInfo, WalletReport } from "@/contracts/client";
+import type { ApiError, MarketLists, RoundTripCheck, TokenDetail, TokenInfo, WalletReport } from "@/contracts/client";
 
 /** Why a load failed. "No buyers" is never one of these: it is a normal payload. */
 export type LoadError =
@@ -118,6 +118,8 @@ export const api = {
     getJson<RoundTripCheck>(`/api/check?mint=${enc(mint)}&usd=${enc(String(usd))}`, "round_trip_check", signal),
   /** GET /api/token-info/$mint: name, CoinGecko price and pool summary for a pasted token, before any quote. */
   tokenInfo: (mint: string, signal?: AbortSignal) => getJson<TokenInfo>(`/api/token-info/${enc(mint)}`, "token_info", signal),
+  /** GET /api/market-lists: CoinGecko's Solana trending and new pools for Check's starting screen (no quotes). */
+  marketLists: (signal?: AbortSignal) => getJson<MarketLists>("/api/market-lists", "market_lists", signal),
 };
 
 export const keys = {
@@ -125,4 +127,5 @@ export const keys = {
   token: (address: string, mint: string) => `token:${address}:${mint}`,
   check: (mint: string, usd: number) => `check:${mint}:${usd}`,
   tokenInfo: (mint: string) => `token-info:${mint}`,
+  marketLists: () => "market-lists",
 };

@@ -26,6 +26,14 @@ export function pctWords(v: number): string {
 }
 
 /**
+ * % real in words: always a whole number rounded DOWN, like every % real on screen (91.6 -> "91%"), so a sentence
+ * and its pill never disagree. Capped at 100.
+ */
+export function pctRealWords(v: number): string {
+  return `${Math.max(0, Math.floor(Math.min(v, 100) + 1e-9))}%`;
+}
+
+/**
  * How much higher one price is than another, from "% above": "43% higher than" under ten times, else
  * "17,538 times" (a percentage that large is hard to read).
  */

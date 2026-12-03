@@ -1,0 +1,130 @@
+/**
+ * "Pool activity": the trades of the token's biggest pool (TokenDetail.poolActivity, from the CoinGecko pool answer
+ * the engine already reads): buys and sells in the last 24 hours with the wallets behind them, then 5 minutes, 1 hour
+ * and 6 hours with the price change. Left out when the page has no pool activity; never placeholder numbers.
+ */
+import { COINGECKO_API_URL, NOT_AVAILABLE, type PoolActivity, type PoolTradeWindow } from "@/contracts/client";
+import { formatClockUtc, formatPctChange } from "@/lib/format";
+
+const count = (n: number) => n.toLocaleString("en-US");
+
+/** Which side had more distinct wallets in the last 24 hours, in words. */
+export function poolActivitySentence(w: PoolTradeWindow): string {
+  if (w.buys + w.sells === 0) return "No trades in this pool in the last 24 hours.";
+  if (w.sellers > w.buyers) return "More wallets sold than bought in the last 24 hours.";
+  if (w.buyers > w.sellers) return "More wallets bought than sold in the last 24 hours.";
+  return "As many wallets bought as sold in the last 24 hours.";
+}
+
+/** "+4.3%" (up), "−8.6%" (down), "0.0%" (fg-2), or Not available. */
+function PriceCell({ v }: { v: number | null }) {
+  if (v === null) return <span className="whitespace-nowrap text-footnote text-fg-3">{NOT_AVAILABLE}</span>;
+  const text = formatPctChange(v);
+  const tone = text === "0.0%" ? "text-fg-2" : v > 0 ? "text-up" : "text-down";
+  return <span className={tone}>{text}</span>;
+}
+
+function SplitBar({ w, height, gap }: { w: PoolTradeWindow; height: string; gap: string }) {
+  if (w.buys + w.sells === 0) return <span aria-hidden className={`block w-full rounded-pill bg-surface-2 ${height}`} />;
+  return (
+    <span aria-hidden className={`flex w-full ${gap} ${height}`}>
+      {w.buys ? <span className="rounded-pill bg-up" style={{ flexGrow: w.buys, flexBasis: 0, minWidth: 4 }} /> : null}
+      {w.sells ? <span className="rounded-pill bg-down" style={{ flexGrow: w.sells, flexBasis: 0, minWidth: 4 }} /> : null}
+    </span>
+  );
+}
+
+const WINDOWS: ["m5" | "h1" | "h6", string][] = [
+  ["m5", "5 min"],
+  ["h1", "1 hour"],
+  ["h6", "6 hours"],
+];
+
+// Phones: narrower columns so the table fits a 320 px screen; from 640 px the designer's widths.
+const COLS = "grid grid-cols-[56px_48px_48px_minmax(0,1fr)_56px] items-center gap-x-2 sm:grid-cols-[88px_56px_56px_minmax(0,1fr)_72px] sm:gap-x-4";
+
+export function PoolActivityCard({ activity, name, card = "bg-surface-1" }: { activity: PoolActivity; name: string; card?: string }) {
+  const day = activity.trades.h24;
+  const chip = card === "bg-surface-1" ? "bg-surface-2" : "bg-surface-3";
+  const track = card === "bg-surface-1" ? "" : "[&_.bg-surface-2]:bg-surface-3";
+  return (
+    <section aria-labelledby="pool-activity-h" className={`flex flex-col gap-5 rounded-card p-5 sm:p-6 ${card} ${track}`} data-testid="pool-activity">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 id="pool-activity-h" className="truncate text-body font-medium text-fg-1">
+            Pool activity · {name}
+          </h2>
+          <p className="text-footnote text-fg-3">
+            Its biggest pool, {activity.pool.name} · {formatClockUtc(activity.at)} UTC
+          </p>
+        </div>
+        <span className={`inline-flex h-7 shrink-0 items-center rounded-pill px-3 text-footnote text-fg-2 ${chip}`}>Last 24 hours</span>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-4" data-testid="pool-totals">
+          <div className="flex flex-col">
+            <span className="text-headline text-fg-1">{count(day.buys)} buys</span>
+            <span className="text-footnote text-fg-2">by {count(day.buyers)} wallets</span>
+          </div>
+          <div className="flex flex-col items-end text-right">
+            <span className="text-headline text-fg-1">{count(day.sells)} sells</span>
+            <span className="text-footnote text-fg-2">by {count(day.sellers)} wallets</span>
+          </div>
+        </div>
+        {day.buys + day.sells > 0 ? <SplitBar w={day} height="h-2" gap="gap-1" /> : null}
+        <p className="text-callout text-fg-1" data-testid="pool-sentence">
+          {poolActivitySentence(day)}
+        </p>
+      </div>
+
+      <div role="table" aria-label={`Trades in ${activity.pool.name} by window`} className="flex flex-col">
+        <div role="row" className={`${COLS} h-8 border-b border-hairline text-footnote text-fg-2`}>
+          <span role="columnheader">Window</span>
+          <span role="columnheader" className="text-right">
+            Buys
+          </span>
+          <span role="columnheader" className="text-right">
+            Sells
+          </span>
+          <span role="columnheader">Buys against sells</span>
+          <span role="columnheader" className="text-right">
+            Price
+          </span>
+        </div>
+        {WINDOWS.map(([k, label], i) => {
+          const w = activity.trades[k];
+          return (
+            <div key={k} role="row" className={`${COLS} h-11 text-callout ${i < WINDOWS.length - 1 ? "border-b border-hairline" : ""}`} data-testid="pool-window">
+              <span role="rowheader" className="text-fg-2">
+                {label}
+              </span>
+              <span role="cell" className="text-right text-fg-1">
+                {count(w.buys)}
+              </span>
+              <span role="cell" className="text-right text-fg-1">
+                {count(w.sells)}
+              </span>
+              <span role="cell" className="min-w-0">
+                <SplitBar w={w} height="h-1.5" gap="gap-[3px]" />
+                <span className="sr-only">
+                  {count(w.buys)} buys against {count(w.sells)} sells
+                </span>
+              </span>
+              <span role="cell" className="text-right">
+                <PriceCell v={activity.priceChangePct[k]} />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="text-footnote text-fg-2" data-testid="pool-credit">
+        Pool data:{" "}
+        <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
+          CoinGecko API
+        </a>
+      </p>
+    </section>
+  );
+}

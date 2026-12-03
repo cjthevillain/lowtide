@@ -194,7 +194,7 @@
   {
    "code": "round_trip",
    "tone": "good",
-   "text": "$100.00 in comes back as $95.60 (96%), if the price stays the same.",
+   "text": "$100.00 in comes back as $95.60 (95%), if the price stays the same.",
    "source": "jupiter",
    "at": "2026-12-03T11:32:14.552Z"
   }

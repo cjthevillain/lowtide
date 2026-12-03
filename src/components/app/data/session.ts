@@ -109,3 +109,32 @@ export function takeWalletScroll(address: string): number | null {
   if (!restoreOnce.delete(address)) return null;
   return walletScroll.get(address) ?? 0;
 }
+
+// ---------------------------------------------------------------- "Where the gap comes from": By token or History
+
+/** The view the person picked in the gap card; null until they pick (then the default depends on the checks). */
+export type GapView = "token" | "history";
+let gapView: GapView | null = null;
+const gapListeners = new Set<() => void>();
+
+export function useGapViewPick(): GapView | null {
+  return useSyncExternalStore(
+    (f) => {
+      gapListeners.add(f);
+      return () => gapListeners.delete(f);
+    },
+    () => gapView,
+    () => null,
+  );
+}
+
+/** The person's pick holds for the session (this tab, in memory). */
+export function setGapView(v: GapView) {
+  gapView = v;
+  gapListeners.forEach((f) => f());
+}
+
+/** By token while the wallet has fewer than 3 checks in this tab, History from 3 on, unless the person picked. */
+export function gapViewOf(pick: GapView | null, checks: number): GapView {
+  return pick ?? (checks >= 3 ? "history" : "token");
+}

@@ -44,9 +44,12 @@ const INTERACT = {
     await page.getByRole('button', { name: 'Try again' }).first().click();
     await again;
   },
+  // Check's ask card checks the address in the browser.
   picker: async (page) => {
-    await page.getByRole('button', { name: 'Pick a token' }).click();
-    await expect(page.getByRole('dialog', { name: 'Pick a token' })).toBeVisible();
+    const ask = page.getByTestId('ask-card');
+    await ask.getByRole('textbox', { name: 'Token address' }).fill('not-a-token');
+    await ask.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(ask.getByTestId('mint-help')).toContainText('isn’t a Solana address');
   },
   // A link the router follows without a page load.
   nav: async (page) => {

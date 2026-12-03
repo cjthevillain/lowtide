@@ -91,11 +91,110 @@ const CHECK_BTN_BUSY = "w-[124px] cursor-default bg-pressed text-on-light";
 const short6 = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-6)}` : a);
 
 /**
- * Pick a token: paste its address (Check or Enter always submits: a valid address is checked, anything else gets the
- * error, which goes once the field is edited) or pick one you hold. While a pasted address is checked the sheet says so.
- * A token whose name and price are already here (one the wallet in view holds, or one checked before in this tab)
- * shows them in a row before and during the check; for any other the page shows them once the check returns.
+ * The address field and Check. Check or Enter always submits: a valid address is checked, anything
+ * else gets the error, which goes once the field is edited. While a pasted address is checked it says so. A token whose
+ * name and price are already here (one the wallet in view holds, or one checked before in this tab) shows them in a row
+ * before and during the check; for any other the page shows them once the check returns.
+ *
+ * In the sheet the label and hint show; on Check's starting screen (`compact`) they are for screen readers only, and
+ * the error shows when there is one.
  */
+export function MintForm({
+  onPick,
+  checking = null,
+  known = () => null,
+  idPrefix = "mint",
+  compact = false,
+}: {
+  /** A pasted address was submitted. */
+  onPick: (mint: string) => void;
+  /** The pasted address being checked now, if any. */
+  checking?: string | null;
+  /** The token's name and price when they are already here, with no new call. */
+  known?: (mint: string) => TokenChoice | null;
+  idPrefix?: string;
+  compact?: boolean;
+}) {
+  const [value, setValue] = useState("");
+  const [touched, setTouched] = useState(false);
+  const mint = value.trim();
+  const ok = isSolanaAddress(mint);
+  const busy = checking !== null && checking === mint;
+  const error = touched && !ok;
+  const found = ok ? known(mint) : null;
+  const ring = busy
+    ? "border-control"
+    : error
+      ? "border-down ring-1 ring-inset ring-down"
+      : "border-control focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent";
+  const fieldId = `${idPrefix}-field`;
+  const errorId = idPrefix === "mint" ? "mint-error" : `${idPrefix}-error`;
+  return (
+    <form
+      className="flex flex-col gap-2"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (busy) return;
+        setTouched(true);
+        if (ok) onPick(mint);
+      }}
+    >
+      <label htmlFor={fieldId} className={compact ? "sr-only" : "text-footnote text-fg-2"}>
+        Token address
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          id={fieldId}
+          value={busy ? short6(mint) : value}
+          readOnly={busy}
+          onChange={(e) => {
+            setValue(e.target.value);
+            // The error goes as soon as the address is edited; it comes back only on the next Check or Enter.
+            setTouched(false);
+          }}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          placeholder="Paste a token address"
+          aria-invalid={error}
+          aria-describedby={errorId}
+          className={`h-14 min-w-0 flex-1 rounded-[16px] border bg-surface-1 px-4 text-body text-fg-1 outline-none placeholder:text-fg-3 focus-visible:outline-none ${compact ? "lg:bg-surface-2" : ""} ${ring}`}
+          data-testid="mint-field"
+        />
+        <button
+          type="submit"
+          aria-disabled={busy || undefined}
+          className={`${CHECK_BTN} ${busy ? CHECK_BTN_BUSY : mint ? CHECK_BTN_PRIMARY : CHECK_BTN_SECONDARY}`}
+          data-testid="mint-check"
+          data-state={busy ? "checking" : mint ? "primary" : "secondary"}
+        >
+          {busy ? "Checking…" : "Check"}
+        </button>
+      </div>
+      {found && !error ? <FoundRow choice={found} tag={!busy} /> : null}
+      {busy ? (
+        <p className="flex items-center gap-2 text-footnote leading-[18px] text-fg-2" role="status" data-testid="mint-checking">
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" aria-hidden className="lt-spinner shrink-0">
+            <circle cx="12" cy="12" r="9" stroke="var(--color-hairline)" strokeWidth="3" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          {CHECKING_WORDS}
+        </p>
+      ) : null}
+      <p
+        id={errorId}
+        aria-live="polite"
+        className={`text-footnote leading-[18px] ${error ? "text-down" : "text-fg-2"} ${busy || found || (compact && !error) ? "sr-only" : ""}`}
+        data-testid="mint-help"
+      >
+        {error ? NOT_AN_ADDRESS : MINT_HINT}
+      </p>
+    </form>
+  );
+}
+
+/** Pick a token: the address field (MintForm), or one you hold from the list. */
 export function TokenPickerSheet({
   open,
   onClose,
@@ -114,81 +213,9 @@ export function TokenPickerSheet({
   /** The token's name and price when they are already here, with no new call. */
   known?: (mint: string) => TokenChoice | null;
 }) {
-  const [value, setValue] = useState("");
-  const [touched, setTouched] = useState(false);
-  const mint = value.trim();
-  const ok = isSolanaAddress(mint);
-  const busy = checking !== null && checking === mint;
-  const error = touched && !ok;
-  const found = ok ? known(mint) : null;
-  const ring = busy
-    ? "border-control"
-    : error
-      ? "border-down ring-1 ring-inset ring-down"
-      : "border-control focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent";
   return (
     <Sheet open={open} onClose={onClose} title="Pick a token" sub="Paste a token address, or pick one you hold." testId="token-picker">
-      <form
-        className="flex flex-col gap-2"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (busy) return;
-          setTouched(true);
-          if (ok) onPick(mint, "field");
-        }}
-      >
-        <label htmlFor="mint-field" className="text-footnote text-fg-2">
-          Token address
-        </label>
-        <div className="flex items-center gap-2">
-          <input
-            id="mint-field"
-            value={busy ? short6(mint) : value}
-            readOnly={busy}
-            onChange={(e) => {
-              setValue(e.target.value);
-              // The error goes as soon as the address is edited; it comes back only on the next Check or Enter.
-              setTouched(false);
-            }}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            placeholder="Paste a token address"
-            aria-invalid={error}
-            aria-describedby="mint-error"
-            className={`h-14 min-w-0 flex-1 rounded-[16px] border bg-surface-1 px-4 text-body text-fg-1 outline-none placeholder:text-fg-3 focus-visible:outline-none ${ring}`}
-            data-testid="mint-field"
-          />
-          <button
-            type="submit"
-            aria-disabled={busy || undefined}
-            className={`${CHECK_BTN} ${busy ? CHECK_BTN_BUSY : mint ? CHECK_BTN_PRIMARY : CHECK_BTN_SECONDARY}`}
-            data-testid="mint-check"
-            data-state={busy ? "checking" : mint ? "primary" : "secondary"}
-          >
-            {busy ? "Checking…" : "Check"}
-          </button>
-        </div>
-        {found && !error ? <FoundRow choice={found} tag={!busy} /> : null}
-        {busy ? (
-          <p className="flex items-center gap-2 text-footnote leading-[18px] text-fg-2" role="status" data-testid="mint-checking">
-            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" aria-hidden className="lt-spinner shrink-0">
-              <circle cx="12" cy="12" r="9" stroke="var(--color-hairline)" strokeWidth="3" />
-              <path d="M21 12a9 9 0 0 0-9-9" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" />
-            </svg>
-            {CHECKING_WORDS}
-          </p>
-        ) : null}
-        <p
-          id="mint-error"
-          aria-live="polite"
-          className={`text-footnote leading-[18px] ${error ? "text-down" : "text-fg-2"} ${busy || found ? "sr-only" : ""}`}
-          data-testid="mint-help"
-        >
-          {error ? NOT_AN_ADDRESS : MINT_HINT}
-        </p>
-      </form>
+      <MintForm onPick={(m) => onPick(m, "field")} checking={checking} known={known} />
       {choices.length ? (
         <ul className="-mx-2 flex max-h-[45dvh] flex-col overflow-y-auto">
           {choices.map((c) => (
@@ -442,11 +469,9 @@ export function AmountStep({
 
 // ---------------------------------------------------------------- result
 
-const backTone = (row: RoundTripRow) => {
-  const p = row.comesBackPct.value;
-  if (p === null) return "text-fg-2";
-  return p >= SELLS_IN_FULL_LINE ? "text-up" : p > 0 ? "text-warn" : "text-down";
-};
+/** The colour of what comes back: the same mapping wherever a check result is shown (result, Recently checked). */
+export const backToneOf = (p: number | null) => (p === null ? "text-fg-2" : p >= SELLS_IN_FULL_LINE ? "text-up" : p > 0 ? "text-warn" : "text-down");
+const backTone = (row: RoundTripRow) => backToneOf(row.comesBackPct.value);
 const pctText = (v: number | null) => (v === null ? NOT_AVAILABLE : `${(Math.floor(v * 10) / 10).toFixed(1)}%`);
 
 export function RoundTripResult({ check }: { check: RoundTripCheck }) {

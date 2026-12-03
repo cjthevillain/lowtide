@@ -15,6 +15,7 @@ export type * from './wallet-report';
 export type * from './token-detail';
 export type * from './round-trip';
 export type * from './token-info';
+export type * from './market-lists';
 export type * from './watch';
 export type * from './share';
 export type * from './api';

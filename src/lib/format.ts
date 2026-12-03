@@ -185,6 +185,12 @@ export function formatClockUtc(iso: string): string {
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
+/** "2 Dec". */
+export function formatDayMonthUtc(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
 /** "2 Dec 2026". */
 export function formatDateUtc(iso: string): string {
   const d = new Date(iso);

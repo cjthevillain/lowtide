@@ -27,7 +27,11 @@ test.describe('shell routes', () => {
       const credit = page.getByTestId('attribution').locator('visible=true').first();
       await expect(credit).toContainText('Powered by CoinGecko API');
       await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
-      if (path !== '/how' && path !== '/') await expect(page.getByTestId('empty-state')).toBeVisible();
+      if (path === '/check') {
+        // Check's starting screen: the ask card, and lists that say they are not available (live data off).
+        await expect(page.getByTestId('ask-card')).toBeVisible();
+        await expect(page.getByTestId('market-unavailable').locator('visible=true').first()).toHaveText('Not available right now');
+      } else if (path !== '/how' && path !== '/') await expect(page.getByTestId('empty-state')).toBeVisible();
       if (down) {
         // The API's 503 is its own state with Try again: never a 0, never "No buyers".
         await expect(page.getByTestId('empty-state')).toContainText(down);

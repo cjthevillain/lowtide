@@ -10,7 +10,7 @@ import { unitsOf, usdOf } from './amounts';
 import { errorReason, iso } from './report';
 import type { Jupiter, QuoteResult } from './sources/jupiter';
 import { USDC_DECIMALS, USDC_MINT, newSnapshotId } from './snapshot';
-import { pctWords, usdWords } from './words';
+import { pctRealWords, pctWords, usdWords } from './words';
 
 export const CHECK_PRIORITY = 1e14;
 
@@ -99,7 +99,7 @@ export async function roundTripOf(
     reasons.push({
       code: 'round_trip',
       tone: sel.comesBackPct.value >= 95 ? 'good' : sel.comesBackPct.value >= 80 ? 'warn' : 'bad',
-      text: `${usdWords(selectedUsd)} in comes back as ${usdWords(sel.backOutUsd.value)} (${pctWords(sel.comesBackPct.value)}), ${ROUND_TRIP_ASSUMPTION_TEXT}.`,
+      text: `${usdWords(selectedUsd)} in comes back as ${usdWords(sel.backOutUsd.value)} (${pctRealWords(sel.comesBackPct.value)}), ${ROUND_TRIP_ASSUMPTION_TEXT}.`,
       source: 'jupiter',
       at,
     });

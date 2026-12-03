@@ -6,6 +6,7 @@
  *  - networks/solana/tokens/{mint}/info: holders, top-10 share, creator share (15 min)
  *  - networks/solana/tokens/{mint}/pools: the token's pools, first page (up to 20), for token info (5 min)
  *  - coins/list?include_platform=true and coins/markets: the lookalike reference (24 h)
+ *  - networks/solana/trending_pools and new_pools (include=base_token, first page): Check's market lists (60 s)
  * Every batch is cached per token, so a token read for one wallet is free for the next. When a call fails, a value up
  * to 10x its refresh target old is served instead and the source health says so.
  */
@@ -16,10 +17,48 @@ import { COINGECKO_BASE, type Budget, type EngineContext } from '../context';
 import type { PoolFacts } from '../classify';
 import { callUpstream, type CallErr, type CallResult } from '../upstream';
 import { WSOL_MINT } from './rpc';
-import { CgCoinsList, CgCoinsMarkets, CgPool, CgPoolsMulti, CgSimpleTokenPrice, CgTokenInfo, CgTokensMulti } from './schemas';
+import { CgCoinsList, CgCoinsMarkets, CgIncludedToken, CgListedPool, CgPool, CgPoolList, CgPoolsMulti, CgSimpleTokenPrice, CgTokenInfo, CgTokensMulti } from './schemas';
 
 export type CgPrice = { priceUsd: number | null; change24hPct: number | null; at: number };
-export type CgPoolMeta = PoolFacts & { address: string; name: string; dex: string | null; createdAt: string | null; feePct: number | null; at: number };
+export type CgTradeWindow = { buys: number; sells: number; buyers: number; sellers: number };
+/** A pool's trades per window and its base token's price change (null when CoinGecko did not send them). */
+export type CgPoolActivity = {
+  trades: { m5: CgTradeWindow; h1: CgTradeWindow; h6: CgTradeWindow; h24: CgTradeWindow };
+  priceChangePct: { m5: number | null; h1: number | null; h6: number | null };
+};
+export type CgPoolMeta = PoolFacts & {
+  address: string;
+  name: string;
+  dex: string | null;
+  createdAt: string | null;
+  feePct: number | null;
+  /** The pool's base token mint (the token its buys and sells are of), when CoinGecko names it. */
+  baseMint: string | null;
+  activity: CgPoolActivity | null;
+  at: number;
+};
+/** A token of a listed pool, as CoinGecko includes it. */
+export type CgListedToken = { mint: string; name: string | null; symbol: string | null; logoUrl: string | null };
+/** One pool of a market list with both of its tokens (trending_pools, new_pools); `quote` is null when not given. */
+export type CgListedPoolMeta = {
+  address: string;
+  name: string;
+  reserveUsd: number | null;
+  volume24hUsd: number | null;
+  createdAt: string | null;
+  base: CgListedToken;
+  quote: CgListedToken | null;
+};
+export type CgMarketList = { pools: CgListedPoolMeta[]; at: number };
+/**
+ * Check's market lists: CoinGecko's Solana trending and newest pools, first page, with both tokens of each pool (the
+ * list shows the side that is not SOL or a dollar coin, which can be the quote side: "SOL / ABR").
+ */
+export const MARKET_LIST_PATHS = {
+  trending: '/onchain/networks/solana/trending_pools?include=base_token,quote_token',
+  new: '/onchain/networks/solana/new_pools?include=base_token,quote_token',
+} as const;
+export type MarketListKind = keyof typeof MARKET_LIST_PATHS;
 export type CgToken = {
   mint: string;
   name: string | null;
@@ -59,6 +98,8 @@ const TOKEN_TTL = 5 * 60_000;
 const POOL_TTL = 60 * 60_000;
 const INFO_TTL = 15 * 60_000;
 const INDEX_TTL = 24 * 3_600_000;
+/** The market lists change by the minute; 60 s, like the prices. */
+export const MARKET_LIST_TTL = 60_000;
 const STALE_FACTOR = 10;
 /** CoinGecko's token pool list gives this many pools on its first page; a full page means there may be more. */
 export const TOKEN_POOLS_PAGE = 20;
@@ -75,6 +116,7 @@ export class CoinGecko {
   private readonly infos: TtlCache<CgInfo | null>;
   private readonly poolLists: TtlCache<CgPoolMeta[] | null>;
   private readonly index: TtlCache<CoinIndex>;
+  private readonly lists: TtlCache<CgMarketList>;
 
   constructor(private readonly ctx: EngineContext) {
     this.prices = new TtlCache(PRICE_TTL, ctx.now, 20_000);
@@ -83,6 +125,7 @@ export class CoinGecko {
     this.infos = new TtlCache(INFO_TTL, ctx.now, 2_000);
     this.poolLists = new TtlCache(TOKEN_TTL, ctx.now, 2_000);
     this.index = new TtlCache(INDEX_TTL, ctx.now, 1);
+    this.lists = new TtlCache(MARKET_LIST_TTL, ctx.now, 2);
   }
 
   private get<S extends z.ZodType>(path: string, schema: S, opts: { deadline?: number; notFoundOk?: boolean; timeoutMs?: number; budget?: Budget | null } = {}): Promise<CallResult<z.infer<S> | null>> {
@@ -181,28 +224,7 @@ export class CoinGecko {
     return this.batched(this.tokens, TOKEN_TTL, mints, 50, async (batch) => {
       const r = await this.get(`/onchain/networks/solana/tokens/multi/${batch.join(',')}?include=top_pools`, CgTokensMulti, { deadline, budget });
       if (!r.ok) return r;
-      const body = r.value!;
-      const pools = new Map<string, CgPoolMeta>();
-      for (const inc of body.included ?? []) {
-        const p = CgPool.safeParse(inc);
-        if (p.success) pools.set(p.data.id, poolMeta(p.data, r.at));
-      }
-      const m = new Map<string, CgToken>();
-      for (const d of body.data) {
-        const a = d.attributes;
-        m.set(a.address, {
-          mint: a.address,
-          name: a.name?.trim() || null,
-          symbol: a.symbol?.trim() || null,
-          logoUrl: httpsLogo(a.image_url),
-          coinId: a.coingecko_coin_id ?? null,
-          totalReserveUsd: a.total_reserve_in_usd,
-          volume24hUsd: a.volume_usd?.h24 ?? null,
-          topPools: (d.relationships?.top_pools?.data ?? []).map((x) => pools.get(x.id)).filter((x): x is CgPoolMeta => !!x),
-          at: r.at,
-        });
-      }
-      return { ...r, value: m };
+      return { ...r, value: tokensMultiOf(r.value!, r.at) };
     });
   }
 
@@ -300,6 +322,38 @@ export class CoinGecko {
   }
 
   /**
+   * A market list (trending or new pools on Solana, first page, CoinGecko's order) with each pool's base token. Cached
+   * 60 s and coalesced, so every visitor of Check in a minute shares one call; a failed call serves the last list up
+   * to 10x that old.
+   */
+  /** Whether both market lists are cached (asking for them costs no call). */
+  hasMarketLists(): boolean {
+    return (Object.keys(MARKET_LIST_PATHS) as MarketListKind[]).every((k) => this.lists.fresh(k) !== undefined);
+  }
+
+  async marketList(kind: MarketListKind, deadline?: number): Promise<CallResult<CgMarketList>> {
+    const hit = this.lists.fresh(kind);
+    if (hit) return { ok: true, value: hit.value, at: hit.at, ms: 0 };
+    try {
+      const value = await this.lists.coalesce(kind, async () => {
+        const r = await this.get(MARKET_LIST_PATHS[kind], CgPoolList, { deadline });
+        if (!r.ok) throw r;
+        const v: CgMarketList = { pools: listedPoolsOf(r.value!), at: r.at };
+        this.lists.set(kind, v, r.at);
+        return v;
+      });
+      return { ok: true, value, at: value.at, ms: 0 };
+    } catch (e) {
+      const old = this.lists.lastGood(kind, MARKET_LIST_TTL * STALE_FACTOR);
+      if (old) {
+        this.ctx.health.coingecko.servedCached(old.at);
+        return { ok: true, value: old.value, at: old.at, ms: 0 };
+      }
+      return e as CallErr;
+    }
+  }
+
+  /**
    * The lookalike reference: which coin each Solana mint belongs to (coins/list with platforms), and the biggest
    * coins by market cap (coins/markets, top LOOKALIKE_TOP_COINS), with their Solana mint or none. Cached for a day.
    */
@@ -352,8 +406,16 @@ export class CoinGecko {
   }
 }
 
+/** "solana_<mint>" (CoinGecko's token id) to the mint; null for anything else. */
+export function mintOfTokenId(id: string | null | undefined): string | null {
+  const m = id ? /^solana_([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(id) : null;
+  return m ? m[1]! : null;
+}
+
 function poolMeta(p: z.infer<typeof CgPool>, at: number): CgPoolMeta {
   const a = p.attributes;
+  const tx = a.transactions;
+  const pc = a.price_change_percentage;
   return {
     address: a.address,
     name: a.name,
@@ -362,6 +424,66 @@ function poolMeta(p: z.infer<typeof CgPool>, at: number): CgPoolMeta {
     volume24hUsd: a.volume_usd?.h24 ?? null,
     createdAt: a.pool_created_at ?? null,
     feePct: a.pool_fee_percentage !== null && a.pool_fee_percentage >= 0 && a.pool_fee_percentage < 100 ? a.pool_fee_percentage : null,
+    baseMint: mintOfTokenId(p.relationships?.base_token?.data?.id),
+    activity: tx ? { trades: { m5: tx.m5, h1: tx.h1, h6: tx.h6, h24: tx.h24 }, priceChangePct: { m5: pc?.m5 ?? null, h1: pc?.h1 ?? null, h6: pc?.h6 ?? null } } : null,
     at,
   };
+}
+
+/** A tokens/multi answer (with its top pools) as tokens by mint; `at` is when it was read. */
+export function tokensMultiOf(body: z.infer<typeof CgTokensMulti>, at: number): Map<string, CgToken> {
+  const pools = new Map<string, CgPoolMeta>();
+  for (const inc of body.included ?? []) {
+    const p = CgPool.safeParse(inc);
+    if (p.success) pools.set(p.data.id, poolMeta(p.data, at));
+  }
+  const m = new Map<string, CgToken>();
+  for (const d of body.data) {
+    const a = d.attributes;
+    m.set(a.address, {
+      mint: a.address,
+      name: a.name?.trim() || null,
+      symbol: a.symbol?.trim() || null,
+      logoUrl: httpsLogo(a.image_url),
+      coinId: a.coingecko_coin_id ?? null,
+      totalReserveUsd: a.total_reserve_in_usd,
+      volume24hUsd: a.volume_usd?.h24 ?? null,
+      topPools: (d.relationships?.top_pools?.data ?? []).map((x) => pools.get(x.id)).filter((x): x is CgPoolMeta => !!x),
+      at,
+    });
+  }
+  return m;
+}
+
+/** The pools of a market list in CoinGecko's order, each with its two tokens; a pool in an odd shape is left out. */
+export function listedPoolsOf(body: z.infer<typeof CgPoolList>): CgListedPoolMeta[] {
+  const tokens = new Map<string, z.infer<typeof CgIncludedToken>['attributes']>();
+  for (const inc of body.included ?? []) {
+    const t = CgIncludedToken.safeParse(inc);
+    if (t.success) tokens.set(t.data.id, t.data.attributes);
+  }
+  const out: CgListedPoolMeta[] = [];
+  for (const raw of body.data) {
+    const p = CgListedPool.safeParse(raw);
+    if (!p.success) continue;
+    const a = p.data.attributes;
+    const tokenOf = (id: string | undefined): CgListedToken | null => {
+      if (!id) return null;
+      const t = tokens.get(id);
+      const mint = t?.address ?? mintOfTokenId(id);
+      return mint ? { mint, name: t?.name?.trim() || null, symbol: t?.symbol?.trim() || null, logoUrl: httpsLogo(t?.image_url) } : null;
+    };
+    const base = tokenOf(p.data.relationships.base_token.data.id);
+    if (!base) continue;
+    out.push({
+      address: a.address,
+      name: a.name,
+      reserveUsd: a.reserve_in_usd,
+      volume24hUsd: a.volume_usd?.h24 ?? null,
+      createdAt: a.pool_created_at ?? null,
+      base,
+      quote: tokenOf(p.data.relationships.quote_token?.data.id),
+    });
+  }
+  return out;
 }

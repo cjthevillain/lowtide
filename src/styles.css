@@ -258,6 +258,27 @@
   animation: lt-glow 2.4s ease-in-out infinite;
 }
 
+/* The history spark's lines draw in once, over 600 ms, when the strip appears (a path with pathLength 1). With
+   reduced motion they are simply there. */
+.lt-draw {
+  stroke-dasharray: 1 1;
+  animation: lt-draw 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lt-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-draw {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
 /* The gauge fills along its arc, and the breakdown bar grows from the left. */
 .lt-gauge-fill {
   transition: stroke-dashoffset 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -338,4 +359,11 @@ html:has(.lt-sheet[open]) {
   font-weight: 100 900;
   src: url("./assets/fonts-web/geist-symbols.woff2") format("woff2-variations");
   unicode-range: U+2192, U+2248;
+}
+
+/* Reduced motion: loading shapes hold still (no shimmer), on top of the base layer's short animations. */
+@media (prefers-reduced-motion: reduce) {
+  .lt-skeleton {
+    animation: none;
+  }
 }
