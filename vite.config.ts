@@ -11,6 +11,10 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
+  // The share card renderer uses a native image library (.node binary): keep it out of the dependency optimizer and
+  // out of the server bundle, so it loads from node_modules at runtime.
+  optimizeDeps: { exclude: ["@resvg/resvg-js"] },
+  ssr: { external: ["@resvg/resvg-js"] },
   plugins: [
     // Order matters: Start first, then Nitro (server output), then React.
     tanstackStart({

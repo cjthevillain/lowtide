@@ -33,6 +33,7 @@
     "shots": "node scripts/ci/shots.mjs"
   },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@solana/actions-spec": "^2.4.2",
     "@solana/wallet-adapter-base": "^0.9.28",
     "@solana/wallet-adapter-react": "^0.15.40",
@@ -44,6 +45,7 @@
     "nitro": "^3.0.261103-rc",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "satori": "^0.64.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

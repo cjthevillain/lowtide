@@ -1,8 +1,9 @@
 import { JUP_MINT, TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
+import { mockLanding, settleIntro, unexpected } from './landing-mock';
 
 /** Every shell route: path and its h1. */
 const ROUTES: [string, RegExp][] = [
-  ['/', /What is your wallet really worth\?/],
+  ['/', /The tide goes out\.\s*See what’s really there\./],
   [`/w/${TEST_WALLET}`, /^Wallet$/],
   ['/w/example-basket', /^Example basket$/],
   [`/w/${TEST_WALLET}/t/${JUP_MINT}`, /^Token$/],
@@ -14,6 +15,8 @@ const ROUTES: [string, RegExp][] = [
 test.describe('shell routes', () => {
   for (const [path, h1] of ROUTES) {
     test(`${path} renders its title, an empty state and the CoinGecko credit, with no serious a11y issues`, async ({ page, errors }) => {
+      // The landing's live example is served from the test fixture (see landing-mock.ts).
+      if (path === '/') await mockLanding(page);
       const res = await page.goto(path);
       expect(res?.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
@@ -21,9 +24,12 @@ test.describe('shell routes', () => {
       const credit = page.getByTestId('attribution').locator('visible=true').first();
       await expect(credit).toContainText('Powered by CoinGecko API');
       await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
-      if (path !== '/how') await expect(page.getByTestId('empty-state')).toBeVisible();
+      if (path !== '/how' && path !== '/') await expect(page.getByTestId('empty-state')).toBeVisible();
+      // The landing has a 2.6 s load intro (copy fading in); check the page at rest, not a frame mid-fade.
+      if (path === '/') await settleIntro(page);
       await expectNoSeriousA11y(page);
-      expect(errors).toEqual([]);
+      // The landing's round-trip check answers 503 in tests (no recording, live data off); nothing else may log an error.
+      expect(path === '/' ? unexpected(errors) : errors).toEqual([]);
     });
   }
 

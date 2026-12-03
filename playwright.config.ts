@@ -19,6 +19,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL || 'http://127.0.0.1:4311',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // The app registers a service worker in production builds; block it so page.route mocks see every request.
+    serviceWorkers: 'block',
     launchOptions: process.env.PW_CHROME_PATH ? { executablePath: process.env.PW_CHROME_PATH } : {},
   },
   projects: [

@@ -1,50 +1,44 @@
 /**
- * Landing page placeholder. The live paste-an-address hero, the example basket,
- * the research stat and the rest arrive later; this keeps the route, the title and the credit in place.
+ * The landing page. The page itself lives in src/components/landing/; this file adds
+ * its head: title, social cards, the landing stylesheet and the preload for the hero still (the largest paint).
  */
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { Attribution } from "@/components/Attribution";
-import { EmptyState } from "@/components/EmptyState";
-import { pillButton } from "@/components/PageHeader";
-import { Logo } from "@/components/shell/Logo";
+import { createFileRoute } from "@tanstack/react-router";
+import landingCss from "@/components/landing/landing.css?url";
+import { Landing } from "@/components/landing/Landing";
+import { siteOrigin } from "@/components/landing/site-origin";
+import { heroPreloads } from "@/components/landing/tide-images";
+
+const TITLE = "Lowtide: what is your wallet really worth?";
+const DESCRIPTION =
+  "Paste any Solana address and see what your tokens would really pay out if sold now: the CoinGecko price next to live Jupiter sell quotes, in plain English.";
+const CARD_ALT = "Lowtide. The tide goes out. See what's really there.";
 
 export const Route = createFileRoute("/")({
+  loader: () => ({ origin: siteOrigin() }),
+  head: ({ loaderData }) => {
+    const origin = loaderData?.origin ?? "";
+    const image = `${origin}/api/og/site`;
+    return {
+      meta: [
+        { title: TITLE },
+        { name: "description", content: DESCRIPTION },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: `${origin}/` },
+        { property: "og:title", content: TITLE },
+        { property: "og:description", content: DESCRIPTION },
+        { property: "og:image", content: image },
+        { property: "og:image:type", content: "image/png" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: CARD_ALT },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: TITLE },
+        { name: "twitter:description", content: DESCRIPTION },
+        { name: "twitter:image", content: image },
+        { name: "twitter:image:alt", content: CARD_ALT },
+      ],
+      links: [{ rel: "canonical", href: `${origin}/` }, { rel: "stylesheet", href: landingCss }, ...heroPreloads()],
+    };
+  },
   component: Landing,
 });
-
-function Landing() {
-  return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 lg:px-8">
-      <header className="flex h-20 items-center justify-between">
-        <Logo />
-        <nav aria-label="Site">
-          <Link to="/how" className="text-callout font-medium text-fg-2 hover:text-fg-1">
-            How we calculate
-          </Link>
-        </nav>
-      </header>
-      <main id="main" className="flex flex-1 flex-col gap-8 py-12">
-        <div className="max-w-2xl">
-          <h1 className="text-title text-fg-1 lg:text-section">What is your wallet really worth?</h1>
-          <p className="mt-4 text-body text-fg-2">
-            Paste any Solana address and see what your tokens would really pay out if sold now: the price on screen next to live sell quotes, in
-            plain English.
-          </p>
-        </div>
-        <EmptyState
-          icon="wallet"
-          title="The full landing page is on its way"
-          body="Paste-an-address, the example basket and how it works arrive here next. Check before you buy works the same way."
-          action={
-            <Link to="/check" className={pillButton}>
-              Check before you buy
-            </Link>
-          }
-        />
-      </main>
-      <footer className="border-t border-hairline py-6">
-        <Attribution />
-      </footer>
-    </div>
-  );
-}

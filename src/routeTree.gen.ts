@@ -17,11 +17,14 @@ import { Route as AppWatchRouteImport } from './routes/_app/watch'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as LabTokensRouteImport } from './routes/lab/tokens'
+import { Route as SPctRouteImport } from './routes/s/$pct'
 import { Route as AppWAddressRouteRouteImport } from './routes/_app/w/$address/route'
+import { Route as ApiOgSiteRouteImport } from './routes/api/og/site'
 import { Route as ApiTokenInfoMintRouteImport } from './routes/api/token-info/$mint'
 import { Route as ApiTokenMintRouteImport } from './routes/api/token/$mint'
 import { Route as ApiWalletAddressRouteImport } from './routes/api/wallet/$address'
 import { Route as AppWAddressIndexRouteImport } from './routes/_app/w/$address/index'
+import { Route as ApiOgSharePctRouteImport } from './routes/api/og/share/$pct'
 import { Route as AppWAddressTMintRouteImport } from './routes/_app/w/$address/t/$mint'
 
 const IndexRoute = IndexRouteImport.update({
@@ -63,10 +66,20 @@ const LabTokensRoute = LabTokensRouteImport.update({
   path: '/lab/tokens',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SPctRoute = SPctRouteImport.update({
+  id: '/s/$pct',
+  path: '/s/$pct',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppWAddressRouteRoute = AppWAddressRouteRouteImport.update({
   id: '/w/$address',
   path: '/w/$address',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiOgSiteRoute = ApiOgSiteRouteImport.update({
+  id: '/api/og/site',
+  path: '/api/og/site',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTokenInfoMintRoute = ApiTokenInfoMintRouteImport.update({
   id: '/api/token-info/$mint',
@@ -88,6 +101,11 @@ const AppWAddressIndexRoute = AppWAddressIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppWAddressRouteRoute,
 } as any)
+const ApiOgSharePctRoute = ApiOgSharePctRouteImport.update({
+  id: '/api/og/share/$pct',
+  path: '/api/og/share/$pct',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppWAddressTMintRoute = AppWAddressTMintRouteImport.update({
   id: '/t/$mint',
   path: '/t/$mint',
@@ -102,10 +120,13 @@ export interface FileRoutesByFullPath {
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
   '/lab/tokens': typeof LabTokensRoute
+  '/s/$pct': typeof SPctRoute
   '/w/$address': typeof AppWAddressRouteRouteWithChildren
+  '/api/og/site': typeof ApiOgSiteRoute
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/w/$address/': typeof AppWAddressIndexRoute
   '/w/$address/t/$mint': typeof AppWAddressTMintRoute
 }
@@ -117,9 +138,12 @@ export interface FileRoutesByTo {
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
   '/lab/tokens': typeof LabTokensRoute
+  '/s/$pct': typeof SPctRoute
+  '/api/og/site': typeof ApiOgSiteRoute
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/w/$address': typeof AppWAddressIndexRoute
   '/w/$address/t/$mint': typeof AppWAddressTMintRoute
 }
@@ -133,10 +157,13 @@ export interface FileRoutesById {
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
   '/lab/tokens': typeof LabTokensRoute
+  '/s/$pct': typeof SPctRoute
   '/_app/w/$address': typeof AppWAddressRouteRouteWithChildren
+  '/api/og/site': typeof ApiOgSiteRoute
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/_app/w/$address/': typeof AppWAddressIndexRoute
   '/_app/w/$address/t/$mint': typeof AppWAddressTMintRoute
 }
@@ -150,10 +177,13 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/health'
     | '/lab/tokens'
+    | '/s/$pct'
     | '/w/$address'
+    | '/api/og/site'
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/api/og/share/$pct'
     | '/w/$address/'
     | '/w/$address/t/$mint'
   fileRoutesByTo: FileRoutesByTo
@@ -165,9 +195,12 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/health'
     | '/lab/tokens'
+    | '/s/$pct'
+    | '/api/og/site'
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/api/og/share/$pct'
     | '/w/$address'
     | '/w/$address/t/$mint'
   id:
@@ -180,10 +213,13 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/health'
     | '/lab/tokens'
+    | '/s/$pct'
     | '/_app/w/$address'
+    | '/api/og/site'
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/api/og/share/$pct'
     | '/_app/w/$address/'
     | '/_app/w/$address/t/$mint'
   fileRoutesById: FileRoutesById
@@ -194,9 +230,12 @@ export interface RootRouteChildren {
   ApiCheckRoute: typeof ApiCheckRoute
   ApiHealthRoute: typeof ApiHealthRoute
   LabTokensRoute: typeof LabTokensRoute
+  SPctRoute: typeof SPctRoute
+  ApiOgSiteRoute: typeof ApiOgSiteRoute
   ApiTokenInfoMintRoute: typeof ApiTokenInfoMintRoute
   ApiTokenMintRoute: typeof ApiTokenMintRoute
   ApiWalletAddressRoute: typeof ApiWalletAddressRoute
+  ApiOgSharePctRoute: typeof ApiOgSharePctRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -257,12 +296,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabTokensRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$pct': {
+      id: '/s/$pct'
+      path: '/s/$pct'
+      fullPath: '/s/$pct'
+      preLoaderRoute: typeof SPctRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/w/$address': {
       id: '/_app/w/$address'
       path: '/w/$address'
       fullPath: '/w/$address'
       preLoaderRoute: typeof AppWAddressRouteRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/og/site': {
+      id: '/api/og/site'
+      path: '/api/og/site'
+      fullPath: '/api/og/site'
+      preLoaderRoute: typeof ApiOgSiteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/token-info/$mint': {
       id: '/api/token-info/$mint'
@@ -291,6 +344,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/w/$address/'
       preLoaderRoute: typeof AppWAddressIndexRouteImport
       parentRoute: typeof AppWAddressRouteRoute
+    }
+    '/api/og/share/$pct': {
+      id: '/api/og/share/$pct'
+      path: '/api/og/share/$pct'
+      fullPath: '/api/og/share/$pct'
+      preLoaderRoute: typeof ApiOgSharePctRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/w/$address/t/$mint': {
       id: '/_app/w/$address/t/$mint'
@@ -337,9 +397,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCheckRoute: ApiCheckRoute,
   ApiHealthRoute: ApiHealthRoute,
   LabTokensRoute: LabTokensRoute,
+  SPctRoute: SPctRoute,
+  ApiOgSiteRoute: ApiOgSiteRoute,
   ApiTokenInfoMintRoute: ApiTokenInfoMintRoute,
   ApiTokenMintRoute: ApiTokenMintRoute,
   ApiWalletAddressRoute: ApiWalletAddressRoute,
+  ApiOgSharePctRoute: ApiOgSharePctRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
