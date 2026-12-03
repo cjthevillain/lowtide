@@ -21,8 +21,9 @@ export default defineConfig({
       server: { entry: "server-entry" },
       // Route code splitting (autoCodeSplitting) is on by default in Start 1.170: one chunk per route.
     }),
-    // Node server build: `node .output/server/index.mjs` (honours PORT and HOST).
-    nitro({ preset: "node-server", compressPublicAssets: { gzip: true, brotli: true } }),
+    // Node server build: `node .output/server/index.mjs` (honours PORT and HOST). The plugin starts the Watch loop on
+    // boot (off when offline or without VAPID keys).
+    nitro({ preset: "node-server", plugins: ["./src/server/plugins/watcher.ts"], compressPublicAssets: { gzip: true, brotli: true } }),
     viteReact(),
     tailwindcss(),
   ],

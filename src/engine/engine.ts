@@ -6,6 +6,7 @@
  *   token(mint, address)             -> TokenDetail
  *   check(mint, usd)                 -> RoundTripCheck
  *   tokenInfo(mint)                  -> TokenInfo        (name, price and pools for "Check before you buy")
+ *   watchView(address, budget)       -> WatchView        (the watcher's complete report, see below)
  *   health()                         -> SourceHealth[]
  *
  * Every payload is parsed against its zod contract before it leaves: a payload that breaks a rule is a 500
@@ -15,13 +16,13 @@
 import { RoundTripCheck, TokenDetail, TokenInfo, WalletReport, type ApiError, type SourceHealth } from '@/contracts';
 import { TtlCache } from './cache';
 import { roundTripOf } from './check';
-import { createContext, type ContextOverrides, type EngineContext } from './context';
+import { createContext, type Budget, type ContextOverrides, type EngineContext } from './context';
 import { healthList } from './health';
 import { walletReportOf } from './report';
 import { CoinGecko } from './sources/coingecko';
 import { Jupiter } from './sources/jupiter';
 import { activeTransferFee, SolanaRpc, WSOL_MINT } from './sources/rpc';
-import { BaseError, USDC_MINT, WalletSnapshot } from './snapshot';
+import { BaseError, USDC_MINT, WalletSnapshot, WATCH_QUOTE_DEADLINE_MS } from './snapshot';
 import { findLookalike } from './lookalike';
 import { hasCurve, TOKEN_PAGE_PRIORITY, tokenDetailOf } from './token';
 import { tokenInfoOf } from './token-info';
@@ -29,15 +30,28 @@ import { cleanLabel } from './words';
 
 export type EngineResult<T> = { ok: true; value: T } | { ok: false; error: ApiError };
 
+/**
+ * What the watcher reads for one wallet: the finished report, each row's pool total (CoinGecko's total reserve, which
+ * the report itself does not carry), and whether a visitor's snapshot was reused (no new upstream calls).
+ */
+export type WatchView = { report: WalletReport; reserves: Map<string, { usd: number; at: number }>; reused: boolean };
+
+/** The watcher waits this long at most for a report to finish (its quotes start within WATCH_QUOTE_DEADLINE_MS). */
+export const WATCH_SETTLE_MS = WATCH_QUOTE_DEADLINE_MS + 30_000;
+
 /** A new request within this long of a snapshot gets the same snapshot (same id, same numbers). */
 export const REPORT_TTL_MS = 30_000;
 /** Snapshots stay available for polls this long. */
 const SNAPSHOT_KEEP_MS = 10 * 60_000;
 const SNAPSHOT_MAX = 300;
-/** The first answer goes out by this long after the request (partial if quotes are still coming)... */
-export const FIRST_WAIT_MS = 8_000;
-/** ...but always gives the quotes at least this long once the holdings are read. */
-export const MIN_QUOTE_WAIT_MS = 1_500;
+/**
+ * The first answer goes out about this long after the request, with whatever is ready: balances and prices always,
+ * the rows whose quotes are still on their way say Checking and polls fill them in (since 3 Dec: a
+ * 181-token wallet waited 8.2 s for its first answer with the old 8 s wait)...
+ */
+export const FIRST_WAIT_MS = 2_000;
+/** ...but it waits for the balances and prices, and then gives the quotes at least this long. */
+export const MIN_QUOTE_WAIT_MS = 500;
 /** How long a poll waits for the next row before answering. */
 export const POLL_WAIT_MS = 2_500;
 const CHECK_TTL_MS = 20_000;
@@ -94,12 +108,16 @@ export class Engine {
 
   /** Whether answering would start new upstream calls (for the per-IP work limit). Polls and cache hits do not. */
   startsWork(
-    req: { kind: 'wallet'; address: string; snapshotId?: string | null } | { kind: 'token'; address: string; mint: string } | { kind: 'check'; mint: string; usd: number } | { kind: 'token_info'; mint: string },
+    req:
+      | { kind: 'wallet'; address: string; snapshotId?: string | null }
+      | { kind: 'token'; address: string; mint: string; snapshotId?: string | null }
+      | { kind: 'check'; mint: string; usd: number }
+      | { kind: 'token_info'; mint: string },
   ): boolean {
     if (this.ctx.offline) return false; // nothing goes out
     if (req.kind === 'check') return !this.checks.fresh(`${req.mint}:${req.usd}`);
     if (req.kind === 'token_info') return !this.infos.fresh(req.mint);
-    const s = this.existing(req.address, req.kind === 'wallet' ? req.snapshotId : null);
+    const s = this.existing(req.address, req.snapshotId);
     if (!s) return true;
     if (req.kind === 'wallet') return false;
     const row = s.rowFor(req.mint);
@@ -163,8 +181,33 @@ export class Engine {
     return parsed.success ? { ok: true, value: parsed.data } : this.internal('wallet report', parsed.error.issues);
   }
 
-  async token(mint: string, address: string, opts: { waitMs?: number } = {}): Promise<EngineResult<TokenDetail>> {
-    const s = this.snapshotFor(address);
+  /**
+   * The watcher's report for an address. A visitor's fresh snapshot of the same address is reused when there is one
+   * (it costs nothing more); otherwise a private watch snapshot runs every call through `budget`, below every
+   * visitor's priority, and is never served to a visitor. Waits for every row (or WATCH_SETTLE_MS).
+   */
+  async watchView(address: string, budget: Budget): Promise<EngineResult<WatchView>> {
+    const visitor = this.existing(address);
+    const s = visitor ?? new WalletSnapshot(this.ctx, { rpc: this.rpc, cg: this.cg, jup: this.jup }, address, { budget });
+    try {
+      await s.ready;
+      await s.settle(WATCH_SETTLE_MS);
+    } catch (e) {
+      if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
+      throw e;
+    }
+    const parsed = WalletReport.safeParse(walletReportOf(s, this.health(), this.ctx.now()));
+    if (!parsed.success) return this.internal('watch report', parsed.error.issues);
+    const reserves = new Map(s.rows.flatMap((r) => (r.totalReserve ? [[r.mint, r.totalReserve] as const] : [])));
+    return { ok: true, value: { report: parsed.data, reserves, reused: visitor !== null } };
+  }
+
+  /**
+   * TokenDetail for one row. With `snapshotId` (the report the person came from) the page is served from that same
+   * snapshot while it is kept (same balances, prices and quotes); otherwise from the address's fresh one, or a new one.
+   */
+  async token(mint: string, address: string, opts: { waitMs?: number; snapshotId?: string | null } = {}): Promise<EngineResult<TokenDetail>> {
+    const s = this.snapshotFor(address, opts.snapshotId);
     try {
       await s.ready;
     } catch (e) {
@@ -290,12 +333,15 @@ export class Engine {
   }
 }
 
-let engine: Engine | null = null;
+// One engine per process, even when the server bundle loads this module twice (the routes and the watcher plugin are
+// separate entry points): the caches, the limiters and the snapshots must be shared to keep the budgets.
+const ENGINE = Symbol.for('lowtide.engine');
+const holder = globalThis as { [ENGINE]?: Engine };
 
 /** The process-wide engine (server only). */
 export function getEngine(): Engine {
-  engine ??= new Engine(createContext());
-  return engine;
+  holder[ENGINE] ??= new Engine(createContext());
+  return holder[ENGINE];
 }
 
 /** A separate engine with swapped parts (tests, the canary script). */

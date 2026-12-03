@@ -24,9 +24,8 @@ import { DEFAULT_JUPITER_BASE, PUBLIC_RPC_URL } from '../../src/engine/context';
 import { createEngine } from '../../src/engine/engine';
 import { normaliseWord } from '../../src/engine/sources/coingecko';
 import { recordingFetch, type Exchange } from '../../src/engine/transport';
-// @ts-expect-error plain .mjs module shared with the CI checks
-import { ADDR, PUBLIC_KEYS, fieldOf, isAddress } from '../ci/address-rules.mjs';
 import { ENGINE_FIXTURES, loadEngineRecording, newestEngineRecording, replayEngine, runGolden, summarise, type Manifest } from './engine-golden';
+import { describeCall, scrubBody } from './scrub';
 
 // `--replay [dir]`: no live calls; rewrite expected.json from a saved recording (after an intended engine change).
 if (process.argv.includes('--replay')) {
@@ -68,25 +67,8 @@ const keptIds = new Set<string>();
 const filtered: string[] = [];
 
 const removed: Manifest['addressesRemoved'] = [];
-function scrub(v: unknown, keyPath: (string | number)[], k: string): unknown {
-  if (typeof v === 'string') {
-    if (PUBLIC_KEYS.test(fieldOf(keyPath))) return v;
-    return v.replace(ADDR, (m: string) => {
-      if (!isAddress(m) || listed[m]) return m;
-      removed.push({ key: k, path: keyPath.join('.') });
-      return '[address removed]';
-    });
-  }
-  if (Array.isArray(v)) return v.map((x, i) => scrub(x, [...keyPath, i], k));
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([kk, x]) => [kk, scrub(x, [...keyPath, kk], k)]));
-  return v;
-}
-const describe = (url: string, body: string | null) => {
-  const u = new URL(url);
-  const pathPart = (u.pathname + (u.search ? '?' + u.searchParams.toString() : '')).replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, (m: string) => (listed[m] ? m : '{address}'));
-  const method = body ? (JSON.parse(body).method as string) : null;
-  return `${u.hostname.split('.').slice(-2).join('.')} ${method ?? pathPart}`.slice(0, 300);
-};
+const scrub = (v: unknown, keyPath: (string | number)[], k: string) => scrubBody(v, keyPath, k, listed, removed);
+const describe = (url: string, body: string | null) => describeCall(url, body, listed);
 
 const exchanges: Exchange[] = [];
 for (const e of raw) {

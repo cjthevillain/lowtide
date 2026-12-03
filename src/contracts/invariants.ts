@@ -8,7 +8,7 @@ import type { TokenDetail } from './token-detail';
 import type { Holding, WalletReport } from './wallet-report';
 import { EXAMPLE_ADDRESS } from './constants';
 import type { PctReal, PctRealOrUnknown, SourceId, Unknown } from './primitives';
-import { SELLS_IN_FULL_LINE, crossCheckVerdict, nearlyEqual, sharePctOf } from './rules';
+import { CROSS_CHECK_MIN_BAG_USD, SELLS_IN_FULL_LINE, crossCheckVerdict, nearlyEqual, sharePctOf } from './rules';
 
 export type Violation = { path: (string | number)[]; message: string };
 
@@ -130,6 +130,9 @@ export function checkHolding(h: Holding): Violation[] {
   if (h.priceUsd.value !== null && 'source' in h.priceUsd && h.priceUsd.source !== 'coingecko') bad(['priceUsd', 'source'], 'the screen price is always the CoinGecko price');
   if (cc.kind === 'disagree') bad(['crossCheck', 'kind'], '"disagree" (show the lower price) is no longer used: on screen is always the CoinGecko price');
   if (h.screenAboveSmallSale !== (cc.kind === 'screen_above')) bad(['screenAboveSmallSale'], 'the flag is set exactly when the screen price is above the probe sale');
+  if (cc.kind === 'screen_above' && h.onScreenUsd.value !== null && h.onScreenUsd.value < CROSS_CHECK_MIN_BAG_USD) {
+    bad(['crossCheck', 'kind'], `a bag worth under $${CROSS_CHECK_MIN_BAG_USD} on screen is never flagged (its whole sale is the probe)`);
+  }
   if (cc.kind === 'agree' || cc.kind === 'screen_above' || cc.kind === 'quote_above') {
     if (h.priceUsd.value !== null && !relClose(cc.coingeckoUnitUsd, h.priceUsd.value)) bad(['crossCheck', 'coingeckoUnitUsd'], 'the cross-check compares the row’s own CoinGecko price');
     const verdict = crossCheckVerdict(cc.coingeckoUnitUsd, cc.smallQuoteUnitUsd);
@@ -212,6 +215,12 @@ export function checkWalletReport(r: WalletReport): Violation[] {
   if (p.rowsToQuote - p.rowsDone !== waiting) bad(['progress'], 'rows still to quote match the rows whose quote is on its way');
   if (p.complete !== (waiting === 0)) bad(['progress', 'complete'], 'a report is complete exactly when no quote is on its way');
   if (p.complete !== (p.pollAfterMs === null)) bad(['progress', 'pollAfterMs'], 'only a partial report asks to poll again');
+  if (p.lastQuoteAt !== undefined && p.lastQuoteAt !== null) {
+    if (!r.quotedFrom || !r.quotedTo || p.lastQuoteAt < r.quotedFrom || p.lastQuoteAt > r.quotedTo) bad(['progress', 'lastQuoteAt'], 'the last quote landed inside the quote window');
+    const answers = r.holdings.flatMap((h) => (h.quote.kind === 'quoted' || h.quote.kind === 'no_route' ? [h.quote.at] : []));
+    if (answers.some((t) => t > p.lastQuoteAt!)) bad(['progress', 'lastQuoteAt'], 'no answered quote is newer than the last one');
+  }
+  if (p.lastQuoteAt === null && r.holdings.some((h) => h.quote.kind === 'quoted' || h.quote.kind === 'no_route')) bad(['progress', 'lastQuoteAt'], 'a report with answered quotes says when the last one landed');
 
   // Counts match the rows.
   const c = t.counts;

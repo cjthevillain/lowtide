@@ -24,9 +24,13 @@ import { Route as ApiOgSiteRouteImport } from './routes/api/og/site'
 import { Route as ApiTokenInfoMintRouteImport } from './routes/api/token-info/$mint'
 import { Route as ApiTokenMintRouteImport } from './routes/api/token/$mint'
 import { Route as ApiWalletAddressRouteImport } from './routes/api/wallet/$address'
+import { Route as ApiWatchIndexRouteImport } from './routes/api/watch/index'
+import { Route as ApiWatchConfigRouteImport } from './routes/api/watch/config'
 import { Route as AppWAddressIndexRouteImport } from './routes/_app/w/$address/index'
 import { Route as AppWAddressHoldingsRouteImport } from './routes/_app/w/$address/holdings'
 import { Route as ApiOgSharePctRouteImport } from './routes/api/og/share/$pct'
+import { Route as ApiWatchWatchIdIndexRouteImport } from './routes/api/watch/$watchId/index'
+import { Route as ApiWatchWatchIdTestRouteImport } from './routes/api/watch/$watchId/test'
 import { Route as AppWAddressTMintRouteImport } from './routes/_app/w/$address/t/$mint'
 
 const IndexRoute = IndexRouteImport.update({
@@ -103,6 +107,16 @@ const ApiWalletAddressRoute = ApiWalletAddressRouteImport.update({
   path: '/api/wallet/$address',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWatchIndexRoute = ApiWatchIndexRouteImport.update({
+  id: '/api/watch/',
+  path: '/api/watch/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWatchConfigRoute = ApiWatchConfigRouteImport.update({
+  id: '/api/watch/config',
+  path: '/api/watch/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppWAddressIndexRoute = AppWAddressIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -116,6 +130,16 @@ const AppWAddressHoldingsRoute = AppWAddressHoldingsRouteImport.update({
 const ApiOgSharePctRoute = ApiOgSharePctRouteImport.update({
   id: '/api/og/share/$pct',
   path: '/api/og/share/$pct',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWatchWatchIdIndexRoute = ApiWatchWatchIdIndexRouteImport.update({
+  id: '/api/watch/$watchId/',
+  path: '/api/watch/$watchId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWatchWatchIdTestRoute = ApiWatchWatchIdTestRouteImport.update({
+  id: '/api/watch/$watchId/test',
+  path: '/api/watch/$watchId/test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppWAddressTMintRoute = AppWAddressTMintRouteImport.update({
@@ -138,10 +162,14 @@ export interface FileRoutesByFullPath {
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/api/watch/config': typeof ApiWatchConfigRoute
   '/w/': typeof AppWIndexRoute
+  '/api/watch/': typeof ApiWatchIndexRoute
   '/w/$address/holdings': typeof AppWAddressHoldingsRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
+  '/api/watch/$watchId/test': typeof ApiWatchWatchIdTestRoute
   '/w/$address/': typeof AppWAddressIndexRoute
+  '/api/watch/$watchId/': typeof ApiWatchWatchIdIndexRoute
   '/w/$address/t/$mint': typeof AppWAddressTMintRoute
 }
 export interface FileRoutesByTo {
@@ -157,10 +185,14 @@ export interface FileRoutesByTo {
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/api/watch/config': typeof ApiWatchConfigRoute
   '/w': typeof AppWIndexRoute
+  '/api/watch': typeof ApiWatchIndexRoute
   '/w/$address/holdings': typeof AppWAddressHoldingsRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
+  '/api/watch/$watchId/test': typeof ApiWatchWatchIdTestRoute
   '/w/$address': typeof AppWAddressIndexRoute
+  '/api/watch/$watchId': typeof ApiWatchWatchIdIndexRoute
   '/w/$address/t/$mint': typeof AppWAddressTMintRoute
 }
 export interface FileRoutesById {
@@ -179,10 +211,14 @@ export interface FileRoutesById {
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/api/watch/config': typeof ApiWatchConfigRoute
   '/_app/w/': typeof AppWIndexRoute
+  '/api/watch/': typeof ApiWatchIndexRoute
   '/_app/w/$address/holdings': typeof AppWAddressHoldingsRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
+  '/api/watch/$watchId/test': typeof ApiWatchWatchIdTestRoute
   '/_app/w/$address/': typeof AppWAddressIndexRoute
+  '/api/watch/$watchId/': typeof ApiWatchWatchIdIndexRoute
   '/_app/w/$address/t/$mint': typeof AppWAddressTMintRoute
 }
 export interface FileRouteTypes {
@@ -201,10 +237,14 @@ export interface FileRouteTypes {
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/api/watch/config'
     | '/w/'
+    | '/api/watch/'
     | '/w/$address/holdings'
     | '/api/og/share/$pct'
+    | '/api/watch/$watchId/test'
     | '/w/$address/'
+    | '/api/watch/$watchId/'
     | '/w/$address/t/$mint'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -220,10 +260,14 @@ export interface FileRouteTypes {
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/api/watch/config'
     | '/w'
+    | '/api/watch'
     | '/w/$address/holdings'
     | '/api/og/share/$pct'
+    | '/api/watch/$watchId/test'
     | '/w/$address'
+    | '/api/watch/$watchId'
     | '/w/$address/t/$mint'
   id:
     | '__root__'
@@ -241,10 +285,14 @@ export interface FileRouteTypes {
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/api/watch/config'
     | '/_app/w/'
+    | '/api/watch/'
     | '/_app/w/$address/holdings'
     | '/api/og/share/$pct'
+    | '/api/watch/$watchId/test'
     | '/_app/w/$address/'
+    | '/api/watch/$watchId/'
     | '/_app/w/$address/t/$mint'
   fileRoutesById: FileRoutesById
 }
@@ -259,7 +307,11 @@ export interface RootRouteChildren {
   ApiTokenInfoMintRoute: typeof ApiTokenInfoMintRoute
   ApiTokenMintRoute: typeof ApiTokenMintRoute
   ApiWalletAddressRoute: typeof ApiWalletAddressRoute
+  ApiWatchConfigRoute: typeof ApiWatchConfigRoute
+  ApiWatchIndexRoute: typeof ApiWatchIndexRoute
   ApiOgSharePctRoute: typeof ApiOgSharePctRoute
+  ApiWatchWatchIdTestRoute: typeof ApiWatchWatchIdTestRoute
+  ApiWatchWatchIdIndexRoute: typeof ApiWatchWatchIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -369,6 +421,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWalletAddressRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/watch/': {
+      id: '/api/watch/'
+      path: '/api/watch'
+      fullPath: '/api/watch/'
+      preLoaderRoute: typeof ApiWatchIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/watch/config': {
+      id: '/api/watch/config'
+      path: '/api/watch/config'
+      fullPath: '/api/watch/config'
+      preLoaderRoute: typeof ApiWatchConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/w/$address/': {
       id: '/_app/w/$address/'
       path: '/'
@@ -388,6 +454,20 @@ declare module '@tanstack/react-router' {
       path: '/api/og/share/$pct'
       fullPath: '/api/og/share/$pct'
       preLoaderRoute: typeof ApiOgSharePctRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/watch/$watchId/': {
+      id: '/api/watch/$watchId/'
+      path: '/api/watch/$watchId'
+      fullPath: '/api/watch/$watchId/'
+      preLoaderRoute: typeof ApiWatchWatchIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/watch/$watchId/test': {
+      id: '/api/watch/$watchId/test'
+      path: '/api/watch/$watchId/test'
+      fullPath: '/api/watch/$watchId/test'
+      preLoaderRoute: typeof ApiWatchWatchIdTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/w/$address/t/$mint': {
@@ -444,7 +524,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTokenInfoMintRoute: ApiTokenInfoMintRoute,
   ApiTokenMintRoute: ApiTokenMintRoute,
   ApiWalletAddressRoute: ApiWalletAddressRoute,
+  ApiWatchConfigRoute: ApiWatchConfigRoute,
+  ApiWatchIndexRoute: ApiWatchIndexRoute,
   ApiOgSharePctRoute: ApiOgSharePctRoute,
+  ApiWatchWatchIdTestRoute: ApiWatchWatchIdTestRoute,
+  ApiWatchWatchIdIndexRoute: ApiWatchWatchIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

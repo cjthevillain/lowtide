@@ -25,6 +25,17 @@ export const ApiError = z.discriminatedUnion('code', [
     retryAfterSec: z.number().int().positive().nullable(),
   }),
   z.object({ code: z.literal('not_implemented'), message: PlainText, route: z.string().startsWith('/api/') }),
+  /**
+   * One of our own features cannot serve this right now (not an outside source): `push` when the server has no VAPID
+   * keys (POST /api/watch), `watch` when the watcher is full (it checks no more wallets than its share of the limits
+   * allows; docs/ARCHITECTURE.md, Watch).
+   */
+  z.object({
+    code: z.literal('service_unavailable'),
+    message: PlainText,
+    feature: z.enum(['push', 'watch']),
+    retryAfterSec: z.number().int().positive().nullable(),
+  }),
   z.object({ code: z.literal('internal'), message: PlainText, requestId: z.string().nullable() }),
 ]);
 export type ApiError = z.infer<typeof ApiError>;
@@ -40,6 +51,7 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   rate_limited: 429,
   upstream_unavailable: 503,
   not_implemented: 501,
+  service_unavailable: 503,
   internal: 500,
 };
 

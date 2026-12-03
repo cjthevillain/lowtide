@@ -25,7 +25,7 @@ import {
   type UnknownReason,
   type WalletReport,
 } from '@/contracts';
-import { DEAD_VOLUME_24H_USD, DUST_LINE_USD, sharePctOf } from '@/contracts/rules';
+import { CROSS_CHECK_MIN_BAG_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD, sharePctOf } from '@/contracts/rules';
 import { transferFeeRaw, unitsOf, usdOf } from './amounts';
 import { bestPool, compareUnitPrices, exitDoorOf, noRouteStatus, pctOfBag, routedStatus, unitPriceOf, type DoorSample } from './classify';
 import { EXAMPLE_LABEL } from './example-basket';
@@ -70,6 +70,10 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       : { value: null, reason: 'source_error', source: 'solana_rpc', note: 'The transfer fee in force could not be read.' };
   const lookalikeOf = r.lookalike ? lookalikeRefOf(r.lookalike) : null;
   if (r.lookalike) say('lookalike', 'bad', lookalikeWords(r.lookalike), 'coingecko', r.price.at);
+  // A screen value no sale could ever reach: more than every pool of the token holds (it stays "On screen").
+  if (r.onScreenCg !== null && r.onScreenCg >= DUST_LINE_USD && r.totalReserve && r.onScreenCg > r.totalReserve.usd) {
+    say('screen_above_pools', 'warn', `Your screen value is bigger than all the money in this token's pools (${usdWords(r.totalReserve.usd)}).`, 'coingecko', r.totalReserve.at);
+  }
   if (r.transfer && r.transfer.bps > 0) {
     say('transfer_fee', 'warn', `This token charges a ${pctWords(r.transfer.bps / 100)} fee on every transfer. Sell quotes already include it.`, 'solana_rpc', r.factsAt);
   }
@@ -176,7 +180,8 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
   }
 
   if (full.kind === 'no_route') {
-    const best = bestPool(r.topPools);
+    // The named top pool, and every pool of the token's list when it was read (snapshot.ts).
+    const best = bestPool([...r.topPools, ...(r.poolList ?? [])]);
     const status = r.lookalike ? 'lookalike' : noRouteStatus(best);
     if (!best) say('no_pool', 'bad', 'CoinGecko lists no pool for this token.', 'coingecko', r.price.at);
     else if (status === 'dead' || (r.lookalike && noRouteStatus(best) === 'dead')) {
@@ -274,7 +279,11 @@ export function lookalikeWords(l: LookalikeHit): string {
  * The cross-check of a quoted row (rules.ts, cross-check v2): the probe is the row's own small sale, or its full sale
  * when the bag is worth less than the probe size. A probe that failed or found no route leaves it not checked.
  */
-export function crossCheckOf(snap: Pick<WalletSnapshot, 'quoteCurrency'>, r: Row, coingeckoUnitUsd: number): CrossCheck {
+export function crossCheckOf(snap: Pick<WalletSnapshot, 'quoteCurrency'> & Partial<Pick<WalletSnapshot, 'probes'>>, r: Row, coingeckoUnitUsd: number): CrossCheck {
+  // A bag worth under the probe size is its own probe: nothing separate to compare, so no flag (rules.ts).
+  if (r.onScreenCg !== null && r.onScreenCg < CROSS_CHECK_MIN_BAG_USD) return { kind: 'not_checked', reason: 'not_applicable' };
+  // Watch snapshots take no probe.
+  if (snap.probes === false) return { kind: 'not_checked', reason: 'not_requested' };
   const probe = r.smallRaw !== null ? r.small : r.full;
   const raw = r.smallRaw ?? r.amountRaw;
   if (!probe) return { kind: 'not_checked', reason: 'not_requested' };
@@ -339,6 +348,11 @@ export function walletReportOf(snap: WalletSnapshot, sourceHealth: SourceHealth[
   for (const r of snap.rows) if (r.done && r.small && r.plan === 'quote') quoteTimes.push(iso(r.small.at));
   quoteTimes.sort();
   const lastQuote = quoteTimes.at(-1) ?? null;
+  // When the newest ANSWER landed (a route or no route; probes included, failed calls not): "Updated Xs ago".
+  const answered = snap.rows.flatMap((r) =>
+    r.plan === 'quote' && r.done ? [r.full, r.small].flatMap((q) => (q && (q.kind === 'route' || q.kind === 'no_route') ? [q.at] : [])) : [],
+  );
+  const lastQuoteAt = answered.length ? iso(Math.max(...answered)) : null;
   const totalsAt = lastQuote ?? iso(snap.createdAt);
   const derived = <V extends number>(value: V, from: Exclude<Src, never>[] = [amountSrc, 'coingecko', 'jupiter']) => ({ value, source: 'lowtide' as const, from, at: totalsAt });
   const none: Unknown = pending
@@ -386,6 +400,7 @@ export function walletReportOf(snap: WalletSnapshot, sourceHealth: SourceHealth[
       rowsDone: toQuote.filter((r) => r.done).length,
       rowsToQuote: toQuote.length,
       pollAfterMs: pending ? 1000 : null,
+      lastQuoteAt,
     },
     freshness: {
       coingecko: freshnessOf('coingecko', cgTimes.length ? Math.max(...cgTimes) : null, now),

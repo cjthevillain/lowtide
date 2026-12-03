@@ -1,7 +1,10 @@
 # Lowtide production image (TanStack Start + Nitro node-server).
 # Build: docker build -t lowtide .
-# Run:   docker run -p 3000:3000 -e COINGECKO_PRO_API_KEY=... lowtide
+# Run:   docker run -p 3000:3000 -v lowtide-data:/data -e COINGECKO_PRO_API_KEY=... \
+#          -e VAPID_PUBLIC_KEY=... -e VAPID_PRIVATE_KEY=... -e VAPID_SUBJECT=... lowtide
 # Keys are runtime env only. Nothing secret is baked into the image.
+# Watch keeps its watches in LOWTIDE_DATA_DIR (/data here): mount a persistent volume there, or every deploy starts
+# with no watches. One instance only: the watcher runs inside the server process.
 
 # ---- build ----
 FROM node:20-bookworm-slim AS build
@@ -18,7 +21,8 @@ RUN npm run build && test -f .output/server/index.mjs
 FROM node:20-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
-    HOST=0.0.0.0
+    HOST=0.0.0.0 \
+    LOWTIDE_DATA_DIR=/data
 ARG SOURCE_COMMIT=""
 ARG GIT_COMMIT=""
 ENV SOURCE_COMMIT=$SOURCE_COMMIT GIT_COMMIT=$GIT_COMMIT
@@ -28,6 +32,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends tini curl ca-ce
 WORKDIR /app
 # .output is self-contained: Nitro traces and copies the node_modules the server needs.
 COPY --from=build --chown=node:node /app/.output ./.output
+# The Watch store (one 0600 file per watch). A new named volume takes this folder's owner, so node can write to it.
+RUN mkdir -p /data && chown node:node /data && chmod 700 /data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

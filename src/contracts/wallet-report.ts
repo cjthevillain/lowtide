@@ -304,6 +304,12 @@ export const Progress = z.object({
   rowsToQuote: z.number().int().nonnegative(),
   /** Ask again after this many milliseconds. Null exactly when complete. */
   pollAfterMs: z.number().int().positive().nullable(),
+  /**
+   * When the newest sell quote of this report landed: the latest quote that answered (a route or no route; the
+   * cross-check probes included, failed calls not). Null before the first answer. Count "Updated Xs ago" from it.
+   * It falls inside quotedFrom..quotedTo. Sent by the engine since 3 Dec; optional so older payloads parse.
+   */
+  lastQuoteAt: IsoUtc.nullable().optional(),
 });
 export type Progress = z.infer<typeof Progress>;
 

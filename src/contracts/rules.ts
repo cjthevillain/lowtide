@@ -28,6 +28,12 @@ export function nearlyEqual(a: number, b: number): boolean {
 export const CROSS_CHECK_LINE_PCT = 10;
 /** Size of the cross-check probe sale, in USD at the CoinGecko price (or the whole bag when it is worth less). */
 export const CROSS_CHECK_PROBE_USD = 1;
+/**
+ * Tiny bags (3 Dec): a bag worth less than this on screen is never flagged. Its whole sale IS the
+ * probe, so there is no separate small sale to compare with: the cross-check is `not_checked` (`not_applicable`) and
+ * the gap simply counts in "Price slips as you sell".
+ */
+export const CROSS_CHECK_MIN_BAG_USD = CROSS_CHECK_PROBE_USD;
 
 /**
  * The cross-check verdict from two unit prices (USD per whole token), shared by the engine and the contract checks.
@@ -56,7 +62,9 @@ export const CROSS_CHECK_RULE_TEXT =
   `$${CROSS_CHECK_PROBE_USD}, or the whole bag if it is worth less. If the CoinGecko price is more than ` +
   `${CROSS_CHECK_LINE_PCT}% above what that tiny sale gets, we flag the token and say so. The difference stays in ` +
   `"Price slips as you sell". If the tiny sale gets more than ${CROSS_CHECK_LINE_PCT}% above the CoinGecko price, the ` +
-  `screen price is behind, and a sale that beats it shows as about 100%.`;
+  `screen price is behind, and a sale that beats it shows as about 100%. A bag worth less than ` +
+  `$${CROSS_CHECK_MIN_BAG_USD} on screen is not flagged: its whole sale is the tiny sale, and its gap counts in ` +
+  `"Price slips as you sell".`;
 
 /**
  * Dust line. A row worth less than this on screen (USD, at the CoinGecko price) is not quoted: its quote is
@@ -104,3 +112,48 @@ export const SALE_COMPUTE_UNITS_ASSUMED = 300_000;
 export function sharePctOf(pctRealValue: number, priceLag: boolean): number {
   return priceLag ? 100 : Math.max(0, Math.min(100, Math.floor(pctRealValue + 1e-9)));
 }
+
+// ---------------------------------------------------------------- Watch (alerts by web push)
+
+/** A watch keeps its newest alerts, at most this many (WatchState.alerts, newest first). */
+export const WATCH_ALERTS_MAX = 20;
+/** How often the server checks each watched wallet, by default. The server's WatchConfig says what it uses. */
+export const WATCH_CHECK_EVERY_MINUTES = 5;
+/** "Pool drops by half": the money in a token's pools (CoinGecko's total reserve) falls by at least this much... */
+export const WATCH_POOL_DROP_PCT = 50;
+/** ...within this many minutes. */
+export const WATCH_POOL_WINDOW_MINUTES = 60;
+/**
+ * Pools holding less than this count as almost empty (the Dead rule's line): a drop that ends under it is
+ * `pool_emptied`, and pools already under it are not watched for drops.
+ */
+export const WATCH_POOL_EMPTY_USD = DEAD_RESERVE_USD;
+/** Token alerts are only for bags worth at least this on screen (when last seen with a price). */
+export const WATCH_MIN_BAG_USD = 1;
+/** A full sale that starts or stops finding a route must stay that way for this many checks in a row to alert. */
+export const WATCH_CONFIRM_CHECKS = 2;
+/** The same alert (kind and token, or kind and wallet) is not sent again within this long. */
+export const WATCH_COOL_DOWN_MINUTES = 360;
+/** A % real alert needs a complete check in which rows we could not quote hold under this share of the screen value. */
+export const WATCH_PCT_MAX_UNCHECKED_PCT = 5;
+/** Test pushes: at most one per watch in this many seconds. */
+export const WATCH_TEST_EVERY_SEC = 60;
+/** The test push's body (spec). */
+export const WATCH_TEST_TEXT = 'Test alert: alerts from Lowtide will look like this.';
+/** Every push is titled this (spec). */
+export const WATCH_PUSH_TITLE = 'Lowtide';
+
+/** The alert rules in plain English, for the Watch screen and the "How we calculate" page. Built from the constants. */
+export const WATCH_RULE_TEXT = {
+  noBuyers:
+    `When selling your whole bag of a token stops finding a route (no buyers right now), and when it finds one again. ` +
+    `It must hold for ${WATCH_CONFIRM_CHECKS} checks in a row.`,
+  poolDropsByHalf:
+    `When the money in a token's pools falls by ${WATCH_POOL_DROP_PCT}% or more within ${WATCH_POOL_WINDOW_MINUTES} minutes ` +
+    `(CoinGecko). Under $${WATCH_POOL_EMPTY_USD} counts as almost empty.`,
+  pctRealBelow: 'When the share of your screen value that a sale gets right now falls under your line.',
+  quietHours: 'During quiet hours (UTC) alerts still appear in your list, but no notification is sent.',
+  common:
+    `Only tokens worth at least $${WATCH_MIN_BAG_USD} on screen. The first check sets the starting point; the same alert ` +
+    `is not repeated within ${WATCH_COOL_DOWN_MINUTES / 60} hours.`,
+} as const;

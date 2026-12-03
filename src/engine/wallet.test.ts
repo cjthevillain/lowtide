@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { WalletReport, type Holding } from '@/contracts';
 import { TEST_WALLET, testMint } from '@/contracts/test-factory';
+import { createBudget } from './context';
 import { createEngine } from './engine';
 import { SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM, WSOL_MINT } from './sources/rpc';
 import { USDC_MINT, hasWithheldFees } from './snapshot';
@@ -15,6 +16,9 @@ const BEHIND = testMint(42); // CoinGecko $1, a $1 sale gets $1.20: the screen p
 const EMPTY_SPL = testMint(43);
 const EMPTY_T22 = testMint(44);
 const FROZEN_EMPTY = testMint(45);
+const TINY = testMint(46); // CoinGecko $1, 0.5 tokens ($0.50 on screen), the whole sale gets $0.20: no flag (under $1)
+const IDLE_TOP = testMint(47); // no route; its one named top pool holds $10 and traded nothing, but its pool list has $5,000
+const DRY = testMint(48); // no route; no pool with money anywhere: Dead
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const account = (n: number, mint: string, amount: string, lamports: number, state = 'initialized', program = SPL_TOKEN_PROGRAM, extensions?: unknown[]) => ({
@@ -31,10 +35,19 @@ const mintAccount = { owner: SPL_TOKEN_PROGRAM, lamports: 1_461_600, data: { pro
 const QUOTES: Record<string, Record<string, string>> = {
   [HIGH]: { '1000000000': '1000000000', '500000': '700000' }, // 1,000 tokens ($2,000 on screen) -> $1,000; $1 probe -> $0.70
   [BEHIND]: { '100000000': '115000000', '1000000': '1200000' }, // 100 tokens ($100) -> $115; $1 probe -> $1.20
+  [TINY]: { '500000': '200000' }, // 0.5 tokens ($0.50) -> $0.20 (the whole sale is the probe)
 };
 
-function fakeFetch(): (url: string, init?: RequestInit) => Promise<Response> {
+const pool = (n: number, reserve: string, volume: string) => ({
+  id: `solana_${testMint(n)}`,
+  type: 'pool',
+  attributes: { address: testMint(n), name: `Pool ${n}`, reserve_in_usd: reserve, volume_usd: { h24: volume }, pool_created_at: null, pool_fee_percentage: null },
+});
+
+function fakeFetch(opts: { rpcDown?: boolean; calls?: string[] } = {}): (url: string, init?: RequestInit) => Promise<Response> {
   return async (url, init) => {
+    opts.calls?.push(url);
+    if (url.startsWith('https://rpc.test') && opts.rpcDown) return json({ error: 'down' }, 503);
     if (url.startsWith('https://rpc.test')) {
       const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
       const ctx = { context: { slot: 1 } };
@@ -45,6 +58,9 @@ function fakeFetch(): (url: string, init?: RequestInit) => Promise<Response> {
           ? [
               account(101, HIGH, '1000000000', 2_039_280),
               account(102, BEHIND, '100000000', 2_039_280),
+              account(106, TINY, '500000', 2_039_280),
+              account(107, IDLE_TOP, '100000000', 2_039_280),
+              account(108, DRY, '100000000', 2_039_280),
               account(103, EMPTY_SPL, '0', 2_039_280),
               account(104, FROZEN_EMPTY, '0', 2_039_280, 'frozen'),
             ]
@@ -58,16 +74,26 @@ function fakeFetch(): (url: string, init?: RequestInit) => Promise<Response> {
       if (method === 'getFeeForMessage') return json({ result: { ...ctx, value: 5000 } });
     }
     if (url.includes('/simple/networks/solana/token_price/')) {
-      return json({ data: { attributes: { token_prices: { [HIGH]: '2', [BEHIND]: '1', [USDC_MINT]: '1', [WSOL_MINT]: '150' }, h24_price_change_percentage: {} } } });
+      // Any other mint asked for (the example basket's) is priced at $1.
+      const asked = new URL(url).pathname.split('/').at(-1)!.split(',');
+      const known: Record<string, string> = { [HIGH]: '2', [USDC_MINT]: '1', [WSOL_MINT]: '150' };
+      const prices = Object.fromEntries(asked.map((m) => [m, known[m] ?? '1']));
+      return json({ data: { attributes: { token_prices: prices, h24_price_change_percentage: {} } } });
     }
     if (url.includes('/tokens/multi/')) {
-      const row = (mint: string, symbol: string) => ({
+      const row = (mint: string, symbol: string, reserve = '50000', top: number[] = []) => ({
         id: `solana_${mint}`,
-        attributes: { address: mint, name: `Test ${symbol}`, symbol, price_usd: '1', total_reserve_in_usd: '50000', volume_usd: { h24: '1000' } },
-        relationships: { top_pools: { data: [] } },
+        attributes: { address: mint, name: `Test ${symbol}`, symbol, price_usd: '1', total_reserve_in_usd: reserve, volume_usd: { h24: '1000' } },
+        relationships: { top_pools: { data: top.map((n) => ({ id: `solana_${testMint(n)}` })) } },
       });
-      return json({ data: [row(HIGH, 'HIGH'), row(BEHIND, 'BEHIND')] });
+      // HIGH: $2,000 on screen but only $1,500 in all its pools.
+      const asked = new URL(url).pathname.split('/').at(-1)!.split(',');
+      const named = [row(HIGH, 'HIGH', '1500'), row(BEHIND, 'BEHIND'), row(TINY, 'TINY'), row(IDLE_TOP, 'IDLE', '5010', [70]), row(DRY, 'DRY', '10', [71])];
+      const others = asked.filter((m) => !named.some((n) => n.attributes.address === m)).map((m, i) => row(m, `EX${i}`));
+      return json({ data: [...named.filter((n) => asked.includes(n.attributes.address)), ...others], included: [pool(70, '10', '0'), pool(71, '10', '0')] });
     }
+    if (url.includes(`/tokens/${IDLE_TOP}/pools`)) return json({ data: [pool(70, '10', '0'), pool(72, '5000', '0')] });
+    if (url.includes(`/tokens/${DRY}/pools`)) return json({ data: [pool(71, '10', '0')] });
     if (url.includes('/coins/list') || url.includes('/coins/markets')) return json([]);
     if (url.includes('/pools/multi/')) return json({ data: [] });
     if (url.startsWith('https://jup.test/swap/v1/quote')) {
@@ -83,9 +109,11 @@ function fakeFetch(): (url: string, init?: RequestInit) => Promise<Response> {
   };
 }
 
+const testEngine = (opts: Parameters<typeof fakeFetch>[0] = {}) =>
+  createEngine({ fetch: fakeFetch(opts), config: { coingeckoKey: 'test', offline: false, rpcUrl: 'https://rpc.test', jupiterBase: 'https://jup.test' } });
+
 async function report(): Promise<WalletReport> {
-  const engine = createEngine({ fetch: fakeFetch(), config: { coingeckoKey: 'test', offline: false, rpcUrl: 'https://rpc.test', jupiterBase: 'https://jup.test' } });
-  const r = await engine.wallet(TEST_WALLET, { waitMs: 10_000 });
+  const r = await testEngine().wallet(TEST_WALLET, { waitMs: 10_000 });
   if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
   return r.value;
 }
@@ -105,8 +133,10 @@ describe('a wallet report from fake sources (test data)', () => {
     expect(h.screenAboveSmallSale).toBe(true);
     expect(h.reasons.map((x) => x.text)).toContain('The screen price is 43% higher than what even a $1 sale gets right now.');
     // The difference stays inside "Price slips as you sell": the breakdown keeps its two parts.
-    expect(r.totals.gap.priceSlipsUsd.value).toBeCloseTo(1000 - 15, 9);
-    expect(r.totals.gap.noBuyersUsd.value).toBe(0);
+    // HIGH 1,000 + BEHIND -15 (the sale beat the screen) + TINY 0.30.
+    expect(r.totals.gap.priceSlipsUsd.value).toBeCloseTo(1000 - 15 + 0.3, 9);
+    // IDLE and DRY have no route: $100 each on screen.
+    expect(r.totals.gap.noBuyersUsd.value).toBe(200);
   });
 
   it('a $1 sale above the screen price: the screen price is behind, % real is capped with the price-lag flag', async () => {
@@ -134,11 +164,11 @@ describe('a wallet report from fake sources (test data)', () => {
 
   it('builds the share payload on the server: % real only, no amounts, no address', async () => {
     const r = await report();
-    // (1,000 + 115) / (2,000 + 100) = 53.1%
+    // (1,000 + 115 + 0.20 + 0 + 0) / (2,000 + 100 + 0.50 + 100 + 100) = 48.5%
     expect(r.share).toEqual({
       kind: 'share',
       schemaVersion: 1,
-      pctReal: 53,
+      pctReal: 48,
       priceLag: false,
       tokenCount: r.holdings.length,
       logos: [],
@@ -151,9 +181,121 @@ describe('a wallet report from fake sources (test data)', () => {
 
   it('the network fee is given for every sale and for one sale', async () => {
     const f = (await report()).totals.fees;
-    // 5,000 lamports base + 1,000 micro-lamports per CU x 300,000 CU = 5,300 per sale; two rows have a route.
+    // 5,000 lamports base + 1,000 micro-lamports per CU x 300,000 CU = 5,300 per sale; three rows have a route.
     expect(f.networkFeePerSaleLamports?.value).toBe(5300);
-    expect(f.networkFeeLamports.value).toBe(10_600);
+    expect(f.networkFeeLamports.value).toBe(15_900);
+  });
+
+  it('a bag worth under $1 is never flagged: its gap counts in "Price slips as you sell"', async () => {
+    const r = await report();
+    const h = row(r, TINY);
+    expect(h.onScreenUsd.value).toBe(0.5);
+    expect(h.sellNowUsd.value).toBeCloseTo(0.2, 9);
+    expect(h.crossCheck).toEqual({ kind: 'not_checked', reason: 'not_applicable' });
+    expect(h.screenAboveSmallSale).toBe(false);
+    expect(h.status).toBe('price_slips');
+    expect(h.reasons.map((x) => x.code)).not.toContain('screen_above_sale');
+  });
+
+  it('says so when the screen value is bigger than all the money in the token’s pools, and keeps it on screen', async () => {
+    const r = await report();
+    const h = row(r, HIGH);
+    expect(h.onScreenUsd.value).toBe(2000);
+    expect(h.inTotals).toBe(true);
+    expect(h.reasons.find((x) => x.code === 'screen_above_pools')).toMatchObject({
+      tone: 'warn',
+      text: 'Your screen value is bigger than all the money in this token\'s pools ($1,500).',
+      source: 'coingecko',
+    });
+    expect(row(r, BEHIND).reasons.map((x) => x.code)).not.toContain('screen_above_pools');
+  });
+
+  it('the Dead rule looks at the token’s pool list when its one named top pool is empty', async () => {
+    const r = await report();
+    // IDLE: the named top pool holds $10 and traded nothing, but another listed pool holds $5,000: No buyers.
+    expect(row(r, IDLE_TOP).status).toBe('no_buyers');
+    expect(row(r, IDLE_TOP).reasons.map((x) => x.text)).toContain('The biggest pool still holds $5,000.');
+    // DRY: no listed pool holds money: Dead.
+    expect(row(r, DRY).status).toBe('dead');
+  });
+
+  it('says when the last quote landed (progress.lastQuoteAt), inside the quote window', async () => {
+    const r = await report();
+    expect(r.progress.lastQuoteAt).not.toBeNull();
+    expect(r.progress.lastQuoteAt! >= r.quotedFrom! && r.progress.lastQuoteAt! <= r.quotedTo!).toBe(true);
+    const answered = r.holdings.flatMap((h) => (h.quote.kind === 'quoted' || h.quote.kind === 'no_route' ? [h.quote.at] : []));
+    expect(answered.every((t) => t <= r.progress.lastQuoteAt!)).toBe(true);
+  });
+});
+
+describe('the token page reads ?snapshot=', () => {
+  it('is served from the report’s own snapshot while it is kept, without reading the wallet again', async () => {
+    const calls: string[] = [];
+    const engine = testEngine({ calls });
+    const w = await engine.wallet(TEST_WALLET, { waitMs: 10_000 });
+    if (!w.ok) throw new Error(w.error.message);
+    const reads = () => calls.filter((u) => u.startsWith('https://rpc.test')).length;
+    const before = reads();
+    const t = await engine.token(BEHIND, TEST_WALLET, { snapshotId: w.value.snapshotId });
+    if (!t.ok) throw new Error(t.error.message);
+    expect(t.value.snapshotId).toBe(w.value.snapshotId);
+    expect(t.value.holding.priceUsd).toEqual(row(w.value, BEHIND).priceUsd);
+    expect(reads()).toBe(before);
+    expect(engine.startsWork({ kind: 'token', address: TEST_WALLET, mint: BEHIND, snapshotId: w.value.snapshotId })).toBe(false);
+  });
+});
+
+describe("the watcher's report (Engine.watchView)", () => {
+  it('runs its own snapshot through the watch budget: full sales only, every row done, pool totals; never served to visitors', async () => {
+    const calls: string[] = [];
+    const engine = testEngine({ calls });
+    const budget = createBudget('watch', 15, engine.ctx.clock, { publicRpc: false });
+    const own = await engine.watchView(TEST_WALLET, budget);
+    if (!own.ok) throw new Error(own.error.message);
+    expect(own.value.reused).toBe(false);
+    expect(own.value.report.progress.complete).toBe(true);
+    expect(WalletReport.safeParse(own.value.report).success).toBe(true);
+    // No probe sales: the watcher needs no cross-check.
+    expect(own.value.report.holdings.every((h) => h.crossCheck.kind === 'not_checked')).toBe(true);
+    expect(calls.filter((u) => u.includes('/quote?')).length).toBe(own.value.report.holdings.filter((h) => h.quote.kind === 'quoted' || h.quote.kind === 'no_route').length);
+    expect(own.value.reserves.get(HIGH)).toEqual({ usd: 1500, at: expect.any(Number) });
+    // A visitor still gets a snapshot of their own (with the probes).
+    expect(engine.startsWork({ kind: 'wallet', address: TEST_WALLET })).toBe(true);
+  });
+
+  it("reuses a visitor's fresh snapshot without a single new call", async () => {
+    const calls: string[] = [];
+    const engine = testEngine({ calls });
+    const visitor = await engine.wallet(TEST_WALLET, { waitMs: 10_000 });
+    if (!visitor.ok) throw new Error(visitor.error.message);
+    const before = calls.length;
+    const view = await engine.watchView(TEST_WALLET, createBudget('watch', 15, engine.ctx.clock, { publicRpc: false }));
+    if (!view.ok) throw new Error(view.error.message);
+    expect(view.value).toMatchObject({ reused: true, report: { snapshotId: visitor.value.snapshotId } });
+    expect(calls.length).toBe(before);
+  });
+});
+
+describe('the example basket without the RPC', () => {
+  it('still answers (its amounts are fixed); only the network fee is Not available', async () => {
+    const engine = testEngine({ rpcDown: true });
+    // Prices and quotes for the basket's mints come from the same fakes: give every basket mint a price and a route.
+    const r = await engine.wallet('example-basket', { waitMs: 10_000 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(WalletReport.safeParse(r.value).success).toBe(true);
+    const f = r.value.totals.fees;
+    expect(f.networkFeeLamports.value).toBeNull();
+    expect(f.networkFeePerSaleUsd?.value ?? null).toBeNull();
+    expect(r.value.holdings).toHaveLength(6);
+    for (const h of r.value.holdings) {
+      expect(h.amount.source).toBe('example');
+      // The fixed facts: read on chain at EXAMPLE_FACTS_CHECKED_AT, no transfer-fee extension on any basket mint.
+      expect(h.transferFeeBps).toMatchObject({ value: 0, source: 'solana_rpc' });
+      expect(h.inTotals).toBe(true);
+    }
+    expect(r.value.totals.onScreenUsd.value).not.toBeNull();
+    expect(r.value.totals.fees.transferFeesUsd.value).not.toBeNull();
   });
 });
 

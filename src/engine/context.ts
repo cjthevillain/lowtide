@@ -55,6 +55,45 @@ export type Limiters = {
   rpcMethod: (method: string) => RateLimiter;
 };
 
+/**
+ * The measured free limits per 10 s (2 Dec 2026, see the header above and docs/ARCHITECTURE.md). The engine's own
+ * budgets sit under these; a Budget (below) is a share of them.
+ */
+export const MEASURED_PER_10S = {
+  jupiter: 100,
+  /** About 500 calls a minute on the current CoinGecko plan. */
+  coingecko: 83,
+  rpc: { getTokenAccountsByOwner: 10, getMultipleAccounts: 50, getRecentPrioritizationFees: 20, getLatestBlockhash: 100, getFeeForMessage: 100, getBalance: 150, getEpochInfo: 150 } as Record<string, number>,
+} as const;
+
+/**
+ * Limiters a caller puts IN FRONT of the shared ones, so that caller never uses more than a share of a source: the
+ * watcher runs every one of its calls through a Budget of WATCH_SHARE_PCT of the measured limits. Its calls still pass
+ * the shared limiters too (the engine's total stays under its own budgets), at a priority below every visitor's.
+ */
+export type Budget = { name: string; priority: number; jupiter: RateLimiter; coingecko: RateLimiter; rpcMethod: (method: string) => RateLimiter };
+
+export function createBudget(name: string, sharePct: number, clock: Clock, opts: { publicRpc: boolean; priority?: number }): Budget {
+  const share = (perWindow: number) => Math.max(1, Math.floor((perWindow * sharePct) / 100));
+  const methods = new Map<string, RateLimiter>();
+  return {
+    name,
+    priority: opts.priority ?? -1,
+    jupiter: new RateLimiter({ maxConcurrent: 2, maxPerWindow: share(MEASURED_PER_10S.jupiter), windowMs: 10_000 }, clock),
+    coingecko: new RateLimiter({ maxConcurrent: 2, maxPerWindow: share(MEASURED_PER_10S.coingecko), windowMs: 10_000 }, clock),
+    rpcMethod: (m) => {
+      let l = methods.get(m);
+      if (!l) {
+        // A dedicated endpoint starts at 4x the public limits in the engine; the share follows the same base.
+        const base = (MEASURED_PER_10S.rpc[m] ?? 40) * (opts.publicRpc ? 1 : 4);
+        l = new RateLimiter({ maxConcurrent: 2, maxPerWindow: share(base), windowMs: 10_000 }, clock);
+        methods.set(m, l);
+      }
+      return l;
+    },
+  };
+}
+
 export type EngineContext = UpstreamDeps & {
   config: EngineConfig;
   clock: Clock;

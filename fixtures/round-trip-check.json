@@ -1,0 +1,236 @@
+{
+ "kind": "round_trip_check",
+ "schemaVersion": 1,
+ "snapshotId": "snap_mx7h689k02i00000",
+ "snapshotAt": "2026-12-03T11:32:14.552Z",
+ "token": {
+  "mint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+  "symbol": "DELIA",
+  "name": "Delia",
+  "logoUrl": "https://coin-images.coingecko.com/coins/images/102180505/large/y1c1dai5rdjota4kclbmvfg0vx90.?1796193762",
+  "tokenProgram": "token_2022"
+ },
+ "assumption": "if the price stays the same",
+ "selectedUsd": 100,
+ "rows": [
+  {
+   "putInUsd": 50,
+   "buy": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmountRaw": "50000000",
+    "outMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "outAmountRaw": "877193669495",
+    "outDecimals": 6,
+    "outUsd": 46.7629146011301,
+    "routeLegs": 2,
+    "jupiterPriceImpactPct": 0.01757401901455671,
+    "slippageBps": 50
+   },
+   "sell": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "inAmountRaw": "877193669495",
+    "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "outAmountRaw": "48300941",
+    "outDecimals": 6,
+    "outUsd": 48.1672097187921,
+    "routeLegs": 3,
+    "jupiterPriceImpactPct": 0.016700658678616923,
+    "slippageBps": 50
+   },
+   "backOutUsd": {
+    "value": 48.300941,
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z"
+   },
+   "comesBackPct": {
+    "value": 96.601882,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
+   }
+  },
+  {
+   "putInUsd": 100,
+   "buy": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmountRaw": "100000000",
+    "outMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "outAmountRaw": "1745171364753",
+    "outDecimals": 6,
+    "outUsd": 93.03452855657821,
+    "routeLegs": 2,
+    "jupiterPriceImpactPct": 0.02273480211490312,
+    "slippageBps": 50
+   },
+   "sell": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "inAmountRaw": "1745171364753",
+    "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "outAmountRaw": "95597254",
+    "outDecimals": 6,
+    "outUsd": 95.33257296081742,
+    "routeLegs": 3,
+    "jupiterPriceImpactPct": 0.021788003840898455,
+    "slippageBps": 50
+   },
+   "backOutUsd": {
+    "value": 95.597254,
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z"
+   },
+   "comesBackPct": {
+    "value": 95.597254,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
+   }
+  },
+  {
+   "putInUsd": 500,
+   "buy": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmountRaw": "500000000",
+    "outMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "outAmountRaw": "8373847666676",
+    "outDecimals": 6,
+    "outUsd": 446.407146947467,
+    "routeLegs": 2,
+    "jupiterPriceImpactPct": 0.0621585865647054,
+    "slippageBps": 50
+   },
+   "sell": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "inAmountRaw": "8373847666676",
+    "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "outAmountRaw": "441269632",
+    "outDecimals": 6,
+    "outUsd": 440.04788451384854,
+    "routeLegs": 3,
+    "jupiterPriceImpactPct": 0.05896748495326509,
+    "slippageBps": 50
+   },
+   "backOutUsd": {
+    "value": 441.269632,
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z"
+   },
+   "comesBackPct": {
+    "value": 88.25392640000001,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
+   }
+  },
+  {
+   "putInUsd": 1000,
+   "buy": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmountRaw": "1000000000",
+    "outMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "outAmountRaw": "15943838049169",
+    "outDecimals": 6,
+    "outUsd": 849.9609185925485,
+    "routeLegs": 2,
+    "jupiterPriceImpactPct": 0.10717317732437341,
+    "slippageBps": 50
+   },
+   "sell": {
+    "kind": "quoted",
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z",
+    "inMint": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+    "inAmountRaw": "15943838049169",
+    "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "outAmountRaw": "805240428",
+    "outDecimals": 6,
+    "outUsd": 803.0109510604753,
+    "routeLegs": 3,
+    "jupiterPriceImpactPct": 0.09810009337885635,
+    "slippageBps": 50
+   },
+   "backOutUsd": {
+    "value": 805.240428,
+    "source": "jupiter",
+    "at": "2026-12-03T11:32:14.552Z"
+   },
+   "comesBackPct": {
+    "value": 80.52404279999999,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
+   }
+  }
+ ],
+ "reasons": [
+  {
+   "code": "round_trip",
+   "tone": "good",
+   "text": "$100.00 in comes back as $95.60 (96%), if the price stays the same.",
+   "source": "jupiter",
+   "at": "2026-12-03T11:32:14.552Z"
+  }
+ ],
+ "sourceHealth": [
+  {
+   "source": "coingecko",
+   "status": "ok",
+   "checkedAt": "2026-12-03T11:32:14.552Z",
+   "lastOkAt": "2026-12-03T11:32:14.552Z",
+   "message": null,
+   "rateLimited": false,
+   "showingCachedFrom": null
+  },
+  {
+   "source": "jupiter",
+   "status": "ok",
+   "checkedAt": "2026-12-03T11:32:14.552Z",
+   "lastOkAt": "2026-12-03T11:32:14.552Z",
+   "message": null,
+   "rateLimited": false,
+   "showingCachedFrom": null
+  },
+  {
+   "source": "solana_rpc",
+   "status": "ok",
+   "checkedAt": "2026-12-03T11:32:14.552Z",
+   "lastOkAt": "2026-12-03T11:32:14.552Z",
+   "message": null,
+   "rateLimited": false,
+   "showingCachedFrom": null
+  }
+ ],
+ "attribution": {
+  "text": "Powered by CoinGecko API",
+  "url": "https://www.coingecko.com/en/api",
+  "quotes": "Jupiter"
+ }
+}

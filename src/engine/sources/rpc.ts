@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { SALE_COMPUTE_UNITS_ASSUMED } from '@/contracts/rules';
 import { parseRaw } from '../amounts';
 import { TtlCache } from '../cache';
-import type { EngineContext } from '../context';
+import type { Budget, EngineContext } from '../context';
 import { callUpstream, type CallResult } from '../upstream';
 import {
   GetBalance,
@@ -32,7 +32,8 @@ export type MintFacts = {
   mint: string;
   program: 'spl_token' | 'token_2022';
   decimals: number;
-  supply: bigint;
+  /** Null for the example basket's fixed facts (src/engine/example-basket.ts), which do not need it. */
+  supply: bigint | null;
   /** Token-2022 transfer-fee extension: both settings; the active one depends on the epoch. Null when absent. */
   transferFee: { older: TransferFeeSetting; newer: TransferFeeSetting } | null;
   /** False when the mint has a transfer-fee extension we could not read: the fee is then unknown, never 0. */
@@ -67,13 +68,16 @@ export class SolanaRpc {
     this.feeCache = new TtlCache(FEE_TTL, ctx.now, 2);
   }
 
-  private call<S extends z.ZodType>(method: string, params: unknown[], schema: S, opts: { deadline?: number; timeoutMs?: number } = {}): Promise<CallResult<z.infer<S>>> {
+  private call<S extends z.ZodType>(method: string, params: unknown[], schema: S, opts: { deadline?: number; timeoutMs?: number; budget?: Budget | null } = {}): Promise<CallResult<z.infer<S>>> {
     const { ctx } = this;
+    const shared = [ctx.limiters.rpcMethod(method), ctx.limiters.rpcGlobal];
     return callUpstream(ctx, {
       source: 'solana_rpc',
       url: ctx.config.rpcUrl,
       init: { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) },
-      limiters: [ctx.limiters.rpcMethod(method), ctx.limiters.rpcGlobal],
+      // A budget (the watcher's share) goes first, then the shared limits, at the budget's lower priority.
+      limiters: opts.budget ? [opts.budget.rpcMethod(method), ...shared] : shared,
+      priority: opts.budget?.priority,
       deadline: opts.deadline,
       timeoutMs: opts.timeoutMs ?? 15_000,
       accept: (status, body) => {
@@ -86,24 +90,25 @@ export class SolanaRpc {
     });
   }
 
-  async balance(owner: string, deadline?: number): Promise<CallResult<number>> {
-    const r = await this.call('getBalance', [owner, { commitment: 'confirmed' }], GetBalance, { deadline });
+  async balance(owner: string, deadline?: number, budget?: Budget | null): Promise<CallResult<number>> {
+    const r = await this.call('getBalance', [owner, { commitment: 'confirmed' }], GetBalance, { deadline, budget });
     return r.ok ? { ...r, value: r.value.result.value } : r;
   }
 
-  async tokenAccounts(owner: string, programId: string, deadline?: number): Promise<CallResult<ParsedTokenAccount[]>> {
+  async tokenAccounts(owner: string, programId: string, deadline?: number, budget?: Budget | null): Promise<CallResult<ParsedTokenAccount[]>> {
     const r = await this.call('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed', commitment: 'confirmed' }], GetTokenAccountsByOwner, {
       deadline,
       timeoutMs: 20_000,
+      budget,
     });
     return r.ok ? { ...r, value: r.value.result.value } : r;
   }
 
-  async epoch(deadline?: number): Promise<CallResult<number>> {
+  async epoch(deadline?: number, budget?: Budget | null): Promise<CallResult<number>> {
     const hit = this.epochCache.fresh('e');
     if (hit) return { ok: true, value: hit.value, at: hit.at, ms: 0 };
     const r = await this.epochCache.coalesce('e', async () => {
-      const x = await this.call('getEpochInfo', [{ commitment: 'confirmed' }], GetEpochInfo, { deadline });
+      const x = await this.call('getEpochInfo', [{ commitment: 'confirmed' }], GetEpochInfo, { deadline, budget });
       if (!x.ok) throw x;
       return x.value.result.epoch;
     }).then(
@@ -118,7 +123,7 @@ export class SolanaRpc {
    * Facts for many mints (cached for an hour each; up to 100 per call). A mint that does not exist or is not owned
    * by a token program maps to null.
    */
-  async mintFacts(mints: string[], deadline?: number): Promise<CallResult<Map<string, MintFacts | null>>> {
+  async mintFacts(mints: string[], deadline?: number, budget?: Budget | null): Promise<CallResult<Map<string, MintFacts | null>>> {
     const out = new Map<string, MintFacts | null>();
     const missing: string[] = [];
     for (const m of new Set(mints)) {
@@ -133,7 +138,7 @@ export class SolanaRpc {
       let r: CallResult<z.infer<typeof GetMultipleMints>>;
       try {
         r = await this.mints.coalesce(`batch:${key}`, async () => {
-          const x = await this.call('getMultipleAccounts', [batch, { encoding: 'jsonParsed', commitment: 'confirmed' }], GetMultipleMints, { deadline });
+          const x = await this.call('getMultipleAccounts', [batch, { encoding: 'jsonParsed', commitment: 'confirmed' }], GetMultipleMints, { deadline, budget });
           if (!x.ok) throw x;
           batch.forEach((m, j) => this.mints.set(m, parseMint(m, x.value.result.value[j] ?? null)));
           return null;

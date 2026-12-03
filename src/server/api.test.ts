@@ -33,6 +33,15 @@ describe('input checks (same as the stubs had)', () => {
     expect(missing).toMatchObject({ ok: false, status: 400, error: { code: 'invalid_request', issues: [{ path: 'address' }] } });
   });
 
+  it('token: ?snapshot= must be one of our ids (the report the page came from)', async () => {
+    const bad = await getToken(JUP, req(`/api/token/${JUP}?address=example-basket&snapshot=nope`));
+    expect(bad.status).toBe(400);
+    expect((await body(bad)).error).toMatchObject({ code: 'invalid_request', issues: [{ path: 'snapshot' }] });
+    // A well-formed id that is not cached (here: live data off) falls back to a fresh snapshot, so the answer is the
+    // route's usual one.
+    expect(await tokenResult(JUP, 'example-basket', '192.0.2.1', offline(), 'snap_notcached1')).toMatchObject({ ok: false, status: 503 });
+  });
+
   it('check: needs a mint and an amount from $1', async () => {
     const missing = await getCheck(req('/api/check'));
     expect(missing.status).toBe(400);

@@ -10,9 +10,10 @@ import { RoundTripCheck, TokenDetail, TokenInfo, WalletReport, findBlankLabels, 
 import { GOLDEN_CHECKS, loadEngineRecording, newestEngineRecording, replayEngine, runGolden, summarise, type GoldenRun } from '../../scripts/fixtures/engine-golden';
 import { DEFAULT_JUPITER_BASE, PUBLIC_RPC_URL } from './context';
 import { createEngine } from './engine';
-import { EXAMPLE_BASKET } from './example-basket';
+import { EXAMPLE_BASKET, EXAMPLE_FACTS_CHECKED_AT, exampleFacts } from './example-basket';
 import { sharePayloadOf } from './report';
-import { replayFetch, type Exchange } from './transport';
+import { parseMint } from './sources/rpc';
+import { replayFetch, requestKey, type Exchange } from './transport';
 
 const dir = newestEngineRecording();
 const { manifest, exchanges, expected } = loadEngineRecording(dir);
@@ -48,7 +49,7 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     expect(nearlyEqual(sum((h) => h.sellNowUsd.value), w.totals.ifSoldNowUsd.value!)).toBe(true);
     const g = w.totals.gap;
     expect(nearlyEqual(g.priceSlipsUsd.value! + g.noBuyersUsd.value!, g.totalUsd.value!)).toBe(true);
-    expect(w.progress).toEqual({ complete: true, rowsDone: 6, rowsToQuote: 6, pollAfterMs: null });
+    expect(w.progress).toEqual({ complete: true, rowsDone: 6, rowsToQuote: 6, pollAfterMs: null, lastQuoteAt: w.quotedTo });
     // The recording keeps the blockhash, so the replay prices the network fee like the live run did.
     expect(w.totals.fees.networkFeeLamports.value).toBeGreaterThan(0);
     expect(w.example?.label).toMatch(/^Example/);
@@ -154,6 +155,22 @@ describe('example basket', () => {
     expect(EXAMPLE_BASKET.map((t) => [t.mint, t.raw])).toEqual(m.basket.map((t: { mint: string; raw: string }) => [t.mint, t.raw]));
   });
 
+  it('its fixed mint facts (used when the RPC is down) are what the chain said in the recording', () => {
+    const mints = EXAMPLE_BASKET.map((t) => t.mint);
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts', params: [mints, { encoding: 'jsonParsed', commitment: 'confirmed' }] });
+    const x = (exchanges as Exchange[]).find((e) => e.key === requestKey(PUBLIC_RPC_URL, { method: 'POST', body }));
+    expect(x, 'the recording read the basket mints in one call').toBeDefined();
+    expect(new Date(manifest.clockMs).toISOString().replace(/\.\d+Z$/, 'Z')).toBe(EXAMPLE_FACTS_CHECKED_AT);
+    const values = (x!.body as { result: { value: Parameters<typeof parseMint>[1][] } }).result.value;
+    const fixed = exampleFacts();
+    mints.forEach((m, i) => {
+      const live = parseMint(m, values[i]!);
+      expect(live).not.toBeNull();
+      const pick = (f: NonNullable<typeof live>) => [f.program, f.decimals, f.transferFee, f.transferFeeReadable, f.mintAuthority, f.freezeAuthority];
+      expect(pick(fixed.get(m)!)).toEqual(pick(live!));
+    });
+  });
+
   it('the recorded fixture carries no share payload, and one built from it fits it', () => {
     const fixture = WalletReport.parse(JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../fixtures/example-basket.json'), 'utf8')));
     expect(fixture.share).toBeUndefined();
@@ -187,7 +204,7 @@ describe('progressive delivery', () => {
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     const p = first.value;
-    expect(p.progress).toEqual({ complete: false, rowsDone: 0, rowsToQuote: 6, pollAfterMs: 1000 });
+    expect(p.progress).toEqual({ complete: false, rowsDone: 0, rowsToQuote: 6, pollAfterMs: 1000, lastQuoteAt: null });
     expect(p.holdings.every((h) => h.status === 'checking' && h.quote.kind === 'not_quoted')).toBe(true);
     expect(p.totals.ifSoldNowUsd).toMatchObject({ value: null, reason: 'pending' });
     expect(p.share).toBeNull(); // no share card from a partial report

@@ -64,7 +64,8 @@ export function summarise(run: GoldenRun) {
   const w = run.wallet;
   return {
     wallet: {
-      progress: w.progress,
+      // Times depend on the clock: progress without lastQuoteAt.
+      progress: { complete: w.progress.complete, rowsDone: w.progress.rowsDone, rowsToQuote: w.progress.rowsToQuote, pollAfterMs: w.progress.pollAfterMs },
       totals: {
         onScreenUsd: v(w.totals.onScreenUsd),
         ifSoldNowUsd: v(w.totals.ifSoldNowUsd),

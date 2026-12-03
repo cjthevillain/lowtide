@@ -12,7 +12,7 @@
 import type { z } from 'zod';
 import { FRESHNESS_TTL_SEC } from '@/contracts/rules';
 import { TtlCache } from '../cache';
-import { COINGECKO_BASE, type EngineContext } from '../context';
+import { COINGECKO_BASE, type Budget, type EngineContext } from '../context';
 import type { PoolFacts } from '../classify';
 import { callUpstream, type CallErr, type CallResult } from '../upstream';
 import { WSOL_MINT } from './rpc';
@@ -85,7 +85,7 @@ export class CoinGecko {
     this.index = new TtlCache(INDEX_TTL, ctx.now, 1);
   }
 
-  private get<S extends z.ZodType>(path: string, schema: S, opts: { deadline?: number; notFoundOk?: boolean; timeoutMs?: number } = {}): Promise<CallResult<z.infer<S> | null>> {
+  private get<S extends z.ZodType>(path: string, schema: S, opts: { deadline?: number; notFoundOk?: boolean; timeoutMs?: number; budget?: Budget | null } = {}): Promise<CallResult<z.infer<S> | null>> {
     const { ctx } = this;
     if (!ctx.config.coingeckoKey && !ctx.offline) {
       ctx.health.coingecko.record(false, 0);
@@ -95,7 +95,9 @@ export class CoinGecko {
       source: 'coingecko',
       url: COINGECKO_BASE + path,
       init: { headers: { accept: 'application/json', 'x-cg-pro-api-key': ctx.config.coingeckoKey ?? '' } },
-      limiters: [ctx.limiters.coingecko],
+      // A budget (the watcher's share) goes first, then the shared limit, at the budget's lower priority.
+      limiters: opts.budget ? [opts.budget.coingecko, ctx.limiters.coingecko] : [ctx.limiters.coingecko],
+      priority: opts.budget?.priority,
       deadline: opts.deadline,
       timeoutMs: opts.timeoutMs ?? 12_000,
       accept: (status, body) => {
@@ -153,9 +155,9 @@ export class CoinGecko {
   }
 
   /** Price and 24h change per mint (simple token price, 100 per call). */
-  tokenPrices(mints: string[], deadline?: number): Promise<Map<string, Lookup<CgPrice>>> {
+  tokenPrices(mints: string[], deadline?: number, budget?: Budget | null): Promise<Map<string, Lookup<CgPrice>>> {
     return this.batched(this.prices, PRICE_TTL, mints, 100, async (batch) => {
-      const r = await this.get(`/onchain/simple/networks/solana/token_price/${batch.join(',')}?include_24hr_price_change=true`, CgSimpleTokenPrice, { deadline });
+      const r = await this.get(`/onchain/simple/networks/solana/token_price/${batch.join(',')}?include_24hr_price_change=true`, CgSimpleTokenPrice, { deadline, budget });
       if (!r.ok) return r;
       const a = r.value!.data.attributes;
       const m = new Map<string, CgPrice>();
@@ -175,9 +177,9 @@ export class CoinGecko {
   }
 
   /** Name, symbol, logo, reserve, volume and top pools per mint (tokens/multi, 50 per call). */
-  tokenData(mints: string[], deadline?: number): Promise<Map<string, Lookup<CgToken>>> {
+  tokenData(mints: string[], deadline?: number, budget?: Budget | null): Promise<Map<string, Lookup<CgToken>>> {
     return this.batched(this.tokens, TOKEN_TTL, mints, 50, async (batch) => {
-      const r = await this.get(`/onchain/networks/solana/tokens/multi/${batch.join(',')}?include=top_pools`, CgTokensMulti, { deadline });
+      const r = await this.get(`/onchain/networks/solana/tokens/multi/${batch.join(',')}?include=top_pools`, CgTokensMulti, { deadline, budget });
       if (!r.ok) return r;
       const body = r.value!;
       const pools = new Map<string, CgPoolMeta>();
@@ -275,12 +277,12 @@ export class CoinGecko {
    * The token's pools as CoinGecko lists them (tokens/{mint}/pools, first page: up to TOKEN_POOLS_PAGE, CoinGecko's
    * order). Null when CoinGecko does not list the token. Note: tokens/multi with top_pools names only one pool.
    */
-  async tokenPools(mint: string, deadline?: number): Promise<CallResult<CgPoolMeta[] | null>> {
+  async tokenPools(mint: string, deadline?: number, budget?: Budget | null): Promise<CallResult<CgPoolMeta[] | null>> {
     const hit = this.poolLists.fresh(mint);
     if (hit) return { ok: true, value: hit.value, at: hit.at, ms: 0 };
     try {
       const value = await this.poolLists.coalesce(mint, async () => {
-        const r = await this.get(`/onchain/networks/solana/tokens/${mint}/pools?page=1`, CgPoolsMulti, { deadline, notFoundOk: true });
+        const r = await this.get(`/onchain/networks/solana/tokens/${mint}/pools?page=1`, CgPoolsMulti, { deadline, notFoundOk: true, budget });
         if (!r.ok) throw r;
         const v = r.value ? r.value.data.slice(0, TOKEN_POOLS_PAGE).map((p) => poolMeta(p, r.at)) : null;
         this.poolLists.set(mint, v, r.at);
@@ -301,15 +303,15 @@ export class CoinGecko {
    * The lookalike reference: which coin each Solana mint belongs to (coins/list with platforms), and the biggest
    * coins by market cap (coins/markets, top LOOKALIKE_TOP_COINS), with their Solana mint or none. Cached for a day.
    */
-  async coinIndex(deadline?: number): Promise<CallResult<CoinIndex>> {
+  async coinIndex(deadline?: number, budget?: Budget | null): Promise<CallResult<CoinIndex>> {
     const hit = this.index.fresh('i');
     if (hit) return { ok: true, value: hit.value, at: hit.at, ms: 0 };
     try {
       const value = await this.index.coalesce('i', async () => {
         const pages = Math.ceil(LOOKALIKE_TOP_COINS / 250);
         const [list, ...markets] = await Promise.all([
-          this.get('/coins/list?include_platform=true', CgCoinsList, { deadline, timeoutMs: 30_000 }),
-          ...Array.from({ length: pages }, (_, i) => this.get(`/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${i + 1}`, CgCoinsMarkets, { deadline })),
+          this.get('/coins/list?include_platform=true', CgCoinsList, { deadline, timeoutMs: 30_000, budget }),
+          ...Array.from({ length: pages }, (_, i) => this.get(`/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${i + 1}`, CgCoinsMarkets, { deadline, budget })),
         ]);
         if (!list.ok) throw list;
         for (const m of markets) if (!m.ok) throw m;

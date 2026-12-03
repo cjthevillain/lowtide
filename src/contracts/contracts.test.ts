@@ -31,7 +31,7 @@ import {
   sharePctOf,
   worstSource,
   type ApiError,
-  type Holding,
+  Holding,
   type RoundTripCheck as RoundTripCheckT,
   type TokenDetail as TokenDetailT,
 } from './index';
@@ -270,6 +270,14 @@ describe('cross-check v2: on screen is always the CoinGecko price, the probe onl
     expect(issues(WalletReport.safeParse(withCheck(behind, false)))).toEqual([]);
   });
 
+  it('a bag worth under $1 on screen is never flagged (its whole sale is the probe)', () => {
+    const cc = { kind: 'screen_above', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0.5, diffPct: -50, at, probeUsd: 0.5, abovePct: 100 } as const;
+    const tiny = { ...testHolding(2, 0.5, 0.25), crossCheck: cc, screenAboveSmallSale: true };
+    expect(issues(Holding.safeParse(tiny)).join('\n')).toMatch(/never flagged/);
+    const notChecked = { ...testHolding(2, 0.5, 0.25), crossCheck: { kind: 'not_checked', reason: 'not_applicable' } as const };
+    expect(issues(Holding.safeParse(notChecked))).toEqual([]);
+  });
+
   it('the cross-check compares the row’s own CoinGecko price', () => {
     const other = { kind: 'agree', coingeckoUnitUsd: 2, smallQuoteUnitUsd: 2, diffPct: 0, at, probeUsd: 1 } as const;
     expect(issues(WalletReport.safeParse(withCheck(other, false))).join('\n')).toMatch(/own CoinGecko price/);
@@ -496,7 +504,7 @@ describe('SourceHealth, WatchAlert, API errors and health', () => {
     expect(ApiErrorBody.safeParse({ error: e }).success).toBe(true);
     expect(ApiErrorBody.safeParse({ error: { code: 'no_buyers', message: 'x' } }).success).toBe(false);
     expect(Object.keys(API_ERROR_STATUS).sort()).toEqual(
-      ['internal', 'invalid_address', 'invalid_request', 'not_found', 'not_implemented', 'rate_limited', 'upstream_unavailable'].sort(),
+      ['internal', 'invalid_address', 'invalid_request', 'not_found', 'not_implemented', 'rate_limited', 'service_unavailable', 'upstream_unavailable'].sort(),
     );
     expect(Health.safeParse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 3, sources: [] }).success).toBe(true);
   });

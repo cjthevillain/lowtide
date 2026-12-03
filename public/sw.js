@@ -2,6 +2,9 @@
  * Lowtide service worker. It keeps the app's own files (scripts, styles, fonts, images) so pages open fast and the
  * app can be installed. It never stores market data: /api/ requests and pages always go to the network, and when
  * a page cannot load offline it shows /offline.html instead.
+ *
+ * Watch alerts arrive as web pushes ({ title, body, url, tag }, see src/contracts/watch.ts, WatchPushPayload): the
+ * worker shows them, and a click focuses an open Lowtide tab on the alert's page or opens it.
  */
 const VERSION = "lowtide-static-v1";
 const PRECACHE = ["/offline.html", "/brand/lockup-flat.svg", "/brand/favicon.svg", "/brand/icon-192.png"];
@@ -73,4 +76,42 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+/** A same-site path to open from a notification ("/watch"); anything else falls back to /watch. */
+const samePath = (u) => (typeof u === "string" && /^\/(?![/\\])/.test(u) ? u : "/watch");
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const title = typeof data.title === "string" && data.title ? data.title.slice(0, 80) : "Lowtide";
+  const body = typeof data.body === "string" ? data.body.slice(0, 280) : "";
+  const tag = typeof data.tag === "string" && data.tag ? data.tag.slice(0, 64) : undefined;
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag,
+      icon: "/brand/icon-192.png",
+      data: { url: samePath(data.url) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(samePath(event.notification.data && event.notification.data.url), self.location.origin);
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((tabs) => {
+      const ours = tabs.filter((c) => new URL(c.url).origin === self.location.origin);
+      const tab = ours.find((c) => new URL(c.url).pathname === target.pathname) || ours[0];
+      if (!tab) return self.clients.openWindow(target.href);
+      const shown = tab.focus();
+      if (new URL(tab.url).pathname === target.pathname || !("navigate" in tab)) return shown;
+      return shown.then((c) => (c || tab).navigate(target.href)).catch(() => shown);
+    }),
+  );
 });

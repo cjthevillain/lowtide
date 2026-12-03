@@ -34,33 +34,44 @@ function admit(d: ApiDeps, ip: string, startsWork: () => boolean): ApiResult<nev
 
 const fromEngine = <T>(r: { ok: true; value: T } | { ok: false; error: ApiError }): ApiResult<T> => (r.ok ? r : fail(r.error));
 
+const badSnapshot = (snapshot: string | null): ApiResult<never> | null =>
+  snapshot !== null && !SnapshotId.safeParse(snapshot).success
+    ? fail({ code: 'invalid_request', message: 'That snapshot id is not one of ours.', issues: [{ path: 'snapshot', message: 'snapshot id looks like snap_<id>' }] })
+    : null;
+
 /**
- * WalletReport for an address or the example basket. The first answer waits up to about 8 s for quotes; if some are
- * still on their way it comes back partial (`progress.complete: false`, rows `checking`). Ask again with
- * `snapshot=<snapshotId>` after `progress.pollAfterMs` to get the same snapshot with more rows filled in.
+ * WalletReport for an address or the example basket. The first answer comes back within about 2 s of the request
+ * (once balances and prices are read); if quotes are still on their way it is partial (`progress.complete: false`,
+ * rows `checking`). Ask again with `snapshot=<snapshotId>` after `progress.pollAfterMs` to get the same snapshot with
+ * more rows filled in.
  */
 export async function walletResult(address: string, snapshot: string | null, ip: string, d: ApiDeps = deps()): Promise<ApiResult<WalletReport>> {
   if (!WalletAddress.safeParse(address).success) return fail({ code: 'invalid_address', message: NOT_A_SOLANA_ADDRESS, field: 'address' });
-  if (snapshot !== null && !SnapshotId.safeParse(snapshot).success) {
-    return fail({ code: 'invalid_request', message: 'That snapshot id is not one of ours.', issues: [{ path: 'snapshot', message: 'snapshot id looks like snap_<id>' }] });
-  }
+  const bad = badSnapshot(snapshot);
+  if (bad) return bad;
   const engine = d.engine();
   const limited = admit(d, ip, () => engine.startsWork({ kind: 'wallet', address, snapshotId: snapshot }));
   if (limited) return limited;
   return fromEngine(await engine.wallet(address, { snapshotId: snapshot }));
 }
 
-/** TokenDetail for one token held by a wallet (or the example basket). The wallet address is required. */
-export async function tokenResult(mint: string, address: string | null, ip: string, d: ApiDeps = deps()): Promise<ApiResult<TokenDetail>> {
+/**
+ * TokenDetail for one token held by a wallet (or the example basket). The wallet address is required. With
+ * `snapshot` (the report's snapshotId) the page comes from that same snapshot while it is kept, so the token page
+ * shows the same balances, prices and quotes as the report; an unknown or expired id gets a fresh snapshot.
+ */
+export async function tokenResult(mint: string, address: string | null, ip: string, d: ApiDeps = deps(), snapshot: string | null = null): Promise<ApiResult<TokenDetail>> {
   if (!SolanaAddress.safeParse(mint).success) return fail({ code: 'invalid_address', message: NOT_A_SOLANA_ADDRESS, field: 'mint' });
   if (address === null || address === '') {
     return fail({ code: 'invalid_request', message: 'Give the wallet address too (?address=).', issues: [{ path: 'address', message: 'required' }] });
   }
   if (!WalletAddress.safeParse(address).success) return fail({ code: 'invalid_address', message: NOT_A_SOLANA_ADDRESS, field: 'address' });
+  const bad = badSnapshot(snapshot);
+  if (bad) return bad;
   const engine = d.engine();
-  const limited = admit(d, ip, () => engine.startsWork({ kind: 'token', address, mint }));
+  const limited = admit(d, ip, () => engine.startsWork({ kind: 'token', address, mint, snapshotId: snapshot }));
   if (limited) return limited;
-  return fromEngine(await engine.token(mint, address));
+  return fromEngine(await engine.token(mint, address, { snapshotId: snapshot }));
 }
 
 /** RoundTripCheck: X USDC in, sold straight back, both quoted now, "if the price stays the same". */
@@ -103,10 +114,10 @@ export async function getWallet(address: string, request: Request): Promise<Resp
   return toResponse(await walletResult(address, url.searchParams.get('snapshot'), clientIp(request)));
 }
 
-/** GET /api/token/$mint?address=<wallet or example-basket> -> TokenDetail */
+/** GET /api/token/$mint?address=<wallet or example-basket>[&snapshot=snap_...] -> TokenDetail */
 export async function getToken(mint: string, request: Request): Promise<Response> {
   const url = new URL(request.url);
-  return toResponse(await tokenResult(mint, url.searchParams.get('address'), clientIp(request)));
+  return toResponse(await tokenResult(mint, url.searchParams.get('address'), clientIp(request), undefined, url.searchParams.get('snapshot')));
 }
 
 /** GET /api/check?mint=<mint>&usd=<amount> -> RoundTripCheck */

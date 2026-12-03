@@ -47,6 +47,11 @@ export class TtlCache<V> {
     return this.map.size;
   }
 
+  /** The call in flight for `key`, if any (a caller with a lower priority may ride along on it at no cost). */
+  running(key: string): Promise<V> | null {
+    return this.inflight.get(key) ?? null;
+  }
+
   /** Run `fn` once per key at a time; callers that arrive while it runs get the same promise. */
   coalesce(key: string, fn: () => Promise<V>): Promise<V> {
     const running = this.inflight.get(key);

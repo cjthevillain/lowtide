@@ -9,11 +9,15 @@
  *
  * Quotes are cached for 20 s per (input, output, raw amount), and identical requests share one call. All quotes go
  * through one process-wide queue ordered by priority (the row's on-screen value), so the biggest holdings come first.
+ *
+ * A caller with a Budget (the watcher) first passes its own share limiter, then the shared queue at the budget's lower
+ * priority. It rides along on a visitor's identical call in flight, but a visitor never waits behind a budgeted call:
+ * budgeted calls are in flight under their own key, and every answer fills the same cache.
  */
 import { FRESHNESS_TTL_SEC, QUOTE_SLIPPAGE_BPS } from '@/contracts/rules';
 import { parseRaw } from '../amounts';
 import { TtlCache } from '../cache';
-import type { EngineContext } from '../context';
+import type { Budget, EngineContext } from '../context';
 import { callUpstream, type CallErr } from '../upstream';
 import { JUP_NO_ROUTE_CODES, JupError, JupQuote } from './schemas';
 
@@ -52,22 +56,27 @@ export class Jupiter {
     this.ctx.limiters.jupiter.bump(tag, priority);
   }
 
-  async quote(inMint: string, outMint: string, amount: bigint, opts: { priority?: number; deadline?: number; tag?: string } = {}): Promise<QuoteResult> {
+  async quote(inMint: string, outMint: string, amount: bigint, opts: { priority?: number; deadline?: number; tag?: string; budget?: Budget | null } = {}): Promise<QuoteResult> {
     const key = `${inMint}:${outMint}:${amount}`;
     const hit = this.cache.fresh(key);
     if (hit) return hit.value;
     const { ctx } = this;
     const lim = ctx.limiters.jupiter;
-    const result = await this.cache.coalesce(key, async () => {
+    const budget = opts.budget ?? null;
+    if (budget) {
+      const visitor = this.cache.running(key);
+      if (visitor) return visitor;
+    }
+    const result = await this.cache.coalesce(budget ? `${budget.name}:${key}` : key, async () => {
       const url = `${ctx.config.jupiterBase}/swap/v1/quote?inputMint=${inMint}&outputMint=${outMint}&amount=${amount}&slippageBps=${QUOTE_SLIPPAGE_BPS}`;
       const r = await callUpstream(ctx, {
         source: 'jupiter',
         url,
         init: { headers: { accept: 'application/json' } },
-        limiters: [lim],
-        priority: opts.priority,
+        limiters: budget ? [budget.jupiter, lim] : [lim],
+        priority: budget ? budget.priority : opts.priority,
         deadline: opts.deadline,
-        tag: opts.tag,
+        tag: budget ? `${budget.name}:${opts.tag ?? ''}` : opts.tag,
         timeoutMs: 8_000,
         onHeaders: (h, now) => {
           const remaining = Number(h.get('x-ratelimit-remaining'));

@@ -29,12 +29,12 @@ export const fetchWalletReport = createServerFn({ method: 'GET' })
     return walletResult(data.address, data.snapshot, await ip());
   });
 
-/** fetchTokenDetail({ data: { mint, address } }) */
+/** fetchTokenDetail({ data: { mint, address, snapshot? } }): with `snapshot`, the page comes from that report's snapshot */
 export const fetchTokenDetail = createServerFn({ method: 'GET' })
-  .validator((d: { mint: string; address: string }) => ({ mint: str(obj(d).mint) ?? '', address: str(obj(d).address) }))
+  .validator((d: { mint: string; address: string; snapshot?: string | null }) => ({ mint: str(obj(d).mint) ?? '', address: str(obj(d).address), snapshot: str(obj(d).snapshot) }))
   .handler(async ({ data }) => {
     const { tokenResult } = await import('./api');
-    return tokenResult(data.mint, data.address, await ip());
+    return tokenResult(data.mint, data.address, await ip(), undefined, data.snapshot);
   });
 
 /** fetchRoundTrip({ data: { mint, usd } }) */

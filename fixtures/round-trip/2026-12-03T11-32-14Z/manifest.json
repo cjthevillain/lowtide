@@ -1,0 +1,8 @@
+{
+  "what": "Raw responses behind one real round trip (Check before you buy: DELIA, $100), through /api/check. TEST ONLY. No wallet.",
+  "clockMs": 1796297534552,
+  "startedAt": "2026-12-03T11:32:14.552Z",
+  "finishedAt": "2026-12-03T11:32:14.994Z",
+  "calls": 12,
+  "addressesRemoved": []
+}

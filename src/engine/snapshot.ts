@@ -11,13 +11,23 @@
  *     makes them a lookalike. Rows under the dust line and frozen rows are not quoted.
  *  4. Quotes, biggest on-screen value first: the whole amount, plus the cross-check probe (CROSS_CHECK_PROBE_USD at
  *     the CoinGecko price) for rows worth more than that; for smaller rows the full sale is the probe. When a row's
- *     sale has a route, its route's pools are looked up for listed pool fees. Then the row is done.
+ *     sale has a route, its route's pools are looked up for listed pool fees. When it has none and the token's one
+ *     named top pool looks empty, the token's pool list is read for the Dead rule. Then the row is done.
+ *
+ * The example basket's amounts are fixed, so it does not need the RPC for balances; when the RPC cannot give its mint
+ * facts either, it uses the fixed facts in example-basket.ts (facts that cannot change once set). Only the network
+ * fee is then unknown.
+ *
+ * Watch mode (`budget` set, used by the watcher only): every call passes the watcher's share limiters first, at a
+ * priority below every visitor's; only the full sale is quoted (no probe: the watcher needs no cross-check); no network
+ * fee and no pool fees are read; quotes may start up to WATCH_QUOTE_DEADLINE_MS after the snapshot began. A watch
+ * snapshot is never served to a visitor.
  */
 import type { ExitDoor, TokenRef } from '@/contracts/client';
 import { usdOf } from './amounts';
-import { isDust, probeRaw } from './classify';
-import type { EngineContext } from './context';
-import { EXAMPLE_BASKET } from './example-basket';
+import { bestPool, isDust, noRouteStatus, probeRaw } from './classify';
+import type { Budget, EngineContext } from './context';
+import { EXAMPLE_BASKET, EXAMPLE_FACTS_CHECKED_AT, exampleFacts } from './example-basket';
 import { findLookalike, type LookalikeHit } from './lookalike';
 import type { CgPoolMeta, CoinGecko, CoinIndex } from './sources/coingecko';
 import type { Jupiter, QuoteResult } from './sources/jupiter';
@@ -30,6 +40,13 @@ export const WSOL_DECIMALS = 9;
 
 /** Quotes not started within this long after the snapshot began are dropped (they would be too old to sit beside it). */
 export const QUOTE_DEADLINE_MS = 60_000;
+/** The same for a watch snapshot, whose quotes go at the watcher's slower share of the quote budget. */
+export const WATCH_QUOTE_DEADLINE_MS = 150_000;
+
+export type SnapshotOptions = {
+  /** Watch mode: the watcher's share limiters (see the header). Null or absent for every visitor's snapshot. */
+  budget?: Budget | null;
+};
 
 export type Plan = 'quote' | 'dust' | 'frozen' | 'unpriced';
 
@@ -50,6 +67,13 @@ export type Row = {
   factsAt: number;
   price: { usd: number | null; change24hPct: number | null; at: number; status: 'ok' | 'not_listed' | 'error' };
   topPools: CgPoolMeta[];
+  /** CoinGecko's total reserve across the token's pools (tokens/multi total_reserve_in_usd); null when unknown. */
+  totalReserve: { usd: number; at: number } | null;
+  /**
+   * The token's pool list (tokens/{mint}/pools, first page), read only for a row whose full sale found no route while
+   * its one named top pool looks empty: the Dead rule then looks at every listed pool, not only that one.
+   */
+  poolList: CgPoolMeta[] | null;
   lookalike: LookalikeHit | null;
   onScreenCg: number | null;
   plan: Plan;
@@ -97,6 +121,9 @@ export class WalletSnapshot {
   /** CoinGecko prices of the sale currencies (USDC, wSOL), used to turn quote outputs into USD. */
   quoteCurrency = new Map<string, { usd: number; at: number; decimals: number }>();
   holdingsAt = 0;
+  /** Whether rows get the cross-check probe (false in watch mode). */
+  readonly probes: boolean;
+  readonly budget: Budget | null;
   readonly ready: Promise<void>;
   private listeners = new Set<() => void>();
   private allDone: Promise<void> = Promise.resolve();
@@ -105,10 +132,13 @@ export class WalletSnapshot {
     private readonly ctx: EngineContext,
     private readonly src: Sources,
     readonly address: string,
+    opts: SnapshotOptions = {},
   ) {
     this.createdAt = ctx.now();
     this.id = newSnapshotId(this.createdAt, ctx.random);
     this.example = address === 'example-basket';
+    this.budget = opts.budget ?? null;
+    this.probes = !this.budget;
     this.ready = this.load();
     // A failed load is reported to whoever asks; keep it from surfacing as an unhandled rejection meanwhile.
     this.ready.catch(() => {});
@@ -156,7 +186,7 @@ export class WalletSnapshot {
   }
 
   private async load(): Promise<void> {
-    const { ctx, src } = this;
+    const { ctx, src, budget } = this;
     const deadline = this.createdAt + 25_000;
 
     // 1. What the wallet holds.
@@ -172,9 +202,9 @@ export class WalletSnapshot {
       this.holdingsAt = this.createdAt;
     } else {
       const [bal, spl, t22] = await Promise.all([
-        src.rpc.balance(this.address, deadline),
-        src.rpc.tokenAccounts(this.address, SPL_TOKEN_PROGRAM, deadline),
-        src.rpc.tokenAccounts(this.address, TOKEN_2022_PROGRAM, deadline),
+        src.rpc.balance(this.address, deadline, budget),
+        src.rpc.tokenAccounts(this.address, SPL_TOKEN_PROGRAM, deadline, budget),
+        src.rpc.tokenAccounts(this.address, TOKEN_2022_PROGRAM, deadline, budget),
       ]);
       for (const r of [bal, spl, t22]) {
         if (!r.ok) throw new BaseError('solana_rpc', r.retryAfterMs ? Math.max(1, Math.ceil(r.retryAfterMs / 1000)) : null, r.message);
@@ -210,21 +240,23 @@ export class WalletSnapshot {
 
     // 2. Facts, prices, names, the lookalike index, the epoch and the network fee.
     const mints = [...entries.keys()];
-    const [facts, prices, tokens, index, epoch, fee] = await Promise.all([
-      src.rpc.mintFacts(mints, deadline),
-      src.cg.tokenPrices([...mints, USDC_MINT, WSOL_MINT], deadline),
-      src.cg.tokenData(mints, deadline),
-      src.cg.coinIndex(deadline),
-      src.rpc.epoch(deadline),
-      src.rpc.networkFee(deadline),
+    const [factsRead, prices, tokens, index, epoch, fee] = await Promise.all([
+      src.rpc.mintFacts(mints, deadline, budget),
+      src.cg.tokenPrices([...mints, USDC_MINT, WSOL_MINT], deadline, budget),
+      src.cg.tokenData(mints, deadline, budget),
+      src.cg.coinIndex(deadline, budget),
+      src.rpc.epoch(deadline, budget),
+      budget ? Promise.resolve(null) : src.rpc.networkFee(deadline),
     ]);
+    // The example basket falls back on its fixed facts when the RPC cannot give them (example-basket.ts).
+    const facts = !factsRead.ok && this.example ? { ok: true as const, value: exampleFacts(), at: Date.parse(EXAMPLE_FACTS_CHECKED_AT) } : factsRead;
     if (!facts.ok) throw new BaseError('solana_rpc', facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null, facts.message);
     const priceErrors = [...prices.values()].filter((p) => p.kind === 'error');
     if (mints.length && priceErrors.length === prices.size) {
       const e = priceErrors[0];
       throw new BaseError('coingecko', e?.kind === 'error' && e.error.retryAfterMs ? Math.ceil(e.error.retryAfterMs / 1000) : null, 'CoinGecko prices could not be read.');
     }
-    if (fee.ok) this.networkFee = { value: fee.value, at: fee.at };
+    if (fee?.ok) this.networkFee = { value: fee.value, at: fee.at };
     for (const [mint, decimals] of [
       [USDC_MINT, USDC_DECIMALS],
       [WSOL_MINT, WSOL_DECIMALS],
@@ -257,7 +289,7 @@ export class WalletSnapshot {
       }
       const onScreenCg = priceUsd !== null ? usdOf(amountRaw, f.decimals, priceUsd) : null;
       const plan: Plan = frozen ? 'frozen' : priceUsd === null ? 'unpriced' : isDust(onScreenCg!) ? 'dust' : 'quote';
-      const small = plan === 'quote' ? probeRaw(amountRaw, f.decimals, priceUsd!) : null;
+      const small = plan === 'quote' && this.probes ? probeRaw(amountRaw, f.decimals, priceUsd!) : null;
       rows.push({
         mint,
         token: { mint, symbol, name, logoUrl: meta?.logoUrl ?? null, tokenProgram: f.program },
@@ -276,6 +308,8 @@ export class WalletSnapshot {
           status: p?.kind === 'ok' ? 'ok' : p?.kind === 'not_listed' ? 'not_listed' : 'error',
         },
         topPools: meta?.topPools ?? [],
+        totalReserve: meta && meta.totalReserveUsd !== null ? { usd: meta.totalReserveUsd, at: meta.at } : null,
+        poolList: null,
         lookalike,
         onScreenCg,
         plan,
@@ -292,13 +326,14 @@ export class WalletSnapshot {
     this.rows = rows;
 
     // 4. Quotes, biggest first. Not awaited: the report can be served while they arrive.
-    const quoteDeadline = this.createdAt + QUOTE_DEADLINE_MS;
+    const quoteDeadline = this.createdAt + (budget ? WATCH_QUOTE_DEADLINE_MS : QUOTE_DEADLINE_MS);
     this.allDone = Promise.all(rows.filter((r) => r.plan === 'quote').map((r) => this.quoteRow(r, quoteDeadline))).then(() => {});
   }
 
   private async quoteRow(r: Row, deadline: number): Promise<void> {
     const { jup, cg } = this.src;
-    const opts = { priority: r.onScreenCg ?? 0, deadline, tag: r.mint };
+    const { budget } = this;
+    const opts = { priority: r.onScreenCg ?? 0, deadline, tag: r.mint, budget };
     try {
       const [full, small] = await Promise.all([
         jup.quote(r.mint, r.outMint, r.amountRaw, opts),
@@ -306,10 +341,15 @@ export class WalletSnapshot {
       ]);
       r.full = full;
       r.small = small;
-      if (full.kind === 'route') {
+      if (full.kind === 'route' && !budget) {
         const keys = [...new Set(full.legs.map((l) => l.ammKey))];
         const pools = await cg.poolDataSoon(keys, deadline);
         r.poolFees = poolFeeEstimate(full.legs, pools, (m) => this.priceOf(m), this.ctx.now());
+      }
+      if (full.kind === 'no_route' && noRouteStatus(bestPool(r.topPools)) === 'dead') {
+        // tokens/multi names one top pool; before calling the token Dead, look at every pool CoinGecko lists for it.
+        const list = await cg.tokenPools(r.mint, deadline, budget);
+        if (list.ok) r.poolList = list.value ?? [];
       }
     } catch {
       // Quote clients never throw; this guards against a bug turning into a row stuck on "Checking".
