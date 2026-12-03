@@ -53,6 +53,16 @@ const PATHS = {
     </>
   ),
   done: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  // Added for the app screens: the "to" arrow, the sort arrow, the keypad delete key and refresh.
+  arrow: <path d="M5 12h14m0 0-5-5m5 5-5 5" />,
+  up: <path d="M12 19V5m0 0-5 5m5-5 5 5" />,
+  backspace: (
+    <>
+      <path d="M9 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-6-6z" />
+      <path d="m12 10 4 4m0-4-4 4" />
+    </>
+  ),
+  refresh: <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;

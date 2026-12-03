@@ -1,21 +1,160 @@
-/** Check before you buy: a round trip (buy, then sell straight back). Data: GET /api/check?mint=&usd= */
-import { createFileRoute } from "@tanstack/react-router";
-import { ROUND_TRIP_ASSUMPTION_TEXT } from "@/contracts/client";
+/**
+ * Check before you buy: a round trip (buy, then sell straight back, if the price stays the same).
+ * Data: GET /api/check?mint=&usd=. Steps live in the URL: no token yet, ?mint= (the amount), ?mint=&usd= (the result).
+ */
+import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { isSolanaAddress, type RoundTripCheck, type SourceHealth } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { EmptyState } from "@/components/EmptyState";
-import { PageHeader } from "@/components/PageHeader";
+import { Icon } from "@/components/Icon";
+import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHealthBanner";
+import { formatUtc } from "@/lib/format";
+import { api, keys } from "@/components/app/data/api";
+import { useSession } from "@/components/app/data/session";
+import { load, useResource } from "@/components/app/data/store";
+import { useWalletResource } from "@/components/app/data/wallet";
+import { AmountStep, MAX_USD, RoundTripResult, TokenCard, TokenPickerSheet, tokenChoices, type TokenChoice } from "@/components/app/check/CheckParts";
+import { LoadErrorState } from "@/components/app/report/States";
+import { useIsDesktop } from "@/components/app/ui/motion";
+import { Skeleton, TokenLogo, buttonClass } from "@/components/app/ui/primitives";
+
+type Search = { mint?: string; usd?: number };
 
 export const Route = createFileRoute("/_app/check")({
+  validateSearch: (s: Record<string, unknown>): Search => {
+    const mint = typeof s.mint === "string" && isSolanaAddress(s.mint) ? s.mint : undefined;
+    const usd = Number(s.usd);
+    return { mint, usd: mint && usd > 0 && usd <= MAX_USD ? Math.round(usd * 100) / 100 : undefined };
+  },
   head: () => ({ meta: [{ title: "Check before you buy · Lowtide" }] }),
   component: CheckPage,
 });
 
+const NO_SOURCES: SourceHealth[] = [];
+const TITLE = "Check before you buy";
+
 function CheckPage() {
+  const { mint, usd } = Route.useSearch();
+  const navigate = useNavigate({ from: "/check" });
+  const desktop = useIsDesktop();
+  const inView = useSession((s) => s.walletInView);
+  // Tokens to pick from: the wallet opened in this tab, if its report is already here (no extra request).
+  const wallet = useWalletResource(inView, false);
+  const choices = tokenChoices(wallet.data);
+  const result = useResource<RoundTripCheck>(mint && usd ? keys.check(mint, usd) : null, (s) => api.check(mint!, usd!, s));
+  usePublishSourceHealth(result.data?.sourceHealth ?? NO_SOURCES, result.reload);
+  const [amount, setAmount] = useState(usd ? String(usd) : "500");
+  const [picker, setPicker] = useState(false);
+
+  const check = result.data;
+  const choice: TokenChoice | null = mint
+    ? (choices.find((c) => c.mint === mint) ?? { mint, token: check && check.token.mint === mint ? check.token : null, priceUsd: null })
+    : null;
+
+  const review = () => {
+    const n = Number(amount);
+    if (!mint || !(n > 0)) return;
+    const value = Math.round(n * 100) / 100;
+    // Always fresh quotes for a review.
+    load(keys.check(mint, value), (s) => api.check(mint, value, s), true);
+    void navigate({ search: { mint, usd: value } });
+  };
+  const pick = (m: string) => {
+    setPicker(false);
+    void navigate({ search: { mint: m } });
+  };
+
+  const note = `Buy and sell quotes: Jupiter${check ? ` · Quoted ${formatUtc(check.snapshotAt)}` : ""}`;
+  const credit = <Attribution quotes={false} note={note} className="text-center lg:text-right" />;
+
+  const resultBody =
+    mint && usd ? (
+      check ? (
+        <RoundTripResult check={check} />
+      ) : result.status === "error" && result.error ? (
+        <LoadErrorState error={result.error} what="this round trip" onRetry={result.reload} />
+      ) : (
+        <div className="flex flex-col gap-4" aria-busy="true" data-testid="check-loading">
+          <p className="sr-only" role="status">
+            Getting buy and sell quotes
+          </p>
+          <Skeleton className="h-5 w-64 rounded-tile" />
+          <Skeleton className="h-15 w-48 rounded-tile" />
+          <Skeleton className="h-5 w-40 rounded-tile" />
+          <Skeleton className="mt-4 h-48 w-full rounded-card" />
+        </div>
+      )
+    ) : null;
+
+  const pickerSheet = <TokenPickerSheet open={picker} onClose={() => setPicker(false)} choices={choices} onPick={pick} />;
+  const empty = (
+    <EmptyState
+      icon="check"
+      title="Pick a token to check"
+      body="Paste a token address, or pick one you hold. Both quotes are live; nothing is bought or signed."
+      action={
+        <button type="button" onClick={() => setPicker(true)} className={buttonClass("secondary")}>
+          Pick a token
+        </button>
+      }
+    />
+  );
+
+  // Phones: the result is its own step with a back button to the amount.
+  if (!desktop && mint && usd) {
+    return (
+      <>
+        <header className="grid min-h-14 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void navigate({ search: { mint } })}
+            aria-label="Change the amount"
+            className="flex size-11 items-center justify-center rounded-pill bg-surface-2 text-fg-1 hover:bg-surface-3"
+          >
+            <Icon name="back" size={20} />
+          </button>
+          <div className="flex min-w-0 items-center justify-center gap-2">
+            {choice?.token ? <TokenLogo token={choice.token} size={28} /> : null}
+            <p className="truncate text-body font-semibold text-fg-1">{choice?.token?.name ?? "Token"}</p>
+            {choice?.token ? <span className="shrink-0 text-callout text-fg-2">{choice.token.symbol}</span> : null}
+          </div>
+          <span />
+        </header>
+        <h1 className="sr-only">{TITLE}</h1>
+        <SourceHealthSlot />
+        {resultBody}
+        <footer className="mt-auto pt-6">{credit}</footer>
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHeader title="Check before you buy" sub={`See how much comes back if you buy a token and sell it straight back, ${ROUND_TRIP_ASSUMPTION_TEXT}.`} />
-      <EmptyState icon="check" title="Pick a token to check" body="Paste a token address and an amount. Both quotes are live, nothing is bought or signed." />
-      <Attribution note="Buy and sell quotes: Jupiter" quotes={false} />
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-2 lg:px-0">
+        <h1 className="text-title text-fg-1">{TITLE}</h1>
+        <div className="hidden lg:block">{credit}</div>
+      </header>
+      <SourceHealthSlot />
+      {!mint ? (
+        empty
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+          <section aria-label="Amount" className="flex flex-col gap-6 lg:rounded-card lg:bg-surface-1 lg:p-6">
+            <TokenCard choice={choice!} onOpen={() => setPicker(true)} />
+            <AmountStep amount={amount} setAmount={setAmount} desktop={desktop} onReview={review} busy={false} />
+          </section>
+          {desktop ? (
+            <section aria-label="Round trip" className="rounded-card bg-surface-1 p-6">
+              {resultBody ?? (
+                <p className="py-12 text-center text-callout text-fg-2">Pick an amount and press Review to see what comes back, if the price stays the same.</p>
+              )}
+            </section>
+          ) : null}
+        </div>
+      )}
+      <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>
+      {pickerSheet}
     </>
   );
 }

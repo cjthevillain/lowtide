@@ -18,12 +18,14 @@ import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as LabTokensRouteImport } from './routes/lab/tokens'
 import { Route as SPctRouteImport } from './routes/s/$pct'
+import { Route as AppWIndexRouteImport } from './routes/_app/w/index'
 import { Route as AppWAddressRouteRouteImport } from './routes/_app/w/$address/route'
 import { Route as ApiOgSiteRouteImport } from './routes/api/og/site'
 import { Route as ApiTokenInfoMintRouteImport } from './routes/api/token-info/$mint'
 import { Route as ApiTokenMintRouteImport } from './routes/api/token/$mint'
 import { Route as ApiWalletAddressRouteImport } from './routes/api/wallet/$address'
 import { Route as AppWAddressIndexRouteImport } from './routes/_app/w/$address/index'
+import { Route as AppWAddressHoldingsRouteImport } from './routes/_app/w/$address/holdings'
 import { Route as ApiOgSharePctRouteImport } from './routes/api/og/share/$pct'
 import { Route as AppWAddressTMintRouteImport } from './routes/_app/w/$address/t/$mint'
 
@@ -71,6 +73,11 @@ const SPctRoute = SPctRouteImport.update({
   path: '/s/$pct',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppWIndexRoute = AppWIndexRouteImport.update({
+  id: '/w/',
+  path: '/w/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWAddressRouteRoute = AppWAddressRouteRouteImport.update({
   id: '/w/$address',
   path: '/w/$address',
@@ -101,6 +108,11 @@ const AppWAddressIndexRoute = AppWAddressIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppWAddressRouteRoute,
 } as any)
+const AppWAddressHoldingsRoute = AppWAddressHoldingsRouteImport.update({
+  id: '/holdings',
+  path: '/holdings',
+  getParentRoute: () => AppWAddressRouteRoute,
+} as any)
 const ApiOgSharePctRoute = ApiOgSharePctRouteImport.update({
   id: '/api/og/share/$pct',
   path: '/api/og/share/$pct',
@@ -126,6 +138,8 @@ export interface FileRoutesByFullPath {
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/w/': typeof AppWIndexRoute
+  '/w/$address/holdings': typeof AppWAddressHoldingsRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/w/$address/': typeof AppWAddressIndexRoute
   '/w/$address/t/$mint': typeof AppWAddressTMintRoute
@@ -143,6 +157,8 @@ export interface FileRoutesByTo {
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/w': typeof AppWIndexRoute
+  '/w/$address/holdings': typeof AppWAddressHoldingsRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/w/$address': typeof AppWAddressIndexRoute
   '/w/$address/t/$mint': typeof AppWAddressTMintRoute
@@ -163,6 +179,8 @@ export interface FileRoutesById {
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
+  '/_app/w/': typeof AppWIndexRoute
+  '/_app/w/$address/holdings': typeof AppWAddressHoldingsRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/_app/w/$address/': typeof AppWAddressIndexRoute
   '/_app/w/$address/t/$mint': typeof AppWAddressTMintRoute
@@ -183,6 +201,8 @@ export interface FileRouteTypes {
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/w/'
+    | '/w/$address/holdings'
     | '/api/og/share/$pct'
     | '/w/$address/'
     | '/w/$address/t/$mint'
@@ -200,6 +220,8 @@ export interface FileRouteTypes {
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/w'
+    | '/w/$address/holdings'
     | '/api/og/share/$pct'
     | '/w/$address'
     | '/w/$address/t/$mint'
@@ -219,6 +241,8 @@ export interface FileRouteTypes {
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
+    | '/_app/w/'
+    | '/_app/w/$address/holdings'
     | '/api/og/share/$pct'
     | '/_app/w/$address/'
     | '/_app/w/$address/t/$mint'
@@ -303,6 +327,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SPctRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/w/': {
+      id: '/_app/w/'
+      path: '/w'
+      fullPath: '/w/'
+      preLoaderRoute: typeof AppWIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/w/$address': {
       id: '/_app/w/$address'
       path: '/w/$address'
@@ -345,6 +376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWAddressIndexRouteImport
       parentRoute: typeof AppWAddressRouteRoute
     }
+    '/_app/w/$address/holdings': {
+      id: '/_app/w/$address/holdings'
+      path: '/holdings'
+      fullPath: '/w/$address/holdings'
+      preLoaderRoute: typeof AppWAddressHoldingsRouteImport
+      parentRoute: typeof AppWAddressRouteRoute
+    }
     '/api/og/share/$pct': {
       id: '/api/og/share/$pct'
       path: '/api/og/share/$pct'
@@ -363,11 +401,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppWAddressRouteRouteChildren {
+  AppWAddressHoldingsRoute: typeof AppWAddressHoldingsRoute
   AppWAddressIndexRoute: typeof AppWAddressIndexRoute
   AppWAddressTMintRoute: typeof AppWAddressTMintRoute
 }
 
 const AppWAddressRouteRouteChildren: AppWAddressRouteRouteChildren = {
+  AppWAddressHoldingsRoute: AppWAddressHoldingsRoute,
   AppWAddressIndexRoute: AppWAddressIndexRoute,
   AppWAddressTMintRoute: AppWAddressTMintRoute,
 }
@@ -380,6 +420,7 @@ interface AppRouteChildren {
   AppHowRoute: typeof AppHowRoute
   AppWatchRoute: typeof AppWatchRoute
   AppWAddressRouteRoute: typeof AppWAddressRouteRouteWithChildren
+  AppWIndexRoute: typeof AppWIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -387,6 +428,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppHowRoute: AppHowRoute,
   AppWatchRoute: AppWatchRoute,
   AppWAddressRouteRoute: AppWAddressRouteRouteWithChildren,
+  AppWIndexRoute: AppWIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

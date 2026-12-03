@@ -1,14 +1,19 @@
 /**
- * App chrome for every app page: desktop sidebar from 1024 px, mobile bottom tab bar below that, and the
- * source-health banner slot above the page content. The landing page does not use it.
+ * App chrome for every app page: desktop sidebar from 1024 px, mobile bottom tab bar below that. The source-health
+ * banner context lives here; each page places <SourceHealthSlot /> where its design puts the banner (under the page
+ * header). The landing page does not use this shell.
  */
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { SourceHealthProvider, SourceHealthSlot } from "../SourceHealthBanner";
+import { Link, useParams } from "@tanstack/react-router";
+import { SourceHealthProvider } from "../SourceHealthBanner";
+import { SidebarWallet } from "../app/WalletMenu";
+import { useSession } from "../app/data/session";
 import { Logo } from "./Logo";
 import { SidebarLinks, TabLinks } from "./NavLinks";
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const params = useParams({ strict: false }) as { address?: string };
+  const inView = useSession((s) => s.walletInView);
   return (
     <SourceHealthProvider>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-fg-1 focus:px-4 focus:py-2 focus:text-on-light">
@@ -21,12 +26,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav aria-label="Main">
           <SidebarLinks />
         </nav>
-        {/* Bottom of the sidebar: the wallet chip. */}
-        <div className="mt-auto" data-slot="sidebar-footer" />
+        <div className="mt-auto" data-slot="sidebar-footer">
+          <SidebarWallet address={params.address ?? inView} />
+        </div>
       </aside>
       <div className="lg:pl-sidebar">
-        <main id="main" className="app-main mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 lg:px-8 lg:pt-8">
-          <SourceHealthSlot />
+        <main id="main" className="app-main mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 lg:px-8 lg:pt-6">
           {children}
         </main>
       </div>

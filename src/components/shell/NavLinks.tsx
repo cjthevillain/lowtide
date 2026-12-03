@@ -1,19 +1,22 @@
 import type { ReactNode } from "react";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { Icon } from "../Icon";
+import { useSession } from "../app/data/session";
 import { NAV_ITEMS, activeKey, type NavItem } from "./nav";
 
-/** One nav entry as a link. Wallet points at the wallet in view, or home. */
+/** One nav entry as a link. Wallet points at the wallet in view (in the URL, or opened earlier in this tab), or Start. */
 function NavLink({ item, active, className, children }: { item: NavItem; active: boolean; className: string; children: ReactNode }) {
   const params = useParams({ strict: false }) as { address?: string };
+  const inView = useSession((s) => s.walletInView);
   const common = { className, "aria-current": active ? ("page" as const) : undefined };
   if (item.key === "wallet") {
-    return params.address ? (
-      <Link to="/w/$address" params={{ address: params.address }} {...common}>
+    const address = params.address ?? inView;
+    return address ? (
+      <Link to="/w/$address" params={{ address }} {...common}>
         {children}
       </Link>
     ) : (
-      <Link to="/" {...common}>
+      <Link to="/w" {...common}>
         {children}
       </Link>
     );
@@ -39,7 +42,7 @@ export function SidebarLinks() {
           <NavLink
             item={item}
             active={active === item.key}
-            className={`flex min-h-chip items-center gap-3 rounded-tile px-3 text-callout font-medium ${active === item.key ? "bg-surface-2 text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
+            className={`flex min-h-chip items-center gap-3 rounded-tile px-3 text-callout transition-colors ${active === item.key ? "bg-surface-2 font-semibold text-fg-1" : "font-medium text-fg-2 hover:bg-surface-1 hover:text-fg-1"}`}
           >
             <Icon name={item.icon} size={20} />
             {item.label}

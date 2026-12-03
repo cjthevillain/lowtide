@@ -1,0 +1,450 @@
+/**
+ * TEST DATA for the app screen tests and review screenshots. Never imported by app code, never in the build.
+ *
+ * Everything starts from the recorded example basket (fixtures/example-basket.json: real tokens, real CoinGecko
+ * prices and real Jupiter quotes recorded on 2 Dec 2026) and the raw quotes recorded with it. Variants change that
+ * data to reach each screen state (a wallet instead of the example, a failed quote, a lookalike, a slow source...).
+ * Those changes are test inputs, not market data: they are labelled "test data" in every screenshot caption.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { CurvePoint, Holding, Reason, RoundTripCheck, SourceHealth, Tile, TokenDetail, WalletReport } from '../src/contracts';
+import { TEST_WALLET } from './fixtures';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RECORDED = path.join(root, 'fixtures/recorded/2026-12-02T18-12-19Z');
+const readJson = <T>(p: string): T => JSON.parse(fs.readFileSync(p, 'utf8')) as T;
+const clone = <T>(v: T): T => structuredClone(v);
+
+/** The recorded example basket, as served for /w/example-basket. */
+export const exampleReport = (): WalletReport => readJson<WalletReport>(path.join(root, 'fixtures/example-basket.json'));
+
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+/** Move every timestamp so the snapshot was put together `agoSec` seconds ago (order and gaps are kept). */
+export function shiftTimes<T>(payload: T, snapshotAt: string, agoSec: number): T {
+  const delta = Date.now() - agoSec * 1000 - Date.parse(snapshotAt);
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'string' && ISO.test(v)) return new Date(Date.parse(v) + delta).toISOString();
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  return walk(payload) as T;
+}
+
+const SOL_PRICE = () => exampleReport().holdings.find((h) => h.token.symbol === 'SOL')!.priceUsd.value!;
+const bySymbol = (r: WalletReport, s: string) => r.holdings.find((h) => h.token.symbol === s)!;
+const lowtide = (at: string, from: ('coingecko' | 'jupiter' | 'solana_rpc' | 'example')[]) => ({ source: 'lowtide' as const, at, from });
+
+/** Recompute the totals from the rows (the same rules the contract checks). */
+export function retotal(r: WalletReport): WalletReport {
+  const at = r.snapshotAt;
+  const inT = r.holdings.filter((h) => h.inTotals);
+  const screen = inT.reduce((s, h) => s + (h.onScreenUsd.value ?? 0), 0);
+  const sell = inT.reduce((s, h) => s + (h.sellNowUsd.value ?? 0), 0);
+  const noBuyers = inT.filter((h) => h.quote.kind === 'no_route').reduce((s, h) => s + (h.onScreenUsd.value ?? 0), 0);
+  const slips = inT.filter((h) => h.quote.kind === 'quoted').reduce((s, h) => s + (h.onScreenUsd.value! - h.sellNowUsd.value!), 0);
+  const from = ['coingecko', 'jupiter'] as ('coingecko' | 'jupiter' | 'solana_rpc' | 'example')[];
+  const count = (s: Holding['status']) => r.holdings.filter((h) => h.status === s).length;
+  const raw = screen > 0 ? (sell / screen) * 100 : 0;
+  const quotedIn = inT.filter((h) => h.feesInQuote !== null);
+  const legs = quotedIn.reduce((a, h) => ({ withFee: a.withFee + h.feesInQuote!.poolLegs.withFee, total: a.total + h.feesInQuote!.poolLegs.total }), { withFee: 0, total: 0 });
+  const waiting = r.holdings.filter((h) => h.quote.kind === 'not_quoted' && h.quote.reason === 'pending').length;
+  const toQuote = r.holdings.filter((h) => !(h.quote.kind === 'not_quoted' && h.quote.reason !== 'pending')).length;
+  r.progress = { complete: waiting === 0, rowsDone: toQuote - waiting, rowsToQuote: toQuote, pollAfterMs: waiting ? 1000 : null };
+  r.totals = {
+    ...r.totals,
+    fees: { ...r.totals.fees, poolFeeLegs: legs },
+    onScreenUsd: { value: screen, ...lowtide(at, from) },
+    ifSoldNowUsd: { value: sell, ...lowtide(at, from) },
+    pctReal: screen > 0 ? { value: Math.min(raw, 100), raw, priceLag: raw > 100, ...lowtide(at, from) } : { value: null, reason: 'not_applicable' },
+    gap: {
+      totalUsd: { value: screen - sell, ...lowtide(at, from) },
+      priceSlipsUsd: { value: slips, ...lowtide(at, from) },
+      noBuyersUsd: { value: noBuyers, ...lowtide(at, from) },
+    },
+    counts: {
+      holdings: r.holdings.length,
+      inTotals: inT.length,
+      notInTotals: r.holdings.length - inT.length,
+      byStatus: {
+        sells_in_full: count('sells_in_full'),
+        price_slips: count('price_slips'),
+        no_buyers: count('no_buyers'),
+        dead: count('dead'),
+        lookalike: count('lookalike'),
+        unavailable: count('unavailable'),
+        checking: count('checking'),
+        not_checked: count('not_checked'),
+      },
+    },
+  };
+  return r;
+}
+
+/**
+ * The example basket as if it were a pasted wallet (TEST_WALLET, a generated key), checked `agoSec` seconds ago,
+ * with three empty token accounts to clean up and a network fee estimate. Test data.
+ */
+export function walletReport(agoSec = 5): WalletReport {
+  const r = clone(exampleReport());
+  r.address = TEST_WALLET;
+  r.example = null;
+  r.snapshotId = 'snap_e2e_wallet_0001';
+  const at = r.snapshotAt;
+  for (const h of r.holdings) {
+    h.snapshotId = r.snapshotId;
+    h.amount.source = 'solana_rpc';
+    h.transferFeeBps = { value: 0, source: 'solana_rpc', at };
+    for (const k of ['onScreenUsd', 'sellNowUsd'] as const) {
+      const m = h[k];
+      if ('from' in m && m.from) m.from = m.from.map((s) => (s === 'example' ? 'solana_rpc' : s));
+    }
+    if (h.pctReal.value !== null) h.pctReal.from = h.pctReal.from.map((s) => (s === 'example' ? 'solana_rpc' : s));
+  }
+  r.cleanup = { emptyAccounts: 3, frozenSkipped: 0, reclaimableLamports: String(3 * 2_039_280), source: 'solana_rpc', at };
+  // A network fee estimate of 5,000 lamports per sale, for the rows with a route.
+  const routed = r.holdings.filter((h) => h.inTotals && h.quote.kind === 'quoted').length;
+  r.totals.fees = {
+    networkFeeLamports: { value: 5000 * routed, source: 'lowtide', from: ['solana_rpc'], at },
+    networkFeeUsd: { value: ((5000 * routed) / 1e9) * SOL_PRICE(), ...lowtide(at, ['solana_rpc', 'coingecko']) },
+    transferFeesUsd: { value: 0, ...lowtide(at, ['solana_rpc']) },
+    poolFeesUsd: { value: null, reason: 'not_listed', source: 'coingecko', note: 'No pool on these routes lists its fee.' },
+    poolFeeLegs: { withFee: 0, total: 0 },
+    inIfSoldNow: false,
+  };
+  for (const h of r.holdings) {
+    if (h.feesInQuote) {
+      h.feesInQuote.transferUsd = { value: 0, ...lowtide(at, ['solana_rpc', 'coingecko']) };
+      h.feesInQuote.poolUsd = { value: null, reason: 'not_listed', source: 'coingecko', note: 'No pool on this route lists its fee.' };
+      h.feesInQuote.poolLegs = { withFee: 0, total: h.feesInQuote.poolLegs.total };
+    }
+  }
+  r.unpricedAccounts = { value: 0, source: 'solana_rpc', at };
+  // A live check reads every source while it builds the snapshot.
+  for (const f of Object.values(r.freshness)) {
+    f.fetchedAt = new Date(Date.parse(at) - 2000).toISOString();
+    f.state = 'live';
+  }
+  retotal(r);
+  return shiftTimes(r, r.snapshotAt, agoSec);
+}
+
+/** Every row state at once: a failed quote (not in the total), a lookalike and a dead pool. Test data. */
+export function statesReport(): WalletReport {
+  const r = clone(walletReport(5));
+  const at = r.snapshotAt;
+  const jup = bySymbol(r, 'JUP');
+  jup.quote = { kind: 'error', source: 'jupiter', at: jup.quote.kind === 'quoted' ? jup.quote.at : at, error: 'rate_limited', message: 'Too many requests' };
+  jup.sellNowUsd = { value: null, reason: 'rate_limited', source: 'jupiter' };
+  jup.pctReal = { value: null, reason: 'rate_limited', source: 'jupiter' };
+  jup.status = 'unavailable';
+  jup.inTotals = false;
+  jup.notInTotalsReason = 'quote_failed';
+  jup.exitDoor = { kind: 'unknown', reason: 'rate_limited' };
+  jup.crossCheck = { kind: 'not_checked', reason: 'rate_limited' };
+  jup.feesInQuote = null;
+
+  const inf = bySymbol(r, 'INFINITE');
+  inf.status = 'lookalike';
+  inf.lookalikeOf = { mint: jup.token.mint, symbol: 'JUP', name: 'Jupiter' };
+
+  const ted = bySymbol(r, 'TED');
+  ted.status = 'dead';
+  r.unpricedAccounts = { value: 2, source: 'solana_rpc', at };
+  return retotal(r);
+}
+
+/** Jupiter slow: answering, but we show the last quote from 40 s ago. Test data. */
+export function slowReport(): WalletReport {
+  const r = walletReport(45);
+  const health: SourceHealth = {
+    source: 'jupiter',
+    status: 'slow',
+    checkedAt: new Date(Date.now() - 2000).toISOString(),
+    lastOkAt: r.snapshotAt,
+    message: 'Sell quotes are slow right now',
+    rateLimited: false,
+    showingCachedFrom: r.snapshotAt,
+  };
+  r.sourceHealth = [health];
+  return r;
+}
+
+/** Checked ten minutes ago: stale. Test data. */
+export function staleReport(): WalletReport {
+  const r = walletReport(600);
+  for (const f of Object.values(r.freshness)) f.state = 'stale';
+  return r;
+}
+
+/** A wallet with no tokens to price, and two empty accounts. Test data. */
+export function emptyReport(): WalletReport {
+  const r = walletReport(5);
+  r.holdings = [];
+  r.quotedFrom = null;
+  r.quotedTo = null;
+  r.cleanup = { emptyAccounts: 2, frozenSkipped: 0, reclaimableLamports: String(2 * 2_039_280), source: 'solana_rpc', at: r.snapshotAt };
+  r.totals.onScreenUsd = { value: 0, ...lowtide(r.snapshotAt, ['solana_rpc']) };
+  r.totals.ifSoldNowUsd = { value: 0, ...lowtide(r.snapshotAt, ['solana_rpc']) };
+  r.totals.pctReal = { value: null, reason: 'not_applicable' };
+  r.totals.gap = {
+    totalUsd: { value: 0, ...lowtide(r.snapshotAt, ['solana_rpc']) },
+    priceSlipsUsd: { value: 0, ...lowtide(r.snapshotAt, ['solana_rpc']) },
+    noBuyersUsd: { value: 0, ...lowtide(r.snapshotAt, ['solana_rpc']) },
+  };
+  r.totals.counts = {
+    holdings: 0,
+    inTotals: 0,
+    notInTotals: 0,
+    byStatus: { sells_in_full: 0, price_slips: 0, no_buyers: 0, dead: 0, lookalike: 0, unavailable: 0, checking: 0, not_checked: 0 },
+  };
+  r.totals.fees = { ...r.totals.fees, networkFeeLamports: { value: 0, source: 'lowtide', from: ['solana_rpc'], at: r.snapshotAt }, poolFeeLegs: { withFee: 0, total: 0 } };
+  r.totals.fees.networkFeeUsd = { value: 0, ...lowtide(r.snapshotAt, ['solana_rpc', 'coingecko']) };
+  r.progress = { complete: true, rowsDone: 0, rowsToQuote: 0, pollAfterMs: null };
+  return r;
+}
+
+/**
+ * A partial report, as the engine sends it while quotes are still coming in: the first `done` rows (biggest on screen
+ * first) are quoted, the rest still say Checking and stay out of the totals. Test data.
+ */
+export function partialReport(done = 2): WalletReport {
+  const r = walletReport(3);
+  const order = [...r.holdings].sort((a, b) => (b.onScreenUsd.value ?? 0) - (a.onScreenUsd.value ?? 0));
+  for (const h of order.slice(done)) {
+    h.quote = { kind: 'not_quoted', reason: 'pending' };
+    h.status = 'checking';
+    h.sellNowUsd = { value: null, reason: 'pending', source: 'jupiter' };
+    h.pctReal = { value: null, reason: 'pending' };
+    h.exitDoor = { kind: 'unknown', reason: 'pending' };
+    h.crossCheck = { kind: 'not_checked', reason: 'pending' };
+    h.feesInQuote = null;
+    h.inTotals = false;
+    h.notInTotalsReason = 'not_quoted';
+  }
+  // Quoted rows first (biggest gap first), then the rows still checking (biggest on screen first), as the engine sorts.
+  const gap = (h: Holding) => (h.inTotals ? h.onScreenUsd.value! - h.sellNowUsd.value! : null);
+  r.holdings.sort((a, b) => {
+    const ga = gap(a);
+    const gb = gap(b);
+    if (ga !== null && gb !== null) return gb - ga;
+    if (ga !== null) return -1;
+    if (gb !== null) return 1;
+    return (b.onScreenUsd.value ?? 0) - (a.onScreenUsd.value ?? 0);
+  });
+  const times = r.holdings.flatMap((h) => (h.quote.kind === 'quoted' || h.quote.kind === 'no_route' ? [h.quote.at] : [])).sort();
+  r.quotedFrom = times[0] ?? null;
+  r.quotedTo = times.at(-1) ?? null;
+  const routed = r.holdings.filter((h) => h.inTotals && h.quote.kind === 'quoted').length;
+  r.totals.fees.networkFeeLamports = { value: 5000 * routed, source: 'lowtide', from: ['solana_rpc'], at: r.snapshotAt };
+  r.totals.fees.networkFeeUsd = { value: ((5000 * routed) / 1e9) * SOL_PRICE(), ...lowtide(r.snapshotAt, ['solana_rpc', 'coingecko']) };
+  r.totals.fees.poolFeesUsd = { value: null, reason: 'pending', source: 'coingecko', note: 'No pool on these routes lists its fee.' };
+  return retotal(r);
+}
+
+/** A partial report with no quote in yet: every row Checking, every total still being worked out. Test data. */
+export function nothingQuotedReport(): WalletReport {
+  const r = partialReport(0);
+  const none = { value: null, reason: 'pending' as const, note: 'Sell quotes are still coming in.' };
+  r.totals = { ...r.totals, onScreenUsd: none, ifSoldNowUsd: none, pctReal: none, gap: { totalUsd: none, priceSlipsUsd: none, noBuyersUsd: none } };
+  r.totals.fees.networkFeeUsd = { value: 0, ...lowtide(r.snapshotAt, ['solana_rpc', 'coingecko']) };
+  return r;
+}
+
+// ---------------------------------------------------------------- token detail from the recorded quotes
+
+type RecordedQuote = { request: { at: string }; response: { status: number; body: { inAmount?: string; outAmount?: string } } };
+const SIZES = ['001', '010', '025', '050', '100'] as const;
+type Multi = {
+  response: { body: { data: { attributes: { symbol: string; price_usd: string; total_reserve_in_usd: string; volume_usd: { h24: string } } }[] } };
+};
+const multi = () => readJson<Multi>(path.join(RECORDED, 'coingecko/tokens-multi.json')).response.body.data;
+const attrsOf = (symbol: string) => multi().find((d) => d.attributes.symbol.toUpperCase() === symbol.toUpperCase())!.attributes;
+const usdcUsd = () => Number(attrsOf('USDC').price_usd);
+
+function poolOf(symbol: string) {
+  const a = attrsOf(symbol);
+  return { reserve: Number(a.total_reserve_in_usd), volume: Number(a.volume_usd.h24) };
+}
+
+function holdersOf(symbol: string) {
+  const info = readJson<{
+    response: {
+      body: { data: { attributes: { holders?: { count: number; distribution_percentage: { top_10: string } }; developer_holding_percentage?: string } } };
+    };
+  }>(path.join(RECORDED, `coingecko/token-info-${symbol}.json`)).response.body.data.attributes;
+  return {
+    count: info.holders?.count ?? null,
+    top10: info.holders ? Number(info.holders.distribution_percentage.top_10) : null,
+    creator: info.developer_holding_percentage ? Number(info.developer_holding_percentage) : null,
+  };
+}
+
+/** The curve for one token of the basket, from its five recorded quotes (1, 10, 25, 50 and 100% of the bag). */
+function curveOf(h: Holding): CurvePoint[] {
+  const usdc = usdcUsd();
+  const price = h.priceUsd.value!;
+  return SIZES.map((s) => {
+    const q = readJson<RecordedQuote>(path.join(RECORDED, `jupiter/quote-${h.token.symbol.toUpperCase()}-${s}pct.json`));
+    const pct = Number(s);
+    const sizeRaw = ((BigInt(h.amount.raw) * BigInt(pct)) / 100n).toString();
+    const sizeUsd = (Number(sizeRaw) / 10 ** h.amount.decimals) * price;
+    const ok = q.response.status === 200 && q.response.body.outAmount;
+    const received = ok ? (Number(q.response.body.outAmount) / 1e6) * usdc : 0;
+    return {
+      sizeRaw,
+      sizeUsd,
+      pctOfBag: pct,
+      outcome: ok ? ('quoted' as const) : ('no_route' as const),
+      receivedUsd: received,
+      pctReceived: (received / sizeUsd) * 100,
+      at: q.request.at,
+    };
+  });
+}
+
+const reason = (code: string, tone: Reason['tone'], text: string, source: Reason['source'], at: string): Reason => ({ code, tone, text, source, at });
+
+/** TokenDetail for one row of a report, built from the recorded quotes and CoinGecko token info. Test data. */
+export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
+  const h = clone(report.holdings.find((x) => x.token.symbol === symbol)!);
+  const at = report.snapshotAt;
+  const pool = poolOf(symbol);
+  const holders = holdersOf(symbol.toUpperCase());
+  const recordedCurve = curveOf(h);
+  // The curve times follow the report (moved with it in walletReport).
+  const shift = Date.parse(report.quotedTo ?? at) - Date.parse(exampleReport().quotedTo!);
+  const points = recordedCurve.map((p) => ({ ...p, at: new Date(Date.parse(p.at) + shift).toISOString() }));
+  const tiles: Tile[] = [
+    { id: 'pool_size', label: 'Pool size', value: { value: pool.reserve, source: 'coingecko', at }, unit: 'usd' },
+    { id: 'volume_24h', label: '24h volume', value: { value: pool.volume, source: 'coingecko', at }, unit: 'usd' },
+    holders.top10 === null
+      ? { id: 'top10_holders', label: 'Top 10 holders', value: { value: null, reason: 'not_listed', source: 'coingecko' }, unit: 'pct' }
+      : { id: 'top10_holders', label: 'Top 10 holders', value: { value: holders.top10, source: 'coingecko', at }, unit: 'pct' },
+    holders.creator === null
+      ? { id: 'creator_share', label: 'Creator share', value: { value: null, reason: 'not_listed', source: 'coingecko' }, unit: 'pct' }
+      : { id: 'creator_share', label: 'Creator share', value: { value: holders.creator, source: 'coingecko', at }, unit: 'pct' },
+  ];
+  const bagShare = h.onScreenUsd.value !== null && pool.reserve > 0 ? (h.onScreenUsd.value / pool.reserve) * 100 : null;
+  const reasons: Reason[] = [];
+  if (h.quote.kind === 'no_route') reasons.push(reason('no_route', 'bad', `No route to sell ${h.token.symbol} was found.`, 'jupiter', at));
+  if (bagShare !== null)
+    reasons.push(
+      reason(
+        'bag_share',
+        bagShare > 2 ? 'warn' : 'good',
+        `Your bag is about ${bagShare < 1 ? bagShare.toFixed(1) : Math.round(bagShare)}% of the whole pool.`,
+        'coingecko',
+        at,
+      ),
+    );
+  if (holders.top10 !== null)
+    reasons.push(
+      reason('top10', holders.top10 > 50 ? 'warn' : 'neutral', `The top 10 wallets hold ${Math.round(holders.top10)}% of all tokens.`, 'coingecko', at),
+    );
+  if (holders.count !== null) reasons.push(reason('holders', 'neutral', `${holders.count.toLocaleString('en-US')} wallets hold it.`, 'coingecko', at));
+  return {
+    kind: 'token_detail',
+    schemaVersion: 1,
+    snapshotId: report.snapshotId,
+    snapshotAt: report.snapshotAt,
+    address: report.address,
+    example: report.example,
+    token: h.token,
+    holding: h,
+    price: { usd: h.priceUsd, change24hPct: h.change24hPct },
+    curve:
+      h.quote.kind === 'error'
+        ? { value: null, reason: 'rate_limited', source: 'jupiter' }
+        : { snapshotId: report.snapshotId, source: 'jupiter', line: 95, points, at: report.quotedTo ?? at },
+    tiles,
+    reasons,
+    ai: null,
+    freshness: report.freshness,
+    sourceHealth: report.sourceHealth,
+    attribution: report.attribution,
+  };
+}
+
+// ---------------------------------------------------------------- round trip
+
+/**
+ * A round trip for DELIA at $50, $100, $500 and $1,000. TEST DATA: there is no recorded buy quote, so each row takes
+ * the share kept by the recorded sell quote nearest in size (against the 1% quote) and applies it to the round trip.
+ * Shape only.
+ */
+export function roundTrip(selectedUsd = 500): RoundTripCheck {
+  const r = walletReport(5);
+  const h = bySymbol(r, 'DELIA');
+  const curve = curveOf(h);
+  const at = r.snapshotAt;
+  const price = h.priceUsd.value!;
+  const rows = [50, 100, 500, 1000].map((putInUsd) => {
+    const nearest = curve.reduce((a, b) => (Math.abs(b.sizeUsd - putInUsd) < Math.abs(a.sizeUsd - putInUsd) ? b : a));
+    // Measured against the smallest quote, so the price gap between CoinGecko and the pool is not counted as a gain.
+    const keep = Math.min(1, (nearest.pctReceived ?? 0) / (curve[0]!.pctReceived ?? 100));
+    const tokens = BigInt(Math.floor(((putInUsd * Math.sqrt(keep)) / price) * 10 ** h.amount.decimals));
+    const back = putInUsd * keep;
+    return {
+      putInUsd,
+      buy: {
+        kind: 'quoted' as const,
+        source: 'jupiter' as const,
+        at,
+        inMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+        inAmountRaw: String(putInUsd * 1e6),
+        outMint: h.token.mint,
+        outAmountRaw: tokens.toString(),
+        outDecimals: h.amount.decimals,
+        outUsd: (Number(tokens) / 10 ** h.amount.decimals) * price,
+        routeLegs: 2,
+        jupiterPriceImpactPct: null,
+        slippageBps: 50,
+      },
+      sell: {
+        kind: 'quoted' as const,
+        source: 'jupiter' as const,
+        at,
+        inMint: h.token.mint,
+        inAmountRaw: tokens.toString(),
+        outMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+        outAmountRaw: String(Math.floor(back * 1e6)),
+        outDecimals: 6,
+        outUsd: back,
+        routeLegs: 2,
+        jupiterPriceImpactPct: null,
+        slippageBps: 50,
+      },
+      backOutUsd: { value: back, ...lowtide(at, ['jupiter', 'coingecko']) },
+      comesBackPct: { value: keep * 100, ...lowtide(at, ['jupiter', 'coingecko']) },
+    };
+  });
+  const pool = poolOf('DELIA');
+  return {
+    kind: 'round_trip_check',
+    schemaVersion: 1,
+    snapshotId: 'snap_e2e_check_0001',
+    snapshotAt: at,
+    token: h.token,
+    assumption: 'if the price stays the same',
+    selectedUsd,
+    rows,
+    reasons: [reason('buy_share', 'warn', `A $${selectedUsd} buy is about ${((selectedUsd / pool.reserve) * 100).toFixed(1)}% of the pool.`, 'coingecko', at)],
+    sourceHealth: [],
+    attribution: r.attribution,
+  };
+}
+
+/** API error bodies, as the server sends them. */
+export const apiError = {
+  rateLimited: { status: 429, body: { error: { code: 'rate_limited', message: 'Too many requests', retryAfterSec: 30 } } },
+  jupiterDown: { status: 503, body: { error: { code: 'upstream_unavailable', message: 'Sell quotes are down', source: 'jupiter', retryAfterSec: 60 } } },
+  notImplemented: { status: 501, body: { error: { code: 'not_implemented', message: 'Not built yet', route: '/api/wallet' } } },
+  internal: { status: 500, body: { error: { code: 'internal', message: 'Something went wrong on our side.', requestId: null } } },
+  tokenNotHeld: { status: 404, body: { error: { code: 'not_found', message: 'This wallet does not hold this token right now, or it has no price.' } } },
+  notAToken: { status: 404, body: { error: { code: 'not_found', message: 'That address is not a token.' } } },
+  pollBusy: { status: 429, body: { error: { code: 'rate_limited', message: 'Too many requests', retryAfterSec: 1 } } },
+} as const;

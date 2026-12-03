@@ -22,12 +22,16 @@ describe('security headers', () => {
     expect(json.headers.get('access-control-allow-origin')).toBe('*');
   });
 
-  it('CSP allows self, the public RPC and the logo hosts, and nothing broader; no outside API is reachable from the browser', () => {
+  it('CSP allows self, the public RPC, the logo hosts and the local Mobile Wallet Adapter socket, and nothing broader; no outside API is reachable from the browser', () => {
     const csp = contentSecurityPolicy({});
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain('https://api.mainnet-beta.solana.com');
     expect(csp).toContain('https://assets.geckoterminal.com');
-    expect(csp).not.toMatch(/\*|unsafe-eval|coingecko\.com\/api|jup\.ag/);
+    // The one wildcard allowed: any port on the phone's own localhost, for Mobile Wallet Adapter on Android.
+    const connect = csp.split('; ').find((d) => d.startsWith('connect-src '))!;
+    expect(connect.split(' ')).toContain('ws://localhost:*');
+    expect(csp.replace(' ws://localhost:*', '')).not.toMatch(/\*|unsafe-eval|coingecko\.com\/api|jup\.ag/);
+    expect(csp.split(/[ ;]+/)).not.toContain('*');
   });
 
   it('adds the configured browser RPC (https and wss) and ignores junk', () => {

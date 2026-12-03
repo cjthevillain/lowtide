@@ -1,20 +1,23 @@
 import { JUP_MINT, TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { mockLanding, settleIntro, unexpected } from './landing-mock';
 
-/** Every shell route: path and its h1. */
-const ROUTES: [string, RegExp][] = [
-  ['/', /The tide goes out\.\s*See what’s really there\./],
-  [`/w/${TEST_WALLET}`, /^Wallet$/],
-  ['/w/example-basket', /^Example basket$/],
-  [`/w/${TEST_WALLET}/t/${JUP_MINT}`, /^Token$/],
-  ['/check', /^Check before you buy$/],
-  ['/watch', /^Watch$/],
-  ['/how', /^How we calculate$/],
+/**
+ * Every shell route: path, its h1 and, for the data routes, what the page shows when the API answers as it does in CI
+ * (live data off: every data route answers 503 "a source is down", never made-up numbers).
+ */
+const ROUTES: [string, RegExp, RegExp | null][] = [
+  ['/', /The tide goes out\.\s*See what’s really there\./, null],
+  [`/w/${TEST_WALLET}`, /^Wallet$/, /are down right now.*This is not the same as no buyers/s],
+  ['/w/example-basket', /^Example basket$/, /are down right now.*This is not the same as no buyers/s],
+  [`/w/${TEST_WALLET}/t/${JUP_MINT}`, /^Token$/, /are down right now.*This is not the same as no buyers/s],
+  ['/check', /^Check before you buy$/, null],
+  ['/watch', /^Watch$/, null],
+  ['/how', /^How we calculate$/, null],
 ];
 
 test.describe('shell routes', () => {
-  for (const [path, h1] of ROUTES) {
-    test(`${path} renders its title, an empty state and the CoinGecko credit, with no serious a11y issues`, async ({ page, errors }) => {
+  for (const [path, h1, down] of ROUTES) {
+    test(`${path} renders its title, its empty or source-down state and the CoinGecko credit, with no serious a11y issues`, async ({ page, errors }) => {
       // The landing's live example is served from the test fixture (see landing-mock.ts).
       if (path === '/') await mockLanding(page);
       const res = await page.goto(path);
@@ -25,6 +28,12 @@ test.describe('shell routes', () => {
       await expect(credit).toContainText('Powered by CoinGecko API');
       await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
       if (path !== '/how' && path !== '/') await expect(page.getByTestId('empty-state')).toBeVisible();
+      if (down) {
+        // The API's 503 is its own state with Try again: never a 0, never "No buyers".
+        await expect(page.getByTestId('empty-state')).toContainText(down);
+        await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+        await expect(page.getByTestId('hero-value')).toHaveCount(0);
+      }
       // The landing has a 2.6 s load intro (copy fading in); check the page at rest, not a frame mid-fade.
       if (path === '/') await settleIntro(page);
       await expectNoSeriousA11y(page);

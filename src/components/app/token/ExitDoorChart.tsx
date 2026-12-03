@@ -1,0 +1,324 @@
+/**
+ * "What you keep as you sell more": the exit-door curve from the snapshot's sampled quotes. x = sale size (on-screen
+ * USD), y = share of the screen price that comes back. The shaded area is the exit door (sizes that keep about 95%).
+ *
+ * Scrubbing (touch drag, mouse move, or arrow keys on the focused chart) snaps to the measured points only; nothing
+ * between two quotes is shown as a number. The line between points is drawn smooth for reading, nothing more. A failed
+ * quote is a gap in the line, never a drop to 0. Screen readers get every point in a table.
+ */
+import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import type { CurvePoint, ExitDoor } from "@/contracts/client";
+import { Icon } from "@/components/Icon";
+import { formatUsdWhole } from "@/lib/format";
+import { useMeasure } from "../ui/useMeasure";
+
+const H = 196;
+const TOP = 16;
+const BOTTOM = 160;
+const PAD_L = 24;
+const PAD_R = 40;
+
+/** One decimal, rounded down, so a share is never overstated ("keep 96.1%"). */
+export const keepPct = (p: number) => `${(Math.floor(p * 10) / 10).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+
+/** What one point says in words: "Sell $725, keep 96.1%". */
+export function pointWords(p: CurvePoint): { size: string; result: string } {
+  const size = formatUsdWhole(p.sizeUsd);
+  if (p.outcome === "no_route") return { size, result: "no buyers" };
+  if (p.outcome === "error" || p.pctReceived === null) return { size, result: "not available" };
+  return { size, result: `keep ${keepPct(p.pctReceived)}` };
+}
+
+/** Five grid lines with a round step. The top is 100% unless a quote beat the screen price (then above). */
+function yRange(points: CurvePoint[]): { lo: number; hi: number; step: number } {
+  const vals = points.map((p) => p.pctReceived).filter((v): v is number => v !== null);
+  const min = vals.length ? Math.min(...vals) : 0;
+  const max = vals.length ? Math.max(...vals) : 100;
+  for (const step of [0.5, 1, 2, 2.5, 5, 10, 20, 25]) {
+    const hi = Math.max(100, Math.ceil(max / step) * step);
+    if (hi - 4 * step <= min) return { lo: hi - 4 * step, hi, step };
+  }
+  const hi = Math.max(100, Math.ceil(max / 25) * 25);
+  return { lo: hi - 100, hi, step: 25 };
+}
+
+/** Two or three round sizes between $0 and the whole bag (the end is labelled on its own). */
+function xTicks(max: number): number[] {
+  if (!(max > 0)) return [];
+  const raw = max / 3;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).reduce((a, b) => (Math.abs(b - raw) < Math.abs(a - raw) ? b : a));
+  const out: number[] = [];
+  for (let v = step; v < max * 0.86; v += step) out.push(v);
+  return out;
+}
+
+/** Smooth path through points (monotone cubic, so it never overshoots between two quotes). */
+function smooth(pts: [number, number][]): string {
+  if (pts.length < 2) return pts.length ? `M${pts[0]![0]} ${pts[0]![1]}` : "";
+  const n = pts.length;
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(pts[i + 1]![0] - pts[i]![0]);
+    m.push((pts[i + 1]![1] - pts[i]![1]) / (dx[i] || 1));
+  }
+  const t: number[] = [m[0]!];
+  for (let i = 1; i < n - 1; i++)
+    t.push(m[i - 1]! * m[i]! <= 0 ? 0 : (3 * (dx[i - 1]! + dx[i]!)) / ((2 * dx[i]! + dx[i - 1]!) / m[i - 1]! + (dx[i]! + 2 * dx[i - 1]!) / m[i]!));
+  t.push(m[n - 2]!);
+  let d = `M${pts[0]![0].toFixed(1)} ${pts[0]![1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i]!;
+    const [x1, y1] = pts[i + 1]!;
+    const h = dx[i]! / 3;
+    d += ` C${(x0 + h).toFixed(1)} ${(y0 + h * t[i]!).toFixed(1)} ${(x1 - h).toFixed(1)} ${(y1 - h * t[i + 1]!).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }
+  return d;
+}
+
+export function ExitDoorChart({
+  points,
+  door,
+  selected,
+  onSelect,
+  onPreview,
+  symbol,
+  card = "bg-surface-1",
+}: {
+  points: CurvePoint[];
+  door: ExitDoor;
+  /** Index of the point the hero shows (the knob sits there). */
+  selected: number;
+  /** Commit a point (tap, drag end, click, arrow keys). */
+  onSelect: (i: number) => void;
+  /** Show a point while the finger drags or the mouse hovers; null when it leaves. */
+  onPreview: (i: number | null) => void;
+  symbol: string;
+  /** Card background class. */
+  card?: string;
+}) {
+  const [ref, width] = useMeasure<HTMLDivElement>(358);
+  const dragging = useRef(false);
+  // The engine sends sizes in order; keep that order.
+  const sorted = points;
+  const maxX = Math.max(...sorted.map((p) => p.sizeUsd), 0);
+  const { lo, hi, step } = yRange(sorted);
+  const right = width - PAD_R;
+  const x = (v: number) => PAD_L + (maxX > 0 ? (v / maxX) * (right - PAD_L) : 0);
+  const y = (v: number) => BOTTOM - ((Math.min(v, hi) - lo) / (hi - lo || 1)) * (BOTTOM - TOP);
+
+  // Segments between failed quotes.
+  const segments: [number, number][][] = [];
+  let cur: [number, number][] = [];
+  for (const p of sorted) {
+    if (p.pctReceived === null) {
+      if (cur.length) segments.push(cur);
+      cur = [];
+    } else cur.push([x(p.sizeUsd), y(p.pctReceived)]);
+  }
+  if (cur.length) segments.push(cur);
+
+  const doorX = door.kind === "whole_bag" ? right : door.kind === "part_of_bag" && door.measured ? x(door.measured.usd) : null;
+  const doorText =
+    door.kind === "whole_bag"
+      ? "The whole bag"
+      : door.kind === "part_of_bag" && door.measured
+        ? `Up to about ${formatUsdWhole(door.measured.usd)}`
+        : door.kind === "part_of_bag"
+          ? "Part of the bag"
+          : door.kind === "none"
+            ? "None at these sizes"
+            : null;
+  const sel = sorted[selected];
+  const selWords = sel ? pointWords(sel) : null;
+
+  const nearest = (clientX: number, el: Element) => {
+    const r = el.getBoundingClientRect();
+    const px = clientX - r.left;
+    let best = 0;
+    let bestD = Infinity;
+    sorted.forEach((p, i) => {
+      const d = Math.abs(x(p.sizeUsd) - px);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return best;
+  };
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    dragging.current = true;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    onPreview(nearest(e.clientX, e.currentTarget));
+  };
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    // A finger scrubs only while it drags (so the page still scrolls); a mouse previews on hover.
+    if (!dragging.current && e.pointerType !== "mouse") return;
+    onPreview(nearest(e.clientX, e.currentTarget));
+  };
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    onSelect(nearest(e.clientX, e.currentTarget));
+    onPreview(null);
+  };
+  const onPointerEnd = () => {
+    dragging.current = false;
+    onPreview(null);
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const last = sorted.length - 1;
+    const next =
+      e.key === "ArrowRight" || e.key === "ArrowUp"
+        ? Math.min(last, selected + 1)
+        : e.key === "ArrowLeft" || e.key === "ArrowDown"
+          ? Math.max(0, selected - 1)
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    onSelect(next);
+  };
+
+  // Tooltip: centred over the knob, kept inside the card.
+  const tipW = selWords ? 52 + (selWords.size.length + selWords.result.length) * 7.4 : 0;
+  const tipX = sel ? Math.max(0, Math.min(width - tipW, x(sel.sizeUsd) - tipW / 2)) : 0;
+  const labelY = BOTTOM - 34;
+
+  return (
+    <div className={`flex flex-col gap-2 rounded-card py-4 ${card}`} data-testid="exit-chart">
+      <h2 className="px-6 text-callout font-medium text-fg-1" id="exit-chart-h">
+        What you keep as you sell more
+      </h2>
+      <div
+        ref={ref}
+        className="relative mx-2 rounded-tile focus-visible:outline-offset-0"
+        role="slider"
+        tabIndex={0}
+        aria-labelledby="exit-chart-h"
+        aria-valuemin={0}
+        aria-valuemax={sorted.length - 1}
+        aria-valuenow={selected}
+        aria-valuetext={selWords ? `Sell ${selWords.size} of your ${symbol}: ${selWords.result}` : undefined}
+        onKeyDown={onKey}
+      >
+        <svg
+          width={width}
+          height={H}
+          viewBox={`0 0 ${width} ${H}`}
+          className="lt-scrub block"
+          aria-hidden
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerEnd}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse" && !dragging.current) onPreview(null);
+          }}
+        >
+          <defs>
+            <linearGradient id="door-shade" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.16" />
+              <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0.04" />
+            </linearGradient>
+          </defs>
+          {[0, 1, 2, 3, 4].map((k) => {
+            const v = hi - k * step;
+            return (
+              <g key={k}>
+                <line x1={PAD_L} x2={right} y1={y(v)} y2={y(v)} stroke="var(--color-hairline)" />
+                <text x={right + 6} y={y(v) + 4} fontSize={12} fill="var(--color-fg-3)">
+                  {Number.isInteger(v) ? v : v.toFixed(1)}%
+                </text>
+              </g>
+            );
+          })}
+          {doorX !== null ? (
+            <>
+              <rect x={PAD_L} y={TOP} width={Math.max(0, doorX - PAD_L)} height={BOTTOM - TOP} fill="url(#door-shade)" />
+              {door.kind === "part_of_bag" ? <line x1={doorX} x2={doorX} y1={TOP} y2={BOTTOM} stroke="rgb(98 224 255 / 0.6)" /> : null}
+            </>
+          ) : null}
+          {doorText ? (
+            <text x={PAD_L + 10} y={labelY} fontSize={13}>
+              <tspan fill="var(--color-accent)" fontWeight={600}>
+                Exit door
+              </tspan>
+              <tspan x={PAD_L + 10} dy={18} fill="var(--color-fg-2)">
+                {doorText}
+              </tspan>
+            </text>
+          ) : null}
+          {segments.map((s, i) => (
+            <g key={i}>
+              <path d={smooth(s)} fill="none" stroke="rgb(98 224 255 / 0.16)" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={smooth(s)} fill="none" stroke="var(--color-accent)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          ))}
+          {sorted.map((p, i) =>
+            p.outcome === "error" ? <circle key={i} cx={x(p.sizeUsd)} cy={BOTTOM} r={3} fill="none" stroke="var(--color-fg-3)" strokeDasharray="2 2" /> : null,
+          )}
+          <text x={PAD_L} y={H - 8} fontSize={13} fill="var(--color-fg-3)">
+            $0
+          </text>
+          {xTicks(maxX).map((v) => (
+            <text key={v} x={x(v)} y={H - 8} fontSize={13} textAnchor="middle" fill="var(--color-fg-3)">
+              {formatUsdWhole(v)}
+            </text>
+          ))}
+          <text x={right} y={H - 8} fontSize={13} textAnchor="middle" fill="var(--color-fg-3)">
+            {formatUsdWhole(maxX)}
+          </text>
+          {sel ? (
+            <g>
+              {selected !== sorted.length - 1 ? <line x1={x(sel.sizeUsd)} x2={x(sel.sizeUsd)} y1={TOP} y2={BOTTOM} stroke="rgb(244 244 246 / 0.7)" /> : null}
+              <circle
+                cx={x(sel.sizeUsd)}
+                cy={sel.pctReceived === null ? BOTTOM : y(sel.pctReceived)}
+                r={selected === sorted.length - 1 ? 5 : 7}
+                fill="var(--color-fg-1)"
+                stroke="var(--color-accent)"
+                strokeWidth={selected === sorted.length - 1 ? 0 : 3}
+                style={{ filter: "drop-shadow(0 0 6px rgb(98 224 255 / 0.6))" }}
+              />
+            </g>
+          ) : null}
+        </svg>
+        {sel && selWords && selected !== sorted.length - 1 ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-2 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-pill bg-fg-1 px-3 text-footnote font-semibold text-on-light"
+            style={{ left: tipX }}
+          >
+            Sell {selWords.size}
+            <Icon name="arrow" size={14} strokeWidth={2.25} />
+            {selWords.result}
+          </span>
+        ) : null}
+      </div>
+      <table className="sr-only">
+        <caption>Sell quotes for your {symbol}, by sale size</caption>
+        <thead>
+          <tr>
+            <th scope="col">Sale size</th>
+            <th scope="col">Share of the bag</th>
+            <th scope="col">What comes back</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((p, i) => (
+            <tr key={i}>
+              <td>{formatUsdWhole(p.sizeUsd)}</td>
+              <td>{Math.round(p.pctOfBag)}%</td>
+              <td>{pointWords(p).result}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -13,7 +13,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 /** Which item is active for a path. */
 export function activeKey(pathname: string): NavItem["key"] | null {
-  if (pathname.startsWith("/w/")) return "wallet";
+  if (pathname === "/w" || pathname.startsWith("/w/")) return "wallet";
   if (pathname.startsWith("/check")) return "check";
   if (pathname.startsWith("/watch")) return "watch";
   if (pathname.startsWith("/how")) return "how";

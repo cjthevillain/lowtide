@@ -187,3 +187,153 @@
     padding-bottom: 48px;
   }
 }
+
+/* ---------------------------------------------------------------- app screens: motion, sheets, charts */
+
+/* Calm motion: things rise and fade once. prefers-reduced-motion (base layer above) shortens all of it to nothing. */
+@keyframes lt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes lt-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes lt-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes lt-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+@keyframes lt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lt-glow {
+  50% {
+    box-shadow: 0 0 0 4px rgb(91 227 154 / 0.12), 0 0 8px rgb(91 227 154 / 0.6);
+  }
+}
+
+/* Content arrives with a short rise; lists stagger by --i (set per row). */
+.lt-enter {
+  animation: lt-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.lt-fade-in {
+  animation: lt-fade 400ms ease-out both;
+}
+
+/* Loading shapes hold the layout while quotes come in. */
+.lt-skeleton {
+  background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-surface-3) 50%, var(--color-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: lt-shimmer 1.6s linear infinite;
+  border-radius: var(--radius-tile);
+}
+.lt-spinner {
+  animation: lt-spin 0.9s linear infinite;
+}
+/* The live dot breathes gently. */
+.lt-live-dot {
+  box-shadow: 0 0 8px rgb(91 227 154 / 0.6);
+  animation: lt-glow 2.4s ease-in-out infinite;
+}
+
+/* The gauge fills along its arc, and the breakdown bar grows from the left. */
+.lt-gauge-fill {
+  transition: stroke-dashoffset 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lt-bar-part {
+  transition: flex-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Sheets: a native <dialog>. Bottom sheet on phones (8 px from the edges), a centred panel from 1024 px. */
+.lt-sheet {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+}
+.lt-sheet[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.lt-sheet::backdrop {
+  background: rgb(0 0 0 / 0.72);
+  animation: lt-fade 240ms ease-out;
+}
+.lt-sheet-panel {
+  width: calc(100% - 16px);
+  max-width: 480px;
+  max-height: calc(100dvh - 16px);
+  margin-bottom: max(8px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: lt-sheet-up 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 64rem) {
+  .lt-sheet[open] {
+    align-items: center;
+  }
+  .lt-sheet-panel {
+    margin-bottom: 0;
+    animation: lt-pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+html:has(.lt-sheet[open]) {
+  overflow: hidden;
+}
+
+/* The exit-door chart takes touch drags for scrubbing instead of scrolling sideways. */
+.lt-scrub {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+/* Hide the number spinners on the amount field. */
+.lt-amount::-webkit-outer-spin-button,
+.lt-amount::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* "≈" (U+2248, shown as "≈100" when the quote beats the screen price) is not in the Geist subset above. This second
+   face of the same family carries that one glyph, from Geist 1.900 (SIL OFL 1.1, see src/assets/fonts-web/README.txt),
+   so "≈" matches the numbers next to it. The file is 1.2 KB, so the build inlines it into this stylesheet. */
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts-web/geist-approx.woff2") format("woff2-variations");
+  unicode-range: U+2248;
+}

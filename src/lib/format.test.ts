@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { formatMeasured, formatPct, formatRawAmount, formatUsd, shortAddress, splitUsd } from "./format";
+import {
+  MINUS,
+  formatAgo,
+  formatHours,
+  formatLoss,
+  formatMeasured,
+  formatPct,
+  formatPctChange,
+  formatPrice,
+  formatRawAmount,
+  formatSignedUsd,
+  formatSol,
+  formatTokenAmount,
+  formatTokenAmountShort,
+  formatUsd,
+  formatUsdCompact,
+  formatUsdWhole,
+  formatUtc,
+  formatUtcRange,
+  minOutRaw,
+  pctRealWhole,
+  shortAddress,
+  splitUsd,
+} from "./format";
 
 describe("format", () => {
   it("formats USD with a real minus and never shows a tiny value as zero", () => {
@@ -7,9 +30,25 @@ describe("format", () => {
     expect(formatUsd(-3409.27)).toBe("−$3,409.27");
     expect(formatUsd(0)).toBe("$0.00");
     expect(formatUsd(0.001)).toBe("<$0.01");
+    expect(formatUsdWhole(945.2)).toBe("$945");
+    expect(formatUsdWhole(1450.65)).toBe("$1,451");
+  });
+  it("uses U+2212 for every minus sign", () => {
+    expect(MINUS).toBe("−");
+    for (const s of [formatUsd(-1), formatSignedUsd(-1), formatLoss(1), formatPctChange(-3.74), formatPct(-2), formatUsdCompact(-36500)]) {
+      expect(s).toContain("−");
+      expect(s).not.toContain("-");
+    }
+  });
+  it("signs gains and losses", () => {
+    expect(formatSignedUsd(1.2)).toBe("+$1.20");
+    expect(formatSignedUsd(0)).toBe("$0.00");
+    expect(formatLoss(3409.27)).toBe("−$3,409.27");
+    expect(formatLoss(-12)).toBe("+$12.00");
   });
   it("splits the hero value for dimmed decimals", () => {
     expect(splitUsd(8605.58)).toEqual({ whole: "$8,605", decimals: ".58" });
+    expect(splitUsd(0)).toEqual({ whole: "$0", decimals: ".00" });
   });
   it("prints unknown as Not available", () => {
     expect(formatMeasured({ value: null }, formatUsd)).toBe("Not available");
@@ -19,6 +58,56 @@ describe("format", () => {
     expect(formatRawAmount("5706974123456", 6)).toBe("5,706,974.12");
     expect(formatRawAmount("18446744073709551615", 9)).toBe("18,446,744,073.7");
     expect(formatRawAmount("1000000", 6)).toBe("1");
+  });
+  it("prints balances for tables and phone rows", () => {
+    expect(formatTokenAmount("5706974123456", 6)).toBe("5,706,974");
+    expect(formatTokenAmount("2800000000", 9)).toBe("2.8");
+    expect(formatTokenAmount("150000000000000000", 18)).toBe("0.15");
+    expect(formatTokenAmountShort("137661434000000", 6)).toBe("138M");
+    expect(formatTokenAmountShort("3000000000000", 6)).toBe("3.0M");
+    expect(formatTokenAmountShort("27609000000", 6)).toBe("28K");
+    expect(formatTokenAmountShort("1300000000", 6)).toBe("1.3K");
+    expect(formatTokenAmountShort("2800000000", 9)).toBe("2.8");
+  });
+  it("prints compact tile values", () => {
+    expect(formatUsdCompact(36500)).toBe("$36.5K");
+    expect(formatUsdCompact(1_020_000)).toBe("$1.02M");
+    expect(formatUsdCompact(12_870_000)).toBe("$12.9M");
+    expect(formatUsdCompact(812.4)).toBe("$812");
+    expect(formatUsdCompact(0.39)).toBe("$0.39");
+    expect(formatUsdCompact(0.0000004)).toBe("Under $0.01");
+  });
+  it("prints unit prices with four significant digits below 1", () => {
+    expect(formatPrice(0.00025421)).toBe("$0.0002542");
+    expect(formatPrice(72.1354)).toBe("$72.14");
+    expect(formatPrice(0.5)).toBe("$0.50");
+    expect(formatPrice(0.2385195)).toBe("$0.2385");
+    expect(formatPrice(0)).toBe("$0.00");
+  });
+  it("rounds % real down so 94.7 never reads as the 95% line", () => {
+    expect(pctRealWhole(94.67)).toBe(94);
+    expect(pctRealWhole(85.12)).toBe(85);
+    expect(pctRealWhole(100)).toBe(100);
+    expect(pctRealWhole(0)).toBe(0);
+  });
+  it("prints 24h changes with a sign", () => {
+    expect(formatPctChange(611.8)).toBe("+611.8%");
+    expect(formatPctChange(1548.4)).toBe("+1,548.4%");
+    expect(formatPctChange(-3.742)).toBe("−3.7%");
+  });
+  it("prints SOL from lamports and the minimum out at the slippage", () => {
+    expect(formatSol("4500000")).toBe("0.0045 SOL");
+    expect(formatSol(5000)).toBe("0.000005 SOL");
+    expect(minOutRaw("751560928", 50)).toBe("747803123");
+  });
+  it("writes times in UTC", () => {
+    expect(formatUtc("2026-12-02T14:02:09.000Z")).toBe("2 Dec 2026, 14:02 UTC");
+    expect(formatUtcRange("2026-12-02T14:01:00.000Z", "2026-12-02T14:04:59.000Z")).toBe("2 Dec 2026, 14:01 to 14:04 UTC");
+    expect(formatUtcRange("2026-12-02T14:01:00.000Z", "2026-12-02T14:01:30.000Z")).toBe("2 Dec 2026, 14:01 UTC");
+    const now = Date.parse("2026-12-02T14:10:00.000Z");
+    expect(formatAgo("2026-12-02T14:09:48.000Z", now)).toBe("12s ago");
+    expect(formatAgo("2026-12-02T14:01:00.000Z", now)).toBe("9 min ago");
+    expect(formatHours(16.2)).toBe("16 hours");
   });
   it("shortens addresses", () => {
     expect(shortAddress("US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx")).toBe("US51…ELFx");

@@ -17,7 +17,11 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
       route.request().resourceType() === 'image' ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : route.abort(),
     );
     page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+      if (m.type() !== 'error') return;
+      // The browser logs every non-2xx fetch. An /api/ answer with an error envelope (501 not built yet, 429, 503...)
+      // is a handled state the page shows, so that log line is not a page error.
+      if (m.text().startsWith('Failed to load resource') && /^\/api\//.test(new URL(m.location().url || 'about:blank', 'http://x').pathname)) return;
+      errors.push(`console: ${m.text()}`);
     });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     await provide(page);

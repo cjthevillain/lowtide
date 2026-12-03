@@ -1,0 +1,192 @@
+/**
+ * Small parts from the A · Midnight v2 system sheet: buttons, status pills, token logos, the wallet avatar, toggles,
+ * the segmented control, skeletons and the spinner. Every size and colour comes from the design tokens.
+ */
+import { useState, type ReactNode } from "react";
+import { STATUS_LABEL, type StatusPill as Status, type TokenRef } from "@/contracts/client";
+import { toneOf, type Tone } from "../data/report";
+
+// ---------------------------------------------------------------- buttons
+
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "ghost";
+const BTN_BASE =
+  "inline-flex select-none items-center justify-center gap-2 rounded-pill font-semibold transition-[background-color,filter,transform] duration-150 active:scale-[0.985] disabled:pointer-events-none";
+const BTN: Record<ButtonVariant, string> = {
+  primary: "bg-fg-1 text-on-light hover:brightness-95 active:bg-pressed disabled:bg-surface-2 disabled:text-fg-3",
+  secondary: "bg-surface-3 text-fg-1 hover:brightness-125 disabled:bg-surface-2 disabled:text-fg-3",
+  quiet: "bg-surface-2 text-fg-1 hover:bg-surface-3 disabled:text-fg-3",
+  ghost: "text-accent hover:bg-surface-2 disabled:text-fg-3",
+};
+const SIZE = { control: "min-h-control px-6 text-body", chip: "min-h-chip px-4 text-callout" } as const;
+
+/** Class names for a button, or for a link that looks like one. */
+export function buttonClass(variant: ButtonVariant = "primary", size: keyof typeof SIZE = "control", extra = ""): string {
+  return `${BTN_BASE} ${BTN[variant]} ${SIZE[size]} ${extra}`;
+}
+
+export function Spinner({ size = 16, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden className={`lt-spinner shrink-0 ${className}`}>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------- pills and dots
+
+const PILL: Record<Tone, string> = {
+  up: "bg-up-tint text-up",
+  warn: "bg-warn-tint text-warn",
+  down: "bg-down-tint text-down",
+  neutral: "bg-surface-3 text-fg-2",
+};
+
+export function Pill({ tone, children, className = "" }: { tone: Tone; children: ReactNode; className?: string }) {
+  return (
+    <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2 text-footnote font-medium ${PILL[tone]} ${className}`}>
+      <span aria-hidden className="size-1.5 rounded-pill bg-current" />
+      {children}
+    </span>
+  );
+}
+
+export function StatusPill({ status, className }: { status: Status; className?: string }) {
+  return (
+    <Pill tone={toneOf(status)} className={className}>
+      {STATUS_LABEL[status]}
+    </Pill>
+  );
+}
+
+// ---------------------------------------------------------------- logos and avatar
+
+/** A token logo from its public image URL, or its first letter when there is none (or it fails to load). */
+export function TokenLogo({ token, size = 40, className = "" }: { token: Pick<TokenRef, "logoUrl" | "symbol">; size?: number; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  const style = { width: size, height: size };
+  if (!token.logoUrl || failed) {
+    return (
+      <span
+        aria-hidden
+        style={{ ...style, fontSize: Math.round(size * 0.4) }}
+        className={`flex shrink-0 items-center justify-center rounded-pill bg-surface-3 font-semibold text-fg-2 ${className}`}
+      >
+        {token.symbol.trim().charAt(0).toUpperCase() || "?"}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={token.logoUrl}
+      alt=""
+      width={size}
+      height={size}
+      style={style}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`shrink-0 rounded-pill bg-surface-3 object-cover ${className}`}
+    />
+  );
+}
+
+/** The wallet avatar: the accent gradient from the design (the same for every wallet; it is not an identity). */
+export function WalletAvatar({ size = 32 }: { size?: number }) {
+  return (
+    <span
+      aria-hidden
+      className="shrink-0 rounded-pill"
+      style={{ width: size, height: size, backgroundImage: "linear-gradient(135deg, #62E0FF 0%, #7A6BFF 55%, #FF8585 100%)" }}
+    />
+  );
+}
+
+// ---------------------------------------------------------------- controls
+
+/** On/off switch (role="switch"). The visible "On"/"Off" word sits next to it. */
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  disabled,
+  showState = true,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+  showState?: boolean;
+}) {
+  return (
+    <span className="flex shrink-0 items-center gap-3">
+      {showState ? (
+        <span aria-hidden className="text-footnote text-fg-2">
+          {checked ? "On" : "Off"}
+        </span>
+      ) : null}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-60 ${checked ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
+      >
+        <span
+          aria-hidden
+          className={`absolute size-6 rounded-pill transition-transform duration-200 ${checked ? "translate-x-6 bg-on-light" : "translate-x-1 bg-fg-2"}`}
+        />
+      </button>
+    </span>
+  );
+}
+
+/** Segmented control: one choice from a few (radio group semantics). */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className = "",
+}: {
+  options: { value: T; label: string; disabled?: boolean }[];
+  value: T | null;
+  onChange: (v: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={`flex h-11 rounded-pill bg-surface-1 p-1 ${className}`}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            disabled={o.disabled}
+            onClick={() => onChange(o.value)}
+            className={`flex flex-1 items-center justify-center rounded-pill text-callout transition-colors duration-200 disabled:text-fg-3 ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- loading
+
+export function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+  return <span aria-hidden className={`lt-skeleton block ${className}`} style={style} />;
+}
+
+/** A small "label · value" line used under hero numbers. */
+export function Dot({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`inline-block size-2 shrink-0 rounded-pill ${className}`} />;
+}

@@ -1,0 +1,67 @@
+/**
+ * All holdings ("See all 11" on phones): every row in the totals, biggest gap first, then the rows left out.
+ * Data: the same wallet report (cached in the tab, or loaded).
+ */
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { EXAMPLE_ADDRESS } from "@/contracts/client";
+import { Icon } from "@/components/Icon";
+import { SourceHealthSlot } from "@/components/SourceHealthBanner";
+import { shortAddress, formatUtcRange } from "@/lib/format";
+import { listRows } from "@/components/app/data/report";
+import { HoldingsList, HoldingsTable, OutOfTotals } from "@/components/app/report/Holdings";
+import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
+import { RefreshError, ReportFooter, useWalletReport } from "@/components/app/report/ReportParts";
+import { ProgressLabel } from "@/components/app/report/Summary";
+import { useIsDesktop } from "@/components/app/ui/motion";
+
+export const Route = createFileRoute("/_app/w/$address/holdings")({
+  head: ({ params }) => ({ meta: [{ title: `Holdings · ${params.address === EXAMPLE_ADDRESS ? "Example basket" : shortAddress(params.address)} · Lowtide` }] }),
+  component: HoldingsPage,
+});
+
+function HoldingsPage() {
+  const { address } = Route.useParams();
+  const res = useWalletReport(address);
+  const desktop = useIsDesktop();
+  const report = res.data;
+  const count = report ? listRows(report).length : null;
+  return (
+    <>
+      <header className="relative flex min-h-14 items-center justify-center">
+        <Link
+          to="/w/$address"
+          params={{ address }}
+          aria-label="Back to the wallet"
+          className="absolute left-0 flex size-11 items-center justify-center rounded-pill bg-surface-2 text-fg-1 hover:bg-surface-3"
+        >
+          <Icon name="back" size={20} />
+        </Link>
+        <p className="text-body font-semibold text-fg-1" aria-hidden>
+          Holdings
+        </p>
+      </header>
+      <SourceHealthSlot />
+      <div className="flex flex-col gap-2 px-2">
+        <h1 className="text-title text-fg-1">{count === null ? "Holdings" : `${count} ${count === 1 ? "token" : "tokens"}`}</h1>
+        <p className="text-callout text-fg-2">Biggest gap first. The value is what a sale pays right now.</p>
+        {report && !report.progress.complete && !res.error ? <ProgressLabel report={report} /> : null}
+      </div>
+      {report ? (
+        <>
+          {res.error ? <RefreshError error={res.error} onRetry={res.reload} partial={!report.progress.complete} /> : null}
+          {desktop ? (
+            <HoldingsTable report={report} meta={report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : ""} />
+          ) : (
+            <HoldingsList report={report} />
+          )}
+          <OutOfTotals report={report} />
+        </>
+      ) : res.status === "error" && res.error ? (
+        <LoadErrorState error={res.error} what="this wallet" onRetry={res.reload} offerExample={address !== EXAMPLE_ADDRESS} />
+      ) : (
+        <ReportSkeleton />
+      )}
+      <ReportFooter report={report} />
+    </>
+  );
+}

@@ -1,0 +1,402 @@
+/**
+ * Start screen and wallet report, phone and desktop. Every /api answer is a route mock with TEST DATA from
+ * app-data.ts (built from the recorded example basket), an error body, a dropped connection or a request left open.
+ */
+import type { Page } from '@playwright/test';
+import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
+import { apiError, emptyReport, exampleReport, nothingQuotedReport, partialReport, retotal, slowReport, staleReport, statesReport, tokenDetail, walletReport } from './app-data';
+import { mockToken, mockWallet, mockWalletSequence } from './app-mock';
+import { formatUsd, pctRealWhole } from '../src/lib/format';
+import type { WalletReport } from '../src/contracts';
+
+const visible = (page: Page, testId: string) => page.getByTestId(testId).locator('visible=true').first();
+const pctOf = (r: WalletReport) => `${pctRealWhole(r.totals.pctReal.value!)}%`;
+const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
+
+test.describe('start', () => {
+  test('a bad address turns the field red and keeps Check off; a good one opens the report', async ({ page, errors }) => {
+    await mockWallet(page, TEST_WALLET, walletReport());
+    await page.goto('/w');
+    const field = page.getByRole('textbox', { name: 'Solana address' });
+    const go = page.getByRole('button', { name: 'Check wallet' });
+    await expect(go).toBeDisabled();
+    await field.fill('0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl');
+    await expect(page.getByRole('alert')).toHaveText(/That is not a Solana address/);
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(go).toBeDisabled();
+    await expectNoSeriousA11y(page);
+    await field.fill(TEST_WALLET);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await go.click();
+    await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
+    await expect(visible(page, 'hero-value')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the example link and the protect sheet', async ({ page }) => {
+    await page.goto('/w');
+    await expect(page.getByText('Read-only, no sign-up.')).toBeVisible();
+    // The sample figure is dated research, labelled as such (not live data).
+    await expect(page.getByTestId('research-stat')).toContainText('Research, 2 Dec 2026 · 40 real wallets');
+    await expect(page.getByTestId('research-stat')).toContainText('the middle wallet was 26.5% real');
+    await page.getByRole('button', { name: 'How we protect you' }).click();
+    const sheet = page.getByRole('dialog', { name: 'How we protect you' });
+    await expect(sheet).toContainText('Move tokens without your signature');
+    await expectNoSeriousA11y(page);
+    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await expect(sheet).toBeHidden();
+    await page.getByRole('link', { name: 'Try an example basket' }).click();
+    await expect(page).toHaveURL(/\/w\/example-basket$/);
+  });
+});
+
+test.describe('wallet report', () => {
+  test('shows the live totals, % real, the gap and the rows from the payload', async ({ page, errors }, info) => {
+    const r = walletReport();
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    const summary = visible(page, 'summary');
+    await expect(summary.getByTestId('hero-value')).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await expect(summary.getByTestId('on-screen-line')).toContainText(`On screen ${formatUsd(r.totals.onScreenUsd.value!)}`);
+    // The gap is a loss, written with a real minus sign.
+    await expect(summary.getByTestId('on-screen-line')).toContainText('−$');
+    await expect(
+      summary
+        .getByRole('img', { name: `${pctOf(r)} real` })
+        .locator('visible=true')
+        .first(),
+    ).toBeVisible();
+    await expect(summary).toContainText('Price slips as you sell');
+    await expect(summary).toContainText('No buyers right now');
+    await expect(summary.getByTestId('fee-line')).toContainText('Network fee on top: about 0.000005 SOL per sale.');
+    await expect(visible(page, 'freshness')).toHaveAttribute('data-state', 'live');
+    await expect(visible(page, 'freshness')).toContainText('Live · updated');
+    await expect(page.getByTestId('example-label')).toHaveCount(0);
+
+    const rows = page.getByTestId('holding-row').locator('visible=true');
+    if (info.project.name === 'mobile') {
+      // Phones show five rows and a link to the rest.
+      await expect(rows).toHaveCount(5);
+      await expect(page.getByRole('link', { name: 'See all 6' })).toBeVisible();
+    } else {
+      await expect(rows).toHaveCount(6);
+      await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
+    }
+    await expect(rows.first()).toContainText('Ted Crypto');
+    await expect(rows.first()).toContainText('No buyers');
+    await expect(page.getByTestId('cleanup-card')).toContainText('3');
+    await expect(page.getByTestId('attribution').locator('visible=true').first()).toContainText('Powered by CoinGecko API');
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('phone: See all lists every token', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'phone list');
+    await mockWallet(page, TEST_WALLET, walletReport());
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page.getByRole('link', { name: 'See all 6' }).click();
+    await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}/holdings$`));
+    await expect(page.getByTestId('holding-row')).toHaveCount(6);
+    await expectNoSeriousA11y(page);
+  });
+
+  test('desktop: the table sorts by column and a row opens the token panel', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'desktop table');
+    const r = walletReport();
+    await mockWallet(page, TEST_WALLET, r);
+    await mockToken(page, mintOf('DELIA'), tokenDetail(r, 'DELIA'));
+    await page.goto(`/w/${TEST_WALLET}`);
+    const table = page.getByTestId('holdings-table');
+    const first = table.getByTestId('holding-row').first();
+    const real = table.getByRole('columnheader', { name: '% real' });
+    await expect(real).toHaveAttribute('aria-sort', 'ascending');
+    await expect(first).toContainText('Ted Crypto');
+    await real.getByRole('button').click();
+    await expect(real).toHaveAttribute('aria-sort', 'descending');
+    await expect(first).toContainText('Wrapped SOL');
+    await table.getByRole('button', { name: 'If sold now' }).click();
+    await expect(table.getByRole('columnheader', { name: 'If sold now' })).toHaveAttribute('aria-sort', 'descending');
+    await expect(first).toContainText('Delia');
+
+    await table.getByRole('link', { name: 'Delia' }).click();
+    await expect(page).toHaveURL(new RegExp(`/t/${mintOf('DELIA')}$`));
+    const panel = page.getByRole('complementary', { name: 'Token' });
+    await expect(panel.getByTestId('exit-chart')).toBeVisible();
+    await expect(page.getByTestId('holdings-compact')).toBeVisible();
+    await expectNoSeriousA11y(page);
+    await panel.getByRole('link', { name: /Close/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
+  });
+
+  test('the example basket is labelled and dated, with real tokens', async ({ page }) => {
+    const r = exampleReport();
+    await mockWallet(page, 'example-basket', r);
+    await page.goto('/w/example-basket');
+    await expect(page.getByTestId('example-label')).toContainText(r.example!.label);
+    await expect(visible(page, 'freshness')).toContainText('Recorded');
+    await expect(visible(page, 'hero-value')).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await expectNoSeriousA11y(page);
+  });
+
+  test('the live example basket (no recording date) is labelled and keeps a history like any wallet', async ({ page }, info) => {
+    // Shaped like the engine's live example run: example amounts, live sources, no recordedAt. Test data.
+    const r = walletReport();
+    r.address = 'example-basket';
+    r.example = { label: 'Example basket, live prices and quotes', recordedAt: null };
+    for (const h of r.holdings) h.amount.source = 'example';
+    await mockWallet(page, 'example-basket', r);
+    await page.goto('/w/example-basket');
+    await expect(page.getByTestId('example-label')).toContainText('Example basket, live prices and quotes');
+    await expect(visible(page, 'freshness')).toContainText('Live · updated');
+    if (info.project.name !== 'mobile') {
+      await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
+      await expect(page.getByTestId('history-card')).not.toContainText('recorded');
+    }
+  });
+
+  test('rows out of the total keep their reason, and nothing unknown is shown as 0 (test data)', async ({ page }) => {
+    const r = statesReport();
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    const out = page.getByTestId('out-of-totals');
+    await expect(out.getByRole('heading', { name: 'Not in the total' })).toBeVisible();
+    const jup = out.getByTestId('out-row').filter({ hasText: 'Jupiter' });
+    await expect(jup).toContainText('This is not the same as no buyers.');
+    await expect(jup).toContainText('Not available');
+    await expect(jup).not.toContainText('$0');
+    await expect(out).toContainText('2 more token accounts have no price we can read');
+    const rows = page.getByTestId('holding-row').locator('visible=true');
+    await expect(rows.filter({ hasText: 'FORTNITE INFINITE' })).toHaveAttribute('data-status', 'lookalike');
+    await expect(rows.filter({ hasText: 'Ted Crypto' })).toHaveAttribute('data-status', 'dead');
+    await expect(visible(page, 'hero-value')).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await expectNoSeriousA11y(page);
+  });
+
+  test('a slow source shows the banner with the age of the value', async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, slowReport());
+    await page.goto(`/w/${TEST_WALLET}`);
+    const banner = page.getByTestId('source-health-banner');
+    await expect(banner).toContainText('Sell quotes are slow right now');
+    await expect(banner).toContainText('showing the last value from');
+    await expectNoSeriousA11y(page);
+  });
+
+  test('stale numbers say so and Refresh gets new ones', async ({ page }) => {
+    let calls = 0;
+    await page.route(`**/api/wallet/${TEST_WALLET}`, (route) => {
+      calls += 1;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(calls === 1 ? staleReport() : walletReport(1)) });
+    });
+    await page.goto(`/w/${TEST_WALLET}`);
+    const fresh = visible(page, 'freshness');
+    await expect(fresh).toHaveAttribute('data-state', 'stale');
+    await expect(fresh).toContainText('Updated 10 min ago');
+    await fresh.getByRole('button', { name: 'Refresh' }).click();
+    await expect(visible(page, 'freshness')).toHaveAttribute('data-state', 'live');
+    expect(calls).toBe(2);
+  });
+
+  test('a wallet with no tokens says so and still offers the clean-up (test data)', async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, emptyReport());
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(page.getByTestId('empty-state')).toContainText('No tokens here yet');
+    await expect(page.getByTestId('cleanup-card')).toBeVisible();
+    await expect(page.getByTestId('hero-value')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+  });
+
+  const failures: [string, unknown, RegExp, boolean][] = [
+    ['busy (429)', apiError.rateLimited, /Busy right now.*Try again in 30 seconds/s, true],
+    ['a source down (503)', apiError.jupiterDown, /Sell quotes are down right now.*This is not the same as no buyers/s, true],
+    ['offline', 'network', /You seem to be offline/, true],
+    ['our side failed (500)', apiError.internal, /Something went wrong/, true],
+  ];
+  for (const [name, reply, words, retry] of failures) {
+    test(`a failed load reads as its own state: ${name}`, async ({ page, errors }) => {
+      await mockWallet(page, TEST_WALLET, reply);
+      await page.goto(`/w/${TEST_WALLET}`);
+      const state = page.getByTestId('empty-state');
+      await expect(state).toContainText(words);
+      await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(retry ? 1 : 0);
+      await expect(page.getByTestId('hero-value')).toHaveCount(0);
+      await expect(page.getByText('No buyers', { exact: true })).toHaveCount(0);
+      await expectNoSeriousA11y(page);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('Try again after a failure loads the report', async ({ page }) => {
+    let calls = 0;
+    await page.route(`**/api/wallet/${TEST_WALLET}`, (route) => {
+      calls += 1;
+      const r = calls === 1 ? apiError.rateLimited : { status: 200, body: walletReport() };
+      return route.fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(r.body) });
+    });
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(visible(page, 'hero-value')).toBeVisible();
+  });
+
+  test('a short busy wait is tried again by itself', async ({ page }) => {
+    await mockWalletSequence(page, TEST_WALLET, [apiError.pollBusy, walletReport()]);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(page.getByTestId('empty-state')).toContainText('Too many checks at once. Trying again in 1 second.');
+    await expect(visible(page, 'hero-value')).toBeVisible();
+  });
+
+  test('while loading, the skeleton holds the shape and says so', async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, 'hang');
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(page.getByTestId('report-loading')).toBeVisible();
+    await expect(page.getByTestId('report-loading')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('hero-value')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+  });
+
+  test('a partial report shows the quoted rows, Checking for the rest, then fills in from the same snapshot (test data)', async ({ page, errors }, info) => {
+    const partial = partialReport(2);
+    const full = walletReport();
+    full.snapshotId = partial.snapshotId;
+    const urls = await mockWalletSequence(page, TEST_WALLET, [partial, full], 300);
+    await page.goto(`/w/${TEST_WALLET}`);
+    const progress = visible(page, 'progress');
+    await expect(progress).toContainText('Getting sell quotes · 2 of 6');
+    const rows = page.getByTestId('holding-row').locator('visible=true');
+    const checking = rows.and(page.locator('[data-status="pending"]'));
+    await expect(checking).toHaveCount(info.project.name === 'mobile' ? 3 : 4);
+    await expect(checking.first()).toContainText('Checking');
+    await expect(checking.first()).toContainText('Getting a sell quote');
+    await expect(visible(page, 'partial-note')).toContainText('So far this counts the 2 tokens quoted. 4 more are on the way.');
+    // A partial % real is not shared, and rows still checking are not "not in the total".
+    await expect(page.getByRole('button', { name: /^Share/ })).toHaveCount(0);
+    await expect(page.getByTestId('out-of-totals')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+    // The poll asks for the same snapshot, and the full report replaces the partial one.
+    await expect(page.getByTestId('progress')).toHaveCount(0);
+    await expect(checking).toHaveCount(0);
+    await expect(visible(page, 'hero-value')).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
+    await expect(visible(page, 'freshness')).toContainText('Live · updated');
+    expect(urls.length).toBe(2);
+    expect(urls[1]).toContain(`?snapshot=${partial.snapshotId}`);
+    await expect(page.getByRole('button', { name: /^Share/ }).locator('visible=true').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('with no quote in yet, the totals hold a placeholder instead of Not available (test data)', async ({ page }) => {
+    await mockWalletSequence(page, TEST_WALLET, [nothingQuotedReport(), 'hang']);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(visible(page, 'progress')).toContainText('Getting sell quotes · 0 of 6');
+    await expect(visible(page, 'hero-pending')).toBeVisible();
+    await expect(page.getByTestId('hero-value')).toHaveCount(0);
+    await expect(visible(page, 'summary')).not.toContainText('Not available');
+    await expect(visible(page, 'summary')).toContainText('Still checking');
+    await expectNoSeriousA11y(page);
+  });
+
+  test('polls that keep failing stop, keep the rows quoted so far and offer Try again (test data)', async ({ page }) => {
+    const partial = partialReport(2);
+    const full = walletReport();
+    full.snapshotId = partial.snapshotId;
+    const urls = await mockWalletSequence(page, TEST_WALLET, [partial, apiError.pollBusy, apiError.pollBusy, apiError.pollBusy, apiError.pollBusy, full]);
+    await page.goto(`/w/${TEST_WALLET}`);
+    const stopped = page.getByTestId('refresh-error');
+    await expect(stopped).toContainText('Sell quotes stopped coming in', { timeout: 15_000 });
+    await expect(stopped).toContainText('Showing the tokens checked so far.');
+    await expect(page.getByTestId('holding-row').locator('visible=true').and(page.locator('[data-status="pending"]')).first()).toBeVisible();
+    await stopped.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByTestId('refresh-error')).toHaveCount(0);
+    await expect(visible(page, 'hero-value')).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
+    // Try again picks up the same snapshot.
+    expect(urls.at(-1)).toContain(`?snapshot=${partial.snapshotId}`);
+  });
+
+  const asDust = (r: WalletReport, symbol: string) =>
+    Object.assign(r.holdings.find((h) => h.token.symbol === symbol)!, {
+      quote: { kind: 'not_quoted', reason: 'dust' },
+      status: 'not_checked',
+      sellNowUsd: { value: null, reason: 'not_requested', source: 'jupiter' },
+      pctReal: { value: null, reason: 'not_requested' },
+      exitDoor: { kind: 'unknown', reason: 'not_requested' },
+      crossCheck: { kind: 'not_checked', reason: 'not_requested' },
+      feesInQuote: null,
+      inTotals: false,
+      notInTotalsReason: 'not_quoted',
+    });
+
+  test('rows we chose not to quote are listed apart with the reason (test data)', async ({ page }) => {
+    const r = walletReport();
+    asDust(r, 'Bonk');
+    await mockWallet(page, TEST_WALLET, retotal(r));
+    await page.goto(`/w/${TEST_WALLET}`);
+    const row = page.getByTestId('out-of-totals').getByTestId('out-row').filter({ hasText: 'Bonk' });
+    await expect(row).toContainText('Worth under $0.01 on screen, so we did not ask for a quote.');
+    await expect(row).toContainText('Not checked');
+  });
+
+  test('many dust rows fold into one line that opens on request (test data)', async ({ page }) => {
+    const r = walletReport();
+    for (const s of ['Bonk', 'SOL', 'JUP']) asDust(r, s);
+    await mockWallet(page, TEST_WALLET, retotal(r));
+    await page.goto(`/w/${TEST_WALLET}`);
+    const group = page.getByTestId('dust-group');
+    const toggle = group.getByRole('button', { name: /3 tokens worth under \$0\.01 each/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('dust-row')).toHaveCount(0);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('dust-row')).toHaveCount(3);
+    await expectNoSeriousA11y(page);
+  });
+
+  test('the share sheet shows the percentage only, square or wide', async ({ page }) => {
+    const r = walletReport();
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page
+      .getByRole('button', { name: `Share ${pctOf(r)}` })
+      .locator('visible=true')
+      .first()
+      .click();
+    const sheet = page.getByRole('dialog', { name: `Share ${pctOf(r)}` });
+    await expect(sheet).toContainText('Only the percentage is shared. No amounts, no address.');
+    const card = sheet.getByTestId('share-card');
+    await expect(card).toContainText(pctOf(r));
+    await expect(card).not.toContainText('$');
+    await expect(sheet).not.toContainText(TEST_WALLET);
+    await expect(sheet).not.toContainText(TEST_WALLET.slice(0, 4) + '…');
+    await expect(sheet.getByTestId('share-text')).toContainText(`My wallet is ${pctOf(r)} real.`);
+    await expect(sheet.getByRole('radio', { name: 'Square' })).toBeChecked();
+    await sheet.getByRole('radio', { name: 'Wide' }).click();
+    await expect(sheet.getByRole('radio', { name: 'Wide' })).toBeChecked();
+    await expectNoSeriousA11y(page);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+
+  test('the clean-up sheet: light clean-up, the deep option and a connect button for a pasted wallet', async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, walletReport());
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page.getByTestId('cleanup-card').click();
+    const sheet = page.getByRole('dialog', { name: 'Clean up' });
+    await expect(sheet.getByTestId('light-cleanup')).toContainText('Close 3 empty accounts');
+    await expect(sheet.getByTestId('light-cleanup')).toContainText('SOL back');
+    const deep = sheet.getByRole('switch', { name: 'Deep clean-up' });
+    await expect(deep).not.toBeChecked();
+    await deep.click();
+    await expect(deep).toBeChecked();
+    await expect(sheet).toContainText('This burns those tokens for good.');
+    await expect(sheet.getByRole('button', { name: 'Connect to clean up' })).toBeVisible();
+    await expect(sheet.getByTestId('continue-in-wallet')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+  });
+
+  test('phone: the wallet menu says the wallet is read-only', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'phone chip');
+    await mockWallet(page, TEST_WALLET, walletReport());
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page.getByTestId('wallet-chip').click();
+    const menu = page.getByRole('dialog');
+    await expect(menu).toContainText('Read-only');
+    await expectNoSeriousA11y(page);
+  });
+});

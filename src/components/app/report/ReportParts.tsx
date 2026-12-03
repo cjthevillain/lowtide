@@ -1,0 +1,107 @@
+/**
+ * Shared parts of the wallet screens: the page header (phone: wallet chip and share; desktop: the title, freshness and
+ * Share), the footer credit with the quote window, and the hook that loads a report and keeps the tab's session in step.
+ */
+import { useEffect, type ReactNode } from "react";
+import { EXAMPLE_ADDRESS, type SourceHealth, type WalletReport } from "@/contracts/client";
+import { Attribution } from "@/components/Attribution";
+import { Icon } from "@/components/Icon";
+import { usePublishSourceHealth } from "@/components/SourceHealthBanner";
+import { formatUtcRange } from "@/lib/format";
+import { WalletChipButton } from "../WalletMenu";
+import { recordCheck, setWalletInView } from "../data/session";
+import { useWalletResource } from "../data/wallet";
+import { buttonClass } from "../ui/primitives";
+import { pctWord } from "./Summary";
+import type { LoadError } from "../data/api";
+import { loadErrorWords } from "./States";
+
+const NO_SOURCES: SourceHealth[] = [];
+
+/**
+ * Load the wallet report for the address in the URL (filling in while quotes arrive); remember the wallet in view, and
+ * the check in this tab's history once every quote is in.
+ */
+export function useWalletReport(address: string) {
+  const res = useWalletResource(address);
+  useEffect(() => setWalletInView(address), [address]);
+  useEffect(() => {
+    if (res.data && res.data.progress.complete) recordCheck(res.data);
+  }, [res.data]);
+  usePublishSourceHealth(res.data?.sourceHealth ?? NO_SOURCES, res.reload);
+  return res;
+}
+
+export const reportTitle = (address: string) => (address === EXAMPLE_ADDRESS ? "Example basket" : "Wallet");
+
+/** The page header. The h1 is visible from 1024 px; phones show the wallet chip in its place (the h1 stays for screen readers). */
+export function ReportHeader({ address, title, freshness, trailing }: { address: string; title: string; freshness?: ReactNode; trailing?: ReactNode }) {
+  return (
+    <header className="flex min-h-14 items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-4">
+        <span className="min-w-0 lg:hidden">
+          <WalletChipButton address={address} />
+        </span>
+        <h1 className="sr-only text-title text-fg-1 lg:not-sr-only">{title}</h1>
+        {freshness ? <span className="hidden lg:block">{freshness}</span> : null}
+      </div>
+      {trailing}
+    </header>
+  );
+}
+
+/** Share: a round icon button on phones, "Share 72%" from 1024 px. Only once every quote is in. */
+export function ShareButton({ report, onClick }: { report: WalletReport; onClick: () => void }) {
+  const word = pctWord(report);
+  if (!word || !report.progress.complete) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`Share ${word}`}
+        className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-1 hover:bg-surface-3 lg:hidden"
+      >
+        <Icon name="share" size={20} />
+      </button>
+      <span className="hidden lg:block">
+        <button type="button" onClick={onClick} className={buttonClass("secondary", "chip", "px-5")}>
+          <Icon name="share" size={18} />
+          Share {word}
+        </button>
+      </span>
+    </>
+  );
+}
+
+/** The credit and the quote window ("Quoted 2 Dec 2026, 14:01 to 14:04 UTC"). */
+export function ReportFooter({ report }: { report: WalletReport | null }) {
+  const note = report?.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : undefined;
+  return (
+    <footer className="mt-auto flex flex-col items-center px-6 pt-8 text-center">
+      <Attribution note={note} className="text-center" />
+    </footer>
+  );
+}
+
+/**
+ * A failed reload while the last report stays on screen, or (`partial`) quotes that stopped filling in: the rows
+ * already quoted stay, the rest keep saying Checking, and Try again picks up from the same snapshot.
+ */
+export function RefreshError({ error, onRetry, partial = false }: { error: LoadError; onRetry: () => void; partial?: boolean }) {
+  const w = loadErrorWords(error, "this wallet");
+  return (
+    <div role="status" className="flex min-h-chip items-center gap-3 rounded-tile bg-surface-1 px-4 py-2 text-callout text-fg-2" data-testid="refresh-error">
+      <Icon name="warning" size={18} className="shrink-0 text-warn" />
+      <p className="flex-1">
+        {partial ? (error.kind === "stalled" ? w.title : `${w.title}. Sell quotes stopped coming in`) : w.title}.{" "}
+        {partial ? "Showing the tokens checked so far." : "Showing the last check."}
+      </p>
+      {w.retry ? (
+        <button type="button" onClick={onRetry} className="min-h-chip shrink-0 rounded-pill px-3 font-semibold text-accent hover:bg-surface-2">
+          Try again
+        </button>
+      ) : null}
+    </div>
+  );
+}

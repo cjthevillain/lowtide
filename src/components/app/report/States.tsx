@@ -1,0 +1,168 @@
+/**
+ * Loading and error states shared by the app screens. A failed load is an error with its own words (busy, a source
+ * down, offline, not ready yet), never "No buyers" and never a 0. Skeletons keep the shape of the screen they stand in
+ * for, so nothing jumps when the numbers arrive.
+ */
+import { Link } from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
+import { EXAMPLE_ADDRESS, SOURCE_NOUN } from "@/contracts/client";
+import { EmptyState } from "@/components/EmptyState";
+import type { LoadError } from "../data/api";
+import { Skeleton, buttonClass } from "../ui/primitives";
+
+/** Words for a failed load. `what` is the thing we tried to load ("this wallet", "this token", "the round trip"). */
+export function loadErrorWords(error: LoadError, what: string): { title: string; body: string; retry: boolean; tone: "neutral" | "error" } {
+  if (error.kind === "network")
+    return {
+      title: "You seem to be offline",
+      body: `We could not reach Lowtide to check ${what}. Check your connection and try again.`,
+      retry: true,
+      tone: "error",
+    };
+  if (error.kind === "bad_response")
+    return { title: "Something went wrong", body: `We got an answer we could not read for ${what}. Try again in a moment.`, retry: true, tone: "error" };
+  if (error.kind === "stalled")
+    return {
+      title: "Sell quotes stopped coming in",
+      body: `Some quotes for ${what} did not arrive. Try again to pick up where we stopped.`,
+      retry: true,
+      tone: "neutral",
+    };
+  const e = error.error;
+  switch (e.code) {
+    case "rate_limited":
+      return {
+        title: "Busy right now",
+        body: `Too many checks at once. ${autoRetries(error) ? "Trying again" : "Try again"} in ${waitWords(e.retryAfterSec)}.`,
+        retry: true,
+        tone: "neutral",
+      };
+    case "upstream_unavailable":
+      return {
+        title: `${SOURCE_NOUN[e.source]} are down right now`,
+        body: `We could not check ${what} because a data source is not answering. This is not the same as no buyers. Try again soon.`,
+        retry: true,
+        tone: "error",
+      };
+    case "not_implemented":
+      return { title: "Not ready yet", body: `Checking ${what} opens soon.`, retry: false, tone: "neutral" };
+    case "invalid_address":
+      return { title: "That is not a Solana address", body: "Check it and paste again.", retry: false, tone: "error" };
+    case "not_found":
+      // The server says what was not found ("This wallet does not hold this token right now, or it has no price.").
+      return { title: "Nothing found", body: e.message || `We could not find ${what}. Check the link and try again.`, retry: false, tone: "neutral" };
+    case "invalid_request":
+      return { title: "Something is missing", body: "Check the link and try again.", retry: false, tone: "error" };
+    default:
+      return { title: "Something went wrong", body: `We could not check ${what}. Try again in a moment.`, retry: true, tone: "error" };
+  }
+}
+
+/** "1 second", "12 seconds", "2 minutes". */
+function waitWords(sec: number): string {
+  if (sec < 90) return `${sec} ${sec === 1 ? "second" : "seconds"}`;
+  const min = Math.ceil(sec / 60);
+  return `${min} ${min === 1 ? "minute" : "minutes"}`;
+}
+
+/** A short "busy" wait is tried again by itself; a long one waits for Try again. */
+const AUTO_RETRY_MAX_SEC = 15;
+const autoRetries = (error: LoadError) => error.kind === "api" && error.error.code === "rate_limited" && error.error.retryAfterSec <= AUTO_RETRY_MAX_SEC;
+
+export function LoadErrorState({
+  error,
+  what,
+  onRetry,
+  extra,
+  offerExample = true,
+}: {
+  error: LoadError;
+  what: string;
+  onRetry?: () => void;
+  extra?: ReactNode;
+  /** Link to the example basket when the API is not ready (not on the example itself). */
+  offerExample?: boolean;
+}) {
+  const w = loadErrorWords(error, what);
+  // Busy for a few seconds: try again once that time is up (the server said when).
+  useEffect(() => {
+    if (!onRetry || !autoRetries(error) || error.kind !== "api" || error.error.code !== "rate_limited") return;
+    const id = setTimeout(onRetry, error.error.retryAfterSec * 1000);
+    return () => clearTimeout(id);
+  }, [error, onRetry]);
+  const notReady = offerExample && error.kind === "api" && error.error.code === "not_implemented";
+  return (
+    <EmptyState
+      tone={w.tone}
+      icon={w.tone === "error" ? "warning" : "info"}
+      title={w.title}
+      body={w.body}
+      action={
+        <div className="flex flex-wrap justify-center gap-3">
+          {w.retry && onRetry ? (
+            <button type="button" onClick={onRetry} className={buttonClass("secondary")}>
+              Try again
+            </button>
+          ) : null}
+          {notReady ? (
+            <Link to="/w/$address" params={{ address: EXAMPLE_ADDRESS }} className={buttonClass("secondary")}>
+              Try an example basket
+            </Link>
+          ) : null}
+          {extra}
+        </div>
+      }
+    />
+  );
+}
+
+/** The wallet report while it loads: the hero, the gauge card and three rows (phone), or the two cards and the table. */
+export function ReportSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" data-testid="report-loading">
+      <p className="sr-only" role="status">
+        Getting prices and sell quotes
+      </p>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+        <div className="flex flex-col lg:h-[280px] lg:rounded-card lg:bg-surface-1 lg:p-6">
+          <div className="flex flex-col gap-2 px-2 py-8 lg:p-0">
+            <Skeleton className="h-5 w-24 rounded-tile" />
+            <Skeleton className="h-15 w-64 rounded-tile" />
+            <Skeleton className="h-5 w-56 rounded-tile" />
+          </div>
+          <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:bg-transparent lg:p-0">
+            <div className="flex items-center gap-3 lg:hidden">
+              <Skeleton className="size-16 rounded-pill" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-5 w-24 rounded-tile" />
+                <Skeleton className="h-4 w-32 rounded-tile" />
+              </div>
+            </div>
+            <Skeleton className="h-2 w-full rounded-pill" />
+            <Skeleton className="h-5 w-full rounded-tile" />
+            <Skeleton className="h-5 w-full rounded-tile" />
+          </div>
+        </div>
+        <div className="hidden h-[280px] rounded-card bg-surface-1 p-6 lg:block">
+          <Skeleton className="h-5 w-48 rounded-tile" />
+          <Skeleton className="mt-8 h-36 w-full rounded-tile" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="mx-2 h-6 w-28 rounded-tile lg:hidden" />
+        <div className="rounded-card bg-surface-1 px-4 lg:px-6 lg:py-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`flex h-row items-center gap-3 lg:h-13 ${i ? "border-t border-hairline" : ""}`}>
+              <Skeleton className="size-10 rounded-pill lg:size-7" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-4 w-28 rounded-tile" />
+                <Skeleton className="h-4 w-20 rounded-tile lg:hidden" />
+              </div>
+              <Skeleton className="h-6 w-24 rounded-pill" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

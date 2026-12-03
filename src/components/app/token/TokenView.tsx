@@ -1,0 +1,408 @@
+/**
+ * One token inside a wallet: what you hold, what a sale of a chosen size pays now, the exit-door curve, the tiles and
+ * "What we see". Used as the phone page and as the desktop side panel. Rows with no buyers, a dead pool, a lookalike
+ * or a failed quote each get their own card instead of a chart that would mislead.
+ */
+import { useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  NOT_AVAILABLE,
+  STATUS_MEANING,
+  UNKNOWN_NOTE,
+  type CurvePoint,
+  type ExitCurve,
+  type Reason,
+  type Tile,
+  type TokenDetail,
+  type WalletReport,
+} from "@/contracts/client";
+import { Attribution } from "@/components/Attribution";
+import { Icon, type IconName } from "@/components/Icon";
+import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd, formatUsdCompact, formatHours, formatUtc } from "@/lib/format";
+import { AI_LINE_ENABLED } from "../flags";
+import { useWalletMode } from "../WalletMenu";
+import { HeroValue } from "../ui/HeroValue";
+import { Segmented, StatusPill, buttonClass } from "../ui/primitives";
+import { ReviewSellSheet, type SellHandoff, type SellReview } from "../sheets/ReviewSellSheet";
+import { networkFeePerSale, notInTotalsWords } from "../data/report";
+import { ExitDoorChart } from "./ExitDoorChart";
+
+type SizeOption = "10" | "25" | "50" | "all";
+const OPTIONS: { value: SizeOption; label: string; pct: number }[] = [
+  { value: "10", label: "10%", pct: 10 },
+  { value: "25", label: "25%", pct: 25 },
+  { value: "50", label: "50%", pct: 50 },
+  { value: "all", label: "All", pct: 100 },
+];
+
+const near = (p: CurvePoint, pct: number) => (pct >= 100 ? p.pctOfBag >= 99.5 : Math.abs(p.pctOfBag - pct) < 0.5);
+const isCurve = (c: TokenDetail["curve"]): c is ExitCurve => "points" in c;
+const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+function sizeWords(pctOfBag: number): string {
+  if (pctOfBag >= 99.5) return "all of it";
+  if (Math.abs(pctOfBag - 50) < 0.5) return "half of it";
+  return `${pctOfBag < 1 ? pctOfBag.toFixed(1) : Math.round(pctOfBag)}% of it`;
+}
+
+export function tileValue(t: Tile): string | null {
+  const v = t.value.value;
+  if (v === null) return null;
+  switch (t.unit) {
+    case "usd":
+      return formatUsdCompact(v);
+    case "pct":
+      return `${v.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
+    case "count":
+      return int.format(v);
+    case "hours":
+      return formatHours(v);
+  }
+}
+
+const REASON_DOT: Record<Reason["tone"], string> = { good: "bg-up", warn: "bg-warn", bad: "bg-down", neutral: "bg-fg-3" };
+
+export function TokenView({
+  detail,
+  report,
+  address,
+  layout,
+  header,
+  onRetry,
+  onSellConfirm,
+}: {
+  detail: TokenDetail;
+  /** The wallet report, when cached (network fee estimate). */
+  report: WalletReport | null;
+  address: string;
+  layout: "page" | "panel";
+  /** The header row (back and bell on phones, close in the panel). */
+  header: ReactNode;
+  onRetry: () => void;
+  onSellConfirm?: (sale: SellHandoff) => void;
+}) {
+  const h = detail.holding;
+  const curve = isCurve(detail.curve) ? detail.curve : null;
+  const points = curve?.points ?? [];
+  const lastIndex = points.length - 1;
+  // The committed size (null = the whole bag) and the point under a dragging finger or a hovering mouse.
+  const [selected, setSelected] = useState<number | null>(null);
+  const [preview, setPreview] = useState<number | null>(null);
+  const asSize = (i: number) => (i === lastIndex && points[i]!.pctOfBag >= 99.5 ? null : i);
+  const shown = preview !== null ? asSize(preview) : selected;
+  const [review, setReview] = useState(false);
+  const mode = useWalletMode(address);
+
+  const noRoute = h.status === "no_buyers" || h.status === "dead";
+  const showChart = curve !== null && !noRoute && points.some((p) => p.outcome === "quoted");
+  const point = shown !== null ? points[shown] : null;
+  const whole = point === null || point === undefined || point.pctOfBag >= 99.5;
+
+  // The hero follows the chosen size: the whole bag (the wallet row) or one measured point.
+  const received = point && !whole ? point.receivedUsd : point && point.receivedUsd !== null ? point.receivedUsd : h.sellNowUsd.value;
+  const onScreen = point && !whole ? point.sizeUsd : (h.onScreenUsd.value ?? point?.sizeUsd ?? null);
+  const gap = received !== null && onScreen !== null ? onScreen - received : null;
+  const segValue: SizeOption | null = shown === null ? "all" : (OPTIONS.find((o) => point && near(point, o.pct))?.value ?? null);
+  const options = OPTIONS.filter((o) => o.value === "all" || points.some((p) => near(p, o.pct)));
+  const pick = (v: SizeOption) => {
+    if (v === "all") return setSelected(null);
+    const i = points.findIndex((p) => near(p, Number(v)));
+    if (i >= 0) setSelected(i);
+  };
+
+  const sale: SellReview | null =
+    received !== null && received > 0 && onScreen !== null
+      ? {
+          token: detail.token,
+          sizeRaw: point && !whole ? point.sizeRaw : h.amount.raw,
+          decimals: h.amount.decimals,
+          pctOfBag: point && !whole ? point.pctOfBag : 100,
+          receivedUsd: received,
+          onScreenUsd: onScreen,
+          at: point && !whole ? point.at : h.quote.kind === "quoted" ? h.quote.at : detail.snapshotAt,
+        }
+      : null;
+
+  const quoteNote = curve
+    ? `${points.length} quotes, ${formatUtc(curve.at)}`
+    : h.quote.kind === "no_route"
+      ? `Quote tried ${formatUtc(h.quote.at)}`
+      : h.quote.kind === "quoted"
+        ? `Quoted ${formatUtc(h.quote.at)}`
+        : h.quote.kind === "error"
+          ? `Quote failed ${formatUtc(h.quote.at)}`
+          : undefined;
+
+  const price = detail.price.usd.value;
+  const change = detail.price.change24hPct.value;
+  const panel = layout === "panel";
+  // Cards sit one step lighter inside the desktop panel (the panel itself is surface 1).
+  const card = panel ? "bg-surface-2" : "bg-surface-1";
+
+  return (
+    <div className={`flex flex-col ${panel ? "gap-4" : "gap-6"}`} data-testid="token-view" data-status={h.status}>
+      {header}
+      <div className={`flex flex-col gap-1 ${panel ? "" : "px-2"}`}>
+        <p className="text-body font-medium text-fg-1">
+          You hold {formatTokenAmount(h.amount.raw, h.amount.decimals)} {detail.token.symbol}
+          {detail.example ? (
+            <span className="ml-2 rounded-pill bg-surface-3 px-2 py-1 align-middle text-footnote font-medium text-fg-1">Example amount</span>
+          ) : null}
+        </p>
+        <p className="text-callout text-fg-2">
+          Price {price === null ? NOT_AVAILABLE : formatPrice(price)}
+          {change !== null ? (
+            <>
+              {" · "}
+              <span className={`font-medium ${change >= 0 ? "text-up" : "text-down"}`}>{formatPctChange(change)} in 24h</span>
+            </>
+          ) : null}
+        </p>
+      </div>
+
+      <section aria-labelledby="sale-h" className={`flex flex-col gap-2 ${panel ? "" : "px-2 pt-2"}`} data-testid="token-hero">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="sale-h" className="text-callout text-fg-2">
+            If you sold {sizeWords(point && !whole ? point.pctOfBag : 100)} now
+          </h2>
+          <StatusPill status={h.status} />
+        </div>
+        <HeroValue value={received} />
+        <p className="text-callout text-fg-2">
+          On screen {onScreen === null ? NOT_AVAILABLE : formatUsd(onScreen)}
+          {gap !== null ? (
+            <>
+              {" · "}
+              <span className={`font-medium ${gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(gap)}</span>
+            </>
+          ) : null}
+        </p>
+        {h.crossCheck.kind === "disagree" ? (
+          <p className="flex items-start gap-2 pt-1 text-footnote text-fg-2" data-testid="cross-check">
+            <Icon name="info" size={16} className="mt-px shrink-0" />
+            The CoinGecko price and a small Jupiter sell quote differ by {Math.abs(Math.round(h.crossCheck.diffPct))}%. We use the lower one.
+          </p>
+        ) : null}
+      </section>
+
+      <StatusCard detail={detail} onRetry={onRetry} card={card} />
+      {!curve && !noRoute && (h.status === "sells_in_full" || h.status === "price_slips" || h.status === "lookalike") ? (
+        <CurveUnavailable curve={detail.curve} card={card} />
+      ) : null}
+
+      {showChart && curve ? (
+        <>
+          {options.length > 1 ? (
+            <div className="flex flex-col gap-3">
+              <p className={`text-callout text-fg-2 ${panel ? "" : "px-2"}`}>Selling this much of your {detail.token.symbol}</p>
+              <Segmented label={`Selling this much of your ${detail.token.symbol}`} options={options} value={segValue} onChange={pick} />
+            </div>
+          ) : null}
+          <ExitDoorChart
+            points={points}
+            door={h.exitDoor}
+            selected={shown ?? lastIndex}
+            onSelect={(i) => setSelected(asSize(i))}
+            onPreview={setPreview}
+            symbol={detail.token.symbol}
+            card={card}
+          />
+        </>
+      ) : null}
+
+      <Tiles tiles={detail.tiles} panel={panel} card={card} />
+      <WhatWeSee reasons={detail.reasons} card={card} />
+      {AI_LINE_ENABLED && detail.ai ? <AiCard text={detail.ai.text} label={detail.ai.label} card={card} /> : null}
+
+      <footer className="flex flex-col items-center px-4 pt-2 text-center">
+        <Attribution note={quoteNote} className="text-center" />
+      </footer>
+
+      <BottomAction status={h.status} sale={sale} mode={mode} onReview={() => setReview(true)} />
+
+      <ReviewSellSheet
+        open={review}
+        onClose={() => setReview(false)}
+        review={sale}
+        holding={h}
+        address={address}
+        networkFeeLamports={report ? networkFeePerSale(report) : null}
+        onConfirm={onSellConfirm}
+      />
+    </div>
+  );
+}
+
+function BottomAction({
+  status,
+  sale,
+  mode,
+  onReview,
+}: {
+  status: TokenDetail["holding"]["status"];
+  sale: SellReview | null;
+  mode: ReturnType<typeof useWalletMode>;
+  onReview: () => void;
+}) {
+  if (status === "no_buyers") {
+    return (
+      <Link to="/watch" className={buttonClass("quiet", "control", "w-full")} data-testid="alert-buyers">
+        Alert me if buyers return
+      </Link>
+    );
+  }
+  if (!sale || status === "dead" || status === "unavailable") return null;
+  return (
+    <button type="button" onClick={onReview} className={buttonClass("primary", "control", "w-full")} data-testid="sell-action">
+      {mode === "read-only" ? "Connect to sell" : "Review sell"}
+    </button>
+  );
+}
+
+/** The card that replaces the chart when a sale would not work, or flags a lookalike. */
+function StatusCard({ detail, onRetry, card }: { detail: TokenDetail; onRetry: () => void; card: string }) {
+  const h = detail.holding;
+  let icon: IconName = "info";
+  let tone = "bg-surface-2 text-fg-2";
+  let title = "";
+  let body = "";
+  let action: ReactNode = null;
+  switch (h.status) {
+    case "no_buyers":
+      icon = "close";
+      tone = "bg-down-tint text-down";
+      title = "No buyers right now";
+      body = `${STATUS_MEANING.no_buyers} The price on screen is the last trade, not an offer.`;
+      break;
+    case "dead":
+      icon = "warning";
+      title = "The pool is empty";
+      body = `${STATUS_MEANING.dead} The price on screen is the last trade, not an offer.`;
+      break;
+    case "lookalike":
+      icon = "warning";
+      tone = "bg-down-tint text-down";
+      title = "Lookalike";
+      body = h.lookalikeOf
+        ? `Same name as ${h.lookalikeOf.name} (${h.lookalikeOf.symbol}), a bigger token at a different address. The screen price may belong to the other one.`
+        : STATUS_MEANING.lookalike;
+      break;
+    case "unavailable":
+      title = NOT_AVAILABLE;
+      body = STATUS_MEANING.unavailable;
+      action = (
+        <button type="button" onClick={onRetry} className={buttonClass("secondary", "chip", "mt-2 self-start")}>
+          Try again
+        </button>
+      );
+      break;
+    case "checking":
+      title = "Still checking";
+      body = `${STATUS_MEANING.checking} This page updates by itself when it arrives.`;
+      break;
+    case "not_checked":
+      title = "Not checked";
+      body = notInTotalsWords(h);
+      break;
+    default:
+      return null;
+  }
+  return (
+    <div className={`flex items-start gap-4 rounded-card p-4 ${card}`} data-testid="status-card">
+      <span className={`flex size-12 shrink-0 items-center justify-center rounded-pill ${tone}`}>
+        <Icon name={icon} size={24} />
+      </span>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-body font-medium text-fg-1">{title}</h2>
+        <p className="text-callout text-fg-2">{body}</p>
+        {action}
+      </div>
+    </div>
+  );
+}
+
+/** The exit-door curve could not be drawn: say why ("Not available" and the engine's note), never an empty chart. */
+function CurveUnavailable({ curve, card }: { curve: TokenDetail["curve"]; card: string }) {
+  if ("points" in curve) return null;
+  const why = curve.note ?? UNKNOWN_NOTE[curve.reason];
+  return (
+    <div className={`flex items-start gap-3 rounded-card p-4 ${card}`} data-testid="curve-unavailable">
+      <Icon name="info" size={18} className="mt-px shrink-0 text-fg-2" />
+      <p className="text-callout text-fg-2">
+        <span className="font-medium text-fg-1">Exit door curve: {NOT_AVAILABLE}.</span> {why}
+      </p>
+    </div>
+  );
+}
+
+function Tiles({ tiles, panel, card }: { tiles: Tile[]; panel: boolean; card: string }) {
+  if (!tiles.length) return null;
+  return (
+    // The engine sends six tiles: two rows of three in the desktop panel, three rows of two on a phone.
+    <dl className={`grid gap-2 ${panel ? "grid-cols-2 xl:grid-cols-3" : "grid-cols-2"}`} data-testid="tiles">
+      {tiles.map((t) => {
+        const v = tileValue(t);
+        return (
+          <div key={t.id} className={`flex flex-col gap-1 rounded-tile p-4 ${card}`}>
+            <dt className="text-footnote text-fg-2">{t.label}</dt>
+            <dd className={v === null ? "text-callout text-fg-2" : "text-[20px] font-semibold leading-6 text-fg-1"}>{v ?? NOT_AVAILABLE}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function WhatWeSee({ reasons, card }: { reasons: Reason[]; card: string }) {
+  if (!reasons.length) return null;
+  return (
+    <section aria-labelledby="wws-h" className="flex flex-col gap-2">
+      <h2 id="wws-h" className="flex min-h-chip items-center px-2 text-headline text-fg-1">
+        What we see
+      </h2>
+      <ul className={`rounded-card px-4 ${card}`} data-testid="what-we-see">
+        {reasons.map((r, i) => (
+          <li key={`${r.code}-${i}`} className={`flex min-h-14 items-center gap-4 py-3 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}>
+            <span aria-hidden className={`size-2 shrink-0 rounded-pill ${REASON_DOT[r.tone]}`} />
+            {r.text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The labelled AI line (kept for later; AI_LINE_ENABLED is off). */
+function AiCard({ text, label, card }: { text: string; label: string; card: string }) {
+  return (
+    <div className={`flex flex-col gap-3 rounded-card p-4 ${card}`} data-testid="ai-line">
+      <span className="inline-flex h-7 items-center gap-2 self-start rounded-pill bg-surface-3 px-3 text-footnote text-fg-1">
+        <Icon name="cleanup" size={14} className="text-accent" />
+        {label}
+      </span>
+      <p className="text-callout text-fg-1">{text}</p>
+    </div>
+  );
+}
+
+/** Loading shape for the token view. */
+export function TokenSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" data-testid="token-loading">
+      <p className="sr-only" role="status">
+        Getting sell quotes for this token
+      </p>
+      <div className="flex flex-col gap-2 px-2">
+        <span className="lt-skeleton block h-5 w-56" />
+        <span className="lt-skeleton block h-4 w-40" />
+      </div>
+      <div className="flex flex-col gap-2 px-2 pt-2">
+        <span className="lt-skeleton block h-5 w-40" />
+        <span className="lt-skeleton block h-15 w-56" />
+        <span className="lt-skeleton block h-4 w-48" />
+      </div>
+      <span className="lt-skeleton block h-11 w-full rounded-pill" />
+      <span className="lt-skeleton block h-[244px] w-full rounded-card" />
+    </div>
+  );
+}
