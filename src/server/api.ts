@@ -13,18 +13,20 @@ import { API_LIMITS, clientIp, IpRateLimiter } from './rate-limit';
 
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; status: number; error: ApiError };
 
-const NOT_A_SOLANA_ADDRESS = 'That is not a Solana address. Check it and paste again.';
-const TOO_MANY = 'Too many requests from this connection. Try again in a few seconds.';
+export const NOT_A_SOLANA_ADDRESS = 'That is not a Solana address. Check it and paste again.';
+export const TOO_MANY = 'Too many requests from this connection. Try again in a few seconds.';
 
 const fail = (error: ApiError): ApiResult<never> => ({ ok: false, status: API_ERROR_STATUS[error.code], error });
 
 export type ApiDeps = { engine: () => Engine; requests: IpRateLimiter; work: IpRateLimiter };
 
 let shared: ApiDeps | null = null;
-function deps(): ApiDeps {
+/** The process-wide engine and per-IP limits. The Blink's action routes take from the same buckets (src/server/actions.ts). */
+export function apiDeps(): ApiDeps {
   shared ??= { engine: getEngine, requests: new IpRateLimiter(API_LIMITS.requests), work: new IpRateLimiter(API_LIMITS.work) };
   return shared;
 }
+const deps = apiDeps;
 
 /** Takes a request token, and a work token when the answer would start upstream calls. */
 function admit(d: ApiDeps, ip: string, startsWork: () => boolean): ApiResult<never> | null {

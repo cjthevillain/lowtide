@@ -44,6 +44,7 @@ Names only. Values go in `.env.local` (gitignored) or the host's environment, ne
 | `SOLANA_RPC_URL` | Solana JSON-RPC. Default: the public mainnet-beta endpoint (rate-limited) |
 | `JUPITER_BASE_URL` | Jupiter swap API base. Default: `https://lite-api.jup.ag` (keyless, rate-limited) |
 | `VITE_SOLANA_RPC_URL` | RPC the browser may use for wallet connect (public, built into the bundle) |
+| `VITE_SITE_URL` | Public site origin for share links, social images and the Blink's icons and links (built into the bundle). Set it in production |
 | `PORT`, `HOST` | Production server address |
 | `LOWTIDE_LAB` | `1` serves the design-token lab page in production |
 | `LOWTIDE_OFFLINE` | `1` makes no outside calls (CI) |

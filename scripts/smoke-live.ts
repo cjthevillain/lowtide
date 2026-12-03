@@ -10,9 +10,10 @@
  * Data routes answer a valid 200 payload, or with live data off (the default local run) a contract-valid 503. When the
  * example basket answers 200 the test follows it: polls a partial report to the end (same snapshot id throughout),
  * opens one token page in the same snapshot and runs one round trip. Token info is asked for JUP. The hero video is asked
- * for its first 100 bytes (a 206 shows the server answers byte ranges). About 33 GETs in all.
+ * for its first 100 bytes (a 206 shows the server answers byte ranges). The Blink: actions.json, one shared result's
+ * action and its square icon (GETs only: its checks are POSTs). About 36 GETs in all.
  */
-import { API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, SharePayload, TokenDetail, TokenInfo, WalletReport } from '../src/contracts';
+import { ACTION_VERSION, ActionGetResponse, ActionsJson, API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, SharePayload, SOLANA_MAINNET_CAIP2, TokenDetail, TokenInfo, WalletReport } from '../src/contracts';
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from '../src/contracts/constants';
 import { mediaUrl } from '../src/lib/media';
 // @ts-expect-error plain .mjs helper without types
@@ -173,6 +174,33 @@ try {
     check('token info: credits CoinGecko and lists at most three pools', t.success && t.data.attribution.text === COINGECKO_ATTRIBUTION_TEXT && t.data.pools.top.length <= 3);
   }
   dataRoute('GET /api/token-info/not-a-mint', await get('/api/token-info/not-a-mint'), TokenInfo, ['invalid_address']);
+
+  // ---- the Blink (Solana Actions): GETs only, its checks are POSTs
+  const blinkHeaders = (h: Headers) =>
+    h.get('access-control-allow-origin') === '*' && /OPTIONS/.test(h.get('access-control-allow-methods') ?? '') && h.get('x-action-version') === ACTION_VERSION && h.get('x-blockchain-ids') === SOLANA_MAINNET_CAIP2;
+  const aj = await get('/actions.json');
+  const ajp = ActionsJson.safeParse(aj.body);
+  check('GET /actions.json: 200, matches the contract, maps /s/* to the action API', aj.status === 200 && ajp.success && ajp.data.rules.some((r) => r.pathPattern === '/s/*'), `status ${aj.status} ${aj.error ?? ''}`);
+  check('actions.json: CORS for any origin and the action headers', blinkHeaders(aj.headers));
+  const act = await get('/api/actions/share/72');
+  const actp = ActionGetResponse.safeParse(act.body);
+  check('GET /api/actions/share/72: 200 and matches the contract', act.status === 200 && actp.success, actp.error?.issues.slice(0, 2).map((i) => `${i.path.join('.')}: ${i.message}`).join(' | ') ?? `status ${act.status}`);
+  check('Blink action: CORS for any origin and the action headers', blinkHeaders(act.headers));
+  if (actp.success) {
+    const a = actp.data;
+    check('Blink action: "My wallet is 72% real. What’s yours?", credits CoinGecko, two ways to check', a.title === 'My wallet is 72% real. What’s yours?' && a.description.includes(COINGECKO_ATTRIBUTION_TEXT) && a.links?.actions.length === 2);
+    const icon = new URL(a.icon);
+    let size = '';
+    try {
+      const res = await fetch(base + icon.pathname + icon.search, { headers: { accept: 'image/png', ...auth }, signal: AbortSignal.timeout(60_000) });
+      const b = Buffer.from(await res.arrayBuffer());
+      size = res.status === 200 && res.headers.get('content-type') === 'image/png' ? `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` : `status ${res.status}`;
+    } catch (e) {
+      size = String((e as Error).message);
+    }
+    check('Blink action: its icon is the square share card (PNG, 1080x1080)', icon.pathname === '/api/og/share-square/72' && size === '1080x1080', size);
+    noBannedWords('Blink action', [a.title, a.description, a.label, ...(a.links?.actions ?? []).flatMap((l) => [l.label, ...(l.parameters ?? []).map((p) => p.label ?? '')])]);
+  }
 
   // ---- pages: credit, words, headers
   const pages = ['/', `/w/${TEST_WALLET}`, `/w/${EXAMPLE_ADDRESS}`, `/w/${TEST_WALLET}/t/${JUP_MINT}`, '/check', '/watch', '/how'];

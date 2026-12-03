@@ -28,6 +28,7 @@ src/
     primitives.ts   Known/Unknown values, sources, timestamps, % real, freshness, attribution, example info.
     quote.ts        One Jupiter quote outcome: quoted | no_route | error | not_quoted.
     wallet-report.ts, token-detail.ts, round-trip.ts, watch.ts, share.ts, source-health.ts, api.ts
+    actions.ts      The Blink's Solana Actions answers (read-only subset of spec v2.4).
     invariants.ts   Cross-field checks (sums, gap breakdown, statuses, snapshot ids, no NaN, no blank labels).
     rules.ts        Rule constants: the 95% line, cross-check (and its plain-English rule), Dead and dust lines, refresh
                     targets, curve and round-trip sizes.
@@ -41,7 +42,8 @@ src/
                     loaders), rate-limit.ts (per-IP limits), health.ts, security-headers.ts (CSP with the request's
                     nonce), api-routes.ts (JSON 404 and 405 for /api paths and methods with no route), compress.ts, lab.ts,
                     preview-gate.ts (the private preview password, off unless PREVIEW_PASSWORD is set), media.ts
-                    (the hero video from media/ with byte ranges, see Landing hero).
+                    (the hero video from media/ with byte ranges, see Landing hero), actions.ts and actions-http.ts
+                    (the Blink: its answers, and its CORS, version headers and errors; see The Blink).
     watch/            Watch (see Watch): rules.ts (pure alert rules), store.ts (watch files), push.ts (VAPID, web
                       push), watcher.ts (the loop), service.ts (the Watch API, capacity, the process-wide service).
     plugins/          watcher.ts: the Nitro plugin that starts the Watch loop on boot.
@@ -79,7 +81,7 @@ scripts/canary-live.ts The real engine against the real sources, run by hand.
 scripts/watch-live-run.ts The Watch loop against the real sources for a few checks, push mocked, run by hand.
 e2e/                Playwright specs and fixtures. watch-real.spec.ts drives Watch against the real API (see Watch, Tests);
                     push-kit.ts decrypts and checks web pushes (shared with the Watch unit tests); csp.spec.ts checks
-                    the CSP on every kind of page; api-routes.spec.ts the API's 404 and 405.
+                    the CSP on every kind of page; api-routes.spec.ts the API's 404 and 405; api-actions.spec.ts the Blink.
 ```
 
 ## Route map
@@ -94,7 +96,7 @@ e2e/                Playwright specs and fixtures. watch-real.spec.ts drives Wat
 | `/check` | `routes/_app/check.tsx` | Check before you buy. Steps in the URL: none, `?mint=` (a pasted token first gets `GET /api/token-info/$mint`: name, symbol, logo, price, pools, the credit; then the amount), `?mint=&usd=` (`GET /api/check`, the round trip). 400/404/429/503 say why, with no amount step | |
 | `/watch` | `routes/_app/watch.tsx` | Watch, on the Watch API contracts (types from `@/contracts/client`, no zod in the browser): `GET /api/watch/config` (`not_configured`, or a JSON 404 from a server without the Watch API, shows "Alerts aren't switched on yet" and no button); "Turn on alerts" asks for notifications only on the tap, then `POST /api/watch`; the watchId is the only thing kept on the device (localStorage). Alerts newest first, last checked, test alert (202 with the watch, shown as answered), pause (`enabled: false`), rules (quiet hours stored in UTC, shown in local time), stop watching (`DELETE`). A watch the server no longer has (404) is forgotten and the screen says alerts stopped on this device; 503 `service_unavailable` reads as alerts not switched on (`push`) or Watch is full (`watch`). See Watch, The screen and the API. iPhone outside the Home Screen gets the iOS 16.4+ hint; blocked or unsupported devices say so. The example alert shows only where no real alert exists, labelled | |
 | `/how` | `routes/_app/how.tsx` | What each number means, status words (from `labels.ts`) | Full method page |
-| `/s/$pct` | `routes/s/$pct.tsx` | A shared result: "My wallet is 72% real." from the server's `report.share` only. The link holds the whole percent (0 to 100) and at most two marks, `example=1` (the example basket) and `about=1` ("≈100", price lag); anything else redirects to `/`. Its social image is `GET /api/og/share/$pct` with the same marks (the percent only, no other facts). No address, no amounts | |
+| `/s/$pct` | `routes/s/$pct.tsx` | A shared result: "My wallet is 72% real." from the server's `report.share` only. The link holds the whole percent (0 to 100) and at most two marks, `example=1` (the example basket) and `about=1` ("≈100", price lag); anything else redirects to `/`. Its social image is `GET /api/og/share/$pct` with the same marks (the percent only, no other facts). No address, no amounts. Its square twin, `GET /api/og/share-square/$pct` (1080 x 1080, and `/api/og/site-square` for the site card), is the Blink's icon. In a Blink client the same link is the Blink (`/actions.json` maps `/s/*` to `/api/actions/share/*`; see The Blink) | |
 | `/lab/tokens` | `routes/lab/tokens.tsx` | Token swatches and type scale. Dev only: 404 in production unless `LOWTIDE_LAB=1` | Component lab |
 
 `routes/_app.tsx` is the app layout: a bottom tab bar on phones (Wallet, Check, Watch) and a sidebar from 1024 px
@@ -108,6 +110,7 @@ e2e/                Playwright specs and fixtures. watch-real.spec.ts drives Wat
 | `GET /api/wallet/$address[?snapshot=]` | `WalletReport` for a wallet or `example-basket` (live prices and quotes, labelled "Example basket, live prices and quotes"). May be partial: see Progressive reports | 400 `invalid_address` / `invalid_request`, 429, 503 |
 | `GET /api/token/$mint?address=[&snapshot=]` | `TokenDetail`. `address` (a wallet or `example-basket`) is required. With `snapshot` (the report's `snapshotId`) the page comes from that same snapshot while it is kept (10 min): same balances, prices and quotes as the report; an expired id gets a fresh snapshot | 400, 404 `not_found` (not held, or no price), 429, 503 |
 | `GET /api/check?mint=&usd=` | `RoundTripCheck`. `usd` from 1 to 1,000,000 | 400, 404 (not a token, or no price), 429, 503 |
+| `GET /actions.json`, `GET /api/actions/share/$pct`, `GET`/`POST /api/actions/check`, `POST /api/actions/report` | The Blink (Solana Actions, since 3 Dec): `ActionsJson`, `ActionGetResponse`, `ActionPostResponse`. `OPTIONS` on each (CORS preflight). See The Blink | `ActionErrorBody` (`{ message, error }`): 400 `invalid_address` / `invalid_request`, 429, 503, 500 |
 | `GET /api/token-info/$mint` | `TokenInfo` for Check before you buy: name, symbol, logo, program, CoinGecko price, pool summary, lookalike and transfer fee, the credit. No quotes. A token CoinGecko does not list still answers (name from on-chain metadata, price Not available) | 400 `invalid_address`, 404 (not a token, or no name anywhere), 429, 503 (balances or CoinGecko down) |
 
 Errors are always `{ error: ApiError }` with the status from `API_ERROR_STATUS` and `cache-control: no-store`.
@@ -117,9 +120,11 @@ Errors are always `{ error: ApiError }` with the status from `API_ERROR_STATUS` 
   route tree before anything renders (`src/server/api-routes.ts`): a path with no API route (`/api`, `/api/nope`,
   `/api/watch/x/y/z`, `/api/wallet` with no address), whatever the method and the Accept header, is a 404
   `not_found`; a method the route has no handler for is a 405 `method_not_allowed` with an `Allow` header (and the
-  same list in `allow`). HEAD works wherever GET does (the server answers it from the GET handler, without a body);
-  OPTIONS is not answered anywhere, so it is never listed. A new API route needs nothing extra: its handlers are the
-  list. Page routes and static files never reach this check (an unknown page is still the HTML 404 page). Before,
+  same list in `allow`). HEAD works wherever GET does (the server answers it from the GET handler, without a body).
+  OPTIONS is answered only by the Blink's routes (their CORS preflight handler, so their lists include it); anywhere
+  else it is a 405 like any other method. A new API route needs nothing extra: its handlers are the list. On the
+  Blink's paths (`/actions.json`, `/api/actions/**`) the same 404 and 405 also carry the Blink's CORS headers and the
+  spec's `message` next to `error`. Page routes and static files never reach this check (an unknown page is still the HTML 404 page). Before,
   such requests fell through to the page renderer: an HTML page (a 200 for `POST /api/health`), or a 406 to a JSON
   client.
 
@@ -150,6 +155,7 @@ All in `src/contracts/`; each schema exports its inferred type.
 | `WatchId`, `WatchPush`, `WatchCreateRequest`, `WatchUpdateRequest`, `WatchConfig`, `WatchState`, `WatchPushPayload` | Watch API (since 3 Dec) | A watch id is 22 to 64 URL-safe characters (`WATCH_ID_PATTERN` in `rules.ts`, which the browser uses too). Push keys are real key sizes (p256dh 65 bytes, auth 16, base64url) and the endpoint is https. An update sends `enabled`, `rules` or both. `WatchConfig.vapidPublicKey` is set exactly when `push` is `ready`. `WatchState.alerts` are the watch's own, newest first, at most 20, never examples. The push payload's `url` is a same-site path |
 | `WATCH_*` in `rules.ts` | Watch screen, How page, watcher | The numbers the watcher uses (browser-safe), and `WATCH_RULE_TEXT`, the rules in plain English |
 | `SharePayload` | Share card, Blink | Strict: percentage, token count, up to three logos and the time. No amounts, no address. The engine builds it on the server and sends it as `WalletReport.share` (null while the report is partial or % real is unknown): `pctReal` is the report's % real rounded down by `sharePctOf` (100 with the price-lag flag), `tokenCount` is the report's rows, `logos` the biggest rows in the totals, `example` whether it is the example basket. The report check rejects a payload that does not match its report. The recorded `fixtures/example-basket.json` leaves it out (app and landing tests clone that file and change it); `sharePayloadOf(report)` builds it from any complete report |
+| `ActionsJson`, `ActionGetResponse` (`BlinkAction`), `LinkedAction`, `ActionParameter`, `ActionPostRequest`, `ActionPostResponse`, `ActionErrorBody` | The Blink (since 3 Dec; see The Blink) | Solana Actions spec v2.4 (`ACTION_VERSION`), stricter than the spec and checked against its own types (`@solana/actions-spec`, types only) by `actions.test.ts`. Read-only: a linked action is `post` or `external-link`, never `transaction` or `message`, and a POST answers either the next action inline (`post`) or a link (`external-link`). Icons and links are absolute http(s) URLs; labels at most five words; each `{name}` in a link has its parameter and back; a pattern has its `patternDescription`. Every action's description credits CoinGecko. Strict shapes (no extra field, so no amount can slip in). The POST body is read loosely (extra fields allowed, as the spec asks). An error body is `{ message, error }`: the spec's `ActionError` that clients show, and our `ApiError` with the same words (`ApiErrorBody` reads it too) |
 | `SourceHealth` | Banner, health route | A source that is not `ok` explains why in one plain line |
 | `ApiError` | Every error | `invalid_address`, `invalid_request`, `not_found`, `rate_limited`, `upstream_unavailable`, `not_implemented`, `service_unavailable` (503, since 3 Dec: one of our own features cannot serve now, `feature: 'push' \| 'watch'`), `method_not_allowed` (405, since 3 Dec: an API route that does not answer this method; `allow` lists the methods it does, as the `Allow` header does), `internal` |
 
@@ -465,6 +471,9 @@ Referrer-Policy and a Permissions-Policy everywhere; HTML pages also get the Con
   attribute, which browsers blank once a script is parsed. Such a script must be safe to run twice;
   `earlyWalletScript` does nothing when the same script is already in the document (`e2e/app-wallet.spec.ts`
   checks the page asks for the report once).
+- **CORS** is off everywhere (the browser's same-origin rule) except the Blink's routes, `/actions.json` and
+  `/api/actions/**`, which send `Access-Control-Allow-Origin: *` as the Solana Actions spec requires (public,
+  read-only, no cookies, percentages only). JSON, so the CSP does not apply to them.
 - **Styles** keep `'unsafe-inline'` (style attributes). **connect-src** is this origin, the public Solana RPC (plus
   `VITE_SOLANA_RPC_URL`) and `ws://localhost:*` for Mobile Wallet Adapter, the one wildcard; never a bare `*`.
 - Tests: `security-headers.test.ts` (the policy), `e2e/csp.spec.ts` (landing, wallet, holdings, Check, Watch, How
@@ -492,6 +501,96 @@ preview deployment only; never local dev, CI or the public launch).
   page, every API answer and every share card is gated, and so is the hero video (`/media/`, answered by the server
   entry after the gate; the page's video requests carry its cookie).
 - Tests: `src/server/preview-gate.test.ts`.
+
+## The Blink (Solana Actions)
+
+In a client that shows Blinks, a shared result ("My wallet is 72% real. What’s yours?", the `/s/$pct` link) lets a
+friend check their own wallet right inside the post and see their own % real. Read-only: no transaction, nothing to
+sign, no fee. Since 3 Dec.
+
+**A bonus, not the main path (3 Dec).** Few clients show Blinks now: Phantom's developer docs say it no longer
+supports them, and Dialect's sites and registry did not answer when I checked on 3 Dec. So the share page
+`/s/$pct` stays the loop: every client that does not show Blinks opens it (or the landing page), and nothing there
+depends on the Blink. The Blink is kept small and spec-correct. Code: `src/server/actions.ts` (the answers), `src/server/actions-http.ts` (CORS, version headers,
+errors), the routes `src/routes/actions[.]json.ts` and `src/routes/api/actions/**`, the contracts
+`src/contracts/actions.ts`.
+
+### Spec and choices
+
+- **Spec v2.4**, the latest published (`@solana/actions-spec` 2.4.2, the reference types; already a dependency, types
+  only). Every answer carries `X-Action-Version: 2.4` and `X-Blockchain-Ids: solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`
+  (Solana mainnet, CAIP-2).
+- **CORS** on every answer of these routes, and nowhere else: the reference SDK's `ACTIONS_CORS_HEADERS` values
+  (`Access-Control-Allow-Origin: *`, `-Allow-Methods: GET,POST,PUT,OPTIONS` (the spec's value; PUT itself is a 405),
+  `-Allow-Headers: Content-Type, Authorization, Content-Encoding, Accept-Encoding, X-Accept-Action-Version,
+  X-Accept-Blockchain-Ids`, `-Expose-Headers: X-Action-Version, X-Blockchain-Ids`). `OPTIONS` answers 200 with no body,
+  the same headers and `Allow`.
+- **Action types: `post` and `external-link` only.** A check's POST answers `{ type: 'post', links: { next: { type:
+  'inline', action } } }`, so the result shows in place with no second request; the full report is an
+  `external-link`. Where the spec leaves room (which clients render `post` linked actions and inline next actions,
+  added in v2.2 and v2.3), these are its own read-only way to answer without a transaction, so they were taken as the
+  most widely supported option. The contract rejects `transaction` and `message`.
+- **Square icons** (1080 x 1080), because Blink clients show the image square: `/api/og/share-square/$pct` (the share
+  card's square twin, same facts and marks) for a number, `/api/og/site-square` otherwise. The wide cards stay the
+  social images of the pages.
+- **A browser that opens an action URL itself** (a top-level navigation, `Sec-Fetch-Mode: navigate`; Blink clients
+  fetch, they never navigate) gets a 302 to the page it stands for: `/s/$pct` with its marks, else `/`.
+- **Links are absolute** (the origin is `VITE_SITE_URL`, else the request with a proxy's forwarded proto and host, like
+  the share page's meta tags). The typed address goes in the link's query as `{address}` (the reference examples'
+  way); `data.address` in the POST body is read too, for clients that send fields there.
+
+### The routes
+
+| Route | Answers |
+| --- | --- |
+| `GET /actions.json` | `ActionsJson`: `/s/*` to `/api/actions/share/*`, `/` to `/api/actions/check`, `/api/actions/**` to itself. Clients keep the query, so `/s/100?about=1` keeps its mark |
+| `GET /api/actions/share/$pct[?example=1][&about=1]` | A shared result, from the same facts as `/s/$pct` (`share-pct.ts`): title "My wallet is 72% real. What’s yours?" (or "This example basket is…", "≈100"), the square share card `/api/og/share-square/$pct` as the icon, a description with the credit, and one address field, **Any Solana address**, with **Check** (`post`, `?address={address}`, nothing to sign), plus **Check my wallet** (`post`, the connected wallet: the same route, so it costs nothing extra). A bad number gets the neutral action, never an error. The marks also count in the share page router's own form (`%221%22`), so a link copied from the address bar keeps them |
+| `GET /api/actions/check` | The neutral action: "What’s your wallet really worth?", the square site card as the icon, the same buttons |
+| `POST /api/actions/check[?address=]` | Body `{ account }`. Checks the typed address (else `account`) with the address rules (`WalletAddress`, so `example-basket` works too), then runs the real engine (below) and answers the next action inline |
+| `POST /api/actions/report?address=` | `{ type: 'external-link', externalLink: '<origin>/w/<address>' }`: the full report |
+
+**A check** asks the engine for the report and waits for every quote up to 7.5 s (`BLINK_SETTLE_MS`), with a hard
+deadline of 8 s (`BLINK_DEADLINE_MS`: under a 10 s request limit, which some proxies and hosts have; a typical cold
+wallet takes 0.6 to 1.3 s). Then:
+
+- **Complete, with a % real:** "This wallet is 54% real", the description "12 tokens, checked 3 Dec 2026, 14:05 UTC.
+  How much of its value on screen would really pay out if sold now." plus the credit, the person's own square share
+  card as the icon, and **Open the full report** (`external-link`) and **Check** (any address).
+- **Complete, % real unknown:** "This wallet’s % real: Not available", with the engine's reason. Never a number we do
+  not have.
+- **Not complete by the deadline:** "Still checking. Open the full report." with **Open the full report** and **Check
+  again**. The snapshot keeps going; the report page and Check again reuse it for 30 s.
+- **The engine cannot answer** (a source down, or `LOWTIDE_OFFLINE=1` in CI): its `ApiError` as the spec's error body,
+  `{ message, error }` with the status for its code (503 `upstream_unavailable`); the client shows `message`.
+
+What a Blink shows is the share payload's facts only: percentage, token count, time. No amounts, no balances, and the
+address never in words: it only travels in the links of that person's own result (the report link, Check again),
+which only they see. The server log never gets it.
+
+**Limits.** A check takes one request token and one work token from the data API's per-IP buckets (each check may
+start upstream work), the report link one request token; GETs and preflights take none (no upstream work, like the
+share card). Bodies are JSON, at most 8 KB (an empty body counts as `{}`); anything else is a 400.
+
+**Tests.** `src/contracts/actions.test.ts` (the schemas against the spec's own types, read-only, credit, labels,
+placeholders), `src/server/actions.test.ts` (GET and POST shapes, marks, the neutral action, errors, the deadline,
+Not available, the offline 503, limits, the log; one check runs on the recorded engine run in `fixtures/engine/`, the
+example basket replayed), `src/server/api-routes.test.ts`, `e2e/api-actions.spec.ts` (GET then the POSTs a client
+makes, every preflight, the square icons, a browser opening an action URL landing on the share page, a page on another
+origin reading the Blink but not the rest of the API) and `npm run smoke:live` (`/actions.json`, one action GET and
+its square icon; GETs only).
+
+### Test the Blink
+
+Blink clients fetch public https URLs only, so this needs a deployment (or a tunnel) first.
+
+1. Deploy with `VITE_SITE_URL` set to the public origin (icons and links use it), without the preview gate (it answers
+   401 to every client).
+2. `curl -sD - https://<host>/actions.json` and `curl -sD - https://<host>/api/actions/share/72`: 200, the CORS and
+   `X-Action-Version` headers, the JSON. Then `npm run smoke:live -- https://<host>`.
+3. If a Blink renderer is available, point it at `https://<host>/api/actions/share/72` (the reference SDK documents
+   Dialect's interstitial, `https://dial.to/?action=solana-action:<action URL>`, which did not answer on 3 Dec), connect
+   a wallet and try both checks (nothing to sign).
+4. Open `https://<host>/s/72` in a plain browser: the share page, as every client without Blinks shows it.
 
 ## Conventions
 
@@ -698,6 +797,12 @@ services allowlist is unchanged and still checked before any send. Unit tests: `
   under 0.1 s.
 - **Watch capacity.** On the public endpoints the watcher takes 12 wallets at a 5-minute interval (see Watch). A
   dedicated RPC or a longer interval raises it; the store and the loop are for one server instance.
+- **Few Blink clients.** Phantom's docs say it no longer supports Blinks, and Dialect's sites and registry did not
+  answer on 3 Dec, so a post on X will most likely show the share page's card, not a Blink. The share page is the main
+  path; the Blink is a bonus that works in any client that follows the spec.
+- **Blink clients and the per-IP limits.** A Blink client may send action requests through its own proxy
+  (unverified); then everyone checking through it shares that proxy's IP and the work bucket (6 checks, then one every
+  10 s). Watch for 429s on `/api/actions/check`; a fix is a bigger bucket for the proxy's addresses.
 - **Keyless Jupiter.** `lite-api.jup.ag` is rate-limited and may require a key or move. The base URL is configurable
   (`JUPITER_BASE_URL`).
 - **Public RPC.** `api.mainnet-beta.solana.com` allows 10 `getTokenAccountsByOwner` calls per 10 s, so about 0.5 new

@@ -13,6 +13,7 @@ export * from './token-info';
 export * from './watch';
 export * from './share';
 export * from './api';
+export * from './actions';
 export * from './labels';
 export {
   addIssues,

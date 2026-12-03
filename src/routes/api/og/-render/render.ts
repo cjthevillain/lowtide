@@ -9,7 +9,7 @@ import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import geistRegular from "@/assets/fonts/Geist-Regular.ttf?inline";
 import geistSemiBold from "@/assets/fonts/Geist-SemiBold.ttf?inline";
-import { CARD } from "./cards";
+import { CARD, type CardSize } from "./cards";
 
 type Font = { name: string; data: ArrayBuffer; weight: 400 | 600; style: "normal" };
 let fonts: Font[] | null = null;
@@ -29,18 +29,19 @@ function loadFonts(): Font[] {
 
 const drawn = new Map<string, Promise<Uint8Array>>();
 
-async function draw(element: ReactElement): Promise<Uint8Array> {
-  const svg = await satori(element, { width: CARD.width, height: CARD.height, fonts: loadFonts() });
-  return new Resvg(svg, { fitTo: { mode: "width", value: CARD.width } }).render().asPng();
+async function draw(element: ReactElement, size: CardSize): Promise<Uint8Array> {
+  const svg = await satori(element, { width: size.width, height: size.height, fonts: loadFonts() });
+  return new Resvg(svg, { fitTo: { mode: "width", value: size.width } }).render().asPng();
 }
 
 /** Same URL, same picture: a year in caches, and drawn at most once per process. */
 const IMMUTABLE = "public, max-age=86400, s-maxage=31536000, immutable";
 
-export async function pngResponse(key: string, make: () => ReactElement): Promise<Response> {
+/** `key` names the picture (the cache key): it must change with anything the picture shows, size included. */
+export async function pngResponse(key: string, make: () => ReactElement, size: CardSize = CARD): Promise<Response> {
   let png = drawn.get(key);
   if (!png) {
-    png = draw(make());
+    png = draw(make(), size);
     drawn.set(key, png);
     png.catch(() => drawn.delete(key));
   }

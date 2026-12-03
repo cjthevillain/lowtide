@@ -6,14 +6,19 @@ import '@tanstack/react-start/server-only';
  *  - `/api` or `/api/...` with no API route behind it: 404 `not_found`, whatever the method.
  *  - An API route asked with a method it has no handler for: 405 `method_not_allowed`, with an `Allow` header listing
  *    the methods it answers (and the same list in the body). HEAD works wherever GET does (the server answers it from
- *    the GET handler without a body); OPTIONS is not answered anywhere.
+ *    the GET handler without a body). OPTIONS is answered only by the Blink's routes (their CORS preflight handler);
+ *    everywhere else it is a 405 like any other method the route does not take.
+ *  - The Blink's paths (/actions.json and /api/actions/**, src/server/actions-http.ts) get the same 404 and 405, plus
+ *    the spec's CORS headers and its `message` next to `error`, so a Blink client can read them.
  *
  * Which routes and methods exist comes from the route tree itself (the same matcher the server uses), so a new API
- * route needs nothing here. Page routes and static files are not under /api/ and never get here.
+ * route needs nothing here. Page routes and static files are not under /api/ and never get here (except
+ * /actions.json, which is an API route at the site root).
  */
 import { createRouter } from '@tanstack/react-router';
 import type { ApiError, HttpMethod } from '@/contracts';
 import { routeTree } from '@/routeTree.gen';
+import { actionError, isActionPath } from './actions-http';
 import { apiError } from './http';
 
 /** The order methods are listed in (Allow header and body). */
@@ -48,13 +53,15 @@ let matcher: ReturnType<typeof createRouter> | null = null;
  * server; a table in tests).
  */
 export function apiRefusal(method: string, pathname: string, methodsOf: (pathname: string) => ApiMethods = routeMethods): Response | null {
-  if (!isApiPath(pathname)) return null;
+  const action = isActionPath(pathname);
+  if (!isApiPath(pathname) && !action) return null;
+  const refuse = action ? actionError : apiError;
   const allowed = methodsOf(pathname);
-  if (allowed === null) return apiError({ code: 'not_found', message: 'There is no API route at this path.' });
+  if (allowed === null) return refuse({ code: 'not_found', message: 'There is no API route at this path.' });
   const m = method.toUpperCase();
   if (allowed === 'any' || (allowed as string[]).includes(m)) return null;
   const error: ApiError = { code: 'method_not_allowed', message: `This API route does not answer ${m.slice(0, 16)}. It answers ${allowed.join(', ')}.`, allow: allowed };
-  const res = apiError(error);
+  const res = refuse(error);
   res.headers.set('allow', allowed.join(', '));
   return res;
 }

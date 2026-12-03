@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ActionsDotjsonRouteImport } from './routes/actions[.]json'
 import { Route as AppCheckRouteImport } from './routes/_app/check'
 import { Route as AppHowRouteImport } from './routes/_app/how'
 import { Route as AppWatchRouteImport } from './routes/_app/watch'
@@ -20,7 +21,10 @@ import { Route as LabTokensRouteImport } from './routes/lab/tokens'
 import { Route as SPctRouteImport } from './routes/s/$pct'
 import { Route as AppWIndexRouteImport } from './routes/_app/w/index'
 import { Route as AppWAddressRouteRouteImport } from './routes/_app/w/$address/route'
+import { Route as ApiActionsCheckRouteImport } from './routes/api/actions/check'
+import { Route as ApiActionsReportRouteImport } from './routes/api/actions/report'
 import { Route as ApiOgSiteRouteImport } from './routes/api/og/site'
+import { Route as ApiOgSiteSquareRouteImport } from './routes/api/og/site-square'
 import { Route as ApiTokenInfoMintRouteImport } from './routes/api/token-info/$mint'
 import { Route as ApiTokenMintRouteImport } from './routes/api/token/$mint'
 import { Route as ApiWalletAddressRouteImport } from './routes/api/wallet/$address'
@@ -28,6 +32,8 @@ import { Route as ApiWatchIndexRouteImport } from './routes/api/watch/index'
 import { Route as ApiWatchConfigRouteImport } from './routes/api/watch/config'
 import { Route as AppWAddressIndexRouteImport } from './routes/_app/w/$address/index'
 import { Route as AppWAddressHoldingsRouteImport } from './routes/_app/w/$address/holdings'
+import { Route as ApiActionsSharePctRouteImport } from './routes/api/actions/share/$pct'
+import { Route as ApiOgShareSquarePctRouteImport } from './routes/api/og/share-square/$pct'
 import { Route as ApiOgSharePctRouteImport } from './routes/api/og/share/$pct'
 import { Route as ApiWatchWatchIdIndexRouteImport } from './routes/api/watch/$watchId/index'
 import { Route as ApiWatchWatchIdTestRouteImport } from './routes/api/watch/$watchId/test'
@@ -40,6 +46,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActionsDotjsonRoute = ActionsDotjsonRouteImport.update({
+  id: '/actions.json',
+  path: '/actions.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppCheckRoute = AppCheckRouteImport.update({
@@ -87,9 +98,24 @@ const AppWAddressRouteRoute = AppWAddressRouteRouteImport.update({
   path: '/w/$address',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiActionsCheckRoute = ApiActionsCheckRouteImport.update({
+  id: '/api/actions/check',
+  path: '/api/actions/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiActionsReportRoute = ApiActionsReportRouteImport.update({
+  id: '/api/actions/report',
+  path: '/api/actions/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOgSiteRoute = ApiOgSiteRouteImport.update({
   id: '/api/og/site',
   path: '/api/og/site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOgSiteSquareRoute = ApiOgSiteSquareRouteImport.update({
+  id: '/api/og/site-square',
+  path: '/api/og/site-square',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTokenInfoMintRoute = ApiTokenInfoMintRouteImport.update({
@@ -127,6 +153,16 @@ const AppWAddressHoldingsRoute = AppWAddressHoldingsRouteImport.update({
   path: '/holdings',
   getParentRoute: () => AppWAddressRouteRoute,
 } as any)
+const ApiActionsSharePctRoute = ApiActionsSharePctRouteImport.update({
+  id: '/api/actions/share/$pct',
+  path: '/api/actions/share/$pct',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOgShareSquarePctRoute = ApiOgShareSquarePctRouteImport.update({
+  id: '/api/og/share-square/$pct',
+  path: '/api/og/share-square/$pct',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOgSharePctRoute = ApiOgSharePctRouteImport.update({
   id: '/api/og/share/$pct',
   path: '/api/og/share/$pct',
@@ -150,6 +186,7 @@ const AppWAddressTMintRoute = AppWAddressTMintRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/actions.json': typeof ActionsDotjsonRoute
   '/check': typeof AppCheckRoute
   '/how': typeof AppHowRoute
   '/watch': typeof AppWatchRoute
@@ -158,7 +195,10 @@ export interface FileRoutesByFullPath {
   '/lab/tokens': typeof LabTokensRoute
   '/s/$pct': typeof SPctRoute
   '/w/$address': typeof AppWAddressRouteRouteWithChildren
+  '/api/actions/check': typeof ApiActionsCheckRoute
+  '/api/actions/report': typeof ApiActionsReportRoute
   '/api/og/site': typeof ApiOgSiteRoute
+  '/api/og/site-square': typeof ApiOgSiteSquareRoute
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
@@ -166,6 +206,8 @@ export interface FileRoutesByFullPath {
   '/w/': typeof AppWIndexRoute
   '/api/watch/': typeof ApiWatchIndexRoute
   '/w/$address/holdings': typeof AppWAddressHoldingsRoute
+  '/api/actions/share/$pct': typeof ApiActionsSharePctRoute
+  '/api/og/share-square/$pct': typeof ApiOgShareSquarePctRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/api/watch/$watchId/test': typeof ApiWatchWatchIdTestRoute
   '/w/$address/': typeof AppWAddressIndexRoute
@@ -174,6 +216,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/actions.json': typeof ActionsDotjsonRoute
   '/check': typeof AppCheckRoute
   '/how': typeof AppHowRoute
   '/watch': typeof AppWatchRoute
@@ -181,7 +224,10 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/lab/tokens': typeof LabTokensRoute
   '/s/$pct': typeof SPctRoute
+  '/api/actions/check': typeof ApiActionsCheckRoute
+  '/api/actions/report': typeof ApiActionsReportRoute
   '/api/og/site': typeof ApiOgSiteRoute
+  '/api/og/site-square': typeof ApiOgSiteSquareRoute
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
@@ -189,6 +235,8 @@ export interface FileRoutesByTo {
   '/w': typeof AppWIndexRoute
   '/api/watch': typeof ApiWatchIndexRoute
   '/w/$address/holdings': typeof AppWAddressHoldingsRoute
+  '/api/actions/share/$pct': typeof ApiActionsSharePctRoute
+  '/api/og/share-square/$pct': typeof ApiOgShareSquarePctRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/api/watch/$watchId/test': typeof ApiWatchWatchIdTestRoute
   '/w/$address': typeof AppWAddressIndexRoute
@@ -199,6 +247,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/actions.json': typeof ActionsDotjsonRoute
   '/_app/check': typeof AppCheckRoute
   '/_app/how': typeof AppHowRoute
   '/_app/watch': typeof AppWatchRoute
@@ -207,7 +256,10 @@ export interface FileRoutesById {
   '/lab/tokens': typeof LabTokensRoute
   '/s/$pct': typeof SPctRoute
   '/_app/w/$address': typeof AppWAddressRouteRouteWithChildren
+  '/api/actions/check': typeof ApiActionsCheckRoute
+  '/api/actions/report': typeof ApiActionsReportRoute
   '/api/og/site': typeof ApiOgSiteRoute
+  '/api/og/site-square': typeof ApiOgSiteSquareRoute
   '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
@@ -215,6 +267,8 @@ export interface FileRoutesById {
   '/_app/w/': typeof AppWIndexRoute
   '/api/watch/': typeof ApiWatchIndexRoute
   '/_app/w/$address/holdings': typeof AppWAddressHoldingsRoute
+  '/api/actions/share/$pct': typeof ApiActionsSharePctRoute
+  '/api/og/share-square/$pct': typeof ApiOgShareSquarePctRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
   '/api/watch/$watchId/test': typeof ApiWatchWatchIdTestRoute
   '/_app/w/$address/': typeof AppWAddressIndexRoute
@@ -225,6 +279,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/actions.json'
     | '/check'
     | '/how'
     | '/watch'
@@ -233,7 +288,10 @@ export interface FileRouteTypes {
     | '/lab/tokens'
     | '/s/$pct'
     | '/w/$address'
+    | '/api/actions/check'
+    | '/api/actions/report'
     | '/api/og/site'
+    | '/api/og/site-square'
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
@@ -241,6 +299,8 @@ export interface FileRouteTypes {
     | '/w/'
     | '/api/watch/'
     | '/w/$address/holdings'
+    | '/api/actions/share/$pct'
+    | '/api/og/share-square/$pct'
     | '/api/og/share/$pct'
     | '/api/watch/$watchId/test'
     | '/w/$address/'
@@ -249,6 +309,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/actions.json'
     | '/check'
     | '/how'
     | '/watch'
@@ -256,7 +317,10 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/lab/tokens'
     | '/s/$pct'
+    | '/api/actions/check'
+    | '/api/actions/report'
     | '/api/og/site'
+    | '/api/og/site-square'
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
@@ -264,6 +328,8 @@ export interface FileRouteTypes {
     | '/w'
     | '/api/watch'
     | '/w/$address/holdings'
+    | '/api/actions/share/$pct'
+    | '/api/og/share-square/$pct'
     | '/api/og/share/$pct'
     | '/api/watch/$watchId/test'
     | '/w/$address'
@@ -273,6 +339,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/actions.json'
     | '/_app/check'
     | '/_app/how'
     | '/_app/watch'
@@ -281,7 +348,10 @@ export interface FileRouteTypes {
     | '/lab/tokens'
     | '/s/$pct'
     | '/_app/w/$address'
+    | '/api/actions/check'
+    | '/api/actions/report'
     | '/api/og/site'
+    | '/api/og/site-square'
     | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
@@ -289,6 +359,8 @@ export interface FileRouteTypes {
     | '/_app/w/'
     | '/api/watch/'
     | '/_app/w/$address/holdings'
+    | '/api/actions/share/$pct'
+    | '/api/og/share-square/$pct'
     | '/api/og/share/$pct'
     | '/api/watch/$watchId/test'
     | '/_app/w/$address/'
@@ -299,16 +371,22 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  ActionsDotjsonRoute: typeof ActionsDotjsonRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiHealthRoute: typeof ApiHealthRoute
   LabTokensRoute: typeof LabTokensRoute
   SPctRoute: typeof SPctRoute
+  ApiActionsCheckRoute: typeof ApiActionsCheckRoute
+  ApiActionsReportRoute: typeof ApiActionsReportRoute
   ApiOgSiteRoute: typeof ApiOgSiteRoute
+  ApiOgSiteSquareRoute: typeof ApiOgSiteSquareRoute
   ApiTokenInfoMintRoute: typeof ApiTokenInfoMintRoute
   ApiTokenMintRoute: typeof ApiTokenMintRoute
   ApiWalletAddressRoute: typeof ApiWalletAddressRoute
   ApiWatchConfigRoute: typeof ApiWatchConfigRoute
   ApiWatchIndexRoute: typeof ApiWatchIndexRoute
+  ApiActionsSharePctRoute: typeof ApiActionsSharePctRoute
+  ApiOgShareSquarePctRoute: typeof ApiOgShareSquarePctRoute
   ApiOgSharePctRoute: typeof ApiOgSharePctRoute
   ApiWatchWatchIdTestRoute: typeof ApiWatchWatchIdTestRoute
   ApiWatchWatchIdIndexRoute: typeof ApiWatchWatchIdIndexRoute
@@ -328,6 +406,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/actions.json': {
+      id: '/actions.json'
+      path: '/actions.json'
+      fullPath: '/actions.json'
+      preLoaderRoute: typeof ActionsDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/check': {
@@ -393,11 +478,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWAddressRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/actions/check': {
+      id: '/api/actions/check'
+      path: '/api/actions/check'
+      fullPath: '/api/actions/check'
+      preLoaderRoute: typeof ApiActionsCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/actions/report': {
+      id: '/api/actions/report'
+      path: '/api/actions/report'
+      fullPath: '/api/actions/report'
+      preLoaderRoute: typeof ApiActionsReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/og/site': {
       id: '/api/og/site'
       path: '/api/og/site'
       fullPath: '/api/og/site'
       preLoaderRoute: typeof ApiOgSiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/og/site-square': {
+      id: '/api/og/site-square'
+      path: '/api/og/site-square'
+      fullPath: '/api/og/site-square'
+      preLoaderRoute: typeof ApiOgSiteSquareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/token-info/$mint': {
@@ -448,6 +554,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/w/$address/holdings'
       preLoaderRoute: typeof AppWAddressHoldingsRouteImport
       parentRoute: typeof AppWAddressRouteRoute
+    }
+    '/api/actions/share/$pct': {
+      id: '/api/actions/share/$pct'
+      path: '/api/actions/share/$pct'
+      fullPath: '/api/actions/share/$pct'
+      preLoaderRoute: typeof ApiActionsSharePctRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/og/share-square/$pct': {
+      id: '/api/og/share-square/$pct'
+      path: '/api/og/share-square/$pct'
+      fullPath: '/api/og/share-square/$pct'
+      preLoaderRoute: typeof ApiOgShareSquarePctRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/og/share/$pct': {
       id: '/api/og/share/$pct'
@@ -516,16 +636,22 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  ActionsDotjsonRoute: ActionsDotjsonRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiHealthRoute: ApiHealthRoute,
   LabTokensRoute: LabTokensRoute,
   SPctRoute: SPctRoute,
+  ApiActionsCheckRoute: ApiActionsCheckRoute,
+  ApiActionsReportRoute: ApiActionsReportRoute,
   ApiOgSiteRoute: ApiOgSiteRoute,
+  ApiOgSiteSquareRoute: ApiOgSiteSquareRoute,
   ApiTokenInfoMintRoute: ApiTokenInfoMintRoute,
   ApiTokenMintRoute: ApiTokenMintRoute,
   ApiWalletAddressRoute: ApiWalletAddressRoute,
   ApiWatchConfigRoute: ApiWatchConfigRoute,
   ApiWatchIndexRoute: ApiWatchIndexRoute,
+  ApiActionsSharePctRoute: ApiActionsSharePctRoute,
+  ApiOgShareSquarePctRoute: ApiOgShareSquarePctRoute,
   ApiOgSharePctRoute: ApiOgSharePctRoute,
   ApiWatchWatchIdTestRoute: ApiWatchWatchIdTestRoute,
   ApiWatchWatchIdIndexRoute: ApiWatchWatchIdIndexRoute,
