@@ -1,12 +1,12 @@
 import { JUP_MINT, TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { mockLanding, settleIntro, unexpected } from './landing-mock';
+import { mockLanding, unexpected } from './landing-mock';
 
 /**
  * Every shell route: path, its h1 and, for the data routes, what the page shows when the API answers as it does in CI
  * (live data off: every data route answers 503 "a source is down", never made-up numbers).
  */
 const ROUTES: [string, RegExp, RegExp | null][] = [
-  ['/', /The tide goes out\.\s*See what’s really there\./, null],
+  ['/', /^What’s your wallet really worth\?$/, null],
   [`/w/${TEST_WALLET}`, /^Wallet$/, /are down right now.*This is not the same as no buyers/s],
   ['/w/example-basket', /^Example basket$/, /are down right now.*This is not the same as no buyers/s],
   [`/w/${TEST_WALLET}/t/${JUP_MINT}`, /^Token$/, /are down right now.*This is not the same as no buyers/s],
@@ -38,10 +38,8 @@ test.describe('shell routes', () => {
         await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
         await expect(page.getByTestId('hero-value')).toHaveCount(0);
       }
-      // The landing has a 2.6 s load intro (copy fading in); check the page at rest, not a frame mid-fade.
-      if (path === '/') await settleIntro(page);
       await expectNoSeriousA11y(page);
-      // The landing's round-trip check answers 503 in tests (no recording, live data off); nothing else may log an error.
+      // Only the mocked 429 and 503 answers may log an error on the landing; nothing else may.
       expect(path === '/' ? unexpected(errors) : errors).toEqual([]);
     });
   }

@@ -5,7 +5,7 @@
  */
 import { Credit } from "./CreditLine";
 import { Gauge } from "./Gauge";
-import { TopNav } from "./Hero";
+import { TopNav } from "./TopNav";
 import { FinalCta, Footer } from "./Sections";
 import { shareHeadline, type ShareFacts } from "./share-pct";
 

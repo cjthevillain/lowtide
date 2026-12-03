@@ -24,7 +24,7 @@ import { IpRateLimiter } from '../../src/server/rate-limit';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const ROUND_TRIP_FIXTURE = path.join(root, 'fixtures/round-trip-check.json');
 export const ROUND_TRIP_RECORDINGS = path.join(root, 'fixtures/round-trip');
-/** DELIA: Token-2022, thin pool; the landing checks it at $100 (src/components/landing/live.tsx). */
+/** DELIA: Token-2022, thin pool, checked at $100. */
 export const ROUND_TRIP_REQUEST = { mint: '3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6', usd: 100 } as const;
 
 export type RoundTripManifest = { what: string; clockMs: number; startedAt: string; finishedAt: string; calls: number; addressesRemoved: { key: string; path: string }[] };

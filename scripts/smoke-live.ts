@@ -9,9 +9,10 @@
  * Env: SMOKE_BASIC_AUTH="user:password" for a gated preview. Never sends a POST, never prints a key. Exit 1 on failure.
  * Data routes answer a valid 200 payload, or with live data off (the default local run) a contract-valid 503. When the
  * example basket answers 200 the test follows it: polls a partial report to the end (same snapshot id throughout),
- * opens one token page in the same snapshot and runs one round trip. Token info is asked for JUP. The hero video is asked
- * for its first 100 bytes (a 206 shows the server answers byte ranges). The Blink: actions.json, one shared result's
- * action and its square icon (GETs only: its checks are POSTs). About 36 GETs in all.
+ * opens one token page in the same snapshot and runs one round trip. Token info is asked for JUP. A video under /media/ is
+ * asked for its first 100 bytes (a 206 shows the server answers byte ranges). The Blink: actions.json, one shared result's
+ * action and its square icon (GETs only: its checks are POSTs). The landing page is checked for the Sea glass page (its
+ * heading, both colour schemes allowed, the example basket link). About 36 GETs in all.
  */
 import { ACTION_VERSION, ActionGetResponse, ActionsJson, API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, SharePayload, SOLANA_MAINNET_CAIP2, TokenDetail, TokenInfo, WalletReport } from '../src/contracts';
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from '../src/contracts/constants';
@@ -212,6 +213,12 @@ try {
     check(`page ${path}: security headers`, !!p.headers.get('content-security-policy') && p.headers.get('x-content-type-options') === 'nosniff');
     noBannedWords(`page ${path}`, [text]);
     if (path.includes(TEST_WALLET)) check(`page ${path}: no recorded example data`, !/real quotes recorded/i.test(text));
+    if (path === '/') {
+      check(
+        'landing: the Sea glass page (heading, light and dark schemes, a link to the example basket)',
+        /<div class="sg"/.test(p.text) && text.includes('What’s your wallet really worth?') && /<meta name="color-scheme" content="light dark"/.test(p.text) && p.text.includes(`href="/w/${EXAMPLE_ADDRESS}"`),
+      );
+    }
   }
   const bad = await get('/w/not-a-wallet', 'text/html');
   check('page /w/not-a-wallet: plain error, not a crash', bad.status < 500 && /not a Solana address/i.test(visibleText(bad.text)), `status ${bad.status}`);
@@ -220,18 +227,18 @@ try {
   const lab = await get('/lab/tokens', 'text/html');
   check('token lab is not served (404) unless LOWTIDE_LAB=1', lab.status === 404, `status ${lab.status}`);
 
-  // The hero video answers byte ranges (Safari plays video only then): one GET for the first 100 bytes.
+  // Videos under /media/ answer byte ranges (Safari plays video only then): one GET for the first 100 bytes.
   try {
     const res = await fetch(base + mediaUrl('shore-phone.webm'), { headers: { range: 'bytes=0-99', ...auth }, redirect: 'manual', signal: AbortSignal.timeout(60_000) });
     const got = (await res.arrayBuffer()).byteLength;
     const cr = res.headers.get('content-range') ?? '';
     check(
-      'hero video: a Range request answers 206 with Content-Range and 100 bytes',
+      'media: a Range request answers 206 with Content-Range and 100 bytes',
       res.status === 206 && /^bytes 0-99\/\d+$/.test(cr) && res.headers.get('accept-ranges') === 'bytes' && got === 100,
       `status ${res.status}, content-range "${cr}", ${got} bytes`,
     );
   } catch (e) {
-    check('hero video: a Range request answers 206 with Content-Range and 100 bytes', false, String((e as Error).message));
+    check('media: a Range request answers 206 with Content-Range and 100 bytes', false, String((e as Error).message));
   }
 
   const failed = results.filter((r) => !r.ok);

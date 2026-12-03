@@ -1,0 +1,56 @@
+/**
+ * The example share cards (S7, and the Share view in S4): the share-card design, Sea glass colours, with the example
+ * basket's live % real. One number only: no amounts, no address.
+ */
+import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
+import { Credit } from "./CreditLine";
+import { ArcGauge, SeaMark } from "./SeaParts";
+import { shareHeadline } from "./share-pct";
+import { wholePct } from "./pct";
+
+export type SharePct = { pct: number; about: boolean };
+
+/** The % real the card shares, or null while it is unknown. */
+export function sharePct(r: WalletReport | null): SharePct | null {
+  const p = r?.totals.pctReal;
+  if (!p || p.value === null) return null;
+  return { pct: p.value, about: "priceLag" in p ? p.priceLag : false };
+}
+
+/** `ri`: its place in a reveal group (sea-motion.ts), when it is one. */
+export function ShareCard({ pct, variant, ri }: { pct: SharePct | null; variant: "wide" | "square"; ri?: number }) {
+  const headline = pct ? shareHeadline({ pct: wholePct(pct.pct), example: true, about: pct.about }) : `This example basket: ${NOT_AVAILABLE}.`;
+  const wide = variant === "wide";
+  return (
+    <div className={`sg-card-share sg-card-${variant}`} data-testid={`share-card-${variant}`} data-ri={ri}>
+      <span className="sg-card-glow" aria-hidden="true" />
+      <span className="sg-card-brand">
+        <SeaMark size={wide ? 22 : 16} />
+        lowtide
+      </span>
+      <span className="sg-card-mid">
+        <span className="sg-card-gauge">
+          <ArcGauge pct={pct?.pct ?? null} about={pct?.about} size={wide ? 128 : 72} stroke={wide ? 9 : 6} />
+          {wide ? <small aria-hidden="true">% real</small> : null}
+        </span>
+        <span className="sg-card-text">
+          <b>
+            {wide && pct ? (
+              <>
+                {headline.slice(0, headline.indexOf(" is "))}{" "}
+                <br />
+                {headline.slice(headline.indexOf(" is ") + 1)}
+              </>
+            ) : (
+              headline
+            )}
+          </b>
+          {wide ? <span>What’s your wallet really worth?</span> : null}
+        </span>
+      </span>
+      <span className="sg-card-foot">
+        <Credit quotes={wide} />
+      </span>
+    </div>
+  );
+}

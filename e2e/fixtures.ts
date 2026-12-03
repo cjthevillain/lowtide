@@ -29,8 +29,37 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
 });
 export { expect };
 
-/** Fail on serious or critical axe violations (WCAG 2.1 A and AA). */
+/** Wait until every animation that ends has ended (the landing's load sequence), so checks see the page at rest. */
+export async function settled(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, {
+    timeout: 10_000,
+  });
+}
+
+/**
+ * The landing's scroll reveals: elements still waiting below the fold are drawn near-transparent until they scroll in.
+ * Scroll through the page once so every one of them has come in (they stay in), then back to the top.
+ */
+export async function revealAll(page: Page) {
+  const armed = '[data-rv="wait"],[data-rvg="wait"],[data-rw="wait"],[data-play="wait"]';
+  if (!(await page.locator(armed).count())) return;
+  await page.evaluate(async (armed) => {
+    const frame = () => new Promise((r) => setTimeout(r, 60));
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += window.innerHeight / 2) {
+      window.scrollTo(0, y);
+      await frame();
+    }
+    // The last ones in reveal by the safety net (on screen for 400 ms, 1 s for the S3 mini UIs).
+    for (let i = 0; i < 40 && document.querySelector(armed); i++) await frame();
+    window.scrollTo(0, 0);
+  }, armed);
+  await expect(page.locator(armed)).toHaveCount(0);
+}
+
+/** Fail on serious or critical axe violations (WCAG 2.1 A and AA), checked once the page is at rest. */
 export async function expectNoSeriousA11y(page: Page) {
+  await revealAll(page);
+  await settled(page);
   const { violations } = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(

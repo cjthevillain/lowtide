@@ -30,8 +30,11 @@ export const RESEARCH = {
   tokenAccounts: "1,652",
 } as const;
 
-/** The same figures as numbers, for the tide story's water level and count-down. */
+/** The same figures as numbers: the research bar's weights. */
 export const RESEARCH_USD = { onScreen: 9901, priceImpact: 4743, noRoute: 1837, ifSoldNow: 3321 } as const;
+
+/** The figures that count up as they come into view (S2 stats, the S6 clean-up card), as numbers. */
+export const RESEARCH_COUNT = { walletsPriced: 40, medianPctReal: 26.5, gapUsd: 6580, emptyAccounts: 1251 } as const;
 
 /** Share of token accounts that were empty, for the clean-up bar (1,251 of 1,652). */
 export const EMPTY_ACCOUNT_SHARE = 1251 / 1652;

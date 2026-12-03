@@ -55,15 +55,20 @@ export function countStart(target: number, reduce: boolean, key?: string): numbe
   return restedAt(key) ?? 0;
 }
 
+/** Where a count starts when not from 0 (`from`), and its curve (`ease`, default a strong ease-out). */
+export type CountOptions = { from?: number; ease?: (t: number) => number };
+
 /**
  * Count a number up to `target` the first time it is shown (and glide when it changes). Returns the value to draw;
  * put the exact final value in text for screen readers next to it. With a `key`, the number remembers where it came to
  * rest: mounted again with the same value (a resize that swaps the layout, a page shown again) it does not count up
- * again; mounted with a new value it glides from the old one.
+ * again; mounted with a new value it glides from the old one. `from` starts the first count somewhere else than 0
+ * (the landing's hero drains down from the on-screen value); under reduced motion it still starts at the target.
  */
-export function useCountUp(target: number, duration = 900, key?: string): number {
+export function useCountUp(target: number, duration = 900, key?: string, options?: CountOptions): number {
   const reduce = useReducedMotion();
-  const [start] = useState(() => countStart(target, reduce, key));
+  const ease = options?.ease ?? easeOut;
+  const [start] = useState(() => (options?.from !== undefined && !reduce ? options.from : countStart(target, reduce, key)));
   const [shown, setShown] = useState(start);
   const from = useRef(start);
   useEffect(() => {
@@ -84,7 +89,8 @@ export function useCountUp(target: number, duration = 900, key?: string): number
     let id = 0;
     const tick = (t: number) => {
       const p = Math.min(1, (t - begin) / duration);
-      const v = a + (target - a) * easeOut(p);
+      // The last frame is exactly the target (no rounding left over from the curve).
+      const v = p >= 1 ? target : a + (target - a) * ease(p);
       setShown(v);
       if (p < 1) id = requestAnimationFrame(tick);
       else {
@@ -99,6 +105,8 @@ export function useCountUp(target: number, duration = 900, key?: string): number
       from.current = target;
       rest(key, target);
     };
+    // `ease` is read when a count starts; a new function each render must not restart it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, duration, reduce, key]);
   return shown;
 }

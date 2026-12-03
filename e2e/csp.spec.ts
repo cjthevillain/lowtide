@@ -34,7 +34,7 @@ const visibleLink = (page: Page, name: string) => page.getByRole('link', { name,
 const INTERACT = {
   // The address form checks the address in the browser (without the app it would submit the form as a page load).
   landing: async (page) => {
-    await page.getByPlaceholder('Paste any Solana address').first().fill('not-a-wallet');
+    await page.getByPlaceholder(/Paste (any|a) Solana address/).first().fill('not-a-wallet');
     await page.getByRole('button', { name: 'See my real value' }).first().click();
     await expect(page.getByRole('alert').filter({ hasText: 'That is not a Solana address.' }).first()).toBeVisible();
   },

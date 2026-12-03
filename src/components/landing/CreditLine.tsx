@@ -10,14 +10,14 @@ import { CREDIT_TEXT } from "@/components/Attribution";
 const PROVIDER = "CoinGecko API";
 const LEAD = CREDIT_TEXT.slice(0, CREDIT_TEXT.length - PROVIDER.length);
 
-export function Credit({ quotes = true, balances = false }: { quotes?: boolean; balances?: boolean }) {
+export function Credit({ quotes = true, balances = false, quotesLabel = "Sell quotes: Jupiter" }: { quotes?: boolean; balances?: boolean; quotesLabel?: string }) {
   return (
     <span data-testid="attribution">
       {LEAD}
       <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer">
         {PROVIDER}
       </a>
-      {quotes ? " · Sell quotes: Jupiter" : null}
+      {quotes ? ` · ${quotesLabel}` : null}
       {balances ? " · Balances: Solana" : null}
     </span>
   );

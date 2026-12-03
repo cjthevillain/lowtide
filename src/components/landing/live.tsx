@@ -1,15 +1,14 @@
 /**
  * The landing's live numbers. Everything on the page that moves with the market comes from ONE snapshot: the engine's
- * run on the example basket (`/api/wallet/example-basket`), plus one round-trip check (`/api/check`) on a token picked
- * from that same snapshot. Both are fetched in the browser after the page has loaded, so they never hold up the first
- * paint. While they load the page shows calm placeholders; when they fail it says why, never a made-up number.
+ * run on the example basket (`/api/wallet/example-basket`), fetched in the browser after the page has loaded, so it
+ * never holds up the first paint. While it loads the page shows calm placeholders; when it fails it says why and
+ * every live value reads "Not available", never a made-up number.
  *
  * The report can arrive partial (`progress.complete: false`, rows still "Checking"). The page then shows what is in,
- * and asks again for the same snapshot (`?snapshot=<id>`) after `progress.pollAfterMs` until every quote is in. The
- * round-trip check waits for the complete snapshot, so the two never compete for the same quote budget.
+ * and asks again for the same snapshot (`?snapshot=<id>`) after `progress.pollAfterMs` until every quote is in.
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { EXAMPLE_ADDRESS, SOURCE_LABEL, type ApiError, type Holding, type RoundTripCheck, type WalletReport } from "@/contracts/client";
+import { EXAMPLE_ADDRESS, SOURCE_LABEL, type ApiError, type WalletReport } from "@/contracts/client";
 
 /** Why live numbers are missing: the per-visitor limit (429), a source that is down (503), no network, or anything else. */
 export type Problem = "busy" | "down" | "offline" | "error";
@@ -20,12 +19,10 @@ export type Live<T> =
   | { state: "ready"; data: T; filling: boolean; stalled: boolean }
   | { state: "unavailable"; problem: Problem; message: string };
 
-type LiveValue = { report: Live<WalletReport>; check: Live<RoundTripCheck>; retry: () => void };
+type LiveValue = { report: Live<WalletReport>; retry: () => void };
 
 const LiveContext = createContext<LiveValue | null>(null);
 
-/** The amount the landing's round-trip tile asks about. An input, not a market number. */
-export const CHECK_USD = 100;
 const REQUEST_TIMEOUT_MS = 30_000;
 /** A partial report is asked again at most this many times (each poll answers within about 2.5 s). */
 const MAX_POLLS = 40;
@@ -57,11 +54,6 @@ type Got<T> = { ok: true; data: T } | { ok: false; problem: Problem; message: st
 function isWalletReport(x: unknown): x is WalletReport {
   const r = x as WalletReport | null;
   return !!r && r.kind === "wallet_report" && Array.isArray(r.holdings) && !!r.totals && typeof r.snapshotId === "string" && !!r.progress;
-}
-
-function isRoundTrip(x: unknown): x is RoundTripCheck {
-  const c = x as RoundTripCheck | null;
-  return !!c && c.kind === "round_trip_check" && Array.isArray(c.rows) && c.rows.length > 0 && !!c.token;
 }
 
 async function getJson<T>(url: string, guard: (x: unknown) => x is T, stop: AbortSignal): Promise<Got<T>> {
@@ -99,35 +91,21 @@ function pause(ms: number, stop: AbortSignal): Promise<void> {
   });
 }
 
-/** The token the round-trip tile checks: the snapshot's biggest "price slips" row, else its first quoted row. */
-export function pickCheckToken(report: WalletReport): Holding | null {
-  return (
-    report.holdings.find((h) => h.status === "price_slips" && h.quote.kind === "quoted") ??
-    report.holdings.find((h) => h.quote.kind === "quoted") ??
-    null
-  );
-}
-
 const reportUrl = (snapshot?: string) => `/api/wallet/${EXAMPLE_ADDRESS}${snapshot ? `?snapshot=${encodeURIComponent(snapshot)}` : ""}`;
 
 export function LiveExampleProvider({ children }: { children: ReactNode }) {
   const [report, setReport] = useState<Live<WalletReport>>({ state: "loading" });
-  const [check, setCheck] = useState<Live<RoundTripCheck>>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   const retry = useCallback(() => {
     setReport({ state: "loading" });
-    setCheck({ state: "loading" });
     setAttempt((n) => n + 1);
   }, []);
 
   useEffect(() => {
     const ac = new AbortController();
     const stop = ac.signal;
-    const fail = (g: { problem: Problem; message: string }) => {
-      setReport({ state: "unavailable", problem: g.problem, message: g.message });
-      setCheck({ state: "unavailable", problem: g.problem, message: g.message });
-    };
+    const fail = (g: { problem: Problem; message: string }) => setReport({ state: "unavailable", problem: g.problem, message: g.message });
 
     (async () => {
       const first = await getJson(reportUrl(), isWalletReport, stop);
@@ -142,7 +120,6 @@ export function LiveExampleProvider({ children }: { children: ReactNode }) {
       while (!data.progress.complete) {
         if (polls >= MAX_POLLS || misses >= 3) {
           setReport({ state: "ready", data, filling: false, stalled: true });
-          setCheck({ state: "unavailable", problem: "error", message: "Some quotes did not come back. Try again in a minute." });
           return;
         }
         const wait = Math.min(POLL_MAX_MS, Math.max(POLL_MIN_MS, data.progress.pollAfterMs ?? 1000));
@@ -160,16 +137,6 @@ export function LiveExampleProvider({ children }: { children: ReactNode }) {
         data = next.data;
         setReport({ state: "ready", data, filling: !data.progress.complete, stalled: false });
       }
-
-      // The round trip, on a token from the complete snapshot.
-      const token = pickCheckToken(data);
-      if (!token) {
-        setCheck({ state: "unavailable", problem: "error", message: "No token in the basket could be quoted just now." });
-        return;
-      }
-      const c = await getJson(`/api/check?mint=${encodeURIComponent(token.token.mint)}&usd=${CHECK_USD}`, isRoundTrip, stop);
-      if (stop.aborted) return;
-      setCheck(c.ok ? { state: "ready", data: c.data, filling: false, stalled: false } : { state: "unavailable", problem: c.problem, message: c.message });
     })();
 
     return () => ac.abort();
@@ -183,7 +150,7 @@ export function LiveExampleProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("online", retry);
   }, [offline, retry]);
 
-  return <LiveContext.Provider value={{ report, check, retry }}>{children}</LiveContext.Provider>;
+  return <LiveContext.Provider value={{ report, retry }}>{children}</LiveContext.Provider>;
 }
 
 export function useLive(): LiveValue {

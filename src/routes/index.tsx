@@ -1,12 +1,16 @@
 /**
  * The landing page. The page itself lives in src/components/landing/; this file adds
- * its head: title, social cards, the landing stylesheet and the preload for the hero's picture (the largest paint).
+ * its head: title, social cards and the Sea glass stylesheet. The landing follows the visitor's light or dark
+ * setting, so its colour-scheme and bar colour say so (the app screens keep the root's Midnight values). The dark
+ * bar colour is a second theme-color tag rendered by the page (the router keeps one tag per name here).
+ * The head also carries the motion switch (sea-motion.ts): a one-line script that adds `lt-motion` to <html> before
+ * the first paint, unless the visitor asked for reduced motion. Without it the page simply shows, at rest.
  */
 import { createFileRoute } from "@tanstack/react-router";
-import landingCss from "@/components/landing/landing.css?url";
+import seaCss from "@/components/landing/sea.css?url";
 import { Landing } from "@/components/landing/Landing";
+import { MOTION_HEAD_SCRIPT } from "@/components/landing/sea-motion";
 import { siteOrigin } from "@/components/landing/site-origin";
-import { heroPreloads } from "@/components/landing/tide-images";
 
 const TITLE = "Lowtide: what is your wallet really worth?";
 const DESCRIPTION =
@@ -21,6 +25,8 @@ export const Route = createFileRoute("/")({
     return {
       meta: [
         { title: TITLE },
+        { name: "color-scheme", content: "light dark" },
+        { name: "theme-color", content: "#FAFAF7", media: "(prefers-color-scheme: light)" },
         { name: "description", content: DESCRIPTION },
         { property: "og:type", content: "website" },
         { property: "og:url", content: `${origin}/` },
@@ -37,7 +43,8 @@ export const Route = createFileRoute("/")({
         { name: "twitter:image", content: image },
         { name: "twitter:image:alt", content: CARD_ALT },
       ],
-      links: [{ rel: "canonical", href: `${origin}/` }, { rel: "stylesheet", href: landingCss }, ...heroPreloads()],
+      links: [{ rel: "canonical", href: `${origin}/` }, { rel: "stylesheet", href: seaCss }],
+      scripts: [{ children: MOTION_HEAD_SCRIPT }],
     };
   },
   component: Landing,

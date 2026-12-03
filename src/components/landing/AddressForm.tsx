@@ -7,8 +7,8 @@ import { useId, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { isSolanaAddress } from "@/contracts/client";
 
-const EMPTY = "Paste a Solana address first.";
-const INVALID = "That is not a Solana address. Check it and paste again.";
+export const EMPTY = "Paste a Solana address first.";
+export const INVALID = "That is not a Solana address. Check it and paste again.";
 
 /** The address in what was pasted: the whole text, or the first 32 to 44 character base58 run that decodes to 32 bytes. */
 export function addressFrom(text: string): string | null {

@@ -1,9 +1,7 @@
 /**
  * TEST DATA for the landing's live numbers. The landing reads one snapshot (/api/wallet/example-basket, polled with
- * ?snapshot= while it is partial) and one round-trip check (/api/check). In tests the snapshot is served from
- * fixtures/example-basket.json, a recording of real quotes kept for tests only (the production build is checked to
- * contain none of it). There is no recorded round trip, so tests answer the check the way the offline CI server
- * does (503, source not answering) and assert the page says so.
+ * ?snapshot= while it is partial). In tests it is served from fixtures/example-basket.json, a recording of real quotes
+ * kept for tests only (the production build is checked to contain none of it).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,7 +64,7 @@ export function partialFixture(): WalletReport {
 const json = (status: number, body: unknown) => ({ status, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(body) });
 
 /** The offline CI server's answer for a data route: a source is not answering. */
-const down = (source: 'coingecko' | 'jupiter') => ({ error: { code: 'upstream_unavailable', message: 'A data source is not answering right now.', source, retryAfterSec: null } });
+const down = (source: 'coingecko') => ({ error: { code: 'upstream_unavailable', message: 'A data source is not answering right now.', source, retryAfterSec: null } });
 /** The per-visitor limit's answer. */
 export const BUSY = { error: { code: 'rate_limited', message: 'Too many requests from this connection. Try again in a few seconds.', retryAfterSec: 8 } };
 
@@ -74,7 +72,7 @@ export type SnapshotMode = 'ready' | 'partial' | 'busy' | 'down';
 
 /**
  * `ready`: the snapshot comes from the fixture. `partial`: the first answer is partial, polls (?snapshot=) get the
- * complete fixture. `busy`: 429. `down`: 503 (CoinGecko not answering). The check is always 503 (Jupiter).
+ * complete fixture. `busy`: 429. `down`: 503 (CoinGecko not answering).
  * Returns the paths the page asked for (to assert the polling) and a switch for the next answers.
  */
 export async function mockLanding(page: Page, mode: SnapshotMode = 'ready') {
@@ -88,24 +86,9 @@ export async function mockLanding(page: Page, mode: SnapshotMode = 'ready') {
     if (now === 'partial' && !url.searchParams.has('snapshot')) return r.fulfill(json(200, partialFixture()));
     return r.fulfill({ status: 200, contentType: 'application/json', path: FIXTURE_PATH });
   });
-  await page.route((u) => u.pathname === '/api/check', (r) => r.fulfill(json(503, down('jupiter'))));
   return { asked, set: (m: SnapshotMode) => void (now = m) };
 }
 
 /** Console errors the mocked 429 and 503 answers (and an offline test) cause by design; anything else still fails the test. */
 export const unexpected = (errors: string[]) =>
   errors.filter((e) => !/Failed to load resource: (the server responded with a status of (429|503)|net::ERR_INTERNET_DISCONNECTED)/.test(e));
-
-/**
- * Waits for the landing's load intro (motion spec 1, about 2.6 s: headline blur, copy rising, address box fading in)
- * to finish, so an accessibility check reads the page at rest rather than a frame mid-fade. Endless motion (water,
- * marquee, sweep) and scroll-linked motion never finish, so only finite, time-based animations are awaited.
- */
-export async function settleIntro(page: Page) {
-  await page.evaluate(async () => {
-    const intro = document
-      .getAnimations()
-      .filter((a) => a.timeline === document.timeline && Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity));
-    await Promise.all(intro.map((a) => a.finished.catch(() => undefined)));
-  });
-}

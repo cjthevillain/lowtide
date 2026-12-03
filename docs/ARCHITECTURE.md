@@ -42,7 +42,7 @@ src/
                     loaders), rate-limit.ts (per-IP limits), health.ts, security-headers.ts (CSP with the request's
                     nonce), api-routes.ts (JSON 404 and 405 for /api paths and methods with no route), compress.ts, lab.ts,
                     preview-gate.ts (the private preview password, off unless PREVIEW_PASSWORD is set), media.ts
-                    (the hero video from media/ with byte ranges, see Landing hero), actions.ts and actions-http.ts
+                    (videos from media/ with byte ranges, see Media), actions.ts and actions-http.ts
                     (the Blink: its answers, and its CORS, version headers and errors; see The Blink).
     watch/            Watch (see Watch): rules.ts (pure alert rules), store.ts (watch files), push.ts (VAPID, web
                       push), watcher.ts (the loop), service.ts (the Watch API, capacity, the process-wide service).
@@ -61,13 +61,13 @@ src/
   components/       Attribution, SourceHealthBanner, ExampleLabel, EmptyState, PageHeader, RouteStates, Icon,
                     shell/ (AppShell, NavLinks, Logo, nav.ts). New: components/app/, components/landing/.
   routes/           File routes (see the route map). routeTree.gen.ts is written by the router plugin.
-  server-entry.ts   Makes each request's CSP nonce, answers /media/ (the hero video, with byte ranges) and /api
+  server-entry.ts   Makes each request's CSP nonce, answers /media/ (videos, with byte ranges) and /api
                     paths and methods with no route (404, 405), adds security headers and compression to every
                     response (not to video).
   router.tsx        The router; on the server it takes the request's CSP nonce for every inline script it renders.
 public/brand/       Mark, lockups, favicon, app icon.
-public/landing/     Landing pictures (tide stills, sand) and the hero posters (shore-*-poster.*, see Landing hero).
-media/              The hero loop (shore-*.webm, shore-*.mp4), streamed by the server with byte ranges at /media/
+public/landing/     Landing pictures (tide stills, sand) and the shore posters (shore-*-poster.*), kept for the share page and media.
+media/              The shore loop (shore-*.webm, shore-*.mp4), streamed by the server with byte ranges at /media/
                     (outside public/, which is sent whole). Copied into the image next to .output.
 fixtures/           example-basket.json (built), recorded/<UTC time>/ (raw responses), golden test,
                     engine/<UTC time>/ (the engine golden run: calls, expected numbers, manifest),
@@ -309,9 +309,9 @@ address --> [1] Solana RPC ----> balances, mints, programs, fees, frozen and emp
 - The recorded `fixtures/example-basket.json` is for tests, e2e route mocks and design review. It must never be
   imported from `src/`. The `hygiene:demo-data` step fails the build if its label, snapshot id or file name reaches
   `.output/`.
-- The same goes for `fixtures/round-trip-check.json`: a real round trip (DELIA at $100, the landing's check) recorded
-  with `COINGECKO_PRO_API_KEY=... npx tsx scripts/fixtures/record-round-trip.ts`, so the landing and Check e2e can show
-  the ready state. It is what `/api/check`'s own code path makes from the recording, replayed at the recorded clock;
+- The same goes for `fixtures/round-trip-check.json`: a real round trip (DELIA at $100) recorded
+  with `COINGECKO_PRO_API_KEY=... npx tsx scripts/fixtures/record-round-trip.ts`, so e2e tests can show the ready
+  state (the landing no longer asks for a round trip). It is what `/api/check`'s own code path makes from the recording, replayed at the recorded clock;
   its test rebuilds it exactly. `--replay` rewrites it from the saved recording after an intended engine change.
 
 ## Caching plan
@@ -393,53 +393,87 @@ The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts
   contract rejects it, and a screen price from any source but CoinGecko.
 - The How page prints `CROSS_CHECK_RULE_TEXT` (built from the constants).
 
-## Landing hero
+## Landing page (Sea glass)
 
-Hero v3 (since 3 Dec): real footage of the sea washing over wet sand and draining away, graded to the Midnight palette,
-a seamless 20.4 s loop, full-bleed behind the copy under a dark scrim. Source: Pexels video 4441009 (Pexels licence:
-free for commercial use, edits allowed). Code: `src/components/landing/hero-motion.ts` (`HERO_MOTION`, file names
-and types only: the route head reads it, so it ships with every page), `video-layer.ts` (`videoLayer`, landing
-only), `HeroMotion.tsx` (the loader), `Hero.tsx`, `TidePicture.tsx` (`HeroPoster`), `tide-images.ts`
-(`heroPreloads`), styles `.lt-scene`, `.lt-vig`, `.lt-fxv`, `.lt-hero-shore` in `landing.css`. The video is served
-by `src/server/media.ts` (see Hero media below).
+Since 3 Dec the landing page (`/`) uses the Sea glass design: light by default, dark under
+`prefers-color-scheme: dark`, no toggle. Only the landing changes; the app screens (`/w…`, `/check`, `/watch`, `/how`),
+the share page `/s/$pct`, the social cards and the PWA manifest stay Midnight.
 
-| File | What | Size |
-|---|---|---|
-| `media/shore-desk.webm` / `.mp4` | AV1 1920x1080 / H.264 High 1920x1080, 25 fps | 3.96 / 6.54 MB |
-| `media/shore-phone.webm` / `.mp4` | AV1 608x1080 / H.264 540x960, a portrait crop around the glint | 2.65 / 3.56 MB |
-| `public/landing/shore-{desk,phone}-poster.{avif,webp,jpg}` | each cut's first frame | desk 17 / 44 / 97 KB, phone 11 / 25 / 52 KB |
+- **Code:** `Landing.tsx` (the order of the sections), `SeaHero.tsx` (S1 nav, hero, peek card), `SeaSections.tsx`
+  (S2 research, S3 how it works, S6 a few more things, S7 share, S8 nothing hidden, S9 questions, S11 footer; there
+  is no S10, the final call was removed on 3 Dec, so S9 runs straight into the footer), `SeaApp.tsx` (S4, the app window), `SeaChapters.tsx` (S5; each chapter starts with its H3, the numbered
+  labels were dropped on 3 Dec), `ShareCard.tsx`,
+  `SeaParts.tsx` (pills, gauge, logo, lockup), `AskBox.tsx` (the ask box: `addressFrom`, then `/w/<address>`),
+  `NavConnect.tsx`, and `sea-view.ts` (pure view model, unit tested in `sea-view.test.ts`).
+- **Switched off for now:** `landing-flags.ts`. `S4_TABS` (false since 3 Dec): S4 ships the Wallet
+  window only, with no tab row, and its Share button links to the example's share page. Set it to true for the Wallet
+  and Share tabs; their code, styles, motion and keyboard test are kept (the test is skipped while the tabs are off).
+- **Styles:** `sea.css`, linked by the route head, every rule under the `.sg` root. Tokens sit on `.sg` (light) and
+  in a `prefers-color-scheme: dark` block. `html:has(.sg)` takes the page colour, so other routes keep their own
+  background. The route head sets `color-scheme: light dark` and the light `theme-color`; the dark `theme-color` is a
+  `<meta media="(prefers-color-scheme: dark)">` rendered by `Landing`. Layouts: desktop from 1024; below 1024 one block
+  holds the tablet values (mock-up T1/T2, 768: padding 32, content up to 704, S2 stats in a row, S3 art and S5 text on
+  the left) and the inner spacing and type the phone shares; the phone block below 768 (mock-up M1/M2) changes only what
+  differs (padding 16, 24 between blocks, the stats, step art and chapter cards stacked). A small tablet-only block
+  places the hero and app glows.
+- **Aurora:** CSS radial gradients (no blur filters, no images), three blobs in the hero. Their slow drift (24 px over
+  24 s, out of phase; 16 px on phones) is the page's one loop.
+- **Motion (3 Dec):** `sea-motion.ts` and the motion block at the end of `sea.css`; spec in the shared design
+  folder (`landing-motion-spec.md`). Calm and fast, one move per element, only transform and opacity (plus one blur on
+  the H1), CSS keyframes and shared IntersectionObservers; no animation or scroll library.
+  - *At rest first.* The server renders every element at rest; nothing is hidden without JavaScript. The route head
+    runs `MOTION_HEAD_SCRIPT` (with the response's CSP nonce) before the first paint: it adds `lt-motion` to `<html>`
+    unless the visitor asks for reduced motion (Save-Data adds `lt-still`, which stops the drift). Only that class arms
+    the hero sequence and the reveals. A client-side visit to `/` switches it on in a layout effect.
+  - *Hero (from the first paint, plain CSS):* aurora, chip, the two H1 lines (rise and unblur), sub, ask box, trust
+    line and the peek card in a fixed timeline; the Vessel logo intro in the nav (3 s from 0.3 s).
+  - *The drain:* the peek card's big number, gauge and gap bar run from the on-screen value down to the real one
+    (1200 ms from 900 ms, `useCountUp` with `from`). The snapshot is fetched in the browser, so the choice is made once,
+    in a layout effect, before the number is first drawn. If the snapshot is in within 1 s of the hero's start (read
+    from the peek card's own CSS animation), or the card is still out of view, the number is drawn at the on-screen
+    value and drains once it is due and the card is 30% in view (or has been on screen for 1 s). If it comes later
+    while the card is on screen, the real value shows at once. No visitor sees the real value, then the on-screen one,
+    then a count down. Rows that arrive in time rise in 60 ms apart from 1100 ms.
+  - *Scroll reveals:* elements marked `data-reveal` ("self", "group", "word") and group items `data-ri` (their place in
+    the stagger, at most 5 steps) are armed at the visitor's first scroll, and only when still below the fold
+    (`data-rv`/`data-rvg`/`data-rw` = "wait"); until then the whole page is at rest for anything that reads it without
+    scrolling (an audit, find in page, a screen reader's view). They reveal once (opacity 0.01 and a 20 px rise to rest over 600 ms, 80 ms apart; 16 px, 520 ms and 60 ms on
+    phones) when their top passes 88% of the viewport, or after 400 ms on screen. `data-own` items reveal on their own
+    where the layout stacks. Count-ups (S2, S5 $95.84, S6) run once at 50% in view; the S3 mini UIs play when the card
+    is fully in view. A revealed element keeps a still `translate: 0 0`, so the end of a reveal changes no layout.
+  - *States:* hover and press colours, the S4 tab pill slide and view fade (with `S4_TABS` on), the accordion opening
+    by height.
+  - *Reduced motion:* no `lt-motion`, so no reveals, no hero sequence, no drain, no loop; values are final from the
+    first frame; tabs and accordion switch at once.
+- **Fonts:** Geist (already self-hosted) and Geist Mono (`src/assets/fonts-web/geist-mono-subset.woff2`, Latin subset,
+  OFL in `GeistMono-OFL.txt`) with `font-display: swap`, not preloaded. `geist-landing-symbols.woff2` adds the two
+  symbols (¢ and ÷) the shared Geist subset lacks.
+- **Live data:** one example-basket snapshot (`live.tsx`) fills the hero chip and peek card, S3 steps 2 and 3, the S4
+  window, the S6 exit door, the S7 card, the S8 receipt and the S5 push text (the app's `no_buyers` alert wording, live
+  when TED has no route). Unknown values show "Not available", never 0. The S2 research numbers and the S5 Delia and
+  check cards are the dated examples, labelled as such. Every block with CoinGecko data carries the linked
+  credit.
+- **Kept on purpose:** `media/`, `src/server/media.ts`, the `/media/` route and `public/landing/*`; the landing no
+  longer plays the shore loop, the hero video, the tide pictures' parallax, the scroll scene, the app panel's tilt and
+  sweep, the grain or the ticker. The share page still uses `landing.css`, `TopNav.tsx`, `Sections.tsx` and
+  `TidePicture` (and keeps its own grain and logo sweep).
+- Tests: `e2e/landing.spec.ts` (every section in both schemes, axe, S4 as the Wallet window only (or its tabs by
+  keyboard with `S4_TABS` on), the accordion by keyboard, S5 chapters starting with their H3, the ask box, pill
+  word labels, the credit, "Not available" when the snapshot fails, the tablet layout at 768 and 1023, no sideways
+  scroll from 320 to 1920, the app's black background kept) and `e2e/landing-motion.spec.ts` (reduced motion: nothing
+  hidden at any scroll position and every number final from the first frame; JavaScript off: the page reads at rest;
+  the drain only ever runs down, and a late snapshot shows the real value at once; what is on screen at load never
+  waits and every reveal comes in and stays). The axe helper (`e2e/fixtures.ts`) scrolls the page once and waits for
+  the load sequence to end, so it checks the page at rest.
+- Scroll smoothness: `npm run motion:fps` (after a build; not in CI) scrolls `/` with the wheel at 4x CPU slowdown at
+  1440x900 and 390x844 and counts the frames drawn; the target is at least 50 fps. It writes
+  `ci-reports/motion-fps.json`.
 
-- **Largest paint:** the poster `<picture>` (AVIF, WebP, JPEG; the phone cut up to 700 px wide), eager,
-  `fetchpriority="high"` and preloaded in the route head (`heroPreloads()`, one AVIF per screen by `media`). It is
-  also what stays on screen under reduced motion, Save-Data, before the loop's first frame and if the loop fails.
-  The first load of `/` asks for the poster only; no video byte before `load`.
-- **Loader:** `<video muted playsinline loop preload="none" disablepictureinpicture aria-hidden>`, no controls, no
-  source in the HTML. After `load` and idle it gets AV1 WebM first (`video/webm; codecs="av01.0.08M.08"`), then
-  H.264 MP4 (`video/mp4; codecs="avc1.640028"`), for the screen's cut (`/media/shore-<cut>.<ext>?v=<version>`; the
-  posters carry the same `?v=`), and fades in (1.2 s) once its first frame is
-  presented (`playing`, then `requestVideoFrameCallback`). The poster is that same frame in the same box
-  (`object-fit: cover`, `50% 60%` on desk, `50% 50%` on phones), so nothing moves when the loop arrives. It pauses
-  off screen and in a hidden tab, never starts under reduced motion or Save-Data, and switches cut when the screen
-  crosses 700 px. A failed last source or a decode error leaves the poster.
-- **Scrim and copy:** `.lt-vig` (a top-down gradient plus a soft radial behind the headline; a denser phone
-  variant). No horizon line, glow or light sweep on this hero. The subline and credit carry a dark text halo and the
-  credit (with its link) is `#D6D6DC`, because `#A6A6AE` fails 4.5:1 over moving water. Measured over a full loop
-  (text hidden, 99th percentile of each line box): credit 6.3:1 desk and 8.0:1 phone, subline 7.5 and 7.8,
-  headline 10.8:1 or more, proof pill 7.6.
-- **CSP:** the files are same-origin, so `default-src 'self'` covers them; there is no `media-src`.
-- **The switch:** `HERO_MOTION = "water"` is the moonlit still (`hero-tide-*`) with its horizon, glow and light
-  sweep and the WebGL water shader over it (`tide-fx.ts`, `hero-water-mask-960.jpg`); `"still"` is that still alone.
-  Both keep their files in `public/landing/`.
-- Tests: `e2e/landing.spec.ts` (the poster in the first HTML with its preloads; the poster before any video byte and
-  the loop only after `load`; the two sources in order; it plays with no CSP violation, its media request got a 206
-  and the whole loop is seekable; no horizon, glow or sweep; pause off screen and in a hidden tab; nothing loads
-  under reduced motion or Save-Data).
-
-### Hero media (byte ranges)
+### Media (byte ranges)
 
 Safari (iPhone, iPad, Mac) plays video only from a server that answers byte ranges (206). The production server
 sends the files in `.output/public` whole (a `Range` request gets a 200), and it serves them before the server entry
-runs. So the hero video lives outside `public/`, in `media/` at the repo root, and `src/server-entry.ts` answers
+runs. So videos live outside `public/`, in `media/` at the repo root, and `src/server-entry.ts` answers
 `/media/<name>` itself (`src/server/media.ts`), after the preview gate and before the app:
 
 - **Allowlist:** only the names in `MEDIA_TYPES` (`src/lib/media.ts`); nothing from the URL is joined into a path.
@@ -453,7 +487,7 @@ runs. So the hero video lives outside `public/`, in `media/` at the repo root, a
   (size and modification time) and `Last-Modified`. `If-None-Match` (checked first) or `If-Modified-Since` answer
   304. Never compressed.
 - **Cache:** the URL with the current `?v=` (`MEDIA_VERSION`) is cached for a year (`immutable`); any other URL
-  revalidates every time. Bump `MEDIA_VERSION` whenever a file in `media/` or a hero poster changes.
+  revalidates every time. Bump `MEDIA_VERSION` whenever a file in `media/` or a shore poster changes.
 - **Where the files are:** `media/` under the working directory: the repo root in `npm run dev` and in CI, `/app` in
   the image (the Dockerfile copies `media/` next to `.output`). In `npm run dev` Vite's own file server answers these
   GETs first (it serves the project root, with ranges); the module answers the rest.
@@ -510,9 +544,9 @@ preview deployment only; never local dev, CI or the public launch).
 - Scripts can send HTTP Basic auth with any username instead (`SMOKE_BASIC_AUTH` for `npm run smoke:live`).
 - API calls without the password get a plain 401. Password tries are limited per IP (10, then one every 30 s),
   right or wrong. Every page and API response carries `X-Robots-Tag: noindex` while the gate is on.
-- Not gated: the built static files in `.output/public` (hashed JS and CSS, `public/` images and the hero posters,
+- Not gated: the built static files in `.output/public` (hashed JS and CSS, `public/` images and the shore posters,
   icons). The production server serves them before the server entry runs. They hold no data and no keys; every
-  page, every API answer and every share card is gated, and so is the hero video (`/media/`, answered by the server
+  page, every API answer and every share card is gated, and so are the videos (`/media/`, answered by the server
   entry after the gate; the page's video requests carry its cookie).
 - Tests: `src/server/preview-gate.test.ts`.
 

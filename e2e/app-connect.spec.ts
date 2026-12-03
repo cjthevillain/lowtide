@@ -5,7 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, expectNoSeriousA11y, test } from './fixtures';
-import { mockLanding, settleIntro } from './landing-mock';
+import { mockLanding } from './landing-mock';
 
 /** Same-origin scripts the page has loaded so far, with whether their code carries the wallet host. */
 function trackScripts(page: Page) {
@@ -60,7 +60,6 @@ test('the landing nav opens the same connect sheet, loading its code only on the
   await mockLanding(page);
   const scripts = trackScripts(page);
   await page.goto('/');
-  await settleIntro(page);
   await page.waitForLoadState('networkidle');
   expect([...scripts.values()].some(Boolean), 'wallet code loaded before the tap').toBe(false);
   const nav = page.getByRole('navigation', { name: 'Site' });
