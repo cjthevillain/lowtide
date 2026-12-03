@@ -1,33 +1,46 @@
 /**
- * The animated hero: a layer over the still photo, inside the same media box, so it lines up pixel for pixel.
+ * The animated hero. HERO_MOTION picks it, and Hero.tsx lays the hero out for it:
+ *  - "video" (default): real footage of the sea washing over wet sand and draining away, graded to the Midnight
+ *    palette, a seamless 20.4 s loop (AV1 WebM, H.264 MP4) with a portrait phone cut. It fills the hero edge to edge
+ *    under a dark scrim. Its first frame (HERO_POSTER, AVIF/WebP/JPEG) is the page's largest paint and what stays on
+ *    screen under reduced motion, Save-Data, before the first video frame and if the video fails. No horizon line,
+ *    glow or light sweep: they belong to the still.
+ *  - "water": the moonlit still with its horizon, glow and light sweep, and over it a WebGL water shader drawn from
+ *    the still itself (tide-fx.ts) with a 17 KB water mask. About 4 KB of script, loaded after idle.
+ *  - "still": the moonlit still with its horizon, glow and light sweep, and no motion.
  *
- * HERO_MOTION picks the layer:
- *  - "water" (default): a WebGL water shader drawn from the still itself (tide-fx.ts) with a 17 KB water mask.
- *    Quiet ripples, moon glints, a slow ebb sheen and mist on the horizon. About 4 KB of script, loaded after idle.
- *  - "video": a muted 11.6 s loop (AV1 WebM, H.264 MP4) with a phone cut. The loop files are not in the repo yet
- *    (about 10 MB for both sizes and both codecs): copy them into public/landing before switching, or it falls back
- *    to the still.
- *  - "still": no motion, the photo only.
- *
- * The slot (HeroMotion.tsx) keeps the same rules for both layers:
- *  - it starts only after the page has loaded and the browser is idle, so it never competes with the still (LCP);
+ * The slot (HeroMotion.tsx) keeps the same rules for both motion layers:
+ *  - it starts only after the page has loaded and the browser is idle, so it never competes with the poster or still
+ *    (the largest paint); the video asks for no bytes before that (preload="none");
  *  - it pauses when the hero is off screen and when the tab is hidden;
  *  - it never starts under prefers-reduced-motion or Save-Data, and stops if reduced motion is switched on;
  *  - it fades in only once a frame is on screen, and any failure (no WebGL, a shader or mask error, a lost context,
- *    blocked autoplay) leaves the still in place.
+ *    a video that cannot load or decode, blocked autoplay) leaves the poster or still in place.
  */
 
-export type HeroMotionKind = "water" | "video" | "still";
+export type HeroMotionKind = "video" | "water" | "still";
 
-export const HERO_MOTION: HeroMotionKind = "water";
+// This file holds only the switch, file names and types: the route head reads it for the preload, so it ships with
+// every page. The layers' code (video-layer.ts, tide-fx.ts) loads with the landing only.
+
+export const HERO_MOTION: HeroMotionKind = "video";
 
 /** Where there is water in the hero still (white = water), 960 px wide, for the shader. */
 export const WATER_MASK = "/landing/hero-water-mask-960.jpg";
 
-/** The loop's file names without extension: `.webm` (AV1) and `.mp4` (H.264) must both exist. */
+/**
+ * The shore loop's file names without extension: `.webm` (AV1) and `.mp4` (H.264) must both exist. Desk: 1920x1080
+ * (both codecs). Phone: a portrait crop around the moon glint, 608x1080 (AV1) and 540x960 (H.264).
+ */
 export const HERO_VIDEO = {
-  wide: "/landing/hero-tide-loop-1920x1080",
-  phone: "/landing/hero-tide-loop-mobile-720x1080",
+  wide: "/landing/shore-desk",
+  phone: "/landing/shore-phone",
+};
+
+/** The loop's first frame, without extension: `.avif`, `.webp` and `.jpg`. Desk 1920x1080, phone 608x1080. */
+export const HERO_POSTER = {
+  wide: { base: "/landing/shore-desk-poster", width: 1920, height: 1080 },
+  phone: { base: "/landing/shore-phone-poster", width: 608, height: 1080 },
 };
 
 export type MotionLayer = {
@@ -37,36 +50,3 @@ export type MotionLayer = {
   pause(): void;
   destroy(): void;
 };
-
-/** The video loop as a motion layer, on the slot's own <video> element. */
-export function videoLayer(v: HTMLVideoElement, base: string): MotionLayer {
-  const source = (src: string, type: string) => {
-    const el = document.createElement("source");
-    el.src = src;
-    el.type = type;
-    return el;
-  };
-  v.muted = true;
-  v.defaultMuted = true;
-  v.loop = true;
-  v.playsInline = true;
-  const mp4 = source(`${base}.mp4`, 'video/mp4; codecs="avc1.640028"');
-  v.replaceChildren(source(`${base}.webm`, 'video/webm; codecs="av01.0.08M.10"'), mp4);
-  const ready = new Promise<void>((resolve, reject) => {
-    v.addEventListener("playing", () => resolve(), { once: true });
-    mp4.addEventListener("error", () => reject(new Error("hero video failed")), { once: true });
-  });
-  v.preload = "auto";
-  v.load();
-  return {
-    ready,
-    play: () => void v.play().catch(() => undefined),
-    pause: () => v.pause(),
-    destroy: () => {
-      v.pause();
-      v.replaceChildren();
-      v.removeAttribute("src");
-      v.load();
-    },
-  };
-}

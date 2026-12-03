@@ -60,6 +60,7 @@ src/
                     security headers and compression to every response.
   router.tsx        The router; on the server it takes the request's CSP nonce for every inline script it renders.
 public/brand/       Mark, lockups, favicon, app icon.
+public/landing/     Landing pictures (tide stills, sand) and the hero loop with its posters (shore-*, see Landing hero).
 fixtures/           example-basket.json (built), recorded/<UTC time>/ (raw responses), golden test,
                     engine/<UTC time>/ (the engine golden run: calls, expected numbers, manifest),
                     round-trip-check.json (one real /api/check answer, DELIA at $100, rebuilt exactly from
@@ -366,6 +367,49 @@ The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts
 - `disagree` (engine v1: show the lower price) stays in the schema type so older client code compiles, but the
   contract rejects it, and a screen price from any source but CoinGecko.
 - The How page prints `CROSS_CHECK_RULE_TEXT` (built from the constants).
+
+## Landing hero
+
+Hero v3 (since 3 Dec): real footage of the sea washing over wet sand and draining away, graded to the Midnight palette,
+a seamless 20.4 s loop, full-bleed behind the copy under a dark scrim. Source: Pexels video 4441009 (Pexels licence:
+free for commercial use, edits allowed). Code: `src/components/landing/hero-motion.ts` (`HERO_MOTION`, file names
+and types only: the route head reads it, so it ships with every page), `video-layer.ts` (`videoLayer`, landing
+only), `HeroMotion.tsx` (the loader), `Hero.tsx`, `TidePicture.tsx` (`HeroPoster`), `tide-images.ts`
+(`heroPreloads`), styles `.lt-scene`, `.lt-vig`, `.lt-fxv`, `.lt-hero-shore` in `landing.css`.
+
+| File (`public/landing/`) | What | Size |
+|---|---|---|
+| `shore-desk.webm` / `.mp4` | AV1 1920x1080 / H.264 High 1920x1080, 25 fps | 3.96 / 6.54 MB |
+| `shore-phone.webm` / `.mp4` | AV1 608x1080 / H.264 540x960, a portrait crop around the glint | 2.65 / 3.56 MB |
+| `shore-{desk,phone}-poster.{avif,webp,jpg}` | each cut's first frame | desk 17 / 44 / 97 KB, phone 11 / 25 / 52 KB |
+
+- **Largest paint:** the poster `<picture>` (AVIF, WebP, JPEG; the phone cut up to 700 px wide), eager,
+  `fetchpriority="high"` and preloaded in the route head (`heroPreloads()`, one AVIF per screen by `media`). It is
+  also what stays on screen under reduced motion, Save-Data, before the loop's first frame and if the loop fails.
+  The first load of `/` asks for the poster only; no video byte before `load`.
+- **Loader:** `<video muted playsinline loop preload="none" disablepictureinpicture aria-hidden>`, no controls, no
+  source in the HTML. After `load` and idle it gets AV1 WebM first (`video/webm; codecs="av01.0.08M.08"`), then
+  H.264 MP4 (`video/mp4; codecs="avc1.640028"`), for the screen's cut, and fades in (1.2 s) once its first frame is
+  presented (`playing`, then `requestVideoFrameCallback`). The poster is that same frame in the same box
+  (`object-fit: cover`, `50% 60%` on desk, `50% 50%` on phones), so nothing moves when the loop arrives. It pauses
+  off screen and in a hidden tab, never starts under reduced motion or Save-Data, and switches cut when the screen
+  crosses 700 px. A failed last source or a decode error leaves the poster.
+- **Scrim and copy:** `.lt-vig` (a top-down gradient plus a soft radial behind the headline; a denser phone
+  variant). No horizon line, glow or light sweep on this hero. The subline and credit carry a dark text halo and the
+  credit (with its link) is `#D6D6DC`, because `#A6A6AE` fails 4.5:1 over moving water. Measured over a full loop
+  (text hidden, 99th percentile of each line box): credit 6.3:1 desk and 8.0:1 phone, subline 7.5 and 7.8,
+  headline 10.8:1 or more, proof pill 7.6.
+- **CSP:** the files are same-origin, so `default-src 'self'` covers them; there is no `media-src`.
+- **The switch:** `HERO_MOTION = "water"` is the moonlit still (`hero-tide-*`) with its horizon, glow and light
+  sweep and the WebGL water shader over it (`tide-fx.ts`, `hero-water-mask-960.jpg`); `"still"` is that still alone.
+  Both keep their files in `public/landing/`.
+- **Byte ranges:** the server sends `public/` files whole (a `Range` request gets a 200 with the full file).
+  Chromium plays and loops the loop that way (checked). Safari (iPhone, iPad, Mac) needs byte ranges (206) for video,
+  so there the hero stays on the poster until a proxy or CDN in front, or a range-aware handler, answers ranges.
+  `/landing/` files carry an ETag and Last-Modified, not a long `cache-control`.
+- Tests: `e2e/landing.spec.ts` (the poster in the first HTML with its preloads; the poster before any video byte and
+  the loop only after `load`; the two sources in order; it plays with no CSP violation; no horizon, glow or sweep;
+  pause off screen and in a hidden tab; nothing loads under reduced motion or Save-Data).
 
 ## Security headers and CSP
 

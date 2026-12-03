@@ -188,7 +188,7 @@
   position: absolute;
   inset: 0;
 }
-/* The animated hero (hero-motion.ts) sits exactly over the still and fades in once a frame is on screen. */
+/* The water shader (hero-motion.ts, "water") sits exactly over the still and fades in once a frame is on screen. */
 .lt-fx {
   position: absolute;
   inset: 0;
@@ -199,21 +199,66 @@
   transition: opacity 0.8s ease-out;
   pointer-events: none;
 }
-/* The loop is the 16:9 middle of the 2172-tall scene. */
+.lt-fx.is-on {
+  opacity: 1;
+}
+
+/* Hero v3, the shore loop (hero-motion.ts, "video"): real footage fills the hero edge to edge, its first frame (the
+   poster) underneath as the largest paint, and a scrim keeps the copy on near-black. No horizon line, glow or light
+   sweep here: they belong to the still. Readability over the whole loop is measured in the hero v3 design notes. */
+.lt-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  z-index: -1;
+}
+.lt-scene-in {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.lt-scene img,
 .lt-fxv {
   position: absolute;
-  left: 0;
+  inset: 0;
+  display: block;
   width: 100%;
-  top: 0.2762%;
-  height: 99.4475%;
-  object-fit: fill;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+/* The loop fades in over its own first frame, so nothing moves when it arrives. */
+.lt-fxv {
   opacity: 0;
   transition: opacity 1.2s ease-out;
   pointer-events: none;
 }
-.lt-fx.is-on,
 .lt-fxv.is-on {
   opacity: 1;
+}
+.lt-vig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.9) 30%, rgba(0, 0, 0, 0.72) 55%, rgba(0, 0, 0, 0.5) 66%, rgba(0, 0, 0, 0.12) 80%, transparent 90%, rgba(0, 0, 0, 0.5) 100%),
+    radial-gradient(58% 50% at 50% 44%, rgba(0, 0, 0, 0.6), transparent 72%);
+}
+/* Over moving water the subline and credit get a soft dark halo, and the credit a lighter grey, to keep 4.5:1. */
+.lt-hero-shore .lt-sub,
+.lt-hero-shore .lt-credit {
+  text-shadow: 0 0 14px #000, 0 0 4px rgba(0, 0, 0, 0.9);
+}
+.lt-hero-shore .lt-credit,
+.lt-hero-shore .lt-credit a {
+  color: #d6d6dc;
+}
+.lt-hero-shore .lt-credit a {
+  text-decoration-color: rgba(214, 214, 220, 0.5);
+}
+.lt-hero-shore .lt-credit a:hover {
+  color: var(--lt-fg-1);
 }
 .lt-glow {
   position: absolute;
@@ -479,6 +524,9 @@
 .lt-hero .lt-tide {
   animation: lt-fade 1.8s ease-out 0.2s both, lt-tide-in 2.6s var(--settle) 0.2s both;
 }
+.lt-hero .lt-scene {
+  animation: lt-fade 1.8s ease-out 0.2s both, lt-scene-in 2.6s var(--settle) 0.2s both;
+}
 .lt-hero .lt-horizon {
   transform-origin: 50% 50%;
   animation: lt-draw 1.1s var(--settle) both, lt-fade 0.4s linear both;
@@ -553,6 +601,11 @@
 @keyframes lt-tide-in {
   from {
     transform: translateY(28px) scale(1.08);
+  }
+}
+@keyframes lt-scene-in {
+  from {
+    transform: translateY(24px) scale(1.04);
   }
 }
 @keyframes lt-sweep {
@@ -2091,6 +2144,13 @@
     left: 31.25%;
     right: 31.25%;
   }
+  .lt-scene img,
+  .lt-fxv {
+    object-position: 50% 50%;
+  }
+  .lt-vig {
+    background: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 40%, rgba(0, 0, 0, 0.86) 66%, rgba(0, 0, 0, 0.35) 80%, transparent 90%, rgba(0, 0, 0, 0.5) 100%);
+  }
   .lt-nav {
     height: 64px;
   }
@@ -2362,6 +2422,7 @@
     display: none;
   }
   .lt-tide-in,
+  .lt-scene-in,
   .lt-panel {
     transform: none !important;
     opacity: 1 !important;

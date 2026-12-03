@@ -1,9 +1,10 @@
 /**
- * The slot for the animated hero, inside the still's media box (see hero-motion.ts for the layers and the rules it
- * keeps). Renders a hidden <canvas> (water) or <video> (loop) that fades in once a frame is on screen.
+ * The slot for the animated hero (see hero-motion.ts for the layers and the rules it keeps): a hidden <video> (the
+ * shore loop) over the poster, or a hidden <canvas> (water) over the still, that fades in once a frame is on screen.
  */
 import { useEffect, useRef } from "react";
-import { HERO_MOTION, HERO_VIDEO, WATER_MASK, videoLayer, type MotionLayer } from "./hero-motion";
+import { HERO_MOTION, HERO_VIDEO, WATER_MASK, type MotionLayer } from "./hero-motion";
+import { videoLayer } from "./video-layer";
 import { PHONE_MEDIA } from "./tide-images";
 
 type Conn = { saveData?: boolean };
@@ -46,6 +47,7 @@ export function HeroMotion() {
 
     const start = async () => {
       if (stopped || layer || reduce.matches) return;
+      let current: MotionLayer | null = null;
       try {
         if (canvas) {
           const img = canvas.parentElement?.querySelector("img");
@@ -57,18 +59,19 @@ export function HeroMotion() {
           layer = videoLayer(video, phone.matches ? HERO_VIDEO.phone : HERO_VIDEO.wide);
         }
         if (!layer) return;
-        const current = layer;
+        current = layer;
         sync();
         await current.ready;
         if (stopped || layer !== current) return;
         shown = true;
         sync();
       } catch {
-        drop();
+        // Only this start's own layer: a phone/desk switch may have replaced it already.
+        if (!current || layer === current) drop();
       }
     };
 
-    // Start after load, when the browser is idle: the still has painted by then.
+    // Start after load, when the browser is idle: the poster (or the still) has painted by then.
     const w = window as IdleWindow;
     let idle = 0;
     const kick = () => {
@@ -83,7 +86,7 @@ export function HeroMotion() {
     });
     io.observe(el);
     const onReduce = () => (reduce.matches || layer ? sync() : void start());
-    // The video has a separate phone cut; the water re-reads the still by itself.
+    // The video has a separate phone cut (the poster's <picture> switches by itself); the water re-reads the still.
     const onPhone = () => {
       if (!video || !layer) return;
       drop();

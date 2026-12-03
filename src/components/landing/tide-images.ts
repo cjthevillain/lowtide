@@ -2,10 +2,11 @@
  * The two tide photos (hero and closing call to action), as public/landing holds them. AVIF first, WebP next, JPEG last.
  * Wide screens get the full scene (3840:2172, horizon at 57.32% from the top). Phones (up to 700 px) get a crop:
  * the hero uses the centre 37.5% of the scene at full height, so its horizon sits at the same 57.32%; the closing
- * photo uses its own phone crop. The hero still is the page's largest paint, so the route head preloads the AVIF
- * that matches the screen.
+ * photo uses its own phone crop. The hero's picture (the shore poster, or this still when HERO_MOTION is "water" or
+ * "still") is the page's largest paint, so the route head preloads the AVIF that matches the screen.
  */
 import type { LinkHTMLAttributes } from "react";
+import { HERO_MOTION, HERO_POSTER } from "./hero-motion";
 
 export type TideName = "hero" | "cta";
 
@@ -45,8 +46,15 @@ export function tideSources(name: TideName): TideSources {
   };
 }
 
-/** Head links that preload the hero still in the format and size the screen will pick. */
+/** Head links that preload the hero's picture (shore poster or still) in the format and size the screen will pick. */
 export function heroPreloads(): LinkHTMLAttributes<HTMLLinkElement>[] {
+  if (HERO_MOTION === "video") {
+    const { wide, phone } = HERO_POSTER;
+    return [
+      { rel: "preload", as: "image", type: "image/avif", href: `${phone.base}.avif`, media: PHONE_MEDIA, fetchPriority: "high" },
+      { rel: "preload", as: "image", type: "image/avif", href: `${wide.base}.avif`, media: WIDE_MEDIA, fetchPriority: "high" },
+    ];
+  }
   const s = tideSources("hero");
   return [
     { rel: "preload", as: "image", type: "image/avif", imageSrcSet: s.phoneAvif, imageSizes: s.phoneSizes, media: PHONE_MEDIA, fetchPriority: "high" },

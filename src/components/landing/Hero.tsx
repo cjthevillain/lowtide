@@ -1,11 +1,16 @@
-/** The hero: the moonlit low tide, the headline, the proof pill, the paste box and the credit (motion spec 1, 2, 6). */
+/**
+ * The hero: the tide behind the headline, the proof pill, the paste box and the credit (motion spec 1, 2, 6). The tide
+ * is the shore loop, full-bleed under a scrim (HERO_MOTION "video"), or the moonlit still with its horizon, glow and
+ * light sweep ("water", "still"): see hero-motion.ts.
+ */
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AddressForm } from "./AddressForm";
 import { Credit } from "./CreditLine";
+import { HERO_MOTION } from "./hero-motion";
 import { HeroMotion } from "./HeroMotion";
 import { RESEARCH } from "./research";
-import { TidePicture } from "./TidePicture";
+import { HeroPoster, TidePicture } from "./TidePicture";
 import { VesselLockup } from "./VesselLockup";
 
 /**
@@ -72,9 +77,23 @@ export function TopNav() {
   );
 }
 
-export function Hero() {
+/** The shore loop over its poster, edge to edge, and the scrim that keeps the copy on near-black. */
+function ShoreScene() {
   return (
-    <section className="lt-hero" data-lt="hero" aria-labelledby="lt-title">
+    <div className="lt-scene" aria-hidden="true">
+      <div className="lt-scene-in" data-lt="tide-in">
+        <HeroPoster />
+        <HeroMotion />
+      </div>
+      <div className="lt-vig" />
+    </div>
+  );
+}
+
+/** The moonlit still (with the water shader over it in "water"), its horizon line, glow and light sweep. */
+function StillScene() {
+  return (
+    <>
       <div className="lt-tide" aria-hidden="true">
         <div className="lt-tide-in" data-lt="tide-in">
           <div className="lt-tide-mask">
@@ -90,6 +109,15 @@ export function Hero() {
         <i />
       </div>
       <div className="lt-horizon" aria-hidden="true" />
+    </>
+  );
+}
+
+export function Hero() {
+  const shore = HERO_MOTION === "video";
+  return (
+    <section className={shore ? "lt-hero lt-hero-shore" : "lt-hero"} data-lt="hero" aria-labelledby="lt-title">
+      {shore ? <ShoreScene /> : <StillScene />}
       <div className="lt-fadeb" aria-hidden="true" />
       <div className="lt-copy lt-wrap">
         <a className="lt-pill lt-rise lt-r0" href="#research">

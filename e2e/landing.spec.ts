@@ -1,4 +1,4 @@
-import type { Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_TEXT, CURVE_POINTS_TARGET, DEAD_RESERVE_USD, DUST_LINE_USD } from '../src/contracts/rules';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from './landing-mock';
@@ -134,19 +134,132 @@ test.describe('landing', () => {
     await page.goto('/');
     await expect(page.getByTestId('ticker-caption')).toContainText(LABEL);
     await page.waitForTimeout(1500);
-    expect(asked.some((p) => p.includes('hero-water-mask'))).toBe(false);
-    await expect(page.locator('.lt-fx')).toBeHidden();
+    // The shore poster stays; the loop never loads (no source, no bytes) and its element is not shown.
+    await expect(page.locator('.lt-scene img')).toBeVisible();
+    expect(asked.filter((p) => /\.(webm|mp4)$/.test(p))).toEqual([]);
+    await expect(page.locator('.lt-hero video source')).toHaveCount(0);
+    await expect(page.locator('.lt-hero video')).toBeHidden();
     await expectNoSeriousA11y(page);
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test('the hero still is in the first HTML, high priority, with matching preloads', async ({ request }) => {
+  test('the hero poster is in the first HTML, high priority, with matching preloads', async ({ request }) => {
     const html = await (await request.get('/')).text();
-    expect(html).toMatch(/<link[^>]+rel="preload"[^>]+as="image"[^>]+hero-tide-1920\.avif/);
-    expect(html).toMatch(/<link[^>]+rel="preload"[^>]+as="image"[^>]+hero-tide-mobile-crop-1200x1810\.avif/);
-    expect(html).toMatch(/<img[^>]+fetchPriority="high"/i);
+    expect(html).toMatch(/<link[^>]+rel="preload"[^>]+as="image"[^>]+shore-desk-poster\.avif[^>]+media="\(min-width: 701px\)"/);
+    expect(html).toMatch(/<link[^>]+rel="preload"[^>]+as="image"[^>]+shore-phone-poster\.avif[^>]+media="\(max-width: 700px\)"/);
+    expect(html).toMatch(/<img[^>]+shore-desk-poster\.jpg[^>]+fetchPriority="high"/i);
+    expect(html).toMatch(/<source[^>]+media="\(max-width: 700px\)"[^>]+type="image\/avif"[^>]+shore-phone-poster\.avif/);
+    // The loop asks for nothing before the page has loaded: no source in the HTML, preload none.
+    expect(html).toMatch(/<video[^>]+preload="none"/);
+    expect(html).not.toMatch(/\.(webm|mp4)\b/);
+    // The old still and its preloads are not on this hero.
+    expect(html).not.toContain('hero-tide-');
     expect(html).not.toContain(fixture.snapshotId);
     expect(html).toContain('property="og:image"');
+  });
+});
+
+test.describe('landing hero (shore loop)', () => {
+  /** Record CSP violations from the very start of the document. */
+  const watchCsp = (page: Page) =>
+    page.addInitScript(() => {
+      const list: string[] = [];
+      (window as unknown as { __csp: string[] }).__csp = list;
+      document.addEventListener('securitypolicyviolation', (e) => list.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+  const video = (page: Page) => page.locator('.lt-hero video');
+  const state = (page: Page) =>
+    video(page).evaluate((v: HTMLVideoElement) => ({ t: v.currentTime, paused: v.paused, on: v.classList.contains('is-on') }));
+
+  test('the poster paints first; after load the loop gets AV1 then H.264 and plays over it; no horizon, glow or sweep', async ({ page, errors }) => {
+    const cut = test.info().project.name === 'mobile' ? 'phone' : 'desk';
+    await mockLanding(page);
+    await watchCsp(page);
+    const asked: string[] = [];
+    page.on('request', (r) => {
+      const p = new URL(r.url()).pathname;
+      if (p.startsWith('/landing/shore-')) asked.push(p);
+    });
+    await page.goto('/');
+
+    // The poster for this screen, at once.
+    const poster = page.locator('.lt-scene img');
+    await expect(poster).toBeVisible();
+    await expect.poll(() => poster.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    expect(await poster.evaluate((i: HTMLImageElement) => new URL(i.currentSrc).pathname)).toBe(`/landing/shore-${cut}-poster.avif`);
+    expect(await poster.getAttribute('fetchpriority')).toBe('high');
+
+    // This hero has no horizon line, glow or light sweep.
+    await expect(page.locator('.lt-hero .lt-horizon, .lt-hero .lt-glow, .lt-hero .lt-sweep')).toHaveCount(0);
+
+    // A muted, inline, looping, silent-to-assistive-tech video, with no controls and no picture-in-picture.
+    const v = video(page);
+    for (const a of ['muted', 'playsinline', 'loop', 'disablepictureinpicture']) await expect(v).toHaveAttribute(a, '');
+    await expect(v).toHaveAttribute('aria-hidden', 'true');
+    await expect(v).not.toHaveAttribute('controls');
+
+    // After load and idle: AV1 WebM first, H.264 MP4 next, for this screen's cut. It plays and fades in.
+    await expect(v.locator('source')).toHaveCount(2, { timeout: 15_000 });
+    expect(await v.locator('source').evaluateAll((els) => els.map((e) => [e.getAttribute('src'), e.getAttribute('type')]))).toEqual([
+      [`/landing/shore-${cut}.webm`, 'video/webm; codecs="av01.0.08M.08"'],
+      [`/landing/shore-${cut}.mp4`, 'video/mp4; codecs="avc1.640028"'],
+    ]);
+    await expect(v).toHaveClass(/\bis-on\b/, { timeout: 20_000 });
+    const t0 = (await state(page)).t;
+    await expect.poll(async () => (await state(page)).t, { timeout: 10_000 }).toBeGreaterThan(t0);
+    expect(new URL(await v.evaluate((el: HTMLVideoElement) => el.currentSrc)).pathname).toMatch(new RegExp(`^/landing/shore-${cut}\\.(webm|mp4)$`));
+
+    // The poster was asked for before any video byte, and the video only after the page had loaded. (This project
+    // emulates a phone on a desktop-sized screen, so its preload scanner may also fetch the desk poster.)
+    const firstVideo = asked.findIndex((p) => /\.(webm|mp4)$/.test(p));
+    expect(asked.indexOf(`/landing/shore-${cut}-poster.avif`)).toBeGreaterThanOrEqual(0);
+    expect(asked.indexOf(`/landing/shore-${cut}-poster.avif`)).toBeLessThan(firstVideo);
+    const timing = await page.evaluate(() => {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      const vid = performance.getEntriesByType('resource').filter((r) => /\.(webm|mp4)$/.test(r.name));
+      return { loaded: nav.loadEventEnd, firstVideo: Math.min(...vid.map((r) => r.startTime)) };
+    });
+    expect(timing.firstVideo).toBeGreaterThanOrEqual(timing.loaded);
+
+    // The policy lets it play: no CSP violation, no page error.
+    expect(await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)).toEqual([]);
+    expect(unexpected(errors)).toEqual([]);
+  });
+
+  test('the loop pauses off screen and in a hidden tab, and plays again when back', async ({ page }) => {
+    await mockLanding(page);
+    await page.goto('/');
+    await expect(video(page)).toHaveClass(/\bis-on\b/, { timeout: 20_000 });
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(async () => (await state(page)).paused).toBe(true);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(async () => (await state(page)).paused).toBe(false);
+  });
+
+  test('with Save-Data on, the poster stays and no video byte loads', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, get: () => ({ saveData: true }) }));
+    await mockLanding(page);
+    const asked: string[] = [];
+    page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+    await page.goto('/');
+    await expect(page.locator('.lt-scene img')).toBeVisible();
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(3000);
+    expect(asked.filter((p) => /\.(webm|mp4)$/.test(p))).toEqual([]);
+    await expect(video(page).locator('source')).toHaveCount(0);
+    await expect(video(page)).not.toHaveClass(/\bis-on\b/);
   });
 });
 

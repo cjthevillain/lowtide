@@ -1,6 +1,6 @@
 /**
  * The landing page. The page itself lives in src/components/landing/; this file adds
- * its head: title, social cards, the landing stylesheet and the preload for the hero still (the largest paint).
+ * its head: title, social cards, the landing stylesheet and the preload for the hero's picture (the largest paint).
  */
 import { createFileRoute } from "@tanstack/react-router";
 import landingCss from "@/components/landing/landing.css?url";
