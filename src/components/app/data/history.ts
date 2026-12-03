@@ -1,6 +1,10 @@
 /**
  * The history strip's words and spark (1024 to 1279 px, two or more checks in this tab): the latest values, the change
- * since the first check, and two lines over time on one shared scale. Pure, so the rules are tested without a browser.
+ * since the oldest check the spark shows, and two lines over time on one shared scale. Pure, so the rules are tested
+ * without a browser.
+ *
+ * One window for everything: the spark draws the last 20 checks, and the change lines, the "Since {d Mon}" subtitle
+ * and the caption all start at the oldest of those (with 20 checks or fewer, the first check).
  */
 import { formatClockUtc, formatDayMonthUtc, formatUsdWhole } from "@/lib/format";
 import type { HistoryPoint } from "./session";
@@ -8,20 +12,35 @@ import type { HistoryPoint } from "./session";
 /** The spark shows at most this many checks (the latest ones). */
 export const SPARK_MAX_CHECKS = 20;
 
+/** The checks the spark shows: the latest 20, oldest first. */
+export const sparkWindow = (points: HistoryPoint[]): HistoryPoint[] => points.slice(-SPARK_MAX_CHECKS);
+
 const utcDay = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 
-/** "Today · 3 checks"; "Since 2 Dec · 25 checks" when the checks span midnight UTC. */
+/** "Today · 3 checks"; "Since 2 Dec · 25 checks" when the spark's first and last checks fall on different UTC days. */
 export function stripSub(points: HistoryPoint[]): string {
   const n = points.length;
-  const first = points[0];
-  const last = points[n - 1];
+  const shown = sparkWindow(points);
+  const first = shown[0];
+  const last = shown[shown.length - 1];
   const when = first && last && utcDay(first.at) !== utcDay(last.at) ? `Since ${formatDayMonthUtc(first.at)}` : "Today";
   return `${when} · ${n} ${n === 1 ? "check" : "checks"}`;
 }
 
 export type ChangeLine = { text: string; tone: "up" | "down" | "none" };
 
-/** "−$92 since 19:35" against the first check of the history; under $1 either way: "No change since 19:35". */
+/** The latest check's two change lines, against the oldest check the spark shows. Null with fewer than 2 checks. */
+export function changeLines(points: HistoryPoint[]): { onScreen: ChangeLine; ifSoldNow: ChangeLine } | null {
+  if (points.length < 2) return null;
+  const from = sparkWindow(points)[0]!;
+  const last = points[points.length - 1]!;
+  return {
+    onScreen: changeSince(last.onScreenUsd, from.onScreenUsd, from.at),
+    ifSoldNow: changeSince(last.ifSoldNowUsd, from.ifSoldNowUsd, from.at),
+  };
+}
+
+/** "−$92 since 19:35" against an earlier check; under $1 either way: "No change since 19:35". */
 export function changeSince(latest: number, first: number, firstAt: string): ChangeLine {
   const d = latest - first;
   const at = formatClockUtc(firstAt);

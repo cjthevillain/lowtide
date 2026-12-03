@@ -1,15 +1,17 @@
 /**
  * "On screen vs if sold now": the checks of this wallet run in this tab, oldest first. Real points only. There is no
- * stored history, so it starts with the first check ("History starts today · 1 check") and never invents earlier ones.
- * The live example basket gets a point per check like any wallet; only a recorded example says it has a single check.
+ * stored history, so it starts with the first check and never invents earlier ones. The live example basket gets a
+ * point per check like any wallet; only a recorded example says it has a single check.
  *
- * Since 4 Dec it is the History option of "Where the gap comes from" (GapCard): from 1280 px the latest values with one
- * check and the line chart with two or more; from 1024 to 1279 px the strip (one check: its values in a row; two or
- * more: the latest values, the change since the first check and a spark of the last 20 checks); on phones the latest
- * values.
+ * Since 4 Dec it is the History view of "Where the gap comes from" (GapCard), whose head already names it and whose switch
+ * counts the checks, so inside the card the body is the values and the drawing only (no title block, no divider):
+ * from 1280 px the latest values with one check and the line chart with two or more; from 1024 to 1279 px one check's
+ * values in a row, or with two or more the latest values, their change and a spark of the last 20 checks; on phones the
+ * latest values. HistoryStrip is the strip on its own (board C1), title block and divider included.
  */
+import type { ReactNode } from "react";
 import { formatClockUtc, formatUsdWhole } from "@/lib/format";
-import { SPARK_MAX_CHECKS, changeSince, pathOf, sparkCaption, sparkOf, stripSub, type ChangeLine } from "../data/history";
+import { changeLines, pathOf, sparkCaption, sparkOf, sparkWindow, stripSub, type ChangeLine } from "../data/history";
 import type { HistoryPoint } from "../data/session";
 import { chartSvgBox, useMeasure } from "../ui/useMeasure";
 
@@ -19,40 +21,19 @@ const TOP = 28;
 
 export const historySub = (n: number, recorded: boolean) => (recorded ? "A recorded example has a single check" : `History starts today · ${n} ${n === 1 ? "check" : "checks"}`);
 
-export function HistoryBody({ points, recorded, layout }: { points: HistoryPoint[]; recorded: boolean; layout: "wide" | "strip" | "phone" }) {
+/** The History view inside the gap card: the values and the drawing, no title block. */
+export function HistoryBody({ points, layout }: { points: HistoryPoint[]; layout: "wide" | "strip" | "phone" }) {
   const n = points.length;
-  const sub = historySub(n, recorded);
   const last = points[n - 1] ?? null;
-  const heading = (
-    <div className="flex flex-col gap-1">
-      <h3 className="text-callout font-medium text-fg-1">On screen vs if sold now</h3>
-      <p className="text-footnote text-fg-3">{sub}</p>
-    </div>
-  );
   // Only the latest check is on screen as numbers, so with more than one the rest are in a table for screen readers.
   const table = n > 1 ? <ChecksTable points={points} /> : null;
 
-  if (layout === "strip" && n > 1) return <StripMany points={points} />;
-  if (layout === "strip") {
-    return (
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-4" data-testid="history-strip">
-        <div className="w-[220px] shrink-0">{heading}</div>
-        {last ? (
-          <>
-            <Values point={last} className="flex min-w-0 flex-1 items-center gap-7 border-l border-hairline pl-6" />
-            <p className="shrink-0 text-footnote text-fg-3">{formatClockUtc(last.at)} UTC</p>
-          </>
-        ) : null}
-        {table}
-      </div>
-    );
-  }
-
-  if (layout === "wide" && n > 1) return <ChartBody points={points} heading={heading} />;
+  if (layout === "strip" && n > 1) return <StripMany points={points} className="pt-4" />;
+  if (layout === "strip") return <StripOne last={last} table={table} className="pt-4" />;
+  if (layout === "wide" && n > 1) return <ChartBody points={points} />;
 
   return (
     <div className="flex min-w-0 flex-col items-start gap-5 pt-4" data-testid="history-card">
-      {heading}
       {last ? (
         <>
           <Values point={last} className={layout === "phone" ? "flex flex-wrap gap-x-8 gap-y-4" : "flex flex-col gap-4"} />
@@ -64,36 +45,76 @@ export function HistoryBody({ points, recorded, layout }: { points: HistoryPoint
   );
 }
 
+/** The strip on its own, as board C1: title block, divider, then the values (and with two or more checks the spark). */
+export function HistoryStrip({ points, recorded }: { points: HistoryPoint[]; recorded: boolean }) {
+  const n = points.length;
+  const title = (sub: string, width: string) => (
+    <div className={`flex shrink-0 flex-col gap-1 ${width}`}>
+      <h3 className="text-callout font-medium text-fg-1">On screen vs if sold now</h3>
+      <p className="text-footnote text-fg-3" data-testid="history-sub">
+        {sub}
+      </p>
+    </div>
+  );
+  return (
+    <section aria-label="On screen vs if sold now" className={`flex items-center rounded-card bg-surface-1 px-6 ${n > 1 ? "min-h-24" : "min-h-[84px]"}`} data-testid="history-strip-standalone">
+      {n > 1 ? (
+        <StripMany points={points} lead={title(stripSub(points), "w-[196px]")} className="flex-1" />
+      ) : (
+        <StripOne last={points[0] ?? null} table={null} lead={title(historySub(n, recorded), "w-[220px]")} className="flex-1" />
+      )}
+    </section>
+  );
+}
+
+/** One check, 1024 to 1279 px: its values in a row and the time (on its own: after the title, with a rule between). */
+function StripOne({ last, table, lead, className }: { last: HistoryPoint | null; table: ReactNode; lead?: ReactNode; className: string }) {
+  return (
+    <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 ${className}`} data-testid="history-strip">
+      {lead}
+      {last ? (
+        <>
+          <Values point={last} className={`flex min-w-0 flex-1 items-center gap-7 ${lead ? "border-l border-hairline pl-6" : ""}`} />
+          <p className="shrink-0 text-footnote text-fg-3">{formatClockUtc(last.at)} UTC</p>
+        </>
+      ) : null}
+      {table}
+    </div>
+  );
+}
+
 const CHANGE_TONE: Record<ChangeLine["tone"], string> = { up: "text-up", down: "text-down", none: "text-fg-3" };
 
-/** 1024 to 1279 px with two or more checks: title, divider, the latest values with their change, and the spark. */
-function StripMany({ points }: { points: HistoryPoint[] }) {
-  const first = points[0]!;
+/**
+ * Two or more checks, 1024 to 1279 px: the latest values with their change since the oldest check the spark shows,
+ * and the spark (the last 20 checks). On its own the strip leads with its title block and a divider.
+ */
+function StripMany({ points, lead, className }: { points: HistoryPoint[]; lead?: ReactNode; className: string }) {
   const last = points[points.length - 1]!;
-  const shown = points.slice(-SPARK_MAX_CHECKS);
+  const shown = sparkWindow(points);
+  const change = changeLines(points)!;
   const items: [string, string, string, number, ChangeLine][] = [
-    ["On screen", "bg-fg-3", "text-fg-1", last.onScreenUsd, changeSince(last.onScreenUsd, first.onScreenUsd, first.at)],
-    ["If sold now", "bg-accent", "text-accent", last.ifSoldNowUsd, changeSince(last.ifSoldNowUsd, first.ifSoldNowUsd, first.at)],
+    ["On screen", "bg-fg-3", "text-fg-1", last.onScreenUsd, change.onScreen],
+    ["If sold now", "bg-accent", "text-accent", last.ifSoldNowUsd, change.ifSoldNow],
   ];
   return (
-    <div className="flex min-h-24 items-center gap-6 pt-4" data-testid="history-strip" data-checks={points.length}>
-      <div className="flex w-[196px] shrink-0 flex-col gap-1">
-        <h3 className="text-callout font-medium text-fg-1">On screen vs if sold now</h3>
-        <p className="text-footnote text-fg-3" data-testid="history-sub">
-          {stripSub(points)}
-        </p>
-      </div>
-      <span aria-hidden className="h-12 w-px shrink-0 bg-hairline" />
+    <div className={`flex min-h-24 items-center gap-6 ${className}`} data-testid="history-strip" data-checks={points.length}>
+      {lead ? (
+        <>
+          {lead}
+          <span aria-hidden className="h-12 w-px shrink-0 bg-hairline" data-testid="history-divider" />
+        </>
+      ) : null}
       <dl className="flex shrink-0 gap-6" data-testid="history-values">
-        {items.map(([label, dot, tone, v, change]) => (
+        {items.map(([label, dot, tone, v, line]) => (
           <div key={label} className="flex w-[104px] flex-col gap-0.5">
             <dt className="flex items-center gap-2 text-footnote text-fg-2">
               <span aria-hidden className={`size-1.5 shrink-0 rounded-pill ${dot}`} />
               {label}
             </dt>
             <dd className={`text-[20px] font-semibold leading-6 ${tone}`}>{formatUsdWhole(v)}</dd>
-            <dd className={`whitespace-nowrap text-[12px] leading-4 ${CHANGE_TONE[change.tone]}`} data-testid="history-change">
-              {change.text}
+            <dd className={`whitespace-nowrap text-[12px] leading-4 ${CHANGE_TONE[line.tone]}`} data-testid="history-change">
+              {line.text}
             </dd>
           </div>
         ))}
@@ -152,24 +173,21 @@ function Values({ point, className }: { point: HistoryPoint; className: string }
   );
 }
 
-/** Two or more checks, from 1280 px: the two lines over time. */
-function ChartBody({ points, heading }: { points: HistoryPoint[]; heading: React.ReactNode }) {
+/** Two or more checks, from 1280 px: the two lines over time, with their legend. */
+function ChartBody({ points }: { points: HistoryPoint[] }) {
   const [ref, width] = useMeasure<HTMLDivElement>(432);
   return (
     <div className="flex min-w-0 flex-col gap-4 pt-4" data-testid="history-card">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        {heading}
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-footnote text-fg-2" aria-hidden>
-          <li className="flex items-center gap-2">
-            <span className="size-2 rounded-pill bg-fg-2" />
-            On screen
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="size-2 rounded-pill bg-accent" />
-            If sold now
-          </li>
-        </ul>
-      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-footnote text-fg-2" aria-hidden>
+        <li className="flex items-center gap-2">
+          <span className="size-2 rounded-pill bg-fg-2" />
+          On screen
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="size-2 rounded-pill bg-accent" />
+          If sold now
+        </li>
+      </ul>
       <div ref={ref} className="mt-auto min-w-0" data-testid="history-chart">
         <Chart points={points} width={width} />
       </div>

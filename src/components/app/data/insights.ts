@@ -12,8 +12,8 @@ import { listRows, toneOf, type Tone } from "./report";
 
 /**
  * Whole-number shares of a total that add up to exactly 100: each share is rounded, a value above 0 never shows as
- * 0% (it gets 1), and whatever is left over (or too many) goes to the largest value. Empty or all-zero input gives
- * zeros.
+ * 0% (it gets 1), and whatever is left over (or too many) goes to the largest value. Values at or below 0 are left out
+ * (share 0). Empty or all-zero input gives zeros.
  */
 export function wholeShares(values: number[]): number[] {
   const total = values.reduce((a, v) => a + Math.max(0, v), 0);
@@ -36,11 +36,32 @@ export function pctRealText(h: Holding): string | null {
 
 // ---------------------------------------------------------------- where the gap comes from
 
-/** What a token loses if sold now: on screen minus if sold now, never below 0 (a sale that beats the screen loses nothing). */
+/**
+ * What a token loses if sold now: on screen minus if sold now. Below 0 when the sale beats the screen price (a gain);
+ * 0 when either value is unknown (such a row is never in the gap rows).
+ */
 export function lossOf(h: Holding): number {
   const on = h.onScreenUsd.value;
   const sell = h.sellNowUsd.value;
-  return on === null || sell === null ? 0 : Math.max(0, on - sell);
+  return on === null || sell === null ? 0 : on - sell;
+}
+
+/**
+ * Amounts in whole cents that add up to `targetCents` exactly: each is rounded down, then the cents still missing go
+ * to the amounts with the largest remainders (so every amount is within a cent of its exact value).
+ */
+export function centsAddingUpTo(values: number[], targetCents: number): number[] {
+  const scaled = values.map((v) => v * 100);
+  const cents = scaled.map((v) => Math.floor(v + 1e-9));
+  if (!values.length) return cents;
+  const order = scaled.map((v, i) => ({ i, rem: v - cents[i]! })).sort((a, b) => b.rem - a.rem || a.i - b.i);
+  let missing = targetCents - cents.reduce((a, c) => a + c, 0);
+  // Up: largest remainders first; down (only if the target is below the sum): smallest remainders first.
+  for (let k = 0; missing !== 0; k++, missing -= Math.sign(missing)) {
+    const i = missing > 0 ? order[k % order.length]!.i : order[order.length - 1 - (k % order.length)]!.i;
+    cents[i] = cents[i]! + Math.sign(missing);
+  }
+  return cents;
 }
 
 /** The status in words for the gap rows. */
@@ -60,6 +81,9 @@ export function gapTone(s: StatusPill): Tone {
 const TONE_RANK: Record<Tone, number> = { up: 0, neutral: 1, warn: 2, down: 3 };
 const worst = (rows: Holding[]): Holding => rows.reduce((w, h) => (TONE_RANK[gapTone(h.status)] > TONE_RANK[gapTone(w.status)] ? h : w));
 
+/** A row loses money, gains (sells above the screen price) or comes to $0.00. */
+export type GapKind = "loss" | "gain" | "zero";
+
 export type GapRow = {
   key: string;
   /** The tokens of this row: one, or several for the merged row. */
@@ -68,33 +92,46 @@ export type GapRow = {
   name: string;
   reason: string;
   tone: Tone;
+  /** The row's net loss to the cent (gains and losses of its tokens together); below 0 for a gain. */
   lossUsd: number;
-  /** Whole-number share of the gap; the column adds up to 100. */
-  sharePct: number;
-  /** The bar's fill: this row's loss against the largest row's (the top row fills it). */
+  kind: GapKind;
+  /** Whole-number share of what the losing rows lose (they add up to 100); null for a row that gains or is $0.00. */
+  sharePct: number | null;
+  /** The bar's fill: this row's loss against the largest losing row's (the top row fills it); 0 (no fill) otherwise. */
   fillPct: number;
 };
 
 /** At most this many tokens get a row of their own; the rest share one row ("+3 SOL, Bonk, Jupiter"). */
 export const GAP_OWN_ROWS = 3;
 
+/** Whole cents of a dollar amount, rounded as the money formatters print it. */
+const centsOf = (n: number) => Math.sign(n) * Math.round(Number(Math.abs(n).toFixed(2)) * 100);
+
 /**
- * The gap by token: the rows in the totals, biggest loss first; the top three get their own rows and the rest share
- * one (a single leftover token keeps its own row). `totalLossUsd` is 0 when nothing is lost.
+ * The gap by token: the rows in the totals, biggest loss first (to the cent; equal amounts: bigger on screen first);
+ * the top three get their own rows and the rest share one (a single leftover token keeps its own row). Each row shows its net amount, and the rows add up to the summary's
+ * gap (on screen minus if sold now) to the cent. `gapUsd` is that gap; `anyLoss` is false when no row loses money.
  */
-export function gapRows(report: WalletReport): { rows: GapRow[]; totalLossUsd: number } {
+export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number; anyLoss: boolean } {
   const held = report.holdings
     .filter((h) => h.inTotals && h.onScreenUsd.value !== null && h.sellNowUsd.value !== null)
-    .map((h, i) => ({ h, i, loss: lossOf(h) }))
+    .map((h, i) => ({ h, i, loss: centsOf(lossOf(h)) }))
     .sort((a, b) => b.loss - a.loss || (b.h.onScreenUsd.value ?? 0) - (a.h.onScreenUsd.value ?? 0) || a.i - b.i)
     .map((x) => x.h);
-  const total = held.reduce((a, h) => a + lossOf(h), 0);
+  const exact = held.reduce((a, h) => a + lossOf(h), 0);
+  // The summary card prints the report's gap; the rows add up to that figure (it is the same sum, give or take float noise).
+  const summary = report.totals.gap.totalUsd.value;
+  const target = centsOf(summary !== null && Math.abs(summary - exact) < 0.01 ? summary : exact);
   const own = held.length <= GAP_OWN_ROWS + 1 ? held : held.slice(0, GAP_OWN_ROWS);
   const rest = held.slice(own.length);
   const groups: Holding[][] = [...own.map((h) => [h]), ...(rest.length ? [rest] : [])];
-  const losses = groups.map((g) => g.reduce((a, h) => a + lossOf(h), 0));
-  const shares = wholeShares(losses);
-  const top = Math.max(0, ...losses);
+  const cents = centsAddingUpTo(
+    groups.map((g) => g.reduce((a, h) => a + lossOf(h), 0)),
+    target,
+  );
+  const lost = cents.map((c) => Math.max(0, c));
+  const shares = wholeShares(lost);
+  const top = Math.max(0, ...lost);
   const rows = groups.map((g, i): GapRow => {
     const merged = g.length > 1;
     const w = worst(g);
@@ -113,12 +150,13 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; totalLossUsd: n
       name: g.map((h) => h.token.name).join(", "),
       reason,
       tone: gapTone(w.status),
-      lossUsd: losses[i]!,
-      sharePct: shares[i]!,
-      fillPct: top > 0 ? (losses[i]! / top) * 100 : 0,
+      lossUsd: cents[i]! / 100,
+      kind: cents[i]! > 0 ? "loss" : cents[i]! < 0 ? "gain" : "zero",
+      sharePct: cents[i]! > 0 ? shares[i]! : null,
+      fillPct: cents[i]! > 0 && top > 0 ? (cents[i]! / top) * 100 : 0,
     };
   });
-  return { rows, totalLossUsd: total };
+  return { rows, gapUsd: target / 100, anyLoss: top > 0 };
 }
 
 // ---------------------------------------------------------------- what we see
@@ -189,8 +227,8 @@ function changeSentence(report: WalletReport): Sentence | null {
  */
 export function whatWeSee(report: WalletReport): Sentence[] {
   const out: Sentence[] = [];
-  const { rows, totalLossUsd } = gapRows(report);
-  const first = rows[0] && !rows[0].merged && totalLossUsd >= 0.005 ? rows[0] : null;
+  const { rows } = gapRows(report);
+  const first = rows[0] && !rows[0].merged && rows[0].sharePct !== null ? rows[0] : null;
   const top = first?.tokens[0] ?? null;
   if (first && top) {
     if (top.status === "no_buyers" || top.status === "dead") {

@@ -191,7 +191,8 @@ test.describe('layout from 320 to 1920 px', () => {
     await expect(values).toContainText(`On screen${formatUsdWhole(r.totals.onScreenUsd.value!)}`);
     await expect(values).toContainText(`If sold now${formatUsdWhole(r.totals.ifSoldNowUsd.value!)}`);
     await expect(page.getByTestId('history-card').locator('svg')).toHaveCount(0);
-    await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
+    await expect(page.getByTestId('history-card')).not.toContainText('History starts today');
+    await expect(page.getByTestId('gap-sub')).toHaveText('On screen and if sold now, check by check');
     await page.setViewportSize({ width: 1024, height: 900 });
     await expect(page.getByTestId('history-strip').getByTestId('history-values')).toContainText(formatUsdWhole(r.totals.ifSoldNowUsd.value!));
     await expect(page.getByTestId('history-strip').locator('svg')).toHaveCount(0);

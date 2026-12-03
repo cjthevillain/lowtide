@@ -91,7 +91,7 @@ test.describe('wallet: where the gap comes from, what we see, count pills, 24h',
     expect(errors).toEqual([]);
   });
 
-  test('the By token / History switch: mouse and keyboard; History shows the old history body', async ({ page }) => {
+  test('the By token / History switch: mouse and keyboard; History shows the values (no second title)', async ({ page }) => {
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
@@ -101,12 +101,15 @@ test.describe('wallet: where the gap comes from, what we see, count pills, 24h',
     await tabs.nth(1).click();
     await expect(gap).toHaveAttribute('data-view', 'history');
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('history-card')).toContainText('On screen vs if sold now');
-    await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
-    await expect(gap.getByTestId('gap-row')).toHaveCount(0);
+    await expect(gap.getByTestId('gap-sub')).toHaveText('On screen and if sold now, check by check');
+    await expect(page.getByTestId('history-card').getByTestId('history-values')).toBeVisible();
+    await expect(gap).not.toContainText('On screen vs if sold now');
+    await expect(gap).not.toContainText('History starts today');
+    await expect(gap.getByTestId('gap-rows')).toBeHidden();
     // Keyboard: arrows move and pick, Home and End go to the ends; focus follows.
     await page.keyboard.press('ArrowLeft');
     await expect(gap).toHaveAttribute('data-view', 'token');
+    await expect(gap.getByTestId('gap-sub')).toHaveText('What each token loses if sold now');
     await expect(tabs.nth(0)).toBeFocused();
     await page.keyboard.press('End');
     await expect(gap).toHaveAttribute('data-view', 'history');
@@ -118,11 +121,14 @@ test.describe('wallet: where the gap comes from, what we see, count pills, 24h',
     await expectNoSeriousA11y(page);
     // The pick holds for the session: from 1024 px the same card shows the strip's values.
     await page.setViewportSize({ width: 1024, height: 900 });
-    await expect(page.getByTestId('history-strip')).toContainText('History starts today · 1 check');
+    await expect(page.getByTestId('history-strip').getByTestId('history-values')).toBeVisible();
+    await expect(page.getByTestId('history-strip')).not.toContainText('On screen vs if sold now');
     // Phones: the link row at the bottom toggles it.
     await page.setViewportSize({ width: 390, height: 844 });
     const toggle = gap.getByTestId('gap-toggle');
     await expect(toggle).toHaveText('By token');
+    await expect(gap.getByTestId('gap-sub')).toHaveText('On screen and if sold now, check by check');
+    await expect(gap).not.toContainText('On screen vs if sold now');
     await toggle.click();
     await expect(gap).toHaveAttribute('data-view', 'token');
     await expect(toggle).toHaveText('History · 1 check');
@@ -145,7 +151,7 @@ test.describe('wallet: where the gap comes from, what we see, count pills, 24h',
   });
 });
 
-test.describe('wallet: the history strip with 2 or more checks (1024 to 1279 px, board C1)', () => {
+test.describe('wallet: the history in the gap card with 2 or more checks (1024 to 1279 px, board C1 without its title block)', () => {
   desktopOnly(({ isMobile }) => isMobile, 'desktop widths');
 
   /** TEST DATA: check i of the test wallet at `start` + i x 5 min, its values moving a little each time. */
@@ -158,27 +164,32 @@ test.describe('wallet: the history strip with 2 or more checks (1024 to 1279 px,
     await expect(page.getByTestId('gap-switch').getByRole('tab').nth(1)).toHaveText(`History · ${n} checks`);
   }
 
-  /** Strip layout at rest: centred row, 196 title, 1 x 48 divider, two 104 stacks, a 40-high spark 120 to 240 wide. */
+  /**
+   * Inside the card at rest: a centred row of the two 104 stacks and a 40-high spark 120 to 240 wide, starting at the
+   * card's left padding: no title block and no divider before them (the card's head names it).
+   */
   async function stripLayout(page: Page, width: number) {
     const m = await page.getByTestId('history-strip').evaluate((strip) => {
       const r = (el: Element | null) => el!.getBoundingClientRect();
-      const kids = [...strip.children].filter((c) => getComputedStyle(c).position !== 'absolute') as HTMLElement[];
-      const card = strip.closest('[data-testid="gap-card"]')!.getBoundingClientRect();
+      const kids = [...strip.children].filter((c) => getComputedStyle(c).position !== 'absolute' && !c.classList.contains('sr-only')) as HTMLElement[];
+      const cardEl = strip.closest('[data-testid="gap-card"]')!;
+      const card = cardEl.getBoundingClientRect();
+      const head = cardEl.querySelector('h2')!.getBoundingClientRect();
       const svg = strip.querySelector('[data-testid="history-spark"] svg')!;
       const all = [...strip.querySelectorAll('*')].filter((e) => !e.closest('.sr-only')).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
       return {
+        kids: kids.map((k) => k.dataset.testid ?? k.tagName.toLowerCase()),
         mids: kids.map((k) => Math.round(r(k).top + r(k).height / 2)),
-        title: Math.round(r(kids[0]!).width),
-        divider: [Math.round(r(kids[1]!).width), Math.round(r(kids[1]!).height)],
+        left: Math.round(r(kids[0]!).left - head.left),
         stacks: [...strip.querySelectorAll('[data-testid="history-values"] > div')].map((d) => Math.round(r(d).width)),
         spark: [Math.round(r(svg).width), Math.round(r(svg).height)],
         inside: all.every((b) => b.left >= card.left - 0.5 && b.right <= card.right + 0.5),
       };
     });
+    expect(m.kids, `${width} px: values and spark only`).toEqual(['history-values', 'history-spark']);
+    expect(m.left, `${width} px: the values start at the card's padding`).toBe(0);
     expect(new Set(m.mids).size, `${width} px: items centred`).toBeLessThanOrEqual(2);
     expect(Math.max(...m.mids) - Math.min(...m.mids), `${width} px: items centred`).toBeLessThanOrEqual(1);
-    expect(m.title).toBe(196);
-    expect(m.divider).toEqual([1, 48]);
     expect(m.stacks).toEqual([104, 104]);
     expect(m.spark[1]).toBe(40);
     expect(m.spark[0], `${width} px: spark 120 to 240 wide`).toBeGreaterThanOrEqual(120);
@@ -186,23 +197,27 @@ test.describe('wallet: the history strip with 2 or more checks (1024 to 1279 px,
     expect(m.inside, `${width} px: everything inside the card`).toBe(true);
   }
 
-  test('1 check as built; 2 checks get the change lines and the spark; 21 checks show the last 20', async ({ page, errors }) => {
+  test('1 check: the values; 2 checks get the change lines and the spark; 21 checks show the last 20, and the change lines start where the spark does', async ({ page, errors }) => {
     test.setTimeout(90_000);
     const replies = checks(21, '2026-12-01T10:00:00Z');
     await mockWalletSequence(page, TEST_WALLET, replies);
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
     await page.getByTestId('gap-switch').getByRole('tab', { name: /^History/ }).click();
-    // One check: the strip as built.
+    // One check: its values and time, without the strip's own title (its title block is gone inside the card).
     const strip = page.getByTestId('history-strip');
-    await expect(strip).toContainText('History starts today · 1 check');
+    await expect(strip.getByTestId('history-values')).toBeVisible();
+    await expect(strip).not.toContainText('On screen vs if sold now');
+    await expect(strip).not.toContainText('History starts today');
+    await expect(page.getByTestId('gap-sub')).toHaveText('On screen and if sold now, check by check');
     await expect(strip.locator('svg')).toHaveCount(0);
     await expect(page.getByTestId('history-spark')).toHaveCount(0);
 
     // Two checks.
     await refresh(page, 2);
     const [a, b] = [totalsOf(replies[0]!), totalsOf(replies[1]!)];
-    await expect(page.getByTestId('history-sub')).toHaveText('Today · 2 checks');
+    await expect(page.getByTestId('history-sub')).toHaveCount(0);
+    await expect(page.getByTestId('history-divider')).toHaveCount(0);
     await expect(strip.getByTestId('history-values')).toContainText(formatUsdWhole(b.onScreen));
     await expect(strip.getByTestId('history-values')).toContainText(formatUsdWhole(b.ifSold));
     const lines = strip.getByTestId('history-change');
@@ -213,13 +228,19 @@ test.describe('wallet: the history strip with 2 or more checks (1024 to 1279 px,
     await stripLayout(page, 1024);
     await expectNoSeriousA11y(page);
 
-    // 21 checks: the count says 21, the spark draws the last 20 (10:05 to 11:40).
-    for (let n = 3; n <= 21; n++) await refresh(page, n);
-    await expect(page.getByTestId('history-sub')).toHaveText('Today · 21 checks');
+    // 20 checks: still against the first check (10:00).
+    for (let n = 3; n <= 20; n++) await refresh(page, n);
+    const twentieth = totalsOf(replies[19]!);
+    await expect(lines).toHaveText([changeSince(twentieth.onScreen, a.onScreen, replies[0]!.snapshotAt).text, changeSince(twentieth.ifSold, a.ifSold, replies[0]!.snapshotAt).text]);
+    await expect(page.getByTestId('history-spark')).toContainText('10:00 → 11:35 UTC');
+    // 21 checks: the count says 21, the spark draws the last 20 (10:05 to 11:40), and the change lines compare with
+    // the oldest of those (10:05), not with the first check.
+    await refresh(page, 21);
     const last = totalsOf(replies[20]!);
     await expect(strip.getByTestId('history-values')).toContainText(formatUsdWhole(last.ifSold));
-    await expect(lines.nth(1)).toHaveText(changeSince(last.ifSold, a.ifSold, replies[0]!.snapshotAt).text);
-    await expect(lines.nth(1)).toHaveText(/^−\$\d[\d,]* since 10:00$/);
+    await expect(lines).toHaveText([changeSince(last.onScreen, b.onScreen, replies[1]!.snapshotAt).text, changeSince(last.ifSold, b.ifSold, replies[1]!.snapshotAt).text]);
+    await expect(lines.nth(1)).toHaveText(/^−\$\d[\d,]* since 10:05$/);
+    await expect(lines.nth(0)).toHaveText(/ since 10:05$/);
     await expect(lines.nth(1)).toHaveClass(/text-down/);
     await expect(page.getByTestId('history-spark').locator('circle')).toHaveCount(40);
     await expect(page.getByTestId('history-spark')).toContainText(sparkCaption(replies.slice(1).map((r) => ({ snapshotId: r.snapshotId, at: r.snapshotAt, onScreenUsd: 0, ifSoldNowUsd: 0 }))));
@@ -237,7 +258,7 @@ test.describe('wallet: the history strip with 2 or more checks (1024 to 1279 px,
     expect(errors).toEqual([]);
   });
 
-  test('checks across midnight UTC: Since {d Mon} · {n} checks; the lines draw in over 600 ms, at rest with reduced motion', async ({ page }) => {
+  test('checks across midnight UTC: the change lines and the caption start at the same check; the lines draw in over 600 ms, at rest with reduced motion', async ({ page }) => {
     const replies = checks(3, '2026-12-01T23:50:00Z');
     await mockWalletSequence(page, TEST_WALLET, replies);
     await page.setViewportSize({ width: 1024, height: 900 });
@@ -246,7 +267,9 @@ test.describe('wallet: the history strip with 2 or more checks (1024 to 1279 px,
     await refresh(page, 3);
     // From 3 checks the card opens on History by itself.
     await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'history');
-    await expect(page.getByTestId('history-sub')).toHaveText('Since 1 Dec · 3 checks');
+    await expect(page.getByTestId('gap-sub')).toHaveText('On screen and if sold now, check by check');
+    await expect(page.getByTestId('history-sub')).toHaveCount(0);
+    await expect(page.getByTestId('history-change')).toHaveText([/ since 23:50$/, / since 23:50$/]);
     await expect(page.getByTestId('history-spark')).toContainText('23:50 → 00:00 UTC');
     const motion = () => page.getByTestId('history-spark').locator('path.lt-draw').evaluateAll((ps) => ps.map((p) => `${getComputedStyle(p).animationName} ${getComputedStyle(p).animationDuration}`));
     expect(await motion()).toEqual(['lt-draw 0.6s', 'lt-draw 0.6s']);

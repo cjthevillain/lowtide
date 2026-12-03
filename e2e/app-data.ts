@@ -13,6 +13,7 @@ import type { CurvePoint, Holding, MarketLists, Reason, RoundTripCheck, SourceHe
 import type { MarketList, MarketListRow, WatchConfig, WatchState } from '../src/contracts';
 import { MarketLists as MarketListsContract, RoundTripCheck as RoundTripContract } from '../src/contracts';
 import bs58 from 'bs58';
+import { pctRealOf } from '../src/contracts/invariants';
 import { sharePctOf } from '../src/contracts/rules';
 import { ageWords } from '../src/engine/words';
 import { marketListsOf } from '../src/engine/market-lists';
@@ -266,6 +267,26 @@ export function walletCheckAt(i: number, at: string, scale = 1): WalletReport {
     for (const m of [h.priceUsd, h.onScreenUsd, h.sellNowUsd]) if (m.value !== null) m.value *= scale;
   }
   for (const f of Object.values(r.freshness)) f.state = 'stale';
+  return retotal(r);
+}
+
+/**
+ * TEST DATA: the wallet in the example basket's shape at 22:01 UTC on 3 Dec: one dead token, two that slip, and three
+ * that sell at or above the screen price. The ratios are made up (by default Bonk at 100%, Jupiter at 101%, Wrapped
+ * SOL at 102% of its on-screen value), so the merged "+3" row nets a gain.
+ */
+export function walletWithGains(pcts: Record<string, number> = { Bonk: 100, JUP: 101, SOL: 102 }): WalletReport {
+  const r = walletReport();
+  for (const h of r.holdings) {
+    const pct = pcts[h.token.symbol];
+    if (pct === undefined || h.onScreenUsd.value === null) continue;
+    const on = h.onScreenUsd.value;
+    const sell = (on * pct) / 100;
+    h.sellNowUsd = { ...h.sellNowUsd, value: sell } as Holding['sellNowUsd'];
+    if (h.quote.kind === 'quoted') h.quote = { ...h.quote, outUsd: sell };
+    h.pctReal = pctRealOf(sell, on, r.snapshotAt);
+    h.status = 'sells_in_full';
+  }
   return retotal(r);
 }
 

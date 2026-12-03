@@ -87,10 +87,11 @@ test.describe('wallet report', () => {
       await expect(page.getByRole('link', { name: 'See all 6' })).toBeVisible();
     } else {
       await expect(rows).toHaveCount(6);
-      // Under 3 checks the gap card opens on By token; its History option keeps the history card.
+      // Under 3 checks the gap card opens on By token; its History option shows the latest values.
       await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'token');
       await showHistory(page);
-      await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
+      await expect(page.getByTestId('history-card').getByTestId('history-values')).toBeVisible();
+      await expect(page.getByTestId('gap-switch')).toContainText('History · 1 check');
     }
     await expect(rows.first()).toContainText('Ted Crypto');
     await expect(rows.first()).toContainText('No buyers');
@@ -160,8 +161,9 @@ test.describe('wallet report', () => {
     await expect(visible(page, 'freshness')).toContainText('Live · updated');
     if (info.project.name !== 'mobile') {
       await showHistory(page);
-      await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
-      await expect(page.getByTestId('history-card')).not.toContainText('recorded');
+      await expect(page.getByTestId('gap-switch')).toContainText('History · 1 check');
+      await expect(page.getByTestId('history-card').getByTestId('history-values')).toBeVisible();
+      await expect(page.getByTestId('gap-card')).not.toContainText('recorded');
     }
   });
 
@@ -214,11 +216,12 @@ test.describe('wallet report', () => {
     // their change and a spark (board C1).
     await showHistory(page);
     const card = page.getByTestId('history-card');
-    await expect(card).toContainText('History starts today · 2 checks');
+    await expect(page.getByTestId('gap-switch')).toContainText('History · 2 checks');
+    await expect(card).not.toContainText('On screen vs if sold now');
     await expect(card.getByTestId('history-chart').locator('svg')).toHaveCount(1);
     await page.setViewportSize({ width: 1024, height: 900 });
     const strip = page.getByTestId('history-strip');
-    await expect(strip).toContainText(/(Today|Since \d+ \w{3}) · 2 checks/);
+    await expect(strip.getByTestId('history-change')).toHaveText([/ since \d\d:\d\d$/, / since \d\d:\d\d$/]);
     await expect(strip.getByTestId('history-values')).toContainText(formatUsdWhole(second.totals.ifSoldNowUsd.value!));
     await expect(strip.getByTestId('history-spark').locator('svg')).toHaveCount(1);
     await expectNoSeriousA11y(page);

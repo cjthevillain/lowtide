@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WalletReport, type Holding } from '@/contracts';
-import { change24h, countPills, gapRows, lossOf, pctRealText, wholeShares, whatWeSee } from './insights';
+import { centsAddingUpTo, change24h, countPills, gapRows, lossOf, pctRealText, wholeShares, whatWeSee } from './insights';
+import { formatLoss } from '@/lib/format';
 
 const FIXTURE = path.resolve(import.meta.dirname, '../../../../fixtures/example-basket.json');
 const example = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE, 'utf8')));
@@ -48,21 +49,129 @@ describe('% real as shown: rounded down, ≈100 kept', () => {
   });
 });
 
+/** The totals as the engine sums them, after a test changed some rows (the summary gap is on screen minus if sold now). */
+function retotal(r: WalletReport) {
+  const inT = r.holdings.filter((h) => h.inTotals);
+  const on = inT.reduce((a, h) => a + h.onScreenUsd.value!, 0);
+  const sell = inT.reduce((a, h) => a + h.sellNowUsd.value!, 0);
+  r.totals.onScreenUsd = { ...r.totals.onScreenUsd, value: on } as typeof r.totals.onScreenUsd;
+  r.totals.ifSoldNowUsd = { ...r.totals.ifSoldNowUsd, value: sell } as typeof r.totals.ifSoldNowUsd;
+  r.totals.gap.totalUsd = { ...r.totals.gap.totalUsd, value: on - sell } as typeof r.totals.gap.totalUsd;
+}
+/** The summary card's gap figure and the rows' amounts, both in whole cents as printed. */
+const summaryCents = (r: WalletReport) => Number(formatLoss(r.totals.gap.totalUsd.value!).replace(/[$,+]/g, '').replace('−', '-')) * -100;
+const rowCents = (r: WalletReport) => gapRows(r).rows.map((x) => Number(formatLoss(x.lossUsd).replace(/[$,+]/g, '').replace('−', '-')) * -100);
+const sum = (xs: number[]) => Math.round(xs.reduce((a, x) => a + x, 0));
+/**
+ * The example basket's shape at 22:01 UTC on 3 Dec: one dead token, two that slip, and three that sell at or above
+ * the screen price (here Bonk at 100%, Jupiter at 101%, Wrapped SOL at 102%, made-up ratios).
+ */
+function basketWithGains(): WalletReport {
+  const r = example();
+  sellsAt(row(r, 'Bonk'), 100, 'sells_in_full');
+  sellsAt(row(r, 'Jupiter'), 101, 'sells_in_full');
+  sellsAt(row(r, 'Wrapped SOL'), 102, 'sells_in_full');
+  retotal(r);
+  return r;
+}
+
 describe('where the gap comes from', () => {
   it('the example basket: the top three on their own rows, the rest on one, shares adding up to 100', () => {
-    const { rows, totalLossUsd } = gapRows(example());
+    const r = example();
+    const { rows, gapUsd, anyLoss } = gapRows(r);
     expect(rows.map((x) => x.name)).toEqual(['Ted Crypto', 'Delia', 'FORTNITE INFINITE', 'Jupiter, Bonk, Wrapped SOL']);
     expect(rows.map((x) => x.reason)).toEqual(['No buyers right now', 'Price slips as you sell', 'Price slips as you sell', 'Sell in full, small slips']);
     expect(rows.map((x) => x.tone)).toEqual(['down', 'warn', 'warn', 'up']);
     expect(rows.map((x) => x.merged)).toEqual([false, false, false, true]);
-    expect(rows.reduce((a, x) => a + x.sharePct, 0)).toBe(100);
+    expect(rows.map((x) => x.kind)).toEqual(['loss', 'loss', 'loss', 'loss']);
+    expect(rows.reduce((a, x) => a + x.sharePct!, 0)).toBe(100);
     expect(rows.map((x) => x.sharePct)).toEqual([72, 17, 10, 1]);
-    expect(totalLossUsd).toBeCloseTo(401.74 + 91.7 + 53.23 + 1.97 + 0.92 + 0.157, 1);
+    expect(anyLoss).toBe(true);
+    expect(gapUsd).toBe(549.72);
+    expect(rows.map((x) => formatLoss(x.lossUsd))).toEqual(['−$401.74', '−$91.70', '−$53.23', '−$3.05']);
+    expect(sum(rowCents(r))).toBe(summaryCents(r));
     // The top row fills the bar; every other row is a share of it, and a tiny loss still gets a bar (6 px minimum on screen).
     expect(rows[0]!.fillPct).toBe(100);
     expect(rows[3]!.fillPct).toBeGreaterThan(0);
     expect(rows[3]!.fillPct).toBeLessThan(1);
     expect(rows[1]!.fillPct).toBeCloseTo((rows[1]!.lossUsd / rows[0]!.lossUsd) * 100, 6);
+  });
+
+  it('a merged row that nets a gain: "+$x" with no share and no fill; the rows add up to the summary gap to the cent', () => {
+    const r = basketWithGains();
+    const { rows } = gapRows(r);
+    const merged = rows[3]!;
+    expect(merged.merged).toBe(true);
+    expect(merged.name).toBe('Bonk, Jupiter, Wrapped SOL');
+    expect(merged.kind).toBe('gain');
+    // Net: Bonk 0, Jupiter +1% of $310.08, Wrapped SOL +2% of $201.98 (gains and losses of its tokens together).
+    expect(formatLoss(merged.lossUsd)).toBe('+$7.14');
+    expect(merged.sharePct).toBeNull();
+    expect(merged.fillPct).toBe(0);
+    expect(rows.slice(0, 3).map((x) => x.kind)).toEqual(['loss', 'loss', 'loss']);
+    expect(rows.slice(0, 3).reduce((a, x) => a + x.sharePct!, 0)).toBe(100);
+    expect(formatLoss(r.totals.gap.totalUsd.value!)).toBe('−$539.53');
+    expect(sum(rowCents(r))).toBe(summaryCents(r));
+    expect(sum(rowCents(r))).toBe(53953);
+  });
+
+  it('a single row that gains, and a row at $0.00: amount as printed, no share, no fill', () => {
+    const r = basketWithGains();
+    r.holdings = r.holdings.filter((h) => h.token.name !== 'Jupiter' && h.token.name !== 'Bonk');
+    sellsAt(row(r, 'FORTNITE INFINITE'), 100, 'sells_in_full');
+    retotal(r);
+    const { rows } = gapRows(r);
+    expect(rows.map((x) => x.name)).toEqual(['Ted Crypto', 'Delia', 'FORTNITE INFINITE', 'Wrapped SOL']);
+    expect(rows.map((x) => x.kind)).toEqual(['loss', 'loss', 'zero', 'gain']);
+    expect(rows.map((x) => formatLoss(x.lossUsd))).toEqual(['−$401.74', '−$91.70', '$0.00', '+$4.04']);
+    expect(rows.map((x) => x.sharePct)).toEqual([81, 19, null, null]);
+    expect(rows.map((x) => x.fillPct > 0)).toEqual([true, true, false, false]);
+    expect(sum(rowCents(r))).toBe(summaryCents(r));
+    // Under half a cent either way is $0.00 too.
+    sellsAt(row(r, 'Wrapped SOL'), 100, 'sells_in_full');
+    row(r, 'Wrapped SOL').sellNowUsd = { ...row(r, 'Wrapped SOL').sellNowUsd, value: row(r, 'Wrapped SOL').onScreenUsd.value! + 0.004 } as Holding['sellNowUsd'];
+    retotal(r);
+    expect(gapRows(r).rows[3]).toMatchObject({ kind: 'zero', sharePct: null, fillPct: 0 });
+    expect(formatLoss(gapRows(r).rows[3]!.lossUsd)).toBe('$0.00');
+  });
+
+  it('losing rows: shares over the losing rows only, at least 1% each, adding up to 100 (the rest to the largest)', () => {
+    const r = basketWithGains();
+    sellsAt(row(r, 'FORTNITE INFINITE'), 99.998, 'sells_in_full'); // loses about 2 cents
+    retotal(r);
+    const { rows } = gapRows(r);
+    const losing = rows.filter((x) => x.kind === 'loss');
+    expect(losing.map((x) => x.name)).toEqual(['Ted Crypto', 'Delia', 'FORTNITE INFINITE']);
+    // 81.4 + 18.6 + 0.004: rounded 81 + 19 + 1 (the minimum) is 101, so the largest row gives one back.
+    expect(losing.map((x) => x.sharePct)).toEqual([80, 19, 1]);
+    expect(losing.reduce((a, x) => a + x.sharePct!, 0)).toBe(100);
+    expect(rows.filter((x) => x.kind !== 'loss').every((x) => x.sharePct === null)).toBe(true);
+    expect(sum(rowCents(r))).toBe(summaryCents(r));
+  });
+
+  it('rows that come to the same amount (two $0.00 rows) keep the bigger one on screen first, whatever the float noise', () => {
+    const r = basketWithGains();
+    sellsAt(row(r, 'FORTNITE INFINITE'), 100, 'sells_in_full');
+    retotal(r);
+    const { rows } = gapRows(r);
+    expect(rows.map((x) => x.name)).toEqual(['Ted Crypto', 'Delia', 'FORTNITE INFINITE', 'Bonk, Jupiter, Wrapped SOL']);
+    expect(rows.map((x) => x.kind)).toEqual(['loss', 'loss', 'zero', 'gain']);
+    expect(sum(rowCents(r))).toBe(summaryCents(r));
+  });
+
+  it('cents: each amount within a cent of its exact value, adding up to the target exactly', () => {
+    expect(centsAddingUpTo([0.335, 0.335, 0.335], 101)).toEqual([34, 34, 33]);
+    expect(centsAddingUpTo([401.7428, -6.8149, 89.734], 48466)).toEqual([40174, -681, 8973]);
+    expect(centsAddingUpTo([1.004, 1.004], 200)).toEqual([100, 100]);
+    expect(centsAddingUpTo([], 0)).toEqual([]);
+    // Many rows of made-up values: always the target, never more than a cent off.
+    for (let seed = 1; seed < 200; seed++) {
+      const vals = Array.from({ length: 4 }, (_, i) => Math.sin(seed * (i + 3)) * 500);
+      const target = Math.round(vals.reduce((a, v) => a + v, 0) * 100);
+      const cents = centsAddingUpTo(vals, target);
+      expect(cents.reduce((a, c) => a + c, 0)).toBe(target);
+      cents.forEach((c, i) => expect(Math.abs(c - vals[i]! * 100)).toBeLessThan(1));
+    }
   });
 
   it('a single token left after the top three keeps its own row; the merged row takes the worst status', () => {
@@ -76,12 +185,13 @@ describe('where the gap comes from', () => {
     expect(merged.reason).toBe('Price slips as you sell');
   });
 
-  it('a sale that beats the screen loses nothing (never a negative loss), and a wallet that loses nothing has no rows to draw', () => {
+  it('a sale that beats the screen is a gain (a negative loss), and a wallet where no row loses has no rows to draw', () => {
     const r = example();
     for (const h of r.holdings) sellsAt(h, 100, 'sells_in_full');
     sellsAt(row(r, 'Jupiter'), 101, 'sells_in_full');
-    expect(lossOf(row(r, 'Jupiter'))).toBe(0);
-    expect(gapRows(r).totalLossUsd).toBe(0);
+    retotal(r);
+    expect(lossOf(row(r, 'Jupiter'))).toBeCloseTo(-3.1, 2);
+    expect(gapRows(r).anyLoss).toBe(false);
     expect(whatWeSee(r).map((s) => s.key)).not.toContain('biggest_gap');
   });
 });

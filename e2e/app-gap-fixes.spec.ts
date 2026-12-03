@@ -1,0 +1,203 @@
+/**
+ * Fixes on the wallet's "Where the gap comes from": rows that net a gain or come to $0.00, rows that add up
+ * to the summary's gap to the cent, the History view's own subtitle and its body right under the head without a second
+ * title, the card at its natural height below 1280 px and as tall as the summary from 1280 px. At 390, 1024 and 1440 px
+ * (800 px too for the History view). Every /api answer is a route mock with
+ * TEST DATA from app-data.ts (the recorded example basket, with made-up sell ratios and check times).
+ */
+import type { Locator, Page } from '@playwright/test';
+import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
+import { walletCheckAt, walletReport, walletWithGains } from './app-data';
+import { mockWallet, mockWalletSequence } from './app-mock';
+import { formatLoss } from '../src/lib/format';
+import { gapRows } from '../src/components/app/data/insights';
+
+const WIDTHS = [390, 1024, 1440] as const;
+const BY_TOKEN = 'What each token loses if sold now';
+const HISTORY = 'On screen and if sold now, check by check';
+const visible = (page: Page, testId: string) => page.getByTestId(testId).locator('visible=true').first();
+/** "−$401.74" → 40174 lost; "+$7.08" → −708; "$0.00" → 0 (whole cents of a loss). */
+const lossCents = (text: string) => -Math.round(Number(text.replace(/[$,+]/g, '').replace('−', '-')) * 100);
+
+test.describe('wallet: gap rows that gain or come to $0.00', () => {
+  test.skip(({ isMobile }) => isMobile, 'one window, resized to each width');
+
+  test('a gain reads "+$x" in the up colour over an empty track with "—"; $0.00 the same in its usual colour; the rows add up to the summary gap', async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    // Bonk at 100%, Jupiter at 101%, Wrapped SOL at 102% (the merged row nets a gain), FORTNITE INFINITE at 100% ($0.00).
+    const r = walletWithGains({ Bonk: 100, JUP: 101, SOL: 102, INFINITE: 100 });
+    const want = gapRows(r).rows;
+    expect(want.map((x) => x.kind)).toEqual(['loss', 'loss', 'zero', 'gain']);
+    await mockWallet(page, TEST_WALLET, r);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/w/${TEST_WALLET}`);
+      const gap = page.getByTestId('gap-card');
+      await expect(gap).toHaveAttribute('data-view', 'token');
+      await expect(gap.getByTestId('gap-sub')).toHaveText(BY_TOKEN);
+      const rows = gap.getByTestId('gap-row');
+      await expect(rows).toHaveCount(4);
+      await expect(rows.getByTestId('gap-amount')).toHaveText(want.map((x) => formatLoss(x.lossUsd)));
+
+      const gain = rows.nth(3);
+      await expect(gain).toHaveAttribute('data-kind', 'gain');
+      await expect(gain).toContainText('Bonk, Jupiter, Wrapped SOL');
+      await expect(gain.getByTestId('gap-amount')).toHaveText(/^\+\$\d+\.\d\d$/);
+      await expect(gain.getByTestId('gap-amount')).toHaveClass(/\btext-up\b/);
+      const zero = rows.nth(2);
+      await expect(zero).toHaveAttribute('data-kind', 'zero');
+      await expect(zero.getByTestId('gap-amount')).toHaveText('$0.00');
+      await expect(zero.getByTestId('gap-amount')).toHaveClass(/\btext-fg-1\b/);
+      for (const row of [gain, zero]) {
+        await expect(row.getByTestId('gap-share')).toHaveText('—');
+        await expect(row.getByTestId('gap-track').locator('span'), `${width} px: an empty track`).toHaveCount(0);
+      }
+      // The up colour is the theme's.
+      const [amountColour, upColour] = await gain.getByTestId('gap-amount').evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--color-up)';
+        document.body.append(probe);
+        const c = [getComputedStyle(el).color, getComputedStyle(probe).color];
+        probe.remove();
+        return c;
+      });
+      expect(amountColour).toBe(upColour);
+
+      // Losing rows: a fill, a share of at least 1%, the shares adding up to 100.
+      const shares: number[] = [];
+      for (const i of [0, 1]) {
+        await expect(rows.nth(i)).toHaveAttribute('data-kind', 'loss');
+        await expect(rows.nth(i).getByTestId('gap-track').locator('span')).toHaveCount(1);
+        const t = await rows.nth(i).getByTestId('gap-share').locator('[aria-hidden="true"]').innerText();
+        expect(t).toMatch(/^\d+%$/);
+        shares.push(Number(t.replace('%', '')));
+      }
+      expect(Math.min(...shares)).toBeGreaterThanOrEqual(1);
+      expect(shares.reduce((a, b) => a + b, 0), `${width} px: shares add up to 100`).toBe(100);
+
+      // To the cent: the rows' amounts add up to the summary's gap (On screen minus If sold now).
+      const line = await visible(page, 'on-screen-line').innerText();
+      const summary = lossCents(line.split(' · ')[1]!);
+      const amounts = (await rows.getByTestId('gap-amount').allInnerTexts()).map(lossCents);
+      expect(amounts.reduce((a, b) => a + b, 0), `${width} px: rows add up to ${line}`).toBe(summary);
+
+      // Screen readers get the same words: the gain and the $0.00 row, and no 0% anywhere.
+      const spoken = await gap.ariaSnapshot();
+      expect(spoken).toContain(formatLoss(want[3]!.lossUsd));
+      expect(spoken).toContain('$0.00');
+      expect(spoken).not.toMatch(/(^|[^\d])0%/);
+      expect(await gap.evaluate((el) => el.textContent)).not.toMatch(/(^|[^\d])0%/);
+      await expectNoSeriousA11y(page);
+    }
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('wallet: the History view inside the gap card', () => {
+  test.skip(({ isMobile }) => isMobile, 'one window, resized to each width');
+
+  /**
+   * The gap card in pixels: its height (and the summary's beside it), how far the History body starts under the head,
+   * and the empty band under the body: to the card's bottom, or on phones, where the link row closes the card, to that
+   * row (and from that row to the card's bottom).
+   */
+  async function measure(page: Page) {
+    return page.evaluate(() => {
+      const card = document.querySelector('[data-testid="gap-card"]')!;
+      const r = (el: Element) => el.getBoundingClientRect();
+      const head = card.querySelector('h2')!.parentElement!.parentElement!;
+      const body = card.querySelector('[data-testid="history-strip"], [data-testid="history-card"]');
+      const toggle = card.querySelector('[data-testid="gap-toggle"]');
+      const end = toggle ? r(toggle).top : r(card).bottom;
+      const summary = [...document.querySelectorAll('[data-testid="summary"]')].find((s) => r(s).height > 0)!;
+      return {
+        height: Math.round(r(card).height),
+        summary: Math.round(r(summary).height),
+        top: body ? Math.round(r(body).top - r(head).bottom) : null,
+        band: body ? Math.round(end - r(body).bottom) : null,
+        tail: toggle ? Math.round(r(card).bottom - r(toggle).bottom) : null,
+      };
+    });
+  }
+
+  async function show(page: Page, gap: Locator, view: 'token' | 'history', phone: boolean) {
+    if (phone) await gap.getByTestId('gap-toggle').click();
+    else await gap.getByTestId('gap-switch').getByRole('tab').nth(view === 'token' ? 0 : 1).click();
+    await expect(gap).toHaveAttribute('data-view', view);
+    await expect(gap.getByTestId('gap-sub')).toHaveText(view === 'token' ? BY_TOKEN : HISTORY);
+  }
+
+  /**
+   * History: the subtitle, no title block or divider inside the card, the body right under the head. Below 1280 px the
+   * card takes its natural height (no empty band under the body; it grows back in By token); from 1280 px it keeps the
+   * summary's height in both views.
+   */
+  async function historyThenSwitch(page: Page, width: number, checks: number) {
+    const gap = page.getByTestId('gap-card');
+    const phone = width < 1024;
+    const at = `${width} px, ${checks} checks`;
+    await expect(gap.getByTestId('gap-sub')).toHaveText(HISTORY);
+    await expect(gap).not.toContainText('On screen vs if sold now');
+    await expect(gap).not.toContainText(/Today · \d+ checks|History starts today/);
+    await expect(gap.getByTestId('history-sub')).toHaveCount(0);
+    await expect(gap.getByTestId('history-divider')).toHaveCount(0);
+    // From 1280 px two or more checks are the line chart; otherwise the values (with the spark from 1024 to 1279 px).
+    if (width >= 1280 && checks > 1) await expect(gap.getByTestId('history-chart').locator('svg')).toBeVisible();
+    else await expect(visible(page, 'history-values')).toBeVisible();
+    if (width >= 1024 && width < 1280 && checks > 1) await expect(gap.getByTestId('history-spark').locator('svg')).toBeVisible();
+    await expect(gap.getByTestId('gap-rows')).toBeHidden();
+    await page.mouse.move(1, 1);
+    const history = await measure(page);
+    expect(history.top, `${at}: the body starts right under the head`).toBeGreaterThanOrEqual(0);
+    expect(history.top!, `${at}: the body starts right under the head`).toBeLessThanOrEqual(24);
+    if (width < 1280) {
+      expect(history.band!, `${at}: no empty band under the body`).toBeLessThanOrEqual(32);
+      if (phone) expect(history.tail!, `${at}: the link row closes the card`).toBeLessThanOrEqual(32);
+    }
+    await show(page, gap, 'token', phone);
+    await expect(gap.getByTestId('gap-rows')).toBeVisible();
+    const token = await measure(page);
+    if (width < 1280) expect(token.height, `${at}: the card grows back in By token`).toBeGreaterThan(history.height);
+    else {
+      expect(token.height, `${at}: the same height in both views`).toBe(history.height);
+      expect(history.height, `${at}: as tall as the summary beside it`).toBe(history.summary);
+    }
+    await show(page, gap, 'history', phone);
+    expect((await measure(page)).height, `${at}: the same height back in History`).toBe(history.height);
+  }
+
+  test('3 checks: the History subtitle, the values right under the head without a second title, at 1024, 1440, 800 and 390 px', async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    const replies = Array.from({ length: 3 }, (_, i) => walletCheckAt(i + 1, new Date(Date.parse('2026-12-03T19:35:00Z') + i * 300_000).toISOString(), 1 - 0.004 * i));
+    await mockWalletSequence(page, TEST_WALLET, replies);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto(`/w/${TEST_WALLET}`);
+    for (const n of [2, 3]) {
+      await visible(page, 'freshness').getByRole('button', { name: 'Refresh' }).click();
+      await expect(page.getByTestId('gap-switch').getByRole('tab').nth(1)).toHaveText(`History · ${n} checks`);
+    }
+    // From 3 checks the card opens on History.
+    await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'history');
+    for (const width of [1024, 1440, 800, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(200);
+      await historyThenSwitch(page, width, 3);
+      await expectNoSeriousA11y(page);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('1 check: History shows the values right under the head without a second title, at 390, 800, 1024 and 1440 px', async ({ page, errors }) => {
+    await mockWallet(page, TEST_WALLET, walletReport());
+    for (const width of [390, 800, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/w/${TEST_WALLET}`);
+      const gap = page.getByTestId('gap-card');
+      await expect(gap).toHaveAttribute('data-view', 'token');
+      await show(page, gap, 'history', width < 1024);
+      await historyThenSwitch(page, width, 1);
+    }
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
+  });
+});

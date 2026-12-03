@@ -1,7 +1,7 @@
 /** The test data the app screen tests use must itself pass the contracts (so the screens are tested on valid input). */
 import { test, expect } from '@playwright/test';
 import { RoundTripCheck, TokenDetail, TokenInfo, WalletReport } from '../src/contracts';
-import { emptyReport, exampleReport, nothingQuotedReport, partialReport, roundTrip, slowReport, tokenInfo, staleReport, statesReport, tokenDetail, v2Report, walletReport } from './app-data';
+import { emptyReport, exampleReport, nothingQuotedReport, partialReport, roundTrip, slowReport, tokenInfo, staleReport, statesReport, tokenDetail, v2Report, walletReport, walletWithGains } from './app-data';
 
 const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
   r.success ? [] : r.error!.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
@@ -18,6 +18,7 @@ test.describe('app test data passes the contracts', () => {
     ['empty', emptyReport],
     ['partial (2 quoted, the rest checking)', () => partialReport(2)],
     ['partial (nothing quoted yet)', nothingQuotedReport],
+    ['three tokens at or above the screen price', () => walletWithGains()],
   ];
   for (const [name, make] of reports) {
     test(`wallet report: ${name}`, () => {
