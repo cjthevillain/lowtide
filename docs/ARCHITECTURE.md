@@ -501,8 +501,10 @@ make the server call any other URL. The log never gets a watch id, an address, a
 One JSON file per watch in `<LOWTIDE_DATA_DIR>/watches/<watchId>.json` (default `.data/`, ignored by git and Docker):
 the id, the address, the rules, enabled, the push subscription (endpoint and keys), createdAt, lastCheckedAt, the last
 20 alerts, and what the rules remember (per token: route or no route as last alerted, the latest sale with and without
-a route, pool totals of the last hour, the bag's screen value; the % real line state; when each alert was last sent).
-Nothing else. Node 20 has no SQLite without a flag, and a few hundred small records need no database: each write goes
+a route, pool totals of the last hour, the bag's screen value, the last check that had it as a row (token, balance,
+screen value) and how many complete checks in a row found none of it; the wallet's last screen value and whether it
+is empty; the % real line state; when each alert was last sent). Nothing else. Fields added later have defaults, so
+older files keep loading: a file without `rules.tokensLeave` reads as on (3 Dec). Node 20 has no SQLite without a flag, and a few hundred small records need no database: each write goes
 to a temporary file that is flushed and renamed over the old one (atomic), one write at a time per watch; the folder
 is 0700 and the files 0600, created on the first save. Every file is checked against the contract when the server
 starts; one that does not parse is skipped. Test-push times and failure backoffs are in memory only.
@@ -518,6 +520,8 @@ The rules are pure functions (`src/server/watch/rules.ts`) with their numbers in
 | `pool_down` | The money in the token's pools (CoinGecko total reserve) falls 50% or more from its high in the last 60 minutes | The high -> now (CoinGecko), `changePct` | "DELIA: the money in its pools fell 50%, from $18,078 to $9,000 in 10 minutes." |
 | `pool_emptied` | The same, ending under $100 (`WATCH_POOL_EMPTY_USD`, the Dead line) | The high -> now | "DELIA: its pools are almost empty, from $16,659 to $0.39 in 10 minutes." |
 | `pct_real_below` | The wallet's % real goes from at or above the line to below it, in a complete check where rows we could not quote hold under 5% of the screen value | The last reading -> now (worked out from CoinGecko and Jupiter) | "Your wallet is now 54% real, under your 60% line: selling everything now gets about $1,248 of the $2,286 on screen." |
+| `token_left` | A token the last check that had it as a row showed with a bag of $1 or more on screen is no longer held at all (balance 0 or its account gone), in 2 complete checks in a row. Judged by the balances read (`WatchView.held`), so a row the report could not price or name is not taken for a token that left. A partial decrease is not this alert; native SOL counts when it was a row | The bag on screen at that check (CoinGecko) -> 0 (Solana RPC: none held) | "DELIA left this wallet. The last check that saw it found 13M DELIA, about $1,520 on screen; now there is none." |
+| `wallet_emptied` | The wallet's screen value (every token held at the CoinGecko price) goes from $10 or more (`WATCH_EMPTIED_FROM_USD`) at the check before to under $1 in all, in 2 complete checks in a row. Not judged while a token held that was worth $1 or more has no price, so a price outage never reads as empty. Replaces the `token_left` alerts of the same check (one alert, not one per token), also while its own cool-down holds it back | The reading before -> now (worked out from Solana RPC balances and CoinGecko prices) | "This wallet is now empty: it holds under $1 on screen. The check before it emptied found about $2,174 across 5 tokens." |
 
 - The first check of a watch only sets the starting point (a wallet already under its line alerts only after it has
   been back above). A new % real line starts over too.
@@ -528,7 +532,13 @@ The rules are pure functions (`src/server/watch/rules.ts`) with their numbers in
   the next drop is measured from the new level.
 - Quiet hours (UTC, from inclusive, to exclusive, may wrap midnight; from = to is none): the alert is kept in the list
   but not pushed.
-- Texts are plain English with real numbers only, no advice words, never "safe" (tested).
+- Texts are plain English with real numbers only, no advice words, never "safe" (tested). Tokens leaving are said
+  neutrally: no guess at why (no "hacked", "drained" or "if that wasn't you"); the screen shows them in the accent
+  colour ("Left wallet", "Wallet empty"), not as good or bad news.
+- Rules (`WatchRules`, the "Alert me when" list): `noBuyers` (no buyers and buyers back), `poolDropsByHalf` (pool
+  down and emptied), `tokensLeave` ("Tokens leave this wallet": token_left and wallet_emptied, on by default, and on
+  for any request or stored watch without it), `pctRealBelow` (the line, or off) and `quietHours`. Their plain-English
+  lines are `WATCH_RULE_TEXT`.
 
 ### The watcher and its load
 

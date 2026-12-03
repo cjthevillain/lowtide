@@ -9,8 +9,11 @@ import { z } from 'zod';
 import { HttpsUrl, IsoUtc, PlainText, SourceId, TokenRef, Usd, WalletAddress } from './primitives';
 import { WATCH_ALERTS_MAX, WATCH_ID_PATTERN, WATCH_PUSH_TITLE } from './rules';
 
-export const WatchAlertKind = z.enum(['pool_emptied', 'pool_down', 'pool_up', 'no_buyers', 'buyers_returned', 'pct_real_below']);
+export const WatchAlertKind = z.enum(['pool_emptied', 'pool_down', 'pool_up', 'no_buyers', 'buyers_returned', 'pct_real_below', 'token_left', 'wallet_emptied']);
 export type WatchAlertKind = z.infer<typeof WatchAlertKind>;
+
+/** Alerts about the whole wallet, with no token: % real under the line, and the wallet emptied. */
+export const WALLET_WIDE_ALERT_KINDS: readonly WatchAlertKind[] = ['pct_real_below', 'wallet_emptied'];
 
 export const WatchAlert = z
   .object({
@@ -19,9 +22,12 @@ export const WatchAlert = z
     /** True for alerts shown as examples (landing). The UI labels them "Example alert". */
     example: z.boolean(),
     address: WalletAddress.nullable(),
-    /** Null only for wallet-wide alerts (pct_real_below). */
+    /** Null exactly for wallet-wide alerts (pct_real_below, wallet_emptied). */
     token: TokenRef.nullable(),
-    /** Pool value (or % real) before and after the change. */
+    /**
+     * Before and after the change: the pools' value, the full sale, % real, the bag on screen and the balance read
+     * (token_left: 0 from the RPC), or the wallet's screen value (wallet_emptied).
+     */
     from: Usd,
     to: Usd,
     changePct: z.number().nullable(),
@@ -31,7 +37,7 @@ export const WatchAlert = z
     text: PlainText,
     source: SourceId,
   })
-  .refine((a) => (a.kind === 'pct_real_below') === (a.token === null), { message: 'only wallet-wide alerts have no token', path: ['token'] });
+  .refine((a) => WALLET_WIDE_ALERT_KINDS.includes(a.kind) === (a.token === null), { message: 'only wallet-wide alerts have no token', path: ['token'] });
 export type WatchAlert = z.infer<typeof WatchAlert>;
 
 const HHMM = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
@@ -39,6 +45,11 @@ const HHMM = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 export const WatchRules = z.object({
   noBuyers: z.boolean(),
   poolDropsByHalf: z.boolean(),
+  /**
+   * Tokens leave this wallet: token_left and wallet_emptied. Added on 3 Dec; a request or a stored watch without
+   * it reads as on.
+   */
+  tokensLeave: z.boolean().default(true),
   /** Alert when % real falls below this; null = off. */
   pctRealBelow: z.number().int().min(1).max(99).nullable(),
   quietHours: z.object({ from: HHMM, to: HHMM, timeZone: z.literal('UTC') }).nullable(),

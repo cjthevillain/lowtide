@@ -77,7 +77,7 @@ export class Watcher {
     this.failures.delete(address);
     out.ok = true;
     out.reused = r.value.reused;
-    const seen = seenIn(r.value.report, r.value.reserves, now);
+    const seen = seenIn(r.value.report, r.value.reserves, now, r.value.held);
     // Watches may have changed while the check ran: read them again.
     for (const { watchId } of this.d.store.all().filter((x) => x.address === address)) {
       const w = this.d.store.get(watchId);

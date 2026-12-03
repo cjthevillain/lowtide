@@ -71,7 +71,7 @@ for (const address of addresses) {
     v: 1,
     watchId: newWatchId(),
     address,
-    rules: { noBuyers: true, poolDropsByHalf: true, pctRealBelow: 60, quietHours: null },
+    rules: { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: 60, quietHours: null },
     enabled: true,
     push: { endpoint: 'https://fcm.googleapis.com/fcm/send/mock-device', keys: { p256dh: ua.getPublicKey().toString('base64url'), auth: randomBytes(16).toString('base64url') } },
     createdAt: new Date().toISOString(),

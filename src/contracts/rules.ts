@@ -135,8 +135,16 @@ export const WATCH_POOL_WINDOW_MINUTES = 60;
 export const WATCH_POOL_EMPTY_USD = DEAD_RESERVE_USD;
 /** Token alerts are only for bags worth at least this on screen (when last seen with a price). */
 export const WATCH_MIN_BAG_USD = 1;
-/** A full sale that starts or stops finding a route must stay that way for this many checks in a row to alert. */
+/**
+ * A full sale that starts or stops finding a route must stay that way for this many checks in a row to alert; so must
+ * a token gone from the wallet, or a wallet under WATCH_MIN_BAG_USD (complete checks only).
+ */
 export const WATCH_CONFIRM_CHECKS = 2;
+/**
+ * "This wallet is now empty" (wallet_emptied): the wallet held at least this much on screen at the check before, and
+ * now holds under WATCH_MIN_BAG_USD in all.
+ */
+export const WATCH_EMPTIED_FROM_USD = 10;
 /** The same alert (kind and token, or kind and wallet) is not sent again within this long. */
 export const WATCH_COOL_DOWN_MINUTES = 360;
 /** A % real alert needs a complete check in which rows we could not quote hold under this share of the screen value. */
@@ -157,6 +165,9 @@ export const WATCH_RULE_TEXT = {
     `When the money in a token's pools falls by ${WATCH_POOL_DROP_PCT}% or more within ${WATCH_POOL_WINDOW_MINUTES} minutes ` +
     `(CoinGecko). Under $${WATCH_POOL_EMPTY_USD} counts as almost empty.`,
   pctRealBelow: 'When the share of your screen value that a sale gets right now falls under your line.',
+  tokensLeave:
+    `When a token you held leaves this wallet (none of it is left), and when the whole wallet drops from at least ` +
+    `$${WATCH_EMPTIED_FROM_USD} to under $${WATCH_MIN_BAG_USD} on screen. It must hold for ${WATCH_CONFIRM_CHECKS} checks in a row.`,
   quietHours: 'During quiet hours (UTC) alerts still appear in your list, but no notification is sent.',
   common:
     `Only tokens worth at least $${WATCH_MIN_BAG_USD} on screen. The first check sets the starting point; the same alert ` +

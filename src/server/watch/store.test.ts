@@ -22,7 +22,7 @@ const watch = (over: Partial<StoredWatch> = {}): StoredWatch => ({
   v: 1,
   watchId: newWatchId(),
   address: TEST_WALLET,
-  rules: { noBuyers: true, poolDropsByHalf: true, pctRealBelow: null, quietHours: null },
+  rules: { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: null, quietHours: null },
   enabled: true,
   push: { endpoint: 'https://fcm.googleapis.com/fcm/send/store-test', keys: { p256dh: createECDH('prime256v1').generateKeys().toString('base64url'), auth: randomBytes(16).toString('base64url') } },
   createdAt: '2026-12-03T12:00:00.000Z',
@@ -80,6 +80,28 @@ describe('WatchStore', () => {
     expect(fs.readdirSync(dir)).toEqual([]);
     expect(store.get(w.watchId)).toBeNull();
     expect(await store.remove(w.watchId)).toBe(false);
+  });
+
+  it('a file saved before the tokens-leave rule (no tokensLeave, no wallet state, older token memory) reads with the rule on', async () => {
+    const dir = tempDir();
+    const w = watch();
+    const oldRules: Partial<StoredWatch['rules']> = { ...w.rules };
+    delete oldRules.tokensLeave;
+    const oldMemory: Partial<StoredWatch['memory']> = { ...w.memory };
+    delete oldMemory.wallet;
+    const tokenMemory = { sale: 'route', pending: null, lastRoute: null, lastNoRoute: null, pools: [], screenUsd: 1520 };
+    const old = { ...w, rules: oldRules, memory: { ...oldMemory, tokens: { [TEST_WALLET]: tokenMemory } } };
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, `${w.watchId}.json`), JSON.stringify(old));
+    const store = new WatchStore(dir);
+    await store.load();
+    const got = store.get(w.watchId);
+    expect(got?.rules).toEqual({ ...oldRules, tokensLeave: true });
+    expect(got?.memory.wallet).toBeNull();
+    expect(got?.memory.tokens[TEST_WALLET]).toEqual({ ...tokenMemory, last: null, gone: 0 });
+    // The next save writes the new fields.
+    await store.put(got!);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, `${w.watchId}.json`), 'utf8')).rules.tokensLeave).toBe(true);
   });
 
   it('refuses a record that breaks the contract', async () => {

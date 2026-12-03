@@ -18,7 +18,7 @@ import { decryptPush, vapidClaims } from '../../../e2e/push-kit';
 
 const MIN = 60_000;
 const START = Date.parse('2026-12-03T12:00:00.000Z');
-const RULES: WatchRules = { noBuyers: true, poolDropsByHalf: true, pctRealBelow: null, quietHours: null };
+const RULES: WatchRules = { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: null, quietHours: null };
 const OTHER_WALLET = testMint(99);
 
 // ---------------------------------------------------------------- a browser, a server key pair, a mock push service
@@ -187,7 +187,7 @@ function scripted(reports: (WalletReport | 'down')[]) {
     asked.push(address);
     const r = reports.shift() ?? 'down';
     if (r === 'down') return { ok: false, error: { code: 'upstream_unavailable', message: 'down in this test', source: 'solana_rpc', retryAfterSec: null } };
-    return { ok: true, value: { report: r, reserves: new Map(), reused: false } };
+    return { ok: true, value: { report: r, reserves: new Map(), held: new Set(r.holdings.map((h) => h.token.mint)), reused: false } };
   };
   return { asked, view };
 }
@@ -228,6 +228,27 @@ describe('the watcher', () => {
     checkVapid(d[0]!);
     expect(d[0]!.headers.TTL).toBe(String(6 * 3600));
     expect(decrypt(d[0]!.body, a.ua, a.auth)).toEqual({ title: 'Lowtide', body: alert.text, url: '/watch', tag: alert.id });
+  });
+
+  it('a token that left, then the wallet emptied: listed and pushed like every alert, one wallet alert for the rest', async () => {
+    const dev = browser();
+    const s = await created(dev);
+    const rest = () => testReport([testHolding(2, 50, 49)]);
+    const script = scripted([sells(640), rest(), rest(), testReport([]), testReport([])]);
+    const w = new Watcher({ store: deps.store, view: script.view, send: pushes.send, now: () => clock, everyMinutes: 5 });
+    const outcomes = [];
+    for (let k = 0; k < 5; k++, clock += 5 * MIN) outcomes.push(...(await w.round()));
+    expect(outcomes.map((o) => o.alerts)).toEqual([0, 0, 1, 0, 1]);
+    const state = await getResult(s.watchId, 'ip', deps);
+    if (!state.ok) throw new Error('missing');
+    expect(WatchState.parse(state.value)).toEqual(state.value);
+    expect(state.value.alerts.map((a) => a.kind)).toEqual(['wallet_emptied', 'token_left']);
+    expect(state.value.alerts.map((a) => a.text)).toEqual([
+      'This wallet is now empty: it holds under $1 on screen. The check before it emptied found about $50.00 across 1 token.',
+      'TST1 left this wallet. The last check that saw it found 1.5K TST1, about $1,520 on screen; now there is none.',
+    ]);
+    const shown = pushes.service.delivered.map((d) => WatchPushPayload.parse(decrypt(d.body, dev.ua, dev.auth)));
+    expect(shown).toEqual([...state.value.alerts].reverse().map((a) => ({ title: 'Lowtide', body: a.text, url: '/watch', tag: a.id })));
   });
 
   it('in quiet hours the alert is listed but not pushed', async () => {

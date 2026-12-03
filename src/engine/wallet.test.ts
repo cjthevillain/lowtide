@@ -259,6 +259,9 @@ describe("the watcher's report (Engine.watchView)", () => {
     expect(own.value.report.holdings.every((h) => h.crossCheck.kind === 'not_checked')).toBe(true);
     expect(calls.filter((u) => u.includes('/quote?')).length).toBe(own.value.report.holdings.filter((h) => h.quote.kind === 'quoted' || h.quote.kind === 'no_route').length);
     expect(own.value.reserves.get(HIGH)).toEqual({ usd: 1500, at: expect.any(Number) });
+    // Every mint the balances showed (what the watcher judges tokens leaving by); empty accounts are not holdings.
+    expect([...own.value.held].sort()).toEqual([HIGH, BEHIND, TINY, IDLE_TOP, DRY].sort());
+    expect(own.value.held.has(EMPTY_SPL) || own.value.held.has(FROZEN_EMPTY) || own.value.held.has(EMPTY_T22)).toBe(false);
     // A visitor still gets a snapshot of their own (with the probes).
     expect(engine.startsWork({ kind: 'wallet', address: TEST_WALLET })).toBe(true);
   });

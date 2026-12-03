@@ -121,6 +121,11 @@ export class WalletSnapshot {
   /** CoinGecko prices of the sale currencies (USDC, wSOL), used to turn quote outputs into USD. */
   quoteCurrency = new Map<string, { usd: number; at: number; decimals: number }>();
   holdingsAt = 0;
+  /**
+   * Every mint the wallet holds any of (a balance above 0, frozen included, native SOL as wSOL), as read: rows that
+   * could not be priced or named are in here too. The watcher tells a token that left from a row it could not show.
+   */
+  held: ReadonlySet<string> = new Set();
   /** Whether rows get the cross-check probe (false in watch mode). */
   readonly probes: boolean;
   readonly budget: Budget | null;
@@ -237,6 +242,8 @@ export class WalletSnapshot {
       this.cleanup = { emptyAccounts: empties, frozenSkipped: frozenEmpties, reclaimableLamports: reclaim, accounts: emptyAccounts, at: this.holdingsAt };
       if (bal.value > 0) entry(WSOL_MINT).raw += BigInt(bal.value);
     }
+
+    this.held = new Set(entries.keys());
 
     // 2. Facts, prices, names, the lookalike index, the epoch and the network fee.
     const mints = [...entries.keys()];

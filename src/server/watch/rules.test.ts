@@ -3,31 +3,42 @@
  */
 import { describe, expect, it } from 'vitest';
 import { WATCH_COOL_DOWN_MINUTES, WatchAlert, type WatchRules } from '@/contracts';
+import { StoredWatch } from './store';
 import { TEST_WALLET, testHolding, testReport, testToken } from '@/contracts/test-factory';
-import { emptyMemory, evaluate, inQuietHours, minutesWords, seenIn, withNewAlerts, type TokenSeen, type WalletSeen, type WatchMemory } from './rules';
+import { WatchMemory as WatchMemorySchema, emptyMemory, evaluate, inQuietHours, minutesWords, seenIn, withNewAlerts, type TokenSeen, type WalletSeen, type WatchMemory } from './rules';
 
 const MIN = 60_000;
 const START = Date.parse('2026-12-03T12:00:00.000Z');
-const ALL: WatchRules = { noBuyers: true, poolDropsByHalf: true, pctRealBelow: 60, quietHours: null };
+const ALL: WatchRules = { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: 60, quietHours: null };
 const TOKEN = testToken(5, 'DELIA');
+/** Two more tokens (TEST DATA), so a token can leave without the wallet emptying. */
+const OTHER = testToken(6, 'OTHER');
+const THIRD = testToken(7, 'THIRD');
 const iso = (ms: number) => new Date(ms).toISOString();
 
 let n = 0;
 const newId = () => `al_test_${++n}`;
 
-/** One check's view of one token: on screen, the full sale (null = route, a number = what it gets), the pools. */
-function token(at: number, o: { screen?: number | null; gets?: number | null; noRoute?: boolean; pools?: number | null; mint?: string } = {}): TokenSeen {
-  const t = o.mint ? { ...TOKEN, mint: o.mint } : TOKEN;
+/** One check's view of one token: on screen, the full sale (null = route, a number = what it gets), the pools, the balance. */
+function token(
+  at: number,
+  o: { screen?: number | null; gets?: number | null; noRoute?: boolean; pools?: number | null; mint?: string; as?: typeof TOKEN; raw?: string; decimals?: number } = {},
+): TokenSeen {
+  const t = o.as ?? (o.mint ? { ...TOKEN, mint: o.mint } : TOKEN);
   return {
     mint: t.mint,
     token: t,
+    amount: { raw: o.raw ?? '13000000000000', decimals: o.decimals ?? 6 },
     screen: o.screen === null ? null : { value: o.screen ?? 1520, source: 'coingecko', at: iso(at) },
     sale: o.noRoute ? { kind: 'no_route', gets: { value: 0, source: 'jupiter', at: iso(at) } } : o.gets === null ? null : { kind: 'route', gets: { value: o.gets ?? 640, source: 'lowtide', from: ['jupiter', 'coingecko'], at: iso(at) } },
     pools: o.pools === null ? null : { usd: o.pools ?? 18_000, at },
   };
 }
-const wallet = (at: number, tokens: TokenSeen[], pct: number | null = 80): WalletSeen => ({
+/** One check of the wallet. By default complete, holding exactly its rows; `held` adds mints it holds but could not show. */
+const wallet = (at: number, tokens: TokenSeen[], pct: number | null = 80, o: { complete?: boolean; held?: string[] | null } = {}): WalletSeen => ({
   at,
+  complete: o.complete ?? true,
+  held: o.held === null ? null : [...tokens.map((t) => t.mint), ...(o.held ?? [])],
   tokens,
   pctReal: pct === null ? null : { value: pct, source: 'lowtide', from: ['coingecko', 'jupiter'], at: iso(at) },
   screenUsd: 2286,
@@ -102,9 +113,11 @@ describe('no buyers / buyers back', () => {
     expect(tiny.memory.tokens[TOKEN.mint]!.sale).toBe('no_route');
   });
 
-  it('a sold token is forgotten', () => {
+  it('a token that left is forgotten once that is confirmed', () => {
     const r = run([wallet(at(0), [token(at(0))]), wallet(at(1), [])]);
-    expect(r.memory.tokens).toEqual({});
+    expect(Object.keys(r.memory.tokens)).toEqual([TOKEN.mint]);
+    const confirmed = run([wallet(at(0), [token(at(0))]), wallet(at(1), []), wallet(at(2), [])]);
+    expect(confirmed.memory.tokens).toEqual({});
   });
 });
 
@@ -175,6 +188,145 @@ describe('% real under the line', () => {
   });
 });
 
+describe('tokens leave the wallet', () => {
+  const other = (k: number, screen = 500) => token(at(k), { as: OTHER, screen });
+
+  it('a token gone for two complete checks in a row alerts once, with the numbers of the last check that saw it', () => {
+    const r = run([wallet(at(0), [token(at(0)), other(0)]), wallet(at(1), [other(1)]), wallet(at(2), [other(2)]), wallet(at(3), [other(3)])]);
+    expect(r.alerts.map((a) => a.map((x) => x.kind))).toEqual([[], [], ['token_left'], []]);
+    const a = r.alerts[2]![0]!;
+    expect(WatchAlert.parse(a)).toEqual(a);
+    expect(a).toMatchObject({ kind: 'token_left', example: false, address: TEST_WALLET, token: TOKEN, changePct: null, windowMinutes: 10, source: 'solana_rpc' });
+    expect(a.from).toEqual({ value: 1520, source: 'coingecko', at: iso(at(0)) });
+    expect(a.to).toEqual({ value: 0, source: 'solana_rpc', at: iso(at(2)) });
+    expect(a.text).toBe('DELIA left this wallet. The last check that saw it found 13M DELIA, about $1,520 on screen; now there is none.');
+    expect(Object.keys(r.memory.tokens)).toEqual([OTHER.mint]);
+  });
+
+  it('one odd answer is not news; a check that did not finish, or whose balances are unknown, changes nothing', () => {
+    const r = run([
+      wallet(at(0), [token(at(0)), other(0)]),
+      wallet(at(1), [other(1)]),
+      wallet(at(2), [token(at(2)), other(2)]), // back: it was one bad answer
+      wallet(at(3), [other(3)]),
+      wallet(at(4), [other(4)], 80, { complete: false }),
+      wallet(at(5), [other(5)], 80, { held: null }),
+      wallet(at(6), [other(6)]),
+    ]);
+    expect(r.alerts.map((a) => a.map((x) => x.kind))).toEqual([[], [], [], [], [], [], ['token_left']]);
+    expect(r.alerts[6]![0]!.from).toEqual({ value: 1520, source: 'coingecko', at: iso(at(2)) });
+  });
+
+  it('a token still held but not shown as a row (no price or name this time) has not left', () => {
+    const r = run([wallet(at(0), [token(at(0)), other(0)]), wallet(at(1), [other(1)], 80, { held: [TOKEN.mint] }), wallet(at(2), [other(2)], 80, { held: [TOKEN.mint] })]);
+    expect(r.alerts.flat()).toEqual([]);
+    expect(r.memory.tokens[TOKEN.mint]).toMatchObject({ gone: 0, screenUsd: 1520 });
+  });
+
+  it('a partial decrease is not this alert', () => {
+    const r = run([0, 1, 2, 3].map((k) => wallet(at(k), [token(at(k), k ? { screen: 117, raw: '1000000000000' } : {}), other(k)])));
+    expect(r.alerts.flat()).toEqual([]);
+  });
+
+  it('a bag under $1 at its last check, or the rule off: no alert, and the token is forgotten', () => {
+    const leave = (screen: number) => [wallet(at(0), [token(at(0), { screen }), other(0)]), wallet(at(1), [other(1)]), wallet(at(2), [other(2)])];
+    const tiny = run(leave(0.6));
+    expect(tiny.alerts.flat()).toEqual([]);
+    expect(Object.keys(tiny.memory.tokens)).toEqual([OTHER.mint]);
+    expect(run(leave(1520), { ...ALL, tokensLeave: false }).alerts.flat()).toEqual([]);
+  });
+
+  it('the same token leaving again waits out the cool-down, then alerts if it is still gone', () => {
+    const checks = [wallet(at(0), [token(at(0)), other(0)]), wallet(at(1), [other(1)]), wallet(at(2), [other(2)])];
+    checks.push(wallet(at(3), [token(at(3)), other(3)]), wallet(at(4), [other(4)]), wallet(at(5), [other(5)])); // back, then gone again
+    const late = at(2) + WATCH_COOL_DOWN_MINUTES * MIN;
+    checks.push(wallet(late, [token(late, { as: OTHER, screen: 500 })]));
+    const r = run(checks);
+    expect(r.alerts.map((a) => a.map((x) => x.kind))).toEqual([[], [], ['token_left'], [], [], [], ['token_left']]);
+  });
+
+  it('native SOL counts like any token when it was a row', () => {
+    const sol = { ...testToken(8, 'SOL'), mint: 'So11111111111111111111111111111111111111112', name: 'Wrapped SOL' };
+    const r = run([wallet(at(0), [token(at(0), { as: sol, screen: 202, raw: '2800000000', decimals: 9 }), other(0)]), wallet(at(1), [other(1)]), wallet(at(2), [other(2)])]);
+    expect(r.alerts.flat().map((a) => a.text)).toEqual(['SOL left this wallet. The last check that saw it found 2.8 SOL, about $202.00 on screen; now there is none.']);
+  });
+});
+
+describe('the wallet emptied', () => {
+  const full = (k: number) => [token(at(k)), token(at(k), { as: OTHER, screen: 500 }), token(at(k), { as: THIRD, screen: 266 })];
+
+  it('from at least $10 to under $1 for two complete checks: one wallet alert instead of one per token', () => {
+    const dust = (k: number) => [token(at(k), { mint: testToken(9).mint, screen: 0.3 })];
+    const r = run([wallet(at(0), full(0)), wallet(at(1), dust(1)), wallet(at(2), dust(2)), wallet(at(3), dust(3))]);
+    expect(r.alerts.map((a) => a.map((x) => x.kind))).toEqual([[], [], ['wallet_emptied'], []]);
+    const a = r.alerts[2]![0]!;
+    expect(WatchAlert.parse(a)).toEqual(a);
+    expect(a).toMatchObject({ kind: 'wallet_emptied', token: null, changePct: null, windowMinutes: 10, source: 'lowtide' });
+    expect(a.from).toEqual({ value: 2286, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(at(0)) });
+    expect(a.to).toEqual({ value: 0.3, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(at(2)) });
+    expect(a.text).toBe('This wallet is now empty: it holds under $1 on screen. The check before it emptied found about $2,286 across 3 tokens.');
+    // The tokens that left are forgotten with it; nothing alerts again.
+    expect(Object.keys(r.memory.tokens)).toEqual([testToken(9).mint]);
+    expect(r.memory.wallet).toMatchObject({ empty: true, under: 0 });
+  });
+
+  it('under $10 before, an empty start, or the rule off: no wallet alert (token alerts still come)', () => {
+    const five = run([wallet(at(0), [token(at(0), { screen: 5 })]), wallet(at(1), []), wallet(at(2), [])]);
+    expect(five.alerts.map((a) => a.map((x) => x.kind))).toEqual([[], [], ['token_left']]);
+    expect(run([wallet(at(0), []), wallet(at(1), []), wallet(at(2), [])]).alerts.flat()).toEqual([]);
+    expect(run([wallet(at(0), full(0)), wallet(at(1), []), wallet(at(2), [])], { ...ALL, tokensLeave: false }).alerts.flat()).toEqual([]);
+  });
+
+  it('a price outage never reads as empty: a token worth $1 or more that is held without a price leaves it unjudged', () => {
+    const unpriced = (k: number) => [token(at(k), { screen: null })];
+    const r = run([wallet(at(0), full(0)), wallet(at(1), unpriced(1)), wallet(at(2), unpriced(2))]);
+    expect(r.alerts.map((a) => a.map((x) => x.token?.symbol))).toEqual([[], [], ['OTHER', 'THIRD']]);
+    expect(r.memory.wallet).toMatchObject({ empty: false, under: 0, before: { usd: 2286 } });
+  });
+
+  it('an incomplete check changes nothing; coming back above $1 starts over; the cool-down holds the next one', () => {
+    const r = run([
+      wallet(at(0), full(0)),
+      wallet(at(1), []),
+      wallet(at(2), [], 80, { complete: false }),
+      wallet(at(3), []),
+      wallet(at(4), full(4)), // refilled
+      wallet(at(5), []),
+      wallet(at(6), []), // emptied again within 6 hours: held back
+    ]);
+    expect(r.alerts.map((a) => a.map((x) => x.kind))).toEqual([[], [], [], ['wallet_emptied'], [], [], []]);
+    const late = at(3) + WATCH_COOL_DOWN_MINUTES * MIN;
+    const after = run([wallet(late, [])], ALL, r.memory);
+    expect(after.alerts.flat().map((a) => a.kind)).toEqual(['wallet_emptied']);
+  });
+});
+
+describe('watches saved before the tokens-leave rule', () => {
+  it('read as on, and their memory reads too (no wallet state, tokens without a last sighting)', () => {
+    const old = {
+      v: 1,
+      watchId: 'oldwatch-000000000000000001',
+      address: TEST_WALLET,
+      rules: { noBuyers: true, poolDropsByHalf: false, pctRealBelow: null, quietHours: null },
+      enabled: true,
+      push: { endpoint: 'https://fcm.googleapis.com/fcm/send/old', keys: { p256dh: `B${'A'.repeat(86)}`, auth: 'A'.repeat(22) } },
+      createdAt: iso(START),
+      lastCheckedAt: iso(START),
+      alerts: [],
+      memory: { tokens: { [TOKEN.mint]: { sale: 'route', pending: null, lastRoute: null, lastNoRoute: null, pools: [], screenUsd: 1520 } }, pct: null, sent: {} },
+    };
+    const w = StoredWatch.parse(JSON.parse(JSON.stringify(old)));
+    expect(w.rules.tokensLeave).toBe(true);
+    expect(w.memory.wallet).toBeNull();
+    expect(w.memory.tokens[TOKEN.mint]).toMatchObject({ last: null, gone: 0, screenUsd: 1520 });
+    // A token with no last sighting cannot say what left: it is forgotten quietly. The next one seen alerts as usual.
+    const r = run([wallet(at(1), [token(at(1), { as: OTHER, screen: 500 })]), wallet(at(2), [token(at(2), { as: OTHER, screen: 500 })])], w.rules, w.memory);
+    expect(r.alerts.flat()).toEqual([]);
+    expect(Object.keys(r.memory.tokens)).toEqual([OTHER.mint]);
+    expect(WatchMemorySchema.parse(r.memory)).toEqual(r.memory);
+  });
+});
+
 describe('what a report says to the rules', () => {
   it('reads tokens, the full sale and pool totals; judges % real only on a complete, well-quoted report', () => {
     const report = testReport([testHolding(1, 100, 99), testHolding(2, 50, null)]);
@@ -185,8 +337,14 @@ describe('what a report says to the rules', () => {
       ['TST2', 'no_route', 0, 50, null],
     ]);
     expect(seen.pctReal?.value).toBeCloseTo(66, 0);
+    expect(seen.complete).toBe(true);
+    expect(seen.tokens[0]!.amount).toEqual({ raw: report.holdings[0]!.amount.raw, decimals: report.holdings[0]!.amount.decimals });
     const partial = { ...report, progress: { ...report.progress, complete: false } };
     expect(seenIn(partial, pools, START).pctReal).toBeNull();
+    expect(seenIn(partial, pools, START).complete).toBe(false);
+    // The balances read: every mint held (rows it could not show too, plus its own rows); unknown without them.
+    expect(seen.held).toBeNull();
+    expect(seenIn(report, pools, START, new Set([testToken(3).mint])).held!.sort()).toEqual([testToken(1).mint, testToken(2).mint, testToken(3).mint].sort());
   });
 });
 
@@ -218,10 +376,19 @@ describe('alert lists and words', () => {
     expect([1, 50, 60, 120, 3000].map(minutesWords)).toEqual(['1 minute', '50 minutes', 'one hour', '2 hours', '2 days']);
   });
 
-  it('alert texts carry no advice words and never say safe', () => {
-    const r = run([wallet(at(0), [token(at(0), { pools: 18_000 })], 72), wallet(at(1), [token(at(1), { noRoute: true, pools: 5_000 })], 50), wallet(at(2), [token(at(2), { noRoute: true, pools: 50 })], 50)]);
-    const texts = r.alerts.flat().map((a) => a.text);
-    expect(texts.length).toBeGreaterThanOrEqual(3);
-    for (const s of texts) expect(s).not.toMatch(/\bsafe|\bbuy now\b|\byou should\b|\bguarantee|\bsell now\b/i);
+  it('alert texts carry no advice words, never say safe, and never guess why tokens left', () => {
+    const r = run([
+      wallet(at(0), [token(at(0), { pools: 18_000 }), token(at(0), { as: OTHER, screen: 500 })], 72),
+      wallet(at(1), [token(at(1), { noRoute: true, pools: 5_000 })], 50),
+      wallet(at(2), [token(at(2), { noRoute: true, pools: 50 })], 50),
+      wallet(at(3), []),
+      wallet(at(4), []),
+    ]);
+    const kinds = r.alerts.flat().map((a) => a.kind);
+    expect(kinds).toEqual(expect.arrayContaining(['no_buyers', 'pool_emptied', 'pct_real_below', 'token_left', 'wallet_emptied']));
+    for (const s of r.alerts.flat().map((a) => a.text)) {
+      expect(s).not.toMatch(/\bsafe|\bbuy now\b|\byou should\b|\bshould\b|\brecommend|\bguarantee|\bsell now\b/i);
+      expect(s).not.toMatch(/hack|drain|stolen|scam|wasn.t you|suspicious/i);
+    }
   });
 });

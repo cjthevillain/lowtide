@@ -49,6 +49,7 @@
   --color-up-tint: #0f2118; /* pill fill under up text */
   --color-warn-tint: #241c0c;
   --color-down-tint: #2a1213;
+  --color-accent-tint: #0b2129; /* pill fill under accent text: tokens leaving the wallet */
   --color-pressed: #c9c9ce; /* primary button, pressed */
   --color-on-light: #000000; /* text on primary button, accent chip, toast */
   --color-transparent: transparent;

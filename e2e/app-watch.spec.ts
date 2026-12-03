@@ -8,7 +8,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { TEST_WATCH_ID, walletReport, watchAlerts, watchConfig, watchState } from './app-data';
+import { TEST_WATCH_ID, emptyReport, walletReport, watchAlerts, watchConfig, watchLeftAlerts, watchLeftState, watchState } from './app-data';
 import type { WatchAlert } from '../src/contracts';
 import { mockWallet } from './app-mock';
 import { createdFrom, fakePush, mockWatchApi, pushCounts, storeWatchIds, storedWatchIds } from './watch-mock';
@@ -88,6 +88,8 @@ test.describe('watch', () => {
     await expect(turnOn).toBeVisible();
     expect((await pushCounts(page)).asked).toBe(0);
     const rules = page.getByTestId('rules');
+    // Tokens leaving the wallet: on for a new watch, like the pool rules.
+    await expect(rules.getByRole('switch', { name: 'Tokens leave this wallet' })).toBeChecked();
     await tap(rules.getByRole('switch', { name: 'My % real falls below a line' }));
     await rules.getByLabel('Alert below').selectOption('50');
     await expect(rules).toContainText('My % real falls below 50%');
@@ -100,7 +102,7 @@ test.describe('watch', () => {
     const post = api.calls.find((c) => c.method === 'POST' && c.path === '/api/watch');
     expect(post?.body).toMatchObject({
       address: TEST_WALLET,
-      rules: { noBuyers: true, poolDropsByHalf: true, pctRealBelow: 50, quietHours: null },
+      rules: { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: 50, quietHours: null },
       push: { endpoint: 'https://push.example.test/send/e2e-device', keys: { p256dh: expect.any(String), auth: expect.any(String) } },
     });
     expect(await storedWatchIds(page)).toEqual([TEST_WATCH_ID]);
@@ -257,7 +259,7 @@ test.describe('watch', () => {
       // Edits settle, then one PATCH carries them all; quiet hours go back to UTC (23:00 in Tokyo is 14:00 UTC).
       await expect.poll(() => patches().length).toBe(3);
       expect(patches()[2]).toEqual({
-        rules: { noBuyers: true, poolDropsByHalf: false, pctRealBelow: 60, quietHours: { from: '14:00', to: '06:00', timeZone: 'UTC' } },
+        rules: { noBuyers: true, poolDropsByHalf: false, tokensLeave: true, pctRealBelow: 60, quietHours: { from: '14:00', to: '06:00', timeZone: 'UTC' } },
       });
       await expect(note).toHaveText('Rules saved.');
       await expect(page.getByTestId('quiet-hours')).toHaveText('23:00 to 15:00 your time (Asia/Tokyo) · 14:00 to 06:00 UTC');
@@ -272,6 +274,55 @@ test.describe('watch', () => {
       expect(await storedWatchIds(page)).toEqual([]);
       await expect(page.getByRole('button', { name: 'Turn on alerts' })).toBeVisible();
       await expect(page.getByTestId('alert-row')).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+
+    test('tokens left the wallet: a Left wallet row and one Wallet empty row, in the accent colour; the rule switches off and on', async ({ page, errors }) => {
+      // TEST DATA: the wallet as it reads after the test alerts (no tokens left), and the two alerts the watcher's rules
+      // would send for it (replayed in src/server/watch/test-alerts.test.ts).
+      await mockWallet(page, TEST_WALLET, emptyReport());
+      const api = await mockWatchApi(page, { config: watchConfig(), watches: [watchLeftState()] });
+      await fakePush(page, { installed: true, permission: 'granted' });
+      await storeWatchIds(page, [TEST_WATCH_ID]);
+      await page.goto('/watch');
+      await expect(page.getByTestId('watch-status')).toHaveText('On · we check every 5 minutes');
+      const rows = page.getByTestId('alert-row');
+      const [empty, left] = watchLeftAlerts() as [WatchAlert, WatchAlert];
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0)).toHaveAttribute('data-kind', 'wallet_emptied');
+      await expect(rows.nth(0)).toContainText('Your wallet');
+      await expect(rows.nth(0)).toContainText('Wallet empty');
+      await expect(rows.nth(0)).toContainText(empty.text);
+      await expect(rows.nth(0)).toContainText('2 Dec, 18:42 UTC');
+      await expect(rows.nth(1)).toHaveAttribute('data-kind', 'token_left');
+      await expect(rows.nth(1)).toContainText(left.token!.name);
+      await expect(rows.nth(1)).toContainText('Left wallet');
+      await expect(rows.nth(1)).toContainText('DELIA left this wallet. The last check that saw it found 13M DELIA, about $1,520 on screen; now there is none.');
+      await expect(rows.nth(1)).toContainText('2 Dec, 18:22 UTC');
+      // Their own pill colour: accent text on the accent tint (design tokens), not the market alerts' up, down or warn.
+      for (const r of [rows.nth(0), rows.nth(1)]) {
+        const pill = r.locator('span.rounded-pill').filter({ hasText: /Left wallet|Wallet empty/ });
+        await expect(pill).toHaveCSS('color', 'rgb(98, 224, 255)');
+        await expect(pill).toHaveCSS('background-color', 'rgb(11, 33, 41)');
+      }
+      await expect(page.getByTestId('example-alert')).toHaveCount(0);
+      await expectNoSeriousA11y(page);
+
+      // The rule: off, then on again; each change saved with every other rule as it was.
+      const rules = page.getByTestId('rules');
+      const sw = rules.getByRole('switch', { name: 'Tokens leave this wallet' });
+      await expect(sw).toBeChecked();
+      const patches = () => api.calls.filter((c) => c.method === 'PATCH').map((c) => c.body);
+      const before = watchLeftState().subscription.rules;
+      await tap(sw);
+      await expect(sw).not.toBeChecked();
+      await expect.poll(() => patches().length).toBe(1);
+      expect(patches()[0]).toEqual({ rules: { ...before, tokensLeave: false } });
+      await expect(page.getByTestId('watch-note')).toHaveText('Rules saved.');
+      await tap(sw);
+      await expect.poll(() => patches().length).toBe(2);
+      expect(patches()[1]).toEqual({ rules: { ...before, tokensLeave: true } });
+      await expect(sw).toBeChecked();
       expect(errors).toEqual([]);
     });
 

@@ -21,7 +21,7 @@ import { T0, T1, TEST_WALLET, testToken } from './test-factory';
 const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
   r.success ? [] : r.error!.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
 
-const rules: WatchRules = { noBuyers: true, poolDropsByHalf: true, pctRealBelow: 60, quietHours: { from: '22:00', to: '07:00', timeZone: 'UTC' } };
+const rules: WatchRules = { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: 60, quietHours: { from: '22:00', to: '07:00', timeZone: 'UTC' } };
 // Keys made here, in memory, the way a browser makes them (P-256 public key, 16-byte auth secret).
 const push = {
   endpoint: 'https://fcm.googleapis.com/fcm/send/test-endpoint',
@@ -103,6 +103,40 @@ describe('Watch API contracts', () => {
     expect(issues(WatchState.safeParse({ ...state, alerts: [{ ...alert(1, T0), address: 'example-basket' }] })).join()).toMatch(/watch's wallet/);
     const many = Array.from({ length: WATCH_ALERTS_MAX + 1 }, (_, i) => alert(i, T0));
     expect(WatchState.safeParse({ ...state, alerts: many }).success).toBe(false);
+  });
+
+  it('tokens leaving: token_left names its token, wallet_emptied is about the whole wallet', () => {
+    const left: WatchAlert = {
+      ...alert(1, T1),
+      kind: 'token_left',
+      from: { value: 1520, source: 'coingecko', at: T0 },
+      to: { value: 0, source: 'solana_rpc', at: T1 },
+      changePct: null,
+      text: 'TST4 left this wallet. The last check that saw it found 13M TST4, about $1,520 on screen; now there is none.',
+      source: 'solana_rpc',
+    };
+    expect(issues(WatchAlert.safeParse(left))).toEqual([]);
+    expect(issues(WatchAlert.safeParse({ ...left, token: null })).join()).toMatch(/only wallet-wide alerts have no token/);
+    const empty: WatchAlert = {
+      ...left,
+      kind: 'wallet_emptied',
+      token: null,
+      from: { value: 2286, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: T0 },
+      to: { value: 0.2, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: T1 },
+      text: 'This wallet is now empty: it holds under $1 on screen. The check before it emptied found about $2,286 across 6 tokens.',
+      source: 'lowtide',
+    };
+    expect(issues(WatchAlert.safeParse(empty))).toEqual([]);
+    expect(issues(WatchAlert.safeParse({ ...empty, token: testToken(4) })).join()).toMatch(/only wallet-wide alerts have no token/);
+  });
+
+  it('the tokens-leave rule is on unless switched off; requests from before it existed read as on', () => {
+    const older: Partial<WatchRules> = { ...rules };
+    delete older.tokensLeave;
+    expect(WatchCreateRequest.parse({ address: TEST_WALLET, rules: older, push }).rules.tokensLeave).toBe(true);
+    expect(WatchUpdateRequest.parse({ rules: older }).rules?.tokensLeave).toBe(true);
+    expect(WatchUpdateRequest.parse({ rules: { ...rules, tokensLeave: false } }).rules?.tokensLeave).toBe(false);
+    expect(WatchCreateRequest.safeParse({ address: TEST_WALLET, rules: { ...rules, tokensLeave: 'yes' }, push }).success).toBe(false);
   });
 
   it('the push payload is titled Lowtide and opens a same-site path', () => {

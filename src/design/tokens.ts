@@ -21,6 +21,7 @@ export const colors = {
   'up-tint': '#0F2118',
   'warn-tint': '#241C0C',
   'down-tint': '#2A1213',
+  'accent-tint': '#0B2129',
   pressed: '#C9C9CE',
   'on-light': '#000000',
 } as const;
@@ -45,6 +46,7 @@ export const colorRoles: Record<ColorToken, string> = {
   'up-tint': 'Up pill fill',
   'warn-tint': 'Warn pill fill',
   'down-tint': 'Down pill fill',
+  'accent-tint': 'Accent pill fill: tokens leaving the wallet (Watch)',
   pressed: 'Primary button pressed',
   'on-light': 'Text on light fills',
 };

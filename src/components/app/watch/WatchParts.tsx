@@ -10,7 +10,7 @@ import { Icon } from "@/components/Icon";
 import { formatClockUtc } from "@/lib/format";
 import type { LoadError } from "../data/api";
 import { featureOffWords } from "../report/States";
-import { Pill, Spinner, TokenLogo, Toggle, buttonClass } from "../ui/primitives";
+import { Pill, Spinner, TokenLogo, Toggle, buttonClass, type PillTone } from "../ui/primitives";
 import { DEFAULT_PCT_REAL_BELOW, DEFAULT_QUIET_LOCAL, localToUtc, utcToLocal, type DevicePush } from "./watch-api";
 
 const KIND_WORDS: Record<WatchAlertKind, string> = {
@@ -20,14 +20,19 @@ const KIND_WORDS: Record<WatchAlertKind, string> = {
   no_buyers: "No buyers",
   buyers_returned: "Buyers back",
   pct_real_below: "% real dropped",
+  token_left: "Left wallet",
+  wallet_emptied: "Wallet empty",
 };
-const KIND_TONE: Record<WatchAlertKind, "up" | "down" | "warn"> = {
+/** Market alerts are up, down or warn; tokens leaving the wallet are accent: we say what moved, not whether it is bad. */
+const KIND_TONE: Record<WatchAlertKind, PillTone> = {
   pool_emptied: "down",
   pool_down: "down",
   pool_up: "up",
   no_buyers: "down",
   buyers_returned: "up",
   pct_real_below: "warn",
+  token_left: "accent",
+  wallet_emptied: "accent",
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -41,8 +46,16 @@ export const dayClockUtc = (iso: string) => {
 export function AlertRow({ alert, first }: { alert: WatchAlert; first: boolean }) {
   const change = alert.changePct !== null && (alert.kind === "pool_down" || alert.kind === "pool_up") ? ` ${Math.abs(Math.round(alert.changePct))}%` : "";
   return (
-    <li className={`flex min-h-row items-start gap-3 py-3 ${first ? "" : "border-t border-hairline"}`} data-testid="alert-row">
-      {alert.token ? <TokenLogo token={alert.token} size={40} /> : <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />}
+    <li className={`flex min-h-row items-start gap-3 py-3 ${first ? "" : "border-t border-hairline"}`} data-testid="alert-row" data-kind={alert.kind}>
+      {alert.token ? (
+        <TokenLogo token={alert.token} size={40} />
+      ) : alert.kind === "wallet_emptied" ? (
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-accent-tint text-accent" aria-hidden>
+          <Icon name="wallet" size={20} />
+        </span>
+      ) : (
+        <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <span className="truncate text-body font-medium text-fg-1">{alert.token?.name ?? "Your wallet"}</span>
@@ -223,6 +236,9 @@ export function RulesList({ rules, onChange, disabled }: { rules: WatchRules; on
       </RuleRow>
       <RuleRow label="Pool drops by half">
         <Toggle checked={rules.poolDropsByHalf} onChange={(v) => onChange({ ...rules, poolDropsByHalf: v })} label="Pool drops by half" disabled={disabled} />
+      </RuleRow>
+      <RuleRow label="Tokens leave this wallet">
+        <Toggle checked={rules.tokensLeave} onChange={(v) => onChange({ ...rules, tokensLeave: v })} label="Tokens leave this wallet" disabled={disabled} />
       </RuleRow>
       <RuleRow label={rules.pctRealBelow === null ? "My % real falls below a line" : `My % real falls below ${rules.pctRealBelow}%`}>
         <Toggle

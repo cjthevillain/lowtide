@@ -197,8 +197,8 @@ export function localToUtc(hhmm: string, today = new Date()): string {
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
-/** The rules a new watch starts with: both pool alerts on, the % real line and quiet hours off. */
-export const DEFAULT_RULES: WatchRules = { noBuyers: true, poolDropsByHalf: true, pctRealBelow: null, quietHours: null };
+/** The rules a new watch starts with: no buyers, pool drops and tokens leaving on; the % real line and quiet hours off. */
+export const DEFAULT_RULES: WatchRules = { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: null, quietHours: null };
 /** Where the % real line starts when it is switched on, and the quiet hours (local time). */
 export const DEFAULT_PCT_REAL_BELOW = 60;
 export const DEFAULT_QUIET_LOCAL = { from: "22:00", to: "07:00" } as const;

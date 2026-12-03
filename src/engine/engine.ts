@@ -32,9 +32,10 @@ export type EngineResult<T> = { ok: true; value: T } | { ok: false; error: ApiEr
 
 /**
  * What the watcher reads for one wallet: the finished report, each row's pool total (CoinGecko's total reserve, which
- * the report itself does not carry), and whether a visitor's snapshot was reused (no new upstream calls).
+ * the report itself does not carry), every mint the wallet holds any of (rows the report could not price or name
+ * included), and whether a visitor's snapshot was reused (no new upstream calls).
  */
-export type WatchView = { report: WalletReport; reserves: Map<string, { usd: number; at: number }>; reused: boolean };
+export type WatchView = { report: WalletReport; reserves: Map<string, { usd: number; at: number }>; held: ReadonlySet<string>; reused: boolean };
 
 /** The watcher waits this long at most for a report to finish (its quotes start within WATCH_QUOTE_DEADLINE_MS). */
 export const WATCH_SETTLE_MS = WATCH_QUOTE_DEADLINE_MS + 30_000;
@@ -199,7 +200,7 @@ export class Engine {
     const parsed = WalletReport.safeParse(walletReportOf(s, this.health(), this.ctx.now()));
     if (!parsed.success) return this.internal('watch report', parsed.error.issues);
     const reserves = new Map(s.rows.flatMap((r) => (r.totalReserve ? [[r.mint, r.totalReserve] as const] : [])));
-    return { ok: true, value: { report: parsed.data, reserves, reused: visitor !== null } };
+    return { ok: true, value: { report: parsed.data, reserves, held: s.held, reused: visitor !== null } };
   }
 
   /**

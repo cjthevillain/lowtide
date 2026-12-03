@@ -109,7 +109,7 @@ async function turnOn(page: Page, request: APIRequestContext, endpoint: string):
   expect(ids).toHaveLength(1);
   const w = await serverWatch(request, ids[0]!);
   expect(w).toMatchObject({
-    subscription: { address: TEST_WALLET, enabled: true, push: 'on', rules: { noBuyers: true, poolDropsByHalf: true, pctRealBelow: null, quietHours: null } },
+    subscription: { address: TEST_WALLET, enabled: true, push: 'on', rules: { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: null, quietHours: null } },
     alerts: [],
     lastCheckedAt: null,
   });
@@ -167,9 +167,12 @@ test.describe('Watch against the real API (mock push service)', () => {
     // Change the rules (saved once the edits settle).
     const rules = page.getByTestId('rules');
     await tap(rules.getByRole('switch', { name: 'Pool drops by half' }));
+    await tap(rules.getByRole('switch', { name: 'Tokens leave this wallet' }));
     await tap(rules.getByRole('switch', { name: 'My % real falls below a line' }));
     await rules.getByLabel('Alert below').selectOption('50');
-    await expect.poll(async () => (await serverWatch(request, id))?.subscription.rules).toEqual({ noBuyers: true, poolDropsByHalf: false, pctRealBelow: 50, quietHours: null });
+    await expect
+      .poll(async () => (await serverWatch(request, id))?.subscription.rules)
+      .toEqual({ noBuyers: true, poolDropsByHalf: false, tokensLeave: false, pctRealBelow: 50, quietHours: null });
     await expect(note).toHaveText('Rules saved.');
     expect(await serverWatch(request, id)).toMatchObject({ subscription: { enabled: false } });
     await expectNoSeriousA11y(page);

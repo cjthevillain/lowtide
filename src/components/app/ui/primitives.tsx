@@ -35,14 +35,17 @@ export function Spinner({ size = 16, className = "" }: { size?: number; classNam
 
 // ---------------------------------------------------------------- pills and dots
 
-const PILL: Record<Tone, string> = {
+/** The status tones, plus accent: Watch alerts about tokens leaving the wallet (neither good nor bad news by itself). */
+export type PillTone = Tone | "accent";
+const PILL: Record<PillTone, string> = {
   up: "bg-up-tint text-up",
   warn: "bg-warn-tint text-warn",
   down: "bg-down-tint text-down",
   neutral: "bg-surface-3 text-fg-2",
+  accent: "bg-accent-tint text-accent",
 };
 
-export function Pill({ tone, children, className = "" }: { tone: Tone; children: ReactNode; className?: string }) {
+export function Pill({ tone, children, className = "" }: { tone: PillTone; children: ReactNode; className?: string }) {
   return (
     <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2 text-footnote font-medium ${PILL[tone]} ${className}`}>
       <span aria-hidden className="size-1.5 rounded-pill bg-current" />

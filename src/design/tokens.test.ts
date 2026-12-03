@@ -32,6 +32,7 @@ describe('design tokens', () => {
     expect(contrast(colors.up, colors['up-tint'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.warn, colors['warn-tint'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.down, colors['down-tint'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.accent, colors['accent-tint'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors['fg-2'], colors['surface-3'])).toBeGreaterThanOrEqual(4.5);
     for (const fill of [colors['fg-1'], colors.pressed, colors.accent]) expect(contrast(colors['on-light'], fill)).toBeGreaterThanOrEqual(4.5);
   });

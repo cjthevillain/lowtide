@@ -725,7 +725,7 @@ export function watchState(over: Partial<WatchState> = {}): WatchState {
     subscription: {
       address: TEST_WALLET,
       enabled: true,
-      rules: { noBuyers: true, poolDropsByHalf: true, pctRealBelow: 60, quietHours: { from: '21:00', to: '06:00', timeZone: 'UTC' } },
+      rules: { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: 60, quietHours: { from: '21:00', to: '06:00', timeZone: 'UTC' } },
       push: 'on',
     },
     alerts: watchAlerts(),
@@ -733,4 +733,59 @@ export function watchState(over: Partial<WatchState> = {}): WatchState {
     checkEveryMinutes: 5,
     ...over,
   };
+}
+
+/**
+ * Alerts about tokens leaving the test wallet, newest first. TEST DATA: the watcher has not sent these, and no token
+ * left any wallet. Both start from the recorded reading of 2 Dec 18:12 UTC (the recorded balances and screen values of
+ * the example basket, as in walletReport) and end at made-up later checks, 5 minutes apart:
+ *
+ *  - DELIA, token_left: the balances show none of it at 18:17 and 18:22 (two complete checks, WATCH_CONFIRM_CHECKS).
+ *  - wallet_emptied: the five other tokens are there at 18:32 (their recorded screen values); the balances show none of
+ *    them at 18:37 and 18:42. The wallet alert replaces their five token_left alerts.
+ *
+ * src/server/watch/test-alerts.test.ts replays both through the watcher's own rules.
+ */
+export function watchLeftAlerts(): WatchAlert[] {
+  const r = walletReport();
+  const t0 = Date.parse(startedAt(RECORDED));
+  const delia = bySymbol(r, 'DELIA');
+  const rest = r.holdings.filter((h) => h.token.mint !== delia.token.mint);
+  const restUsd = rest.reduce((sum, h) => sum + h.onScreenUsd.value!, 0);
+  const both = ['solana_rpc', 'coingecko'] as ('coingecko' | 'solana_rpc')[];
+  return [
+    {
+      id: 'alert_wallet_empty_0001',
+      kind: 'wallet_emptied',
+      example: false,
+      address: TEST_WALLET,
+      token: null,
+      from: { value: restUsd, source: 'lowtide', from: both, at: isoAt(t0 + 20 * MIN) },
+      to: { value: 0, source: 'lowtide', from: both, at: isoAt(t0 + 30 * MIN) },
+      changePct: null,
+      windowMinutes: 10,
+      at: isoAt(t0 + 30 * MIN),
+      text: 'This wallet is now empty: it holds under $1 on screen. The check before it emptied found about $2,174 across 5 tokens.',
+      source: 'lowtide',
+    },
+    {
+      id: 'alert_delia_left_0001',
+      kind: 'token_left',
+      example: false,
+      address: TEST_WALLET,
+      token: delia.token,
+      from: { value: delia.onScreenUsd.value!, source: 'coingecko', at: isoAt(t0) },
+      to: { value: 0, source: 'solana_rpc', at: isoAt(t0 + 10 * MIN) },
+      changePct: null,
+      windowMinutes: 10,
+      at: isoAt(t0 + 10 * MIN),
+      text: 'DELIA left this wallet. The last check that saw it found 13M DELIA, about $1,520 on screen; now there is none.',
+      source: 'solana_rpc',
+    },
+  ];
+}
+
+/** The test wallet's watch after its tokens left (the two alerts above), with every rule on. TEST DATA. */
+export function watchLeftState(over: Partial<WatchState> = {}): WatchState {
+  return watchState({ alerts: watchLeftAlerts(), ...over });
 }
