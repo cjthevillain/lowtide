@@ -486,9 +486,9 @@ export function SeaShare() {
             </ul>
           </div>
           <div className="sg-share-cards" data-reveal="group">
-            <ShareCard pct={pct} variant="wide" ri={0} />
+            <ShareCard pct={pct} variant="wide" ri={0} live />
             <span className="sg-only-d" data-ri="1">
-              <ShareCard pct={pct} variant="square" />
+              <ShareCard pct={pct} variant="square" live />
             </span>
             <ul className="sg-bullets sg-bullets-acc sg-only-m">
               {["Wide for X, square for chats", "The link is a Solana Action (Blink) too"].map((t) => (

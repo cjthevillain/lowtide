@@ -5,9 +5,11 @@
  * Styles: sea.css (linked by the route), scoped to the .sg root: light by default, dark under
  * prefers-color-scheme: dark. Live numbers: live.tsx (one example-basket snapshot).
  * Motion: sea-motion.ts (the switch in the head, the reveals after hydration) and the motion part of sea.css.
+ * Without JavaScript the live slots show one still line instead of placeholders (NoScript.tsx).
  */
 import { IosInstallHint } from "./InstallHint";
 import { LiveExampleProvider } from "./live";
+import { NoScriptStyle } from "./NoScript";
 import { SeaApp } from "./SeaApp";
 import { SeaChapters } from "./SeaChapters";
 import { SeaHero, SeaNav } from "./SeaHero";
@@ -22,6 +24,7 @@ export function Landing() {
       {/* The dark theme's bar colour; the light one is in the route's head (React keeps both in <head>). */}
       <meta name="theme-color" content="#0C0D10" media="(prefers-color-scheme: dark)" />
       <div className="sg">
+        <NoScriptStyle />
         <a href="#main" className="sg-skip">
           Skip to content
         </a>

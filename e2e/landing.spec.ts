@@ -3,6 +3,7 @@ import { CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_TEXT, CURVE_POINTS_TARGET, DEAD
 import { EXAMPLE_ADDRESS } from '../src/contracts/constants';
 import { EMPTY, INVALID } from '../src/components/landing/AddressForm';
 import { S4_TABS } from '../src/components/landing/landing-flags';
+import { NO_SCRIPT_LINE } from '../src/components/landing/NoScript';
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from '../scripts/ci/copy-rules.mjs';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
@@ -94,6 +95,38 @@ test.describe('landing (Sea glass)', () => {
       await expect(credit(page, id).getByRole('link', { name: 'CoinGecko API' }), id).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
     }
     expect(unexpected(errors)).toEqual([]);
+  });
+
+  test('with JavaScript the still line for JavaScript-off is never drawn or read, and the placeholders show as before while the snapshot loads', async ({ page, errors }, testInfo) => {
+    await mockLanding(page);
+    const isFirst = (u: URL) => u.pathname === '/api/wallet/example-basket';
+    const held: Route[] = [];
+    await page.route(isFirst, (r) => void held.push(r));
+    const neverThere = async (when: string) => {
+      await expect(page.locator('.sg-nojs'), when).toHaveCount(0);
+      await expect(page.getByText(NO_SCRIPT_LINE), when).toHaveCount(0);
+      expect(await page.locator('body').innerText(), when).not.toContain('load with JavaScript');
+      expect(await page.locator('body').ariaSnapshot(), when).not.toContain('load with JavaScript');
+      // The JavaScript-off style never applies: every live slot's content is drawn.
+      for (const el of await page.locator('.sg-live > :not(noscript)').all()) await expect(el, when).toHaveCSS('visibility', 'visible');
+    };
+    await page.goto('/');
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    const peek = page.getByTestId('peek');
+    await expect(peek.locator('.sg-skel').first()).toBeVisible();
+    await expect(peek.getByText('Example · Asking for live sell quotes…')).toBeVisible();
+    if (testInfo.project.name === 'desktop') await expect(page.getByTestId('app-wallet').getByRole('cell', { name: 'Asking for live sell quotes…' })).toBeVisible();
+    await expect(page.getByTestId('share-card-wide').first()).toContainText('This example basket: Not available.');
+    await neverThere('while loading');
+    await page.unroute(isFirst);
+    for (const r of held) await r.fallback();
+    await expect(page.getByTestId('peek-value')).toHaveText(IF_SOLD);
+    await neverThere('once loaded');
+    expect(unexpected(errors)).toEqual([]);
+    // The server HTML carries the line (hero, S4, both S7 cards) and its style, both only for a browser without JavaScript.
+    const html = await (await page.request.get('/')).text();
+    expect(html.match(/<noscript><span class="sg-nojs">/g)).toHaveLength(4);
+    expect(html.match(/<noscript><style>/g)).toHaveLength(1);
   });
 
   test('every status pill carries a word, not colour alone', async ({ page }) => {

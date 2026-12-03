@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, revealAll, settled, test } from './fixtures';
+import type { Locator, Page } from '@playwright/test';
+import { NO_SCRIPT_LINE } from '../src/components/landing/NoScript';
+import { expect, expectNoSeriousA11yWithoutScripts, revealAll, settled, test } from './fixtures';
 import { fixture, mockLanding, unexpected } from './landing-mock';
 
 /**
@@ -15,6 +16,40 @@ const PCT = String(Math.floor(fixture.totals.pctReal.value!));
 const ARMED = '[data-rv],[data-rvg],[data-rw],[data-play="wait"],[data-play="in"]';
 const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's11'];
 const amount = (s: string) => Number(s.replace(/[^0-9.]/g, ''));
+/** The Sea glass text-2 colour of each scheme (sea.css). */
+const TEXT_2 = { light: 'rgb(59, 63, 73)', dark: 'rgb(201, 205, 212)' } as const;
+
+/** WCAG contrast of an element's text colour on the first solid background behind it (its own or an ancestor's). */
+const contrastOnSurface = (el: Locator) =>
+  el.evaluate((node) => {
+    const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = (c: string) => {
+      const [r, g, b] = rgb(c).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    let surface = 'rgb(255, 255, 255)';
+    for (let a: Element | null = node; a; a = a.parentElement) {
+      const c = getComputedStyle(a).backgroundColor;
+      if ((rgb(c)[3] ?? 1) === 1) {
+        surface = c;
+        break;
+      }
+    }
+    const [hi, lo] = [lum(getComputedStyle(node).color), lum(surface)].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  });
+
+/** The heights of the windows with live numbers: the hero peek, the S4 window, the S7 share cards (0 when not shown). */
+const windowHeights = (page: Page) =>
+  page.evaluate(() => {
+    const at: Record<string, string> = {
+      peek: '[data-testid="peek"]',
+      app: '[data-testid="s4"] .sg-win',
+      'share wide': '[data-testid="s7"] [data-testid="share-card-wide"]',
+      'share square': '[data-testid="s7"] [data-testid="share-card-square"]',
+    };
+    return Object.fromEntries(Object.entries(at).map(([k, sel]) => [k, document.querySelector(sel)?.getBoundingClientRect().height ?? -1]));
+  });
 
 type Seen = { peek: string[]; peekPct: string[]; stepPct: string[]; countUps: number };
 
@@ -47,9 +82,12 @@ const seenOf = (page: Page) => page.evaluate(() => (window as unknown as { __see
 const unsettled = (page: Page) =>
   page.evaluate(() => {
     const faint: string[] = [];
+    // Without JavaScript (the still line is drawn) the live slots' placeholders are hidden on purpose under it.
+    const still = document.querySelector('.sg-nojs') ? '.sg-live > :not(noscript)' : null;
     for (const el of document.querySelectorAll('.sg *')) {
       // Decor, screen-reader text, closed answers and SVG parts (the logo's water clip) are not reading content.
       if (!(el instanceof HTMLElement) || el.closest('[aria-hidden="true"], [hidden], .sg-sr, .sg-qa:not(.is-open) .sg-qa-a')) continue;
+      if (still && el.closest(still)) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || r.bottom < 0 || r.top > window.innerHeight) continue;
       const cs = getComputedStyle(el);
@@ -103,6 +141,74 @@ test.describe('landing motion', () => {
         await page.evaluate((y) => window.scrollTo(0, y), y);
         expect((await unsettled(page)).faint, `at ${y}px`).toEqual([]);
       }
+    });
+
+    test('each live slot shows one still line instead of placeholders: centred, 15/22 in text-2, every window at its loaded height', async ({
+      page,
+      browser,
+      baseURL,
+      isMobile,
+      hasTouch,
+    }, testInfo) => {
+      // The same page with JavaScript and the snapshot in, for the loaded heights (a new context takes this file's
+      // options unless told otherwise).
+      const ref = await browser.newContext({ baseURL, isMobile, hasTouch, javaScriptEnabled: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      const loaded = await ref.newPage();
+      await loaded.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
+      await mockLanding(loaded);
+      const sizes: [number, number][] = testInfo.project.name === 'mobile' ? [[390, 844]] : [[1440, 900], [768, 1024]];
+      for (const [width, height] of sizes) {
+        for (const scheme of ['light', 'dark'] as const) {
+          const at = `${width} ${scheme}`;
+          for (const p of [page, loaded]) {
+            await p.setViewportSize({ width, height });
+            await p.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+            await p.goto('/');
+          }
+          await expect(loaded.getByTestId('peek-value')).toHaveText(IF_SOLD);
+
+          // The hero peek, the S4 window's body, the S7 share card's middle (and the square card's, from 1280).
+          const slots = page.locator('.sg-live').locator('visible=true');
+          await expect(slots, at).toHaveCount(width >= 1280 ? 4 : 3);
+          for (const slot of await slots.all()) {
+            const line = slot.locator(':scope > noscript > .sg-nojs');
+            await expect(line, at).toHaveText(NO_SCRIPT_LINE);
+            await expect(line, at).toBeVisible();
+            await expect(line, at).toHaveCSS('font-size', '15px');
+            await expect(line, at).toHaveCSS('line-height', '22px');
+            await expect(line, at).toHaveCSS('color', TEXT_2[scheme]);
+            // Centred: the words sit in the middle of the slot, both ways.
+            const off = await slot.evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              const words = document.createRange();
+              words.selectNodeContents(el.querySelector('.sg-nojs')!);
+              const t = words.getBoundingClientRect();
+              return { x: Math.abs(t.left + t.width / 2 - (box.left + box.width / 2)), y: Math.abs(t.top + t.height / 2 - (box.top + box.height / 2)) };
+            });
+            expect(off.x, `${at}: across`).toBeLessThanOrEqual(1);
+            expect(off.y, `${at}: down`).toBeLessThanOrEqual(1);
+            // axe skips what is inside <noscript>, so the line's contrast is checked here, on the surface under it.
+            expect(await contrastOnSurface(line), `${at}: contrast`).toBeGreaterThanOrEqual(4.5);
+            // Nothing else in the slot is drawn: no icon, no placeholder.
+            await expect(slot.locator(':scope > :not(noscript), :scope > :not(noscript) *').locator('visible=true'), at).toHaveCount(0);
+          }
+          await expect(page.locator('.sg-live .sg-skel').locator('visible=true'), at).toHaveCount(0);
+          const asking = page.locator('.sg-live').getByText('Asking for live sell quotes');
+          expect(await asking.count(), at).toBeGreaterThan(0);
+          for (const t of await asking.all()) await expect(t, at).toBeHidden();
+          for (const t of await page.getByTestId('s7').getByText('Not available').all()) await expect(t, at).toBeHidden();
+
+          // Every window keeps the height it has once the live numbers are in.
+          const off = await windowHeights(page);
+          const on = await windowHeights(loaded);
+          for (const k of Object.keys(on)) expect(Math.abs(off[k]! - on[k]!), `${at}: ${k} ${off[k]} vs ${on[k]}`).toBeLessThanOrEqual(2);
+
+          const { scroll, vw } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));
+          expect(scroll, `${at}: sideways scroll`).toBeLessThanOrEqual(vw);
+          await expectNoSeriousA11yWithoutScripts(page);
+        }
+      }
+      await ref.close();
     });
   });
 

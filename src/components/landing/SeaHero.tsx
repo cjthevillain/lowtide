@@ -19,6 +19,7 @@ import { Credit } from "./CreditLine";
 import { utcTime } from "./format-time";
 import { quotesIn, useLive, type Live } from "./live";
 import { NavConnect } from "./NavConnect";
+import { NoScriptLine } from "./NoScript";
 import { wholePct } from "./pct";
 import { ArcGauge, Cents, GapBar, Logo, SeaLockup, SeaPill, money, pctRealWords } from "./SeaParts";
 import { barWeights, peekRows, quotedAt, type PeekRow } from "./sea-view";
@@ -375,7 +376,7 @@ function PeekCard({ report }: { report: Live<WalletReport> }) {
   const ref = useRef<HTMLDivElement>(null);
   const [phase, rest] = usePeekDrain(report, ref);
   return (
-    <div className="sg-peek" data-testid="peek" aria-busy={busy || undefined} role="group" aria-label="Example basket, live" ref={ref}>
+    <div className="sg-peek sg-live" data-testid="peek" aria-busy={busy || undefined} role="group" aria-label="Example basket, live" ref={ref}>
       <div className="sg-peek-l">
         {phase !== "rest" && report.state === "ready" ? (
           <Draining report={report} going={phase === "drain"} onDone={rest} />
@@ -387,6 +388,7 @@ function PeekCard({ report }: { report: Live<WalletReport> }) {
         )}
       </div>
       <PeekRows report={report} />
+      <NoScriptLine />
     </div>
   );
 }

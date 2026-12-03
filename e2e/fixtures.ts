@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import axe from 'axe-core';
 
 /** A generated 32-byte key (all bytes 7), not anybody's wallet. Listed in scripts/ci/public-addresses.json. */
 export const TEST_WALLET = 'US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx';
@@ -56,14 +57,42 @@ export async function revealAll(page: Page) {
   await expect(page.locator(armed)).toHaveCount(0);
 }
 
-/** Fail on serious or critical axe violations (WCAG 2.1 A and AA), checked once the page is at rest. */
-export async function expectNoSeriousA11y(page: Page) {
-  await revealAll(page);
-  await settled(page);
-  const { violations } = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+const A11Y_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+function expectNoSerious(violations: axe.Result[]) {
   const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(
     bad.map((v) => `${v.impact}: ${v.id} (${v.nodes.length}) ${v.help} -> ${v.nodes[0]?.target.join(' ')}`),
     'axe serious/critical violations',
   ).toEqual([]);
+}
+
+/** Fail on serious or critical axe violations (WCAG 2.1 A and AA), checked once the page is at rest. */
+export async function expectNoSeriousA11y(page: Page) {
+  await revealAll(page);
+  await settled(page);
+  const { violations } = await new AxeBuilder({ page: page as never }).withTags(A11Y_TAGS).analyze();
+  expectNoSerious(violations);
+}
+
+/**
+ * The same check on a page loaded without JavaScript (the page is at rest from the start). Such a page fires no
+ * timers or events, so AxeBuilder refuses it; axe-core itself runs once this page's timers are promise callbacks
+ * (swapped in by the test, after the page has loaded). axe skips what is inside <noscript>: test that content directly.
+ */
+export async function expectNoSeriousA11yWithoutScripts(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { setTimeout: unknown; clearTimeout: unknown };
+    w.setTimeout = (run: (...args: unknown[]) => void, _ms?: number, ...args: unknown[]) => {
+      void Promise.resolve().then(() => run(...args));
+      return 0;
+    };
+    w.clearTimeout = () => {};
+  });
+  await page.evaluate(axe.source);
+  const { violations } = await page.evaluate(
+    (tags) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: 'tag', values: tags } }),
+    A11Y_TAGS,
+  );
+  expectNoSerious(violations);
 }

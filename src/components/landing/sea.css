@@ -2404,6 +2404,28 @@ html:has(.sg) {
   line-height: 14px;
 }
 
+/* ---------------------------------------------------------------- without JavaScript */
+
+/* The still line over each live slot (NoScript.tsx; only ever drawn with JavaScript off): 15/22, text-2, centred. */
+.sg-nojs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 32px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--t2);
+}
+.sg-card-mid .sg-nojs {
+  padding: 0;
+}
+
 /* ---------------------------------------------------------------- S8 nothing hidden */
 
 .sg-hidden {

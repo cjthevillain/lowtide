@@ -17,6 +17,7 @@ import { networkFeePerSale } from "@/components/app/data/report";
 import { formatLoss, formatSol } from "@/lib/format";
 import { SourceLine } from "./CreditLine";
 import { quotesIn, useLive, type Live } from "./live";
+import { NoScriptLine } from "./NoScript";
 import { wholePct } from "./pct";
 import { GaugeCard, SummaryHead } from "./SeaHero";
 import { Kicker, Logo, SeaPill, money } from "./SeaParts";
@@ -309,16 +310,18 @@ export function SeaApp() {
         </div>
         {S4_TABS ? (
           <>
-            <div role="tabpanel" id="sg-panel-wallet" aria-labelledby="sg-tab-wallet" hidden={view !== "wallet"} className={panelClass("wallet")}>
+            <div role="tabpanel" id="sg-panel-wallet" aria-labelledby="sg-tab-wallet" hidden={view !== "wallet"} className={`${panelClass("wallet")} sg-live`}>
               <WalletView report={report} onShare={() => pick("share", true)} />
+              <NoScriptLine />
             </div>
             <div role="tabpanel" id="sg-panel-share" aria-labelledby="sg-tab-share" hidden={view !== "share"} className={panelClass("share")}>
               <ShareView report={report} />
             </div>
           </>
         ) : (
-          <div className="sg-panel" data-testid="app-wallet">
+          <div className="sg-panel sg-live" data-testid="app-wallet">
             <WalletView report={report} />
+            <NoScriptLine />
           </div>
         )}
       </div>
