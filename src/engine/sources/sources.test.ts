@@ -28,6 +28,7 @@ const quote = (inAmount: string, outAmount: string) => ({
   inAmount,
   outputMint: USDC,
   outAmount,
+  otherAmountThreshold: String((BigInt(outAmount) * 9950n) / 10000n),
   priceImpactPct: '0.001',
   slippageBps: 50,
   routePlan: [{ swapInfo: { ammKey: POOL, label: 'Test', inputMint: JUP, outputMint: USDC, inAmount, outAmount }, percent: 100 }],
@@ -37,8 +38,8 @@ describe('Jupiter quotes: route, no route and error are three different answers'
   it('a route carries the legs and the output as BigInt', async () => {
     const { ctx } = ctxWith(async () => res(200, quote('1000000', '250000')));
     const q = await new Jupiter(ctx).quote(JUP, USDC, 1_000_000n);
-    expect(q).toMatchObject({ kind: 'route', outAmount: 250_000n, inAmount: 1_000_000n });
-    if (q.kind === 'route') expect(q.legs).toEqual([{ ammKey: POOL, label: 'Test', inputMint: JUP, outputMint: USDC, inAmount: 1_000_000n, outAmount: 250_000n }]);
+    expect(q).toMatchObject({ kind: 'route', outAmount: 250_000n, inAmount: 1_000_000n, minOut: 248_750n });
+    if (q.kind === 'route') expect(q.legs).toEqual([{ ammKey: POOL, label: 'Test', inputMint: JUP, outputMint: USDC, inAmount: 1_000_000n, outAmount: 250_000n, percent: 100 }]);
   });
 
   it('NO_ROUTES_FOUND and TOKEN_NOT_TRADABLE are no route; other 400s are errors', async () => {

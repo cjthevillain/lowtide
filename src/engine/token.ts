@@ -2,19 +2,21 @@
  * TokenDetail: one row of a wallet snapshot, plus the exit-door curve (about 16 real sell quotes of growing size,
  * taken for this page and kept on the snapshot), the stat tiles and the "What we see" lines.
  *
- * The curve's first and last points ARE the row's cross-check and full-sale quotes, so the row and the curve agree.
+ * The curve's first and last points ARE the row's cross-check probe and full-sale quotes, so the row and the curve
+ * agree. Every point is valued at the CoinGecko price, like the row's "On screen".
  * The door measured on the curve is written back to the snapshot row, so the wallet report shows the same door.
  */
-import { ATTRIBUTION, type CurvePoint, type Reason, type SourceHealth, type Tile, type TokenDetail, type Unknown } from '@/contracts';
+import { ATTRIBUTION, type CurvePoint, type MinReceived, type Reason, type RouteStep, type SourceHealth, type Tile, type TokenDetail, type Unknown } from '@/contracts';
 import { SELLS_IN_FULL_LINE } from '@/contracts/rules';
 import { usdOf } from './amounts';
-import { bestPool, crossCheckRaw, curvePlan, exitDoorOf, type DoorSample } from './classify';
+import { bestPool, curvePlan, exitDoorOf, probeRaw, type DoorSample } from './classify';
 import { EXAMPLE_LABEL } from './example-basket';
-import { errorReason, freshnessOf, holdingOf, iso, quoteOutUsd } from './report';
+import { errorReason, feeEstimatesOf, freshnessOf, holdingOf, iso, quoteOutUsd } from './report';
 import type { CgInfo, CgPoolMeta, CoinGecko } from './sources/coingecko';
 import type { Jupiter, QuoteResult } from './sources/jupiter';
-import type { Row, WalletSnapshot } from './snapshot';
-import { ageWords, pctWords, usdWords } from './words';
+import { WSOL_MINT } from './sources/rpc';
+import { USDC_MINT, type Row, type WalletSnapshot } from './snapshot';
+import { ageWords, cleanLabel, pctWords, usdWords } from './words';
 
 /** Token-page quotes go ahead of wallet rows in the queue. */
 export const TOKEN_PAGE_PRIORITY = 1e15;
@@ -31,8 +33,8 @@ export function hasCurve(r: Row): boolean {
 export function curveQuotes(jup: Jupiter, r: Row, deadline: number): Promise<CurveQuote[]> {
   let p = curves.get(r);
   if (!p) {
-    const small = r.smallRaw ?? crossCheckRaw(r.amountRaw, r.facts.decimals, r.price.usd ?? 0);
-    const plan = curvePlan(r.amountRaw, small);
+    const probe = r.smallRaw ?? probeRaw(r.amountRaw, r.facts.decimals, r.price.usd ?? 0);
+    const plan = curvePlan(r.amountRaw, probe);
     p = Promise.all(
       plan.map(async (pt) => {
         const reuse = pt.raw === r.amountRaw ? r.full : pt.raw === r.smallRaw ? r.small : null;
@@ -56,8 +58,7 @@ export async function tokenDetailOf(
   const holdingNow = () => holdingOf(snap, r);
 
   if (r.plan === 'quote' && r.done && r.full) {
-    const h0 = holdingNow();
-    const price = h0.priceUsd.value ?? r.price.usd ?? 0;
+    const price = r.price.usd ?? 0;
     const quotes = await curveQuotes(deps.jup, r, deadline);
     const points: CurvePoint[] = [];
     const samples: DoorSample[] = [];
@@ -69,18 +70,28 @@ export async function tokenDetailOf(
       if (c.q.kind === 'route') {
         const out = quoteOutUsd(snap, c.q);
         if (out === null) {
-          points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'error', receivedUsd: null, pctReceived: null, at });
+          points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'error', receivedUsd: null, pctReceived: null, at, minReceived: null, route: null });
           samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'error', keepsPct: null, at, errorReason: 'no_price' });
         } else {
           const pct = sizeUsd > 0 ? (out / sizeUsd) * 100 : 0;
-          points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'quoted', receivedUsd: out, pctReceived: pct, at });
+          points.push({
+            sizeRaw: c.raw.toString(),
+            sizeUsd,
+            pctOfBag: c.pctOfBag,
+            outcome: 'quoted',
+            receivedUsd: out,
+            pctReceived: pct,
+            at,
+            minReceived: minReceivedOf(snap, c.q),
+            route: routeStepsOf(snap, c.q),
+          });
           samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'quoted', keepsPct: pct, at });
         }
       } else if (c.q.kind === 'no_route') {
-        points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'no_route', receivedUsd: 0, pctReceived: 0, at });
+        points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'no_route', receivedUsd: 0, pctReceived: 0, at, minReceived: null, route: null });
         samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'no_route', keepsPct: 0, at });
       } else {
-        points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'error', receivedUsd: null, pctReceived: null, at });
+        points.push({ sizeRaw: c.raw.toString(), sizeUsd, pctOfBag: c.pctOfBag, outcome: 'error', receivedUsd: null, pctReceived: null, at, minReceived: null, route: null });
         samples.push({ pctOfBag: c.pctOfBag, amountRaw: c.raw, screenUsd: sizeUsd, outcome: 'error', keepsPct: null, at, errorReason: errorReason(c.q.error) });
       }
     }
@@ -136,6 +147,7 @@ export async function tokenDetailOf(
     tiles,
     reasons,
     ai: null,
+    fees: feeEstimatesOf(snap, holding.inTotals ? [holding] : [], r.plan === 'quote' && !r.done, holding.quote.kind === 'quoted' || holding.quote.kind === 'no_route' ? holding.quote.at : iso(now)),
     freshness: {
       coingecko: freshnessOf('coingecko', Math.max(...cgTimes), now),
       jupiter: freshnessOf('jupiter', jupTimes.length ? Math.max(...jupTimes) : null, now),
@@ -144,6 +156,30 @@ export async function tokenDetailOf(
     sourceHealth: deps.sourceHealth(),
     attribution: { ...ATTRIBUTION },
   };
+}
+
+/** Jupiter's minimum out for a quote (otherAmountThreshold), valued at the sale currency's CoinGecko price. */
+export function minReceivedOf(snap: WalletSnapshot, q: Extract<QuoteResult, { kind: 'route' }>): MinReceived | null {
+  const c = snap.quoteCurrency.get(q.outMint);
+  if (q.minOut === null || !c) return null;
+  return { raw: q.minOut.toString(), mint: q.outMint, decimals: c.decimals, usd: usdOf(q.minOut, c.decimals, c.usd), slippageBps: q.slippageBps };
+}
+
+/** The route of a quote, step by step, with the symbols the snapshot knows. */
+export function routeStepsOf(snap: WalletSnapshot, q: Extract<QuoteResult, { kind: 'route' }>): RouteStep[] | null {
+  if (!q.legs.length) return null;
+  const symbolOf = (mint: string) => (mint === USDC_MINT ? 'USDC' : mint === WSOL_MINT ? 'SOL' : (snap.rowFor(mint)?.token.symbol ?? null));
+  return q.legs.slice(0, 16).map((l) => ({
+    venue: cleanLabel(l.label, 60) ?? 'Unknown venue',
+    pool: l.ammKey,
+    inMint: l.inputMint,
+    outMint: l.outputMint,
+    inSymbol: symbolOf(l.inputMint),
+    outSymbol: symbolOf(l.outputMint),
+    inAmountRaw: l.inAmount.toString(),
+    outAmountRaw: l.outAmount.toString(),
+    percent: l.percent,
+  }));
 }
 
 function curveUnknown(r: Row): Unknown {

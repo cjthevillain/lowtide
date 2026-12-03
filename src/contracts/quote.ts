@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Decimals, ExternalSource, IsoUtc, PlainText, RawAmount, SolanaAddress } from './primitives';
+import { Decimals, ExternalSource, IsoUtc, Label, PlainText, RawAmount, SolanaAddress } from './primitives';
 
 /** What went wrong when a source call failed. Never the same thing as "no buyers". */
 export const SourceErrorCode = z.enum(['rate_limited', 'timeout', 'http_error', 'bad_response', 'network']);
@@ -51,3 +51,35 @@ export const QuoteOutcome = z.discriminatedUnion('kind', [
   }),
 ]);
 export type QuoteOutcome = z.infer<typeof QuoteOutcome>;
+
+/**
+ * One step of the route Jupiter found for a quote, in order. A split route has several steps on the same pair, each
+ * with its share (`percent`) of that pair's input.
+ */
+export const RouteStep = z.object({
+  /** Where the step trades: Jupiter's label for the venue ("Whirlpool", "Raydium CLMM", "Meteora DLMM"...). */
+  venue: Label,
+  /** The pool (or market) address. */
+  pool: SolanaAddress,
+  inMint: SolanaAddress,
+  outMint: SolanaAddress,
+  /** Symbols when Lowtide knows them (the token, USDC, SOL, other tokens of the same snapshot); else null. */
+  inSymbol: Label.nullable(),
+  outSymbol: Label.nullable(),
+  inAmountRaw: RawAmount,
+  outAmountRaw: RawAmount,
+  /** Share of this pair's input that goes through this step (0-100]; null when Jupiter does not say. */
+  percent: z.number().gt(0).max(100).nullable(),
+});
+export type RouteStep = z.infer<typeof RouteStep>;
+
+/** Jupiter's minimum out for a quote (otherAmountThreshold at the quote's slippage), in raw units and in USD. */
+export const MinReceived = z.object({
+  raw: RawAmount,
+  mint: SolanaAddress,
+  decimals: Decimals,
+  /** At the sale currency's CoinGecko price. */
+  usd: z.number().nonnegative(),
+  slippageBps: z.number().int().min(0).max(10_000),
+});
+export type MinReceived = z.infer<typeof MinReceived>;

@@ -5,13 +5,14 @@
  *   wallet(address, { snapshotId })  -> WalletReport   (example-basket works like any address)
  *   token(mint, address)             -> TokenDetail
  *   check(mint, usd)                 -> RoundTripCheck
+ *   tokenInfo(mint)                  -> TokenInfo        (name, price and pools for "Check before you buy")
  *   health()                         -> SourceHealth[]
  *
  * Every payload is parsed against its zod contract before it leaves: a payload that breaks a rule is a 500
  * `internal`, never a wrong number. A source that cannot give the basics (balances, prices) is a 503
  * `upstream_unavailable`. "No buyers" is never an error.
  */
-import { RoundTripCheck, TokenDetail, WalletReport, type ApiError, type SourceHealth } from '@/contracts';
+import { RoundTripCheck, TokenDetail, TokenInfo, WalletReport, type ApiError, type SourceHealth } from '@/contracts';
 import { TtlCache } from './cache';
 import { roundTripOf } from './check';
 import { createContext, type ContextOverrides, type EngineContext } from './context';
@@ -21,7 +22,9 @@ import { CoinGecko } from './sources/coingecko';
 import { Jupiter } from './sources/jupiter';
 import { activeTransferFee, SolanaRpc, WSOL_MINT } from './sources/rpc';
 import { BaseError, USDC_MINT, WalletSnapshot } from './snapshot';
+import { findLookalike } from './lookalike';
 import { hasCurve, TOKEN_PAGE_PRIORITY, tokenDetailOf } from './token';
+import { tokenInfoOf } from './token-info';
 import { cleanLabel } from './words';
 
 export type EngineResult<T> = { ok: true; value: T } | { ok: false; error: ApiError };
@@ -38,6 +41,8 @@ export const MIN_QUOTE_WAIT_MS = 1_500;
 /** How long a poll waits for the next row before answering. */
 export const POLL_WAIT_MS = 2_500;
 const CHECK_TTL_MS = 20_000;
+/** A token's info (name, price, pools) is reused for this long: the CoinGecko price refresh target. */
+const TOKEN_INFO_TTL_MS = 60_000;
 
 const SOURCE_DOWN: Record<'solana_rpc' | 'coingecko' | 'jupiter', string> = {
   solana_rpc: 'We could not read the balances just now. Try again in a minute.',
@@ -52,12 +57,14 @@ export class Engine {
   private readonly byAddress = new Map<string, WalletSnapshot>();
   private readonly byId = new Map<string, WalletSnapshot>();
   private readonly checks: TtlCache<EngineResult<RoundTripCheck>>;
+  private readonly infos: TtlCache<EngineResult<TokenInfo>>;
 
   constructor(readonly ctx: EngineContext) {
     this.rpc = new SolanaRpc(ctx);
     this.cg = new CoinGecko(ctx);
     this.jup = new Jupiter(ctx);
     this.checks = new TtlCache(CHECK_TTL_MS, ctx.now, 500);
+    this.infos = new TtlCache(TOKEN_INFO_TTL_MS, ctx.now, 2_000);
   }
 
   health(): SourceHealth[] {
@@ -86,9 +93,12 @@ export class Engine {
   }
 
   /** Whether answering would start new upstream calls (for the per-IP work limit). Polls and cache hits do not. */
-  startsWork(req: { kind: 'wallet'; address: string; snapshotId?: string | null } | { kind: 'token'; address: string; mint: string } | { kind: 'check'; mint: string; usd: number }): boolean {
+  startsWork(
+    req: { kind: 'wallet'; address: string; snapshotId?: string | null } | { kind: 'token'; address: string; mint: string } | { kind: 'check'; mint: string; usd: number } | { kind: 'token_info'; mint: string },
+  ): boolean {
     if (this.ctx.offline) return false; // nothing goes out
     if (req.kind === 'check') return !this.checks.fresh(`${req.mint}:${req.usd}`);
+    if (req.kind === 'token_info') return !this.infos.fresh(req.mint);
     const s = this.existing(req.address, req.kind === 'wallet' ? req.snapshotId : null);
     if (!s) return true;
     if (req.kind === 'wallet') return false;
@@ -222,6 +232,61 @@ export class Engine {
     );
     const parsed = RoundTripCheck.safeParse(check);
     return parsed.success ? { ok: true, value: parsed.data } : this.internal('round trip', parsed.error.issues);
+  }
+
+  /**
+   * TokenInfo for "Check before you buy": name, symbol, logo, CoinGecko price, a short pool summary, the lookalike
+   * and transfer-fee lines. No quotes. Reused for TOKEN_INFO_TTL_MS; asks at the same time share one answer.
+   */
+  async tokenInfo(mint: string): Promise<EngineResult<TokenInfo>> {
+    const hit = this.infos.fresh(mint);
+    if (hit) return hit.value;
+    return this.infos.coalesce(mint, async () => {
+      const r = await this.tokenInfoNow(mint);
+      if (r.ok) this.infos.set(mint, r);
+      return r;
+    });
+  }
+
+  private async tokenInfoNow(mint: string): Promise<EngineResult<TokenInfo>> {
+    const deadline = this.ctx.now() + 12_000;
+    const [facts, prices, tokens, pools, index, epoch] = await Promise.all([
+      this.rpc.mintFacts([mint], deadline),
+      this.cg.tokenPrices([mint], deadline),
+      this.cg.tokenData([mint], deadline),
+      this.cg.tokenPools(mint, deadline),
+      this.cg.coinIndex(deadline),
+      this.rpc.epoch(deadline),
+    ]);
+    if (!facts.ok) return this.upstream('solana_rpc', facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null);
+    const f = facts.value.get(mint);
+    if (!f) return { ok: false, error: { code: 'not_found', message: 'That address is not a token.' } };
+    const price = prices.get(mint);
+    const data = tokens.get(mint);
+    if (price?.kind === 'error' && data?.kind === 'error') {
+      return this.upstream('coingecko', price.error.retryAfterMs ? Math.ceil(price.error.retryAfterMs / 1000) : null);
+    }
+    const meta = data?.kind === 'ok' ? data.value : null;
+    const symbol = cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40);
+    const name = cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol;
+    if (!symbol || !name) return { ok: false, error: { code: 'not_found', message: 'We could not find a name for this token on CoinGecko or on chain.' } };
+    const transferBps = !f.transferFeeReadable ? null : f.transferFee === null ? 0 : epoch.ok ? activeTransferFee(f.transferFee, epoch.value).bps : null;
+    const info = tokenInfoOf(
+      {
+        token: { mint, symbol, name, logoUrl: meta?.logoUrl ?? null, tokenProgram: f.program },
+        facts: f,
+        factsAt: facts.at,
+        price,
+        data,
+        pools,
+        lookalike: index.ok ? findLookalike(index.value, mint, symbol, name) : null,
+        transferBps,
+      },
+      this.health(),
+      this.ctx.now(),
+    );
+    const parsed = TokenInfo.safeParse(info);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal('token info', parsed.error.issues);
   }
 }
 

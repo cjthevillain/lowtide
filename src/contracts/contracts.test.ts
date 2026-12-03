@@ -2,20 +2,24 @@ import { describe, expect, it } from 'vitest';
 import {
   API_ERROR_STATUS,
   ATTRIBUTION,
+  CROSS_CHECK_RULE_TEXT,
   ApiErrorBody,
   EXAMPLE_ADDRESS,
   EXIT_DOOR_LABEL,
   GAP_LABEL,
   Health,
+  PRICE_LAG_NOTE,
   PctReal,
   RawAmount,
   RoundTripCheck,
   STATUS_LABEL,
+  SCREEN_ABOVE_SMALL_SALE_LABEL,
   STATUS_MEANING,
   SharePayload,
   SolanaAddress,
   SourceHealth,
   TokenDetail,
+  TokenInfo,
   UNKNOWN_NOTE,
   Usd,
   WalletAddress,
@@ -24,6 +28,7 @@ import {
   findBlankLabels,
   findNonFinite,
   pctRealOf,
+  sharePctOf,
   worstSource,
   type ApiError,
   type Holding,
@@ -188,11 +193,94 @@ describe('WalletReport', () => {
     expect(issues(WalletReport.safeParse(d)).join('\n')).toMatch(/each token appears once/);
   });
 
+  it('clean-up lists accounts that add up to the reclaimable rent, each once', () => {
+    const r = testReport();
+    const acct = (n: number, lamports: string) => ({ account: testToken(n).mint, mint: testToken(n + 1).mint, symbol: null, tokenProgram: 'spl_token' as const, lamports });
+    r.cleanup = { emptyAccounts: 2, frozenSkipped: 0, reclaimableLamports: '4078560', source: 'solana_rpc', at: T0, accounts: [acct(20, '2039280'), acct(22, '2039280')] };
+    expect(issues(WalletReport.safeParse(r))).toEqual([]);
+    r.cleanup.accounts![1]!.lamports = '1';
+    expect(issues(WalletReport.safeParse(r)).join('\n')).toMatch(/add up to the reclaimable rent/);
+    r.cleanup.accounts = [acct(20, '2039280'), acct(20, '2039280')];
+    expect(issues(WalletReport.safeParse(r)).join('\n')).toMatch(/listed once/);
+    r.cleanup.accounts = [acct(20, '2039280')]; // fewer listed than there are: no sum to check
+    expect(issues(WalletReport.safeParse(r))).toEqual([]);
+    // Withheld transfer fees are a Token-2022 thing only.
+    r.cleanup.accounts = [{ ...acct(20, '2039280'), tokenProgram: 'token_2022', hasWithheldFees: true }];
+    expect(issues(WalletReport.safeParse(r))).toEqual([]);
+    r.cleanup.accounts = [{ ...acct(20, '2039280'), hasWithheldFees: true }];
+    expect(issues(WalletReport.safeParse(r)).join('\n')).toMatch(/only Token-2022 accounts withhold/);
+  });
+
   it('every quote falls inside the quote window', () => {
     const r = testReport();
     r.quotedTo = T0;
     r.quotedFrom = T0;
     expect(issues(WalletReport.safeParse(r)).join('\n')).toMatch(/outside the quote window/);
+  });
+});
+
+describe('lookalikes', () => {
+  const asLookalike = (ref: Holding['lookalikeOf']) => {
+    const r = testReport();
+    r.holdings[1]!.status = 'lookalike';
+    r.holdings[1]!.lookalikeOf = ref;
+    r.totals.counts.byStatus.price_slips -= 1;
+    r.totals.counts.byStatus.lookalike += 1;
+    return r;
+  };
+  it('may copy a coin with no Solana mint, named by its CoinGecko id', () => {
+    expect(issues(WalletReport.safeParse(asLookalike({ mint: null, symbol: 'BTC', name: 'Bitcoin', coingeckoId: 'bitcoin' })))).toEqual([]);
+    expect(issues(WalletReport.safeParse(asLookalike({ mint: null, symbol: 'BTC', name: 'Bitcoin' }))).join('\n')).toMatch(/names the coin/);
+    expect(issues(WalletReport.safeParse(asLookalike({ mint: testToken(9).mint, symbol: 'JUP', name: 'Jupiter' })))).toEqual([]);
+  });
+  it('a token is never a lookalike of itself', () => {
+    const r = asLookalike({ mint: null, symbol: 'X', name: 'X', coingeckoId: 'x' });
+    r.holdings[1]!.lookalikeOf = { mint: r.holdings[1]!.token.mint, symbol: 'X', name: 'X', coingeckoId: 'x' };
+    expect(issues(WalletReport.safeParse(r)).join('\n')).toMatch(/never a lookalike of itself/);
+  });
+});
+
+describe('cross-check v2: on screen is always the CoinGecko price, the probe only flags', () => {
+  const at = T1;
+  const withCheck = (cc: Holding['crossCheck'], flag: boolean) => {
+    const r = testReport();
+    const h = r.holdings[1]!; // price $1 on CoinGecko
+    h.crossCheck = cc;
+    h.screenAboveSmallSale = flag;
+    return r;
+  };
+
+  it('a screen price more than 10% above the probe is flagged, and the flag is set exactly then', () => {
+    const cc = { kind: 'screen_above', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0.5, diffPct: -50, at, probeUsd: 1, abovePct: 100 } as const;
+    expect(issues(WalletReport.safeParse(withCheck(cc, true)))).toEqual([]);
+    expect(issues(WalletReport.safeParse(withCheck(cc, false))).join('\n')).toMatch(/flag is set exactly/);
+    const agree = { kind: 'agree', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0.95, diffPct: -5, at, probeUsd: 1 } as const;
+    expect(issues(WalletReport.safeParse(withCheck(agree, false)))).toEqual([]);
+    expect(issues(WalletReport.safeParse(withCheck(agree, true))).join('\n')).toMatch(/flag is set exactly/);
+  });
+
+  it('the kind must follow the two prices (10% above the lower one), with abovePct', () => {
+    const wrongKind = { kind: 'agree', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0.5, diffPct: -50, at } as const;
+    expect(issues(WalletReport.safeParse(withCheck(wrongKind, false))).join('\n')).toMatch(/make this "screen_above"/);
+    const wrongPct = { kind: 'screen_above', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0.5, diffPct: -50, at, probeUsd: 1, abovePct: 50 } as const;
+    expect(issues(WalletReport.safeParse(withCheck(wrongPct, true))).join('\n')).toMatch(/abovePct/);
+    const nothing = { kind: 'screen_above', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0, diffPct: -100, at, probeUsd: 1, abovePct: null } as const;
+    expect(issues(WalletReport.safeParse(withCheck(nothing, true)))).toEqual([]);
+    const behind = { kind: 'quote_above', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 1.2, diffPct: 20, at, probeUsd: 1, abovePct: 20 } as const;
+    expect(issues(WalletReport.safeParse(withCheck(behind, false)))).toEqual([]);
+  });
+
+  it('the cross-check compares the row’s own CoinGecko price', () => {
+    const other = { kind: 'agree', coingeckoUnitUsd: 2, smallQuoteUnitUsd: 2, diffPct: 0, at, probeUsd: 1 } as const;
+    expect(issues(WalletReport.safeParse(withCheck(other, false))).join('\n')).toMatch(/own CoinGecko price/);
+  });
+
+  it('"disagree" (show the lower price) and a screen price from anywhere but CoinGecko are rejected', () => {
+    const v1 = { kind: 'disagree', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0.5, diffPct: -50, at, shown: 'lower' } as const;
+    expect(issues(WalletReport.safeParse(withCheck(v1, false))).join('\n')).toMatch(/no longer used/);
+    const r = testReport();
+    r.holdings[1]!.priceUsd = { value: 1, source: 'jupiter', at };
+    expect(issues(WalletReport.safeParse(r)).join('\n')).toMatch(/always the CoinGecko price/);
   });
 });
 
@@ -234,6 +322,19 @@ describe('TokenDetail', () => {
     const d = testDetail();
     if ('points' in d.curve) d.curve.points.reverse();
     expect(issues(TokenDetail.safeParse(d)).join('\n')).toMatch(/curve sizes go up/);
+  });
+
+  it('only a quoted point has a minimum out and a route, and the minimum is not above the quote', () => {
+    const step = { venue: 'Whirlpool', pool: testToken(30).mint, inMint: testToken(2).mint, outMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', inSymbol: 'TST2', outSymbol: 'USDC', inAmountRaw: '5000000', outAmountRaw: '4900000', percent: 100 };
+    const min = (usd: number) => ({ raw: String(Math.round(usd * 1e6)), mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', decimals: 6, usd, slippageBps: 50 });
+    const d = testDetail();
+    if (!('points' in d.curve)) throw new Error('no curve');
+    d.curve.points[0] = { ...d.curve.points[0]!, minReceived: min(4.87), route: [step] };
+    expect(issues(TokenDetail.safeParse(d))).toEqual([]);
+    d.curve.points[0] = { ...d.curve.points[0]!, minReceived: min(5.5) };
+    expect(issues(TokenDetail.safeParse(d)).join('\n')).toMatch(/minimum out is not more than the quote/);
+    d.curve.points[0] = { ...d.curve.points[0]!, outcome: 'error', receivedUsd: null, pctReceived: null, minReceived: min(1), route: [step] };
+    expect(issues(TokenDetail.safeParse(d)).join('\n')).toMatch(/only a quoted point/);
   });
 
   it('a failed curve point is a gap, not a zero', () => {
@@ -288,6 +389,47 @@ describe('RoundTripCheck', () => {
   });
 });
 
+describe('TokenInfo', () => {
+  const fresh = (source: 'coingecko' | 'solana_rpc') => ({ source, fetchedAt: T1, targetTtlSec: 60, state: 'live' }) as const;
+  const cg = (value: number) => ({ value, source: 'coingecko', at: T1 }) as const;
+  const poolAt = (n: number, reserve: number) => ({ address: testToken(50 + n).mint, name: `TST / SOL ${n}`, dex: 'orca', reserveUsd: cg(reserve), volume24hUsd: cg(10), createdAt: T0, feePct: null });
+  const info = () => ({
+    kind: 'token_info',
+    schemaVersion: 1,
+    at: T1,
+    token: testToken(1),
+    price: { usd: cg(0.5), change24hPct: cg(-2) },
+    pools: { count: cg(5), countCapped: false, totalReserveUsd: cg(1000), volume24hUsd: cg(40), top: [poolAt(1, 600), poolAt(2, 300), poolAt(3, 50)] },
+    lookalikeOf: null,
+    transferFeeBps: { value: 0, source: 'solana_rpc', at: T1 },
+    reasons: [],
+    freshness: { coingecko: fresh('coingecko'), solana_rpc: fresh('solana_rpc') },
+    sourceHealth: [],
+    attribution: ATTRIBUTION,
+  });
+  it('parses, with at most three pools, largest first, each once', () => {
+    expect(TokenInfo.safeParse(info()).success).toBe(true);
+    const i = info();
+    i.pools.top.reverse();
+    expect(issues(TokenInfo.safeParse(i)).join('\n')).toMatch(/largest reserve down/);
+    const four = info();
+    four.pools.top.push(poolAt(4, 10));
+    expect(TokenInfo.safeParse(four).success).toBe(false);
+    const twice = info();
+    twice.pools.top[1] = { ...twice.pools.top[0]!, reserveUsd: cg(600) };
+    expect(issues(TokenInfo.safeParse(twice)).join('\n')).toMatch(/each pool once/);
+    expect(issues(TokenInfo.safeParse({ ...info(), pools: { ...info().pools, count: cg(2) } })).join('\n')).toMatch(/among the pools counted/);
+    expect(issues(TokenInfo.safeParse({ ...info(), pools: { ...info().pools, count: cg(20) } })).join('\n')).toMatch(/countCapped/);
+    expect(TokenInfo.safeParse({ ...info(), pools: { ...info().pools, count: cg(20), countCapped: true } }).success).toBe(true);
+  });
+  it('an unknown price is not available, never 0; the price is CoinGecko’s; never a lookalike of itself', () => {
+    expect(TokenInfo.safeParse({ ...info(), price: { usd: { value: null, reason: 'not_listed', source: 'coingecko' }, change24hPct: { value: null, reason: 'not_listed' } } }).success).toBe(true);
+    expect(issues(TokenInfo.safeParse({ ...info(), price: { ...info().price, usd: { value: 0.5, source: 'jupiter', at: T1 } } })).join('\n')).toMatch(/CoinGecko’s/);
+    const self = { mint: testToken(1).mint, symbol: 'TST1', name: 'Test', coingeckoId: 'tst' };
+    expect(issues(TokenInfo.safeParse({ ...info(), lookalikeOf: self })).join('\n')).toMatch(/lookalike of itself/);
+  });
+});
+
 describe('SharePayload', () => {
   const share = { kind: 'share', schemaVersion: 1, pctReal: 72, priceLag: false, tokenCount: 11, logos: [], snapshotAt: T1, example: false, attribution: ATTRIBUTION };
   it('carries a percentage only: amounts or an address are rejected', () => {
@@ -296,6 +438,27 @@ describe('SharePayload', () => {
     expect(SharePayload.safeParse({ ...share, address: TEST_WALLET }).success).toBe(false);
     expect(SharePayload.safeParse({ ...share, pctReal: 72.4 }).success).toBe(false);
     expect(SharePayload.safeParse({ ...share, pctReal: 104 }).success).toBe(false);
+  });
+
+  it('the report’s own share payload is its % real rounded down, and only on a complete report', () => {
+    const r = testReport(); // 129 of 170 on screen: 75.9%
+    const own = { ...share, pctReal: 75, tokenCount: 3, snapshotAt: r.snapshotAt };
+    expect(WalletReport.safeParse({ ...r, share: own }).success).toBe(true);
+    expect(WalletReport.safeParse({ ...r, share: null }).success).toBe(false);
+    expect(issues(WalletReport.safeParse({ ...r, share: { ...own, pctReal: 76 } })).join('\n')).toMatch(/rounded down/);
+    expect(issues(WalletReport.safeParse({ ...r, share: { ...own, tokenCount: 4 } })).join('\n')).toMatch(/counts the report’s tokens/);
+    expect(issues(WalletReport.safeParse({ ...r, share: { ...own, example: true } })).join('\n')).toMatch(/example basket/);
+    expect(issues(WalletReport.safeParse({ ...r, share: { ...own, logos: ['https://example.com/other.png'] } })).join('\n')).toMatch(/logos come from/);
+    const partial = { ...r, progress: { ...r.progress, complete: false, pollAfterMs: 1000 } };
+    expect(issues(WalletReport.safeParse({ ...partial, share: own })).join('\n')).toMatch(/complete report/);
+    // Older reports without the field still parse (additive).
+    expect(WalletReport.safeParse(r).success).toBe(true);
+  });
+  it('rounds down, and the price-lag flag shows as 100', () => {
+    expect(sharePctOf(72.99, false)).toBe(72);
+    expect(sharePctOf(0.4, false)).toBe(0);
+    expect(sharePctOf(100, true)).toBe(100);
+    expect(sharePctOf(99.9999999999, false)).toBe(100);
   });
 });
 
@@ -340,7 +503,7 @@ describe('SourceHealth, WatchAlert, API errors and health', () => {
 });
 
 describe('UI words', () => {
-  const all = [STATUS_LABEL, STATUS_MEANING, EXIT_DOOR_LABEL, GAP_LABEL, UNKNOWN_NOTE].flatMap((m) => Object.values(m));
+  const all = [...[STATUS_LABEL, STATUS_MEANING, EXIT_DOOR_LABEL, GAP_LABEL, UNKNOWN_NOTE].flatMap((m) => Object.values(m)), CROSS_CHECK_RULE_TEXT, SCREEN_ABOVE_SMALL_SALE_LABEL, PRICE_LAG_NOTE];
   it('are never blank', () => {
     for (const s of all) expect(s.trim().length).toBeGreaterThan(0);
   });

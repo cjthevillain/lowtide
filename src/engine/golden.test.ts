@@ -1,16 +1,17 @@
 /**
  * The engine on recorded real responses (fixtures/engine/<stamp>/, see scripts/fixtures/record-engine.ts): the
- * example basket, two token pages and three round trips, replayed at the recorded clock. The numbers must be exactly
+ * example basket, two token pages, three round trips and two token infos, replayed at the recorded clock. The numbers must be exactly
  * the ones the recorder wrote, and every payload must keep the contracts' rules.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { RoundTripCheck, TokenDetail, WalletReport, findBlankLabels, findNonFinite, nearlyEqual } from '@/contracts';
+import { RoundTripCheck, TokenDetail, TokenInfo, WalletReport, findBlankLabels, findNonFinite, nearlyEqual } from '@/contracts';
 import { GOLDEN_CHECKS, loadEngineRecording, newestEngineRecording, replayEngine, runGolden, summarise, type GoldenRun } from '../../scripts/fixtures/engine-golden';
 import { DEFAULT_JUPITER_BASE, PUBLIC_RPC_URL } from './context';
 import { createEngine } from './engine';
 import { EXAMPLE_BASKET } from './example-basket';
+import { sharePayloadOf } from './report';
 import { replayFetch, type Exchange } from './transport';
 
 const dir = newestEngineRecording();
@@ -32,7 +33,8 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     expect(WalletReport.safeParse(run.wallet).success).toBe(true);
     for (const t of run.tokens) expect(TokenDetail.safeParse(t).success).toBe(true);
     for (const c of run.checks) expect(RoundTripCheck.safeParse(c).success).toBe(true);
-    for (const p of [run.wallet, ...run.tokens, ...run.checks]) {
+    for (const t of run.infos) expect(TokenInfo.safeParse(t).success).toBe(true);
+    for (const p of [run.wallet, ...run.tokens, ...run.checks, ...run.infos]) {
       expect(findNonFinite(p)).toEqual([]);
       expect(findBlankLabels(p)).toEqual([]);
     }
@@ -47,8 +49,23 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     const g = w.totals.gap;
     expect(nearlyEqual(g.priceSlipsUsd.value! + g.noBuyersUsd.value!, g.totalUsd.value!)).toBe(true);
     expect(w.progress).toEqual({ complete: true, rowsDone: 6, rowsToQuote: 6, pollAfterMs: null });
+    // The recording keeps the blockhash, so the replay prices the network fee like the live run did.
+    expect(w.totals.fees.networkFeeLamports.value).toBeGreaterThan(0);
     expect(w.example?.label).toMatch(/^Example/);
     expect(w.attribution.text).toBe('Powered by CoinGecko API');
+    // The share payload comes with the complete report: % real only.
+    expect(w.share).toMatchObject({ kind: 'share', pctReal: Math.floor(w.totals.pctReal.value!), example: true, tokenCount: 6 });
+  });
+
+  it('on screen is always the CoinGecko price; the $1 probe only flags (cross-check v2)', () => {
+    for (const h of run.wallet.holdings) {
+      if (h.priceUsd.value !== null) expect('source' in h.priceUsd && h.priceUsd.source).toBe('coingecko');
+      expect(h.screenAboveSmallSale).toBe(h.crossCheck.kind === 'screen_above');
+      if (h.crossCheck.kind === 'agree' || h.crossCheck.kind === 'screen_above' || h.crossCheck.kind === 'quote_above') {
+        expect(h.crossCheck.coingeckoUnitUsd).toBe(h.priceUsd.value);
+        expect(h.crossCheck.probeUsd).toBeLessThanOrEqual(Math.max(1, h.onScreenUsd.value ?? 0) + 1e-9);
+      }
+    }
   });
 
   it('% real is capped at 100 with the price-lag flag, and no route is a measured 0', () => {
@@ -80,6 +97,30 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     expect(ted.holding.quote.kind).toBe('no_route');
   });
 
+  it('each quoted curve point carries Jupiter’s minimum out and its route; the token page carries its fees', () => {
+    const delia = run.tokens[0]!;
+    if (!('points' in delia.curve)) throw new Error('DELIA has no curve');
+    for (const p of delia.curve.points) {
+      if (p.outcome !== 'quoted') {
+        expect(p.minReceived ?? null).toBeNull();
+        expect(p.route ?? null).toBeNull();
+        continue;
+      }
+      expect(p.route!.length).toBeGreaterThanOrEqual(1);
+      expect(p.route![0]!.inMint).toBe(delia.token.mint);
+      expect(p.route!.at(-1)!.outSymbol).toBe('USDC');
+      expect(p.minReceived!.usd).toBeLessThanOrEqual(p.receivedUsd!);
+      expect(p.minReceived!.slippageBps).toBe(50);
+    }
+    const f = delia.fees!;
+    expect(f.inIfSoldNow).toBe(false);
+    expect(f.networkFeePerSaleLamports!.value).toBeGreaterThan(0);
+    expect(f.networkFeeLamports.value).toBe(delia.holding.quote.kind === 'quoted' ? f.networkFeePerSaleLamports!.value : 0);
+    expect(f.poolFeeLegs).toEqual(delia.holding.feesInQuote!.poolLegs);
+    expect(run.tokens[1]!.fees!.networkFeeLamports.value).toBe(0); // TED: no route, no sale
+    expect(run.wallet.totals.fees.networkFeePerSaleLamports!.value).toBe(f.networkFeePerSaleLamports!.value);
+  });
+
   it('round trips: amounts go up, the asked amount is included, no route back is a measured 0', () => {
     for (const [i, c] of run.checks.entries()) {
       expect(c.selectedUsd).toBe(GOLDEN_CHECKS[i]!.usd);
@@ -89,6 +130,21 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     const ted = run.checks[1]!;
     for (const r of ted.rows) if (r.sell.kind === 'no_route') expect(r.backOutUsd.value).toBe(0);
   });
+
+  it('token info: the same CoinGecko price as the report, pools largest first, the credit, no quotes', () => {
+    const [delia, jup] = run.infos;
+    const row = run.wallet.holdings.find((h) => h.token.mint === delia!.token.mint)!;
+    expect(delia!.price.usd.value).toBe(row.priceUsd.value);
+    expect(delia!.token).toEqual(row.token);
+    expect(delia!.transferFeeBps.value).toBe(row.transferFeeBps.value);
+    expect(jup!.lookalikeOf).toBeNull(); // JUP is the coin CoinGecko lists for its mint
+    expect(jup!.pools.top.length).toBeGreaterThan(0);
+    for (const t of run.infos) {
+      const r = t.pools.top.map((p) => p.reserveUsd.value ?? -1);
+      expect(r).toEqual([...r].sort((a, b) => b - a));
+      expect(t.attribution.text).toBe('Powered by CoinGecko API');
+    }
+  });
 });
 
 describe('example basket', () => {
@@ -96,6 +152,14 @@ describe('example basket', () => {
     const recorded = fs.readdirSync(path.resolve(import.meta.dirname, '../../fixtures/recorded')).sort().at(-1)!;
     const m = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../fixtures/recorded', recorded, 'manifest.json'), 'utf8'));
     expect(EXAMPLE_BASKET.map((t) => [t.mint, t.raw])).toEqual(m.basket.map((t: { mint: string; raw: string }) => [t.mint, t.raw]));
+  });
+
+  it('the recorded fixture carries no share payload, and one built from it fits it', () => {
+    const fixture = WalletReport.parse(JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../fixtures/example-basket.json'), 'utf8')));
+    expect(fixture.share).toBeUndefined();
+    const share = sharePayloadOf(fixture);
+    expect(share).toMatchObject({ pctReal: Math.floor(fixture.totals.pctReal.value!), example: true, tokenCount: fixture.holdings.length });
+    expect(WalletReport.safeParse({ ...fixture, share }).success).toBe(true);
   });
 });
 
@@ -126,6 +190,7 @@ describe('progressive delivery', () => {
     expect(p.progress).toEqual({ complete: false, rowsDone: 0, rowsToQuote: 6, pollAfterMs: 1000 });
     expect(p.holdings.every((h) => h.status === 'checking' && h.quote.kind === 'not_quoted')).toBe(true);
     expect(p.totals.ifSoldNowUsd).toMatchObject({ value: null, reason: 'pending' });
+    expect(p.share).toBeNull(); // no share card from a partial report
     open();
     let last = p;
     for (let i = 0; i < 20 && !last.progress.complete; i++) {

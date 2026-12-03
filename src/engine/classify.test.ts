@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { CURVE_POINTS_MAX, DEAD_RESERVE_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD, SELLS_IN_FULL_LINE } from '@/contracts/rules';
-import { bestPool, compareUnitPrices, crossCheckRaw, curvePlan, exitDoorOf, isDust, noRouteStatus, routedStatus, shownUnitPrice, type DoorSample } from './classify';
+import {
+  CROSS_CHECK_LINE_PCT,
+  CROSS_CHECK_PROBE_USD,
+  CROSS_CHECK_RULE_TEXT,
+  CURVE_POINTS_MAX,
+  CURVE_POINTS_TARGET,
+  CURVE_SIZES_PCT,
+  DEAD_RESERVE_USD,
+  DEAD_VOLUME_24H_USD,
+  DUST_LINE_USD,
+  SELLS_IN_FULL_LINE,
+} from '@/contracts/rules';
+import { bestPool, compareUnitPrices, curvePlan, exitDoorOf, isDust, noRouteStatus, probeRaw, routedStatus, type DoorSample } from './classify';
 
 const T = '2026-12-02T18:00:00.000Z';
 
@@ -47,26 +58,41 @@ describe('status words follow the 95% line', () => {
   });
 });
 
-describe('cross-check', () => {
-  it('sells 1% of the bag, capped at $50, at least one raw unit', () => {
-    expect(crossCheckRaw(1_000_000n, 6, 1)).toBe(10_000n); // 1% = $0.01
-    expect(crossCheckRaw(1_000_000_000_000n, 6, 1)).toBe(50_000_000n); // 1% = $10,000 -> capped at $50
-    expect(crossCheckRaw(50n, 0, 1)).toBe(1n);
-    expect(crossCheckRaw(0n, 6, 1)).toBe(0n);
+describe('cross-check (v2: a tiny probe sale flags, it never changes "On screen")', () => {
+  it('the probe is $1 at the CoinGecko price, or the whole bag when it is worth less', () => {
+    expect(CROSS_CHECK_PROBE_USD).toBe(1);
+    expect(probeRaw(1_000_000_000n, 6, 1)).toBe(1_000_000n); // $1,000 bag -> $1
+    expect(probeRaw(500_000n, 6, 1)).toBe(500_000n); // $0.50 bag -> the whole bag
+    expect(probeRaw(1_000_000n, 6, 1)).toBe(1_000_000n); // exactly $1 -> the whole bag
+    expect(probeRaw(10n ** 18n, 9, 1e-12)).toBe(10n ** 18n); // a $0.001 bag: the whole bag
+    expect(probeRaw(5n, 0, 100)).toBe(1n); // $1 is a hundredth of a token: at least one raw unit
+    expect(probeRaw(0n, 6, 1)).toBe(0n);
   });
 
-  it('agrees within 10%, else shows the LOWER price', () => {
-    const near = compareUnitPrices(1, 0.91, T);
-    expect(near.kind).toBe('agree');
-    expect(shownUnitPrice(1, near)).toEqual({ price: 1, from: 'coingecko' });
-    const low = compareUnitPrices(1, 0.5, T);
-    expect(low).toMatchObject({ kind: 'disagree', shown: 'lower', diffPct: -50 });
-    expect(shownUnitPrice(1, low)).toEqual({ price: 0.5, from: 'jupiter' });
-    // A small sale paying MORE than CoinGecko never raises the shown price.
-    const high = compareUnitPrices(1, 1.5, T);
-    expect(high.kind).toBe('disagree');
-    expect(shownUnitPrice(1, high)).toEqual({ price: 1, from: 'coingecko' });
-    expect(shownUnitPrice(1, { kind: 'not_checked', reason: 'not_requested' })).toEqual({ price: 1, from: 'coingecko' });
+  it('agrees when neither price is more than 10% above the other', () => {
+    expect(CROSS_CHECK_LINE_PCT).toBe(10);
+    expect(compareUnitPrices(1, 0.91, T, 1)).toMatchObject({ kind: 'agree', probeUsd: 1 });
+    expect(compareUnitPrices(1, 1.1, T, 1).kind).toBe('agree');
+    expect(compareUnitPrices(1.1, 1, T, 1).kind).toBe('agree'); // exactly 10% above is not "more than"
+  });
+
+  it('flags a screen price more than 10% above what the probe gets, measured against the probe', () => {
+    const low = compareUnitPrices(1, 0.5, T, 1);
+    expect(low).toMatchObject({ kind: 'screen_above', coingeckoUnitUsd: 1, smallQuoteUnitUsd: 0.5, diffPct: -50, abovePct: 100, probeUsd: 1 });
+    expect(compareUnitPrices(1, 0.9, T, 1).kind).toBe('screen_above'); // 1 / 0.9 = 11% above
+    expect(compareUnitPrices(1, 0, T, 1)).toMatchObject({ kind: 'screen_above', abovePct: null }); // the probe got nothing
+  });
+
+  it('a probe paying more than 10% above CoinGecko means the screen price is behind', () => {
+    const high = compareUnitPrices(1, 1.5, T, 1);
+    expect(high.kind).toBe('quote_above');
+    if (high.kind === 'quote_above') expect(high.abovePct).toBeCloseTo(50, 9);
+  });
+
+  it('has a plain-English rule built from the constants', () => {
+    expect(CROSS_CHECK_RULE_TEXT).toContain(`$${CROSS_CHECK_PROBE_USD}`);
+    expect(CROSS_CHECK_RULE_TEXT).toContain(`${CROSS_CHECK_LINE_PCT}%`);
+    expect(CROSS_CHECK_RULE_TEXT).toContain('Price slips as you sell');
   });
 });
 
@@ -91,16 +117,23 @@ describe('exit door', () => {
 });
 
 describe('curve plan', () => {
-  it('starts at the cross-check size, grows strictly and ends at the whole bag', () => {
+  it('holds the probe and every size, in order, strictly growing, ending at the whole bag', () => {
     const raw = 13_000_000_000_000n;
-    const plan = curvePlan(raw, crossCheckRaw(raw, 6, 0.0001));
-    expect(plan.length).toBeGreaterThanOrEqual(14);
+    const plan = curvePlan(raw, probeRaw(raw, 6, 0.0001)); // $1,300 bag: the $1 probe sits before 1%
+    expect(plan.length).toBe(CURVE_SIZES_PCT.length + 1);
+    expect(plan.length).toBe(CURVE_POINTS_TARGET);
     expect(plan.length).toBeLessThanOrEqual(CURVE_POINTS_MAX);
+    expect(plan[0]!.raw).toBe(10_000_000_000n);
     expect(plan.at(-1)).toEqual({ raw, pctOfBag: 100 });
     for (let i = 1; i < plan.length; i++) {
       expect(plan[i]!.raw > plan[i - 1]!.raw).toBe(true);
       expect(plan[i]!.pctOfBag).toBeGreaterThan(plan[i - 1]!.pctOfBag);
     }
+  });
+  it('puts a probe that is a big share of a small bag in its place by size', () => {
+    const raw = 10_000_000n; // $10 at $1: the $1 probe is 10% of the bag
+    const plan = curvePlan(raw, probeRaw(raw, 6, 1));
+    expect(plan.map((p) => p.pctOfBag)).toEqual([1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100]);
   });
   it('collapses for tiny bags', () => {
     expect(curvePlan(3n, 1n).map((p) => p.raw)).toEqual([1n, 2n, 3n]);

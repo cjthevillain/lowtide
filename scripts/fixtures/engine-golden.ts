@@ -1,5 +1,5 @@
 /**
- * The engine's golden run: the example basket's wallet report, two token pages and three round trips, answered from
+ * The engine's golden run: the example basket's wallet report, two token pages, three round trips and two token infos, answered from
  * one recording of real responses (fixtures/engine/<UTC timestamp>/). Shared by the recorder (record-engine.ts) and
  * the golden test (src/engine/golden.test.ts).
  *
@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { RoundTripCheck, TokenDetail, WalletReport } from '../../src/contracts';
+import type { RoundTripCheck, TokenDetail, TokenInfo, WalletReport } from '../../src/contracts';
 import { DEFAULT_JUPITER_BASE, PUBLIC_RPC_URL } from '../../src/engine/context';
 import { createEngine, type Engine } from '../../src/engine/engine';
 import { replayFetch, type Exchange } from '../../src/engine/transport';
@@ -27,7 +27,10 @@ export const GOLDEN_CHECKS = [
   { mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', usd: 1000 },
 ];
 
-export type GoldenRun = { wallet: WalletReport; tokens: TokenDetail[]; checks: RoundTripCheck[] };
+/** Token info ("Check before you buy"): a basket token, and JUP (many pools, a CoinGecko coin of its own). */
+export const GOLDEN_TOKEN_INFOS = ['3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6', 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'];
+
+export type GoldenRun = { wallet: WalletReport; tokens: TokenDetail[]; checks: RoundTripCheck[]; infos: TokenInfo[] };
 
 /** Asks the engine for everything the golden run covers, one after the other (so the call order is stable). */
 export async function runGolden(engine: Engine): Promise<GoldenRun> {
@@ -45,7 +48,13 @@ export async function runGolden(engine: Engine): Promise<GoldenRun> {
     if (!r.ok) throw new Error(`check ${c.mint}: ${r.error.code} ${r.error.message}`);
     checks.push(r.value);
   }
-  return { wallet: w.value, tokens, checks };
+  const infos: TokenInfo[] = [];
+  for (const mint of GOLDEN_TOKEN_INFOS) {
+    const r = await engine.tokenInfo(mint);
+    if (!r.ok) throw new Error(`token info ${mint}: ${r.error.code} ${r.error.message}`);
+    infos.push(r.value);
+  }
+  return { wallet: w.value, tokens, checks, infos };
 }
 
 const v = (x: { value: number | null } | null | undefined) => (x ? x.value : null);
@@ -101,6 +110,15 @@ export function summarise(run: GoldenRun) {
       selectedUsd: c.selectedUsd,
       rows: c.rows.map((r) => [r.putInUsd, r.buy.kind, r.sell.kind, v(r.backOutUsd), v(r.comesBackPct)]),
       reasons: c.reasons.map((r) => r.text),
+    })),
+    infos: (run.infos ?? []).map((t) => ({
+      symbol: t.token.symbol,
+      program: t.token.tokenProgram,
+      priceUsd: v(t.price.usd),
+      pools: { count: v(t.pools.count), countCapped: t.pools.countCapped, totalReserveUsd: v(t.pools.totalReserveUsd), top: t.pools.top.map((p) => [p.dex, v(p.reserveUsd), p.feePct]) },
+      lookalikeOf: t.lookalikeOf?.coingeckoId ?? null,
+      transferFeeBps: v(t.transferFeeBps),
+      reasons: t.reasons.map((r) => r.code),
     })),
   };
 }

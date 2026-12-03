@@ -15,9 +15,11 @@ export const isAddress = (s) => {
 /**
  * Field names that hold token, pool, route or program addresses in CoinGecko, Jupiter and our own contracts.
  * Person-type fields (owner, authority, developer_address, creator, free text) are deliberately not here.
+ * `blockhash` (Solana RPC getLatestBlockhash) is a 32-byte hash of a recent block, not an account: it is base58 like
+ * an address but names nobody, and the recorded fee replay needs it.
  */
 export const PUBLIC_KEYS =
-  /^(mint|inMint|outMint|inputMint|outputMint|feeMint|ammKey|address|id|pool|poolAddress|programId|tokenProgram|base_token_address|quote_token_address|token_address|migrated_destination_pool_address|additionalIntermediateTokens|lookalikeOf)$/;
+  /^(mint|inMint|outMint|inputMint|outputMint|feeMint|ammKey|address|id|pool|poolAddress|programId|tokenProgram|base_token_address|quote_token_address|token_address|migrated_destination_pool_address|additionalIntermediateTokens|lookalikeOf|blockhash)$/;
 
 /** The last string key on a JSON path (array indexes skipped). */
 export const fieldOf = (keyPath) => String(keyPath.findLast((k) => typeof k === 'string') ?? '');

@@ -8,7 +8,7 @@ import type { TokenDetail } from './token-detail';
 import type { Holding, WalletReport } from './wallet-report';
 import { EXAMPLE_ADDRESS } from './constants';
 import type { PctReal, PctRealOrUnknown, SourceId, Unknown } from './primitives';
-import { SELLS_IN_FULL_LINE, nearlyEqual } from './rules';
+import { SELLS_IN_FULL_LINE, crossCheckVerdict, nearlyEqual, sharePctOf } from './rules';
 
 export type Violation = { path: (string | number)[]; message: string };
 
@@ -82,6 +82,7 @@ export function checkHolding(h: Holding): Violation[] {
     if (!['no_buyers', 'dead', 'lookalike'].includes(h.status)) bad(['status'], 'no route shows as No buyers, Dead or Lookalike');
   }
   if ((h.status === 'lookalike') !== (h.lookalikeOf !== null)) bad(['lookalikeOf'], 'lookalikeOf is set exactly for lookalikes');
+  if (h.lookalikeOf && h.lookalikeOf.mint === h.token.mint) bad(['lookalikeOf', 'mint'], 'a token is never a lookalike of itself');
   if (h.status === 'dead' && q.kind !== 'no_route') bad(['status'], 'Dead needs a quote that found no route');
   const pending = q.kind === 'not_quoted' && q.reason === 'pending';
   if (h.status === 'checking' && !pending) bad(['status'], 'Checking means the quote is still on its way');
@@ -122,6 +123,19 @@ export function checkHolding(h: Holding): Violation[] {
   }
   if (h.pctReal.value !== null && h.onScreenUsd.value !== null && h.sellNowUsd.value !== null && h.onScreenUsd.value > 0) {
     if (!relClose(h.pctReal.raw, (h.sellNowUsd.value / h.onScreenUsd.value) * 100)) bad(['pctReal', 'raw'], '% real is sell / on screen x 100');
+  }
+
+  // Cross-check v2: the screen price is CoinGecko's, the probe only flags.
+  const cc = h.crossCheck;
+  if (h.priceUsd.value !== null && 'source' in h.priceUsd && h.priceUsd.source !== 'coingecko') bad(['priceUsd', 'source'], 'the screen price is always the CoinGecko price');
+  if (cc.kind === 'disagree') bad(['crossCheck', 'kind'], '"disagree" (show the lower price) is no longer used: on screen is always the CoinGecko price');
+  if (h.screenAboveSmallSale !== (cc.kind === 'screen_above')) bad(['screenAboveSmallSale'], 'the flag is set exactly when the screen price is above the probe sale');
+  if (cc.kind === 'agree' || cc.kind === 'screen_above' || cc.kind === 'quote_above') {
+    if (h.priceUsd.value !== null && !relClose(cc.coingeckoUnitUsd, h.priceUsd.value)) bad(['crossCheck', 'coingeckoUnitUsd'], 'the cross-check compares the row’s own CoinGecko price');
+    const verdict = crossCheckVerdict(cc.coingeckoUnitUsd, cc.smallQuoteUnitUsd);
+    if (verdict.kind !== cc.kind) bad(['crossCheck', 'kind'], `the two prices make this "${verdict.kind}", not "${cc.kind}"`);
+    else if (cc.kind !== 'agree' && (cc.abovePct === null) !== (verdict.abovePct === null)) bad(['crossCheck', 'abovePct'], 'abovePct is null exactly when the probe got nothing');
+    else if (cc.kind !== 'agree' && cc.abovePct !== null && verdict.abovePct !== null && !relClose(cc.abovePct, verdict.abovePct)) bad(['crossCheck', 'abovePct'], 'abovePct is the higher price over the lower one');
   }
   return v;
 }
@@ -216,6 +230,21 @@ export function checkWalletReport(r: WalletReport): Violation[] {
     quoteTimes.forEach((ts) => {
       if (ts < r.quotedFrom! || ts > r.quotedTo!) bad(['quotedTo'], `quote at ${ts} falls outside the quote window`);
     });
+  }
+
+  // Share payload: built from this report, percentage only.
+  if (r.share !== undefined) {
+    const p = r.totals.pctReal;
+    const due = r.progress.complete && p.value !== null;
+    if ((r.share !== null) !== due) bad(['share'], 'a share payload comes exactly with a complete report whose % real is known');
+    if (r.share && p.value !== null) {
+      if (r.share.pctReal !== sharePctOf(p.value, p.priceLag) || r.share.priceLag !== p.priceLag) bad(['share', 'pctReal'], 'the share card shows the report’s % real, rounded down');
+      if (r.share.example !== (r.example !== null)) bad(['share', 'example'], 'the share card says when it is the example basket');
+      if (r.share.snapshotAt !== r.snapshotAt) bad(['share', 'snapshotAt'], 'the share card carries the report’s time');
+      if (r.share.tokenCount !== r.holdings.length) bad(['share', 'tokenCount'], 'the share card counts the report’s tokens');
+      const logos = new Set(r.holdings.map((h) => h.token.logoUrl));
+      if (r.share.logos.some((l) => !logos.has(l))) bad(['share', 'logos'], 'share logos come from the report’s tokens');
+    }
   }
 
   v.push(...findNonFinite(r), ...findBlankLabels(r));

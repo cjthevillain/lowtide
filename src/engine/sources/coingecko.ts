@@ -4,6 +4,7 @@
  *  - networks/solana/tokens/multi?include=top_pools: name, symbol, logo, reserve, volume, top pools, 50 per call (5 min)
  *  - networks/solana/pools/multi: pool reserve, volume, age and pool_fee_percentage, 30 per call (1 h)
  *  - networks/solana/tokens/{mint}/info: holders, top-10 share, creator share (15 min)
+ *  - networks/solana/tokens/{mint}/pools: the token's pools, first page (up to 20), for token info (5 min)
  *  - coins/list?include_platform=true and coins/markets: the lookalike reference (24 h)
  * Every batch is cached per token, so a token read for one wallet is free for the next. When a call fails, a value up
  * to 10x its refresh target old is served instead and the source health says so.
@@ -39,12 +40,14 @@ export type CgInfo = {
   at: number;
 };
 export type CoinRef = { id: string; symbol: string; name: string };
+/** A big coin (top by market cap): its Solana mint, or null when CoinGecko lists none (Bitcoin, for one). */
+export type BigCoin = CoinRef & { mint: string | null; rank: number };
 export type CoinIndex = {
   /** Solana mint -> the CoinGecko coin listed for it. */
   bySolanaMint: Map<string, CoinRef>;
-  /** Normalised symbol or name -> big coins (top by market cap) with a Solana mint. */
-  bigBySymbol: Map<string, (CoinRef & { mint: string })[]>;
-  bigByName: Map<string, (CoinRef & { mint: string })[]>;
+  /** Normalised symbol or name -> big coins (top by market cap, with or without a Solana mint), biggest first. */
+  bigBySymbol: Map<string, BigCoin[]>;
+  bigByName: Map<string, BigCoin[]>;
   at: number;
 };
 
@@ -57,6 +60,8 @@ const POOL_TTL = 60 * 60_000;
 const INFO_TTL = 15 * 60_000;
 const INDEX_TTL = 24 * 3_600_000;
 const STALE_FACTOR = 10;
+/** CoinGecko's token pool list gives this many pools on its first page; a full page means there may be more. */
+export const TOKEN_POOLS_PAGE = 20;
 /** How many of the largest coins count as "bigger tokens" for the lookalike check. */
 export const LOOKALIKE_TOP_COINS = 500;
 
@@ -68,6 +73,7 @@ export class CoinGecko {
   private readonly tokens: TtlCache<CgToken | null>;
   private readonly pools: TtlCache<CgPoolMeta | null>;
   private readonly infos: TtlCache<CgInfo | null>;
+  private readonly poolLists: TtlCache<CgPoolMeta[] | null>;
   private readonly index: TtlCache<CoinIndex>;
 
   constructor(private readonly ctx: EngineContext) {
@@ -75,6 +81,7 @@ export class CoinGecko {
     this.tokens = new TtlCache(TOKEN_TTL, ctx.now, 20_000);
     this.pools = new TtlCache(POOL_TTL, ctx.now, 20_000);
     this.infos = new TtlCache(INFO_TTL, ctx.now, 2_000);
+    this.poolLists = new TtlCache(TOKEN_TTL, ctx.now, 2_000);
     this.index = new TtlCache(INDEX_TTL, ctx.now, 1);
   }
 
@@ -265,8 +272,34 @@ export class CoinGecko {
   }
 
   /**
+   * The token's pools as CoinGecko lists them (tokens/{mint}/pools, first page: up to TOKEN_POOLS_PAGE, CoinGecko's
+   * order). Null when CoinGecko does not list the token. Note: tokens/multi with top_pools names only one pool.
+   */
+  async tokenPools(mint: string, deadline?: number): Promise<CallResult<CgPoolMeta[] | null>> {
+    const hit = this.poolLists.fresh(mint);
+    if (hit) return { ok: true, value: hit.value, at: hit.at, ms: 0 };
+    try {
+      const value = await this.poolLists.coalesce(mint, async () => {
+        const r = await this.get(`/onchain/networks/solana/tokens/${mint}/pools?page=1`, CgPoolsMulti, { deadline, notFoundOk: true });
+        if (!r.ok) throw r;
+        const v = r.value ? r.value.data.slice(0, TOKEN_POOLS_PAGE).map((p) => poolMeta(p, r.at)) : null;
+        this.poolLists.set(mint, v, r.at);
+        return v;
+      });
+      return { ok: true, value, at: this.poolLists.fresh(mint)?.at ?? this.ctx.now(), ms: 0 };
+    } catch (e) {
+      const old = this.poolLists.lastGood(mint, TOKEN_TTL * STALE_FACTOR);
+      if (old) {
+        this.ctx.health.coingecko.servedCached(old.at);
+        return { ok: true, value: old.value, at: old.at, ms: 0 };
+      }
+      return e as CallErr;
+    }
+  }
+
+  /**
    * The lookalike reference: which coin each Solana mint belongs to (coins/list with platforms), and the biggest
-   * coins by market cap (coins/markets, top LOOKALIKE_TOP_COINS) that have a Solana mint. Cached for a day.
+   * coins by market cap (coins/markets, top LOOKALIKE_TOP_COINS), with their Solana mint or none. Cached for a day.
    */
   async coinIndex(deadline?: number): Promise<CallResult<CoinIndex>> {
     const hit = this.index.fresh('i');
@@ -280,25 +313,28 @@ export class CoinGecko {
         ]);
         if (!list.ok) throw list;
         for (const m of markets) if (!m.ok) throw m;
-        const big = new Set(markets.flatMap((m) => (m.ok ? m.value! : []).map((c) => c.id)));
+        // Market-cap order across the pages (rank 1 is the biggest).
+        const rankOf = new Map<string, number>();
+        markets.forEach((m, page) => (m.ok ? m.value! : []).forEach((c, i) => rankOf.has(c.id) || rankOf.set(c.id, page * 250 + i + 1)));
         const bySolanaMint = new Map<string, CoinRef>();
-        const bigBySymbol = new Map<string, (CoinRef & { mint: string })[]>();
-        const bigByName = new Map<string, (CoinRef & { mint: string })[]>();
-        const add = (map: Map<string, (CoinRef & { mint: string })[]>, k: string, v: CoinRef & { mint: string }) => {
+        const bigBySymbol = new Map<string, BigCoin[]>();
+        const bigByName = new Map<string, BigCoin[]>();
+        const add = (map: Map<string, BigCoin[]>, k: string, v: BigCoin) => {
           if (!k) return;
           const arr = map.get(k) ?? [];
           arr.push(v);
+          arr.sort((a, b) => a.rank - b.rank);
           map.set(k, arr);
         };
         for (const c of list.value!) {
           // Native SOL has no platform entry; on Solana it trades as the wrapped SOL mint.
-          const mint = c.platforms?.solana?.trim() || (c.id === 'solana' ? WSOL_MINT : '');
-          if (!mint) continue;
+          const mint = c.platforms?.solana?.trim() || (c.id === 'solana' ? WSOL_MINT : '') || null;
           const ref = { id: c.id, symbol: c.symbol, name: c.name };
-          bySolanaMint.set(mint, ref);
-          if (big.has(c.id)) {
-            add(bigBySymbol, normaliseWord(c.symbol), { ...ref, mint });
-            add(bigByName, normaliseWord(c.name), { ...ref, mint });
+          if (mint) bySolanaMint.set(mint, ref);
+          const rank = rankOf.get(c.id);
+          if (rank !== undefined) {
+            add(bigBySymbol, normaliseWord(c.symbol), { ...ref, mint, rank });
+            add(bigByName, normaliseWord(c.name), { ...ref, mint, rank });
           }
         }
         const v: CoinIndex = { bySolanaMint, bigBySymbol, bigByName, at: list.at };

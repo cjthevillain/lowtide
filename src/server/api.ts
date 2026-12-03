@@ -6,7 +6,7 @@ import '@tanstack/react-start/server-only';
  * The same functions back the HTTP routes (src/routes/api/**) and the server functions page loaders call
  * (src/server/fns.ts), so both give the same answers.
  */
-import { API_ERROR_STATUS, RoundTripRequest, SnapshotId, SolanaAddress, WalletAddress, type ApiError, type RoundTripCheck, type TokenDetail, type WalletReport } from '@/contracts';
+import { API_ERROR_STATUS, RoundTripRequest, SnapshotId, SolanaAddress, WalletAddress, type ApiError, type RoundTripCheck, type TokenDetail, type TokenInfo, type WalletReport } from '@/contracts';
 import { getEngine, type Engine } from '@/engine/engine';
 import { apiError, json } from './http';
 import { API_LIMITS, clientIp, IpRateLimiter } from './rate-limit';
@@ -81,6 +81,18 @@ export async function checkResult(mint: string | null, usd: string | number | nu
   return fromEngine(await engine.check(parsed.data.mint, amount));
 }
 
+/**
+ * TokenInfo for "Check before you buy": paste a token address, get its name, symbol, logo, CoinGecko price and a short
+ * pool summary. No quotes (that is checkResult). 404 when the address is not a token or has no name anywhere.
+ */
+export async function tokenInfoResult(mint: string | null, ip: string, d: ApiDeps = deps()): Promise<ApiResult<TokenInfo>> {
+  if (!mint || !SolanaAddress.safeParse(mint).success) return fail({ code: 'invalid_address', message: NOT_A_SOLANA_ADDRESS, field: 'mint' });
+  const engine = d.engine();
+  const limited = admit(d, ip, () => engine.startsWork({ kind: 'token_info', mint }));
+  if (limited) return limited;
+  return fromEngine(await engine.tokenInfo(mint));
+}
+
 export function toResponse<T>(r: ApiResult<T>): Response {
   return r.ok ? json(r.value) : apiError(r.error);
 }
@@ -101,4 +113,9 @@ export async function getToken(mint: string, request: Request): Promise<Response
 export async function getCheck(request: Request): Promise<Response> {
   const url = new URL(request.url);
   return toResponse(await checkResult(url.searchParams.get('mint'), url.searchParams.get('usd'), clientIp(request)));
+}
+
+/** GET /api/token-info/$mint -> TokenInfo */
+export async function getTokenInfo(mint: string, request: Request): Promise<Response> {
+  return toResponse(await tokenInfoResult(mint, clientIp(request)));
 }

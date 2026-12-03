@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiErrorBody, Health } from '@/contracts';
 import { TEST_WALLET } from '@/contracts/test-factory';
 import { createEngine } from '@/engine/engine';
-import { checkResult, getCheck, getToken, getWallet, toResponse, tokenResult, walletResult, type ApiDeps, type ApiResult } from './api';
+import { checkResult, getCheck, getToken, getTokenInfo, getWallet, toResponse, tokenInfoResult, tokenResult, walletResult, type ApiDeps, type ApiResult } from './api';
 import { GET as health } from './health';
 import { API_LIMITS, clientIp, IpRateLimiter } from './rate-limit';
 
@@ -40,16 +40,24 @@ describe('input checks (same as the stubs had)', () => {
     expect((await getCheck(req(`/api/check?mint=${JUP}&usd=-5`))).status).toBe(400);
     expect(await checkResult(JUP, '0.5', '192.0.2.1', offline())).toMatchObject({ ok: false, status: 400 });
   });
+
+  it('token info: 400 for anything but a Solana address', async () => {
+    const bad = await getTokenInfo('nope', req('/api/token-info/nope'));
+    expect(bad.status).toBe(400);
+    expect((await body(bad)).error).toMatchObject({ code: 'invalid_address', field: 'mint' });
+    expect(await tokenInfoResult(null, '192.0.2.1', offline())).toMatchObject({ ok: false, status: 400 });
+  });
 });
 
 describe('with live data off, every data route is a contract-valid 503 (never a report of zeros)', () => {
-  it('wallet, example basket, token and check', async () => {
+  it('wallet, example basket, token, check and token info', async () => {
     const d = offline();
     const results: ApiResult<unknown>[] = [
       await walletResult(TEST_WALLET, null, '192.0.2.1', d),
       await walletResult('example-basket', null, '192.0.2.1', d),
       await tokenResult(JUP, 'example-basket', '192.0.2.1', d),
       await checkResult(JUP, '500', '192.0.2.1', d),
+      await tokenInfoResult(JUP, '192.0.2.1', d),
     ];
     for (const r of results) {
       expect(r).toMatchObject({ ok: false, status: 503, error: { code: 'upstream_unavailable' } });

@@ -18,6 +18,7 @@ import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as LabTokensRouteImport } from './routes/lab/tokens'
 import { Route as AppWAddressRouteRouteImport } from './routes/_app/w/$address/route'
+import { Route as ApiTokenInfoMintRouteImport } from './routes/api/token-info/$mint'
 import { Route as ApiTokenMintRouteImport } from './routes/api/token/$mint'
 import { Route as ApiWalletAddressRouteImport } from './routes/api/wallet/$address'
 import { Route as AppWAddressIndexRouteImport } from './routes/_app/w/$address/index'
@@ -67,6 +68,11 @@ const AppWAddressRouteRoute = AppWAddressRouteRouteImport.update({
   path: '/w/$address',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiTokenInfoMintRoute = ApiTokenInfoMintRouteImport.update({
+  id: '/api/token-info/$mint',
+  path: '/api/token-info/$mint',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTokenMintRoute = ApiTokenMintRouteImport.update({
   id: '/api/token/$mint',
   path: '/api/token/$mint',
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/lab/tokens': typeof LabTokensRoute
   '/w/$address': typeof AppWAddressRouteRouteWithChildren
+  '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
   '/w/$address/': typeof AppWAddressIndexRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
   '/lab/tokens': typeof LabTokensRoute
+  '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
   '/w/$address': typeof AppWAddressIndexRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/lab/tokens': typeof LabTokensRoute
   '/_app/w/$address': typeof AppWAddressRouteRouteWithChildren
+  '/api/token-info/$mint': typeof ApiTokenInfoMintRoute
   '/api/token/$mint': typeof ApiTokenMintRoute
   '/api/wallet/$address': typeof ApiWalletAddressRoute
   '/_app/w/$address/': typeof AppWAddressIndexRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/lab/tokens'
     | '/w/$address'
+    | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
     | '/w/$address/'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/health'
     | '/lab/tokens'
+    | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
     | '/w/$address'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/lab/tokens'
     | '/_app/w/$address'
+    | '/api/token-info/$mint'
     | '/api/token/$mint'
     | '/api/wallet/$address'
     | '/_app/w/$address/'
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   ApiCheckRoute: typeof ApiCheckRoute
   ApiHealthRoute: typeof ApiHealthRoute
   LabTokensRoute: typeof LabTokensRoute
+  ApiTokenInfoMintRoute: typeof ApiTokenInfoMintRoute
   ApiTokenMintRoute: typeof ApiTokenMintRoute
   ApiWalletAddressRoute: typeof ApiWalletAddressRoute
 }
@@ -251,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWAddressRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/token-info/$mint': {
+      id: '/api/token-info/$mint'
+      path: '/api/token-info/$mint'
+      fullPath: '/api/token-info/$mint'
+      preLoaderRoute: typeof ApiTokenInfoMintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/token/$mint': {
       id: '/api/token/$mint'
       path: '/api/token/$mint'
@@ -317,6 +337,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCheckRoute: ApiCheckRoute,
   ApiHealthRoute: ApiHealthRoute,
   LabTokensRoute: LabTokensRoute,
+  ApiTokenInfoMintRoute: ApiTokenInfoMintRoute,
   ApiTokenMintRoute: ApiTokenMintRoute,
   ApiWalletAddressRoute: ApiWalletAddressRoute,
 }

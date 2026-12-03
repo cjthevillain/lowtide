@@ -52,6 +52,7 @@ export function testHolding(n: number, screen: number, sell: number | null, stat
           slippageBps: 50,
         },
     crossCheck: { kind: 'not_checked', reason: 'not_requested' },
+    screenAboveSmallSale: false,
     status: status ?? (noRoute ? 'no_buyers' : pct.value !== null && pct.raw >= 95 ? 'sells_in_full' : 'price_slips'),
     exitDoor: noRoute ? { kind: 'none', source: 'jupiter', at: T1 } : { kind: 'whole_bag', source: 'jupiter', at: T1 },
     lookalikeOf: null,

@@ -8,10 +8,11 @@
  * Checks, besides the contracts (the engine parses every payload; a drifted source shows up as a source error):
  *  - every source answered, and is ok or slow (not down)
  *  - the USDC price is within 2% of $1
- *  - liquid tokens (SOL, JUP, BONK at a few hundred dollars) sell in full and pass the cross-check: if they do not,
- *    decimals, prices or the quote currency are wrong somewhere
+ *  - liquid tokens (SOL, JUP, BONK at a few hundred dollars) sell in full and their CoinGecko price agrees with a $1
+ *    probe sale (cross-check v2), unflagged: if not, decimals, prices or the quote currency are wrong somewhere
+ *  - every row's "On screen" is its amount at the CoinGecko price (the cross-check never changes it)
  *  - rows in the totals add up, the breakdown adds up to the gap, % real is capped
- *  - the token page curve starts at the row's cross-check size and ends at its full-sale quote
+ *  - the token page curve starts at the row's $1 probe and ends at its full-sale quote
  *  - a $100 round trip on a liquid token comes back with at least 95%
  * Exit 1 on any failure. Prints no key, no URL with a key, no wallet.
  */
@@ -51,8 +52,17 @@ if (w.ok) {
     const h = r.holdings.find((x) => x.token.mint === mint);
     const name = h?.token.symbol ?? mint.slice(0, 6);
     check(`${name}: sells in full`, h?.status === 'sells_in_full', h ? `${h.status}, % real ${h.pctReal.value}` : 'missing row');
-    check(`${name}: CoinGecko and a small sale agree`, h?.crossCheck.kind === 'agree', h?.crossCheck.kind === 'disagree' ? `differ by ${h.crossCheck.diffPct.toFixed(1)}%` : h?.crossCheck.kind);
+    const cc = h?.crossCheck;
+    check(
+      `${name}: CoinGecko and a $1 probe sale agree, no flag`,
+      cc?.kind === 'agree' && h?.screenAboveSmallSale === false,
+      cc && cc.kind !== 'not_checked' ? `${cc.kind}, probe ${cc.diffPct.toFixed(1)}% from CoinGecko` : cc?.kind,
+    );
   }
+  check(
+    'every row is on screen at the CoinGecko price',
+    r.holdings.every((h) => h.priceUsd.value === null || ('source' in h.priceUsd && h.priceUsd.source === 'coingecko')),
+  );
 
   const inT = r.holdings.filter((h) => h.inTotals);
   const sum = (f: (h: (typeof inT)[number]) => number | null) => inT.reduce((a, h) => a + (f(h) ?? 0), 0);
@@ -70,6 +80,8 @@ if (w.ok) {
     if (t.ok && 'points' in t.value.curve) {
       const pts = t.value.curve.points;
       check(`token page curve: ${pts.length} points, ends at the row's full sale`, pts.length >= 10 && pts.at(-1)!.sizeRaw === jup.amount.raw && nearlyEqual(pts.at(-1)!.receivedUsd ?? -1, jup.sellNowUsd.value ?? -2));
+      const probeUsd = jup.crossCheck.kind === 'agree' ? jup.crossCheck.probeUsd : null;
+      check('token page curve starts at the $1 probe', probeUsd !== null && probeUsd !== undefined && nearlyEqual(pts[0]!.sizeUsd, probeUsd), `${pts[0]!.sizeUsd} vs ${probeUsd}`);
     } else check('token page curve has points', false);
     const c = await engine.check(jup.token.mint, 100);
     const row = c.ok ? c.value.rows.find((x) => x.putInUsd === 100) : null;

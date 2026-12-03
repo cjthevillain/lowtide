@@ -212,6 +212,7 @@
         "kind": "not_checked",
         "reason": "not_applicable"
       },
+      "screenAboveSmallSale": false,
       "status": "no_buyers",
       "exitDoor": {
         "kind": "none",
@@ -307,8 +308,10 @@
         "coingeckoUnitUsd": 0.00011695192981135889,
         "smallQuoteUnitUsd": 0.00012423051086434415,
         "diffPct": 6.223566438557676,
-        "at": "2026-12-02T18:12:49.046Z"
+        "at": "2026-12-02T18:12:49.046Z",
+        "probeUsd": 15.203750875476656
       },
+      "screenAboveSmallSale": false,
       "status": "price_slips",
       "exitDoor": {
         "kind": "part_of_bag",
@@ -424,8 +427,10 @@
         "coingeckoUnitUsd": 0.00014486664795076954,
         "smallQuoteUnitUsd": 0.0001447559979959995,
         "diffPct": -0.0763805584896562,
-        "at": "2026-12-02T18:12:54.637Z"
+        "at": "2026-12-02T18:12:54.637Z",
+        "probeUsd": 9.995798708603099
       },
+      "screenAboveSmallSale": false,
       "status": "price_slips",
       "exitDoor": {
         "kind": "part_of_bag",
@@ -541,8 +546,10 @@
         "coingeckoUnitUsd": 0.2385195844374495,
         "smallQuoteUnitUsd": 0.23706937637061956,
         "diffPct": -0.6080037705290604,
-        "at": "2026-12-02T18:12:37.870Z"
+        "at": "2026-12-02T18:12:37.870Z",
+        "probeUsd": 3.1007545976868434
       },
+      "screenAboveSmallSale": false,
       "status": "sells_in_full",
       "exitDoor": {
         "kind": "whole_bag",
@@ -657,8 +664,10 @@
         "coingeckoUnitUsd": 0.000002169744252240074,
         "smallQuoteUnitUsd": 0.000002163434257860499,
         "diffPct": -0.2908174257431631,
-        "at": "2026-12-02T18:12:43.461Z"
+        "at": "2026-12-02T18:12:43.461Z",
+        "probeUsd": 2.6036931026880885
       },
+      "screenAboveSmallSale": false,
       "status": "sells_in_full",
       "exitDoor": {
         "kind": "whole_bag",
@@ -773,8 +782,10 @@
         "coingeckoUnitUsd": 72.1354730630001,
         "smallQuoteUnitUsd": 72.08019617131278,
         "diffPct": -0.0766292773030699,
-        "at": "2026-12-02T18:12:32.256Z"
+        "at": "2026-12-02T18:12:32.256Z",
+        "probeUsd": 2.019793245764003
       },
+      "screenAboveSmallSale": false,
       "status": "sells_in_full",
       "exitDoor": {
         "kind": "whole_bag",

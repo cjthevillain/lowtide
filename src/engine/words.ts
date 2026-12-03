@@ -12,11 +12,32 @@ export function usdWords(v: number): string {
   return v < 0 ? `−${s}` : s;
 }
 
+/** A sale size: whole dollars read as "$1" or "$50" (not "$1.00"); anything else as usdWords. */
+export function saleSizeWords(v: number): string {
+  const whole = Math.round(v);
+  return whole >= 1 && Math.abs(v - whole) < 0.005 ? `$${whole.toLocaleString('en-US')}` : usdWords(v);
+}
+
 /** 2.69% · 23% · 0.5% · 99.8% (never rounds up to 100% when it is under 100) */
 export function pctWords(v: number): string {
   const a = Math.abs(v);
   if (a >= 99 && a < 100) return `${Math.floor(a * 10) / 10}%`;
   return `${Number(a.toFixed(a >= 10 ? 0 : 2))}%`;
+}
+
+/**
+ * How much higher one price is than another, from "% above": "43% higher than" under ten times, else
+ * "17,538 times" (a percentage that large is hard to read).
+ */
+export function higherWords(abovePct: number): string {
+  const ratio = 1 + abovePct / 100;
+  return ratio >= 10 ? `${Math.round(ratio).toLocaleString('en-US')} times` : `${pctWords(abovePct)} higher than`;
+}
+
+/** As higherWords, for "more than": "20% more than" or "12 times". */
+export function moreWords(abovePct: number): string {
+  const ratio = 1 + abovePct / 100;
+  return ratio >= 10 ? `${Math.round(ratio).toLocaleString('en-US')} times` : `${pctWords(abovePct)} more than`;
 }
 
 /** 16 hours ago · 3 days ago */

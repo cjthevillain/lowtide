@@ -1,0 +1,30 @@
+{
+  "what": "Raw responses behind the engine golden run (example basket, two token pages, three round trips, two token infos). Example amounts, no wallet.",
+  "clockMs": 1796294313043,
+  "startedAt": "2026-12-03T10:38:33.043Z",
+  "finishedAt": "2026-12-03T10:38:35.652Z",
+  "calls": 80,
+  "filtered": [
+    "coins/list: kept 20 of 21084 coins (same mint, symbol or name as a basket or token-info token)",
+    "coins/markets page: kept 3 of 250 coins (the ones kept from the coin list)",
+    "coins/markets page: kept 0 of 250 coins (the ones kept from the coin list)"
+  ],
+  "addressesRemoved": [
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.0.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.15.platforms.solana"
+    },
+    {
+      "key": "c9f3c3e8674cb3d4c68d88d5",
+      "path": "body.data.attributes.developer_address"
+    },
+    {
+      "key": "66eb2c1426670388619ed1c7",
+      "path": "body.data.attributes.developer_address"
+    }
+  ]
+}

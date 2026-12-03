@@ -9,14 +9,13 @@
  *     parallel.
  *  3. Rows: priced tokens. Tokens CoinGecko does not price are only counted (unpricedAccounts), unless their name
  *     makes them a lookalike. Rows under the dust line and frozen rows are not quoted.
- *  4. Quotes, biggest on-screen value first: the whole amount, plus the cross-check size for rows worth CROSS_CHECK_MIN_USD
- *     or more. When a row's sale has a route, its route's pools are looked up for listed pool fees. Then the row is
- *     done.
+ *  4. Quotes, biggest on-screen value first: the whole amount, plus the cross-check probe (CROSS_CHECK_PROBE_USD at
+ *     the CoinGecko price) for rows worth more than that; for smaller rows the full sale is the probe. When a row's
+ *     sale has a route, its route's pools are looked up for listed pool fees. Then the row is done.
  */
-import { CROSS_CHECK_MIN_USD } from '@/contracts/rules';
 import type { ExitDoor, TokenRef } from '@/contracts/client';
 import { usdOf } from './amounts';
-import { crossCheckRaw, isDust } from './classify';
+import { isDust, probeRaw } from './classify';
 import type { EngineContext } from './context';
 import { EXAMPLE_BASKET } from './example-basket';
 import { findLookalike, type LookalikeHit } from './lookalike';
@@ -55,6 +54,7 @@ export type Row = {
   onScreenCg: number | null;
   plan: Plan;
   outMint: string;
+  /** The cross-check probe's size when it is a sale of its own; null when the full sale is the probe (small bags). */
   smallRaw: bigint | null;
   full: QuoteResult | null;
   small: QuoteResult | null;
@@ -64,7 +64,8 @@ export type Row = {
   curveDoor: ExitDoor | null;
 };
 
-export type Cleanup = { emptyAccounts: number; frozenSkipped: number; reclaimableLamports: bigint; at: number } | null;
+export type EmptyAccount = { account: string; mint: string; program: 'spl_token' | 'token_2022'; lamports: bigint; withheld: boolean };
+export type Cleanup = { emptyAccounts: number; frozenSkipped: number; reclaimableLamports: bigint; accounts: EmptyAccount[]; at: number } | null;
 
 export class BaseError extends Error {
   constructor(
@@ -183,7 +184,9 @@ export class WalletSnapshot {
       let empties = 0;
       let frozenEmpties = 0;
       let reclaim = 0n;
-      for (const a of [...spl.value, ...t22.value]) {
+      const emptyAccounts: EmptyAccount[] = [];
+      const tagged = [...spl.value.map((a) => [a, 'spl_token'] as const), ...t22.value.map((a) => [a, 'token_2022'] as const)];
+      for (const [a, program] of tagged) {
         const info = a.account.data.parsed.info;
         const amount = BigInt(info.tokenAmount.amount);
         const frozen = info.state === 'frozen';
@@ -192,6 +195,7 @@ export class WalletSnapshot {
           else {
             empties++;
             reclaim += BigInt(a.account.lamports);
+            emptyAccounts.push({ account: a.pubkey, mint: info.mint, program, lamports: BigInt(a.account.lamports), withheld: program === 'token_2022' && hasWithheldFees(info.extensions) });
           }
           continue;
         }
@@ -199,7 +203,8 @@ export class WalletSnapshot {
         if (frozen) e.frozenRaw += amount;
         else e.raw += amount;
       }
-      this.cleanup = { emptyAccounts: empties, frozenSkipped: frozenEmpties, reclaimableLamports: reclaim, at: this.holdingsAt };
+      emptyAccounts.sort((x, y) => (y.lamports > x.lamports ? 1 : y.lamports < x.lamports ? -1 : x.account < y.account ? -1 : 1));
+      this.cleanup = { emptyAccounts: empties, frozenSkipped: frozenEmpties, reclaimableLamports: reclaim, accounts: emptyAccounts, at: this.holdingsAt };
       if (bal.value > 0) entry(WSOL_MINT).raw += BigInt(bal.value);
     }
 
@@ -252,7 +257,7 @@ export class WalletSnapshot {
       }
       const onScreenCg = priceUsd !== null ? usdOf(amountRaw, f.decimals, priceUsd) : null;
       const plan: Plan = frozen ? 'frozen' : priceUsd === null ? 'unpriced' : isDust(onScreenCg!) ? 'dust' : 'quote';
-      const small = plan === 'quote' && onScreenCg! >= CROSS_CHECK_MIN_USD ? crossCheckRaw(amountRaw, f.decimals, priceUsd!) : null;
+      const small = plan === 'quote' ? probeRaw(amountRaw, f.decimals, priceUsd!) : null;
       rows.push({
         mint,
         token: { mint, symbol, name, logoUrl: meta?.logoUrl ?? null, tokenProgram: f.program },
@@ -341,4 +346,17 @@ export function poolFeeEstimate(
     withFee++;
   }
   return { usd: withFee ? usd : null, withFee, total: legs.length, at };
+}
+
+/**
+ * Whether a Token-2022 account still holds withheld transfer fees (the `transferFeeAmount` extension). Such an
+ * account cannot be closed until they are harvested to the mint. An extension we cannot read counts as holding some.
+ */
+export function hasWithheldFees(extensions: { extension: string; state?: unknown }[] | undefined): boolean {
+  const ext = extensions?.find((e) => e.extension === 'transferFeeAmount');
+  if (!ext) return false;
+  const w = (ext.state as { withheldAmount?: unknown } | undefined)?.withheldAmount;
+  if (typeof w === 'number') return w > 0;
+  if (typeof w === 'string' && /^\d+$/.test(w)) return BigInt(w) > 0n;
+  return true;
 }

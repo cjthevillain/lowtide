@@ -5,14 +5,13 @@
  */
 import type { CrossCheck, ExitDoor, StatusPill, UnknownReason } from '@/contracts/client';
 import {
-  CROSS_CHECK_BAG_PCT,
-  CROSS_CHECK_LINE_PCT,
-  CROSS_CHECK_MAX_USD,
+  CROSS_CHECK_PROBE_USD,
   CURVE_SIZES_PCT,
   DEAD_RESERVE_USD,
   DEAD_VOLUME_24H_USD,
   DUST_LINE_USD,
   SELLS_IN_FULL_LINE,
+  crossCheckVerdict,
 } from '@/contracts/rules';
 import { pctOfRaw, rawForUsd, ratio, unitsOf } from './amounts';
 
@@ -46,13 +45,16 @@ export const isDust = (onScreenUsd: number) => onScreenUsd < DUST_LINE_USD;
 export const routedStatus = (pctRaw: number): Extract<StatusPill, 'sells_in_full' | 'price_slips'> =>
   pctRaw >= SELLS_IN_FULL_LINE ? 'sells_in_full' : 'price_slips';
 
-/** Raw amount of the cross-check sale: 1% of the bag, at most $50 at the CoinGecko price, at least 1 raw unit. */
-export function crossCheckRaw(raw: bigint, decimals: number, unitPriceUsd: number): bigint {
+/**
+ * Raw amount of the cross-check probe: CROSS_CHECK_PROBE_USD at the CoinGecko price, or the whole bag when the bag is
+ * worth less (then the probe IS the full sale). At least one raw unit.
+ */
+export function probeRaw(raw: bigint, decimals: number, unitPriceUsd: number): bigint {
   if (raw <= 0n) return 0n;
-  let small = pctOfRaw(raw, CROSS_CHECK_BAG_PCT);
-  const cap = rawForUsd(CROSS_CHECK_MAX_USD, unitPriceUsd, decimals);
-  if (cap > 0n && small > cap) small = cap;
-  return small > 0n ? small : 1n;
+  const probe = rawForUsd(CROSS_CHECK_PROBE_USD, unitPriceUsd, decimals);
+  if (!(unitPriceUsd > 0)) return raw;
+  const atLeastOne = probe > 0n ? probe : 1n;
+  return atLeastOne >= raw ? raw : atLeastOne;
 }
 
 /** Unit price (USD per whole token) paid by a quote. */
@@ -62,20 +64,22 @@ export function unitPriceOf(inRaw: bigint, inDecimals: number, outUsd: number): 
 }
 
 /**
- * Compare the CoinGecko unit price with a small sale's unit price. Beyond CROSS_CHECK_LINE_PCT they disagree and the
- * row shows the LOWER of the two. `diffPct` is the small sale relative to CoinGecko (negative: the sale pays less).
+ * Compare the CoinGecko unit price with the probe sale's unit price (rules.ts, cross-check v2). The result never
+ * changes the on-screen value: `screen_above` flags the row, `quote_above` says the screen price is behind.
+ * `diffPct` is the probe relative to CoinGecko (negative: the probe gets less).
  */
-export function compareUnitPrices(coingeckoUnitUsd: number, smallQuoteUnitUsd: number, at: string): Extract<CrossCheck, { kind: 'agree' | 'disagree' }> {
+export function compareUnitPrices(
+  coingeckoUnitUsd: number,
+  smallQuoteUnitUsd: number,
+  at: string,
+  probeUsd: number,
+): Extract<CrossCheck, { kind: 'agree' | 'screen_above' | 'quote_above' }> {
   const diffPct = ((smallQuoteUnitUsd - coingeckoUnitUsd) / coingeckoUnitUsd) * 100;
-  return Math.abs(diffPct) > CROSS_CHECK_LINE_PCT
-    ? { kind: 'disagree', coingeckoUnitUsd, smallQuoteUnitUsd, diffPct, at, shown: 'lower' }
-    : { kind: 'agree', coingeckoUnitUsd, smallQuoteUnitUsd, diffPct, at };
-}
-
-/** The unit price a row shows: CoinGecko's, or the lower of the two when they disagree. */
-export function shownUnitPrice(coingeckoUnitUsd: number, cc: CrossCheck): { price: number; from: 'coingecko' | 'jupiter' } {
-  if (cc.kind === 'disagree' && cc.smallQuoteUnitUsd < cc.coingeckoUnitUsd) return { price: cc.smallQuoteUnitUsd, from: 'jupiter' };
-  return { price: coingeckoUnitUsd, from: 'coingecko' };
+  const v = crossCheckVerdict(coingeckoUnitUsd, smallQuoteUnitUsd);
+  const base = { coingeckoUnitUsd, smallQuoteUnitUsd, diffPct, at, probeUsd };
+  if (v.kind === 'screen_above') return { kind: 'screen_above', ...base, abovePct: v.abovePct };
+  if (v.kind === 'quote_above') return { kind: 'quote_above', ...base, abovePct: v.abovePct! };
+  return { kind: 'agree', ...base };
 }
 
 /** One sampled sale size for the exit door: what it is worth on screen and what came back. */
@@ -126,18 +130,16 @@ export function exitDoorOf(samples: DoorSample[], placeDoor: boolean): ExitDoor 
 export const pctOfBag = (part: bigint, whole: bigint) => (whole > 0n ? ratio(part * 100n, whole) : 0);
 
 /**
- * The exit-door curve's sizes: the cross-check size first, then CURVE_SIZES_PCT of the bag, each strictly larger than
- * the one before, ending at the whole bag. Tiny bags collapse to fewer points.
+ * The exit-door curve's sizes: CURVE_SIZES_PCT of the bag plus the cross-check probe, in order of size, each strictly
+ * larger than the one before, ending at the whole bag. Tiny bags collapse to fewer points.
  */
-export function curvePlan(raw: bigint, small: bigint): { raw: bigint; pctOfBag: number }[] {
+export function curvePlan(raw: bigint, probe: bigint): { raw: bigint; pctOfBag: number }[] {
+  const sizes = [probe, ...CURVE_SIZES_PCT.map((p) => (p === 100 ? raw : pctOfRaw(raw, p))), raw].filter((r) => r > 0n && r <= raw);
+  sizes.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const out: { raw: bigint; pctOfBag: number }[] = [];
-  const push = (r: bigint) => {
-    if (r <= 0n || r > raw) return;
-    if (out.length && r <= out.at(-1)!.raw) return;
+  for (const r of sizes) {
+    if (out.length && r <= out.at(-1)!.raw) continue;
     out.push({ raw: r, pctOfBag: r === raw ? 100 : Math.min(pctOfBag(r, raw), 99.999) });
-  };
-  push(small);
-  for (const p of CURVE_SIZES_PCT) push(p === 100 ? raw : pctOfRaw(raw, p));
-  if (out.at(-1)?.raw !== raw) push(raw);
+  }
   return out;
 }

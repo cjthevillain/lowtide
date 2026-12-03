@@ -163,10 +163,13 @@ export const JupQuote = z.object({
   inAmount: RawStr,
   outputMint: B58,
   outAmount: RawStr,
+  /** The least the swap would accept at the quote's slippage (ExactIn). */
+  otherAmountThreshold: RawStr.optional(),
   priceImpactPct: NumLikeNullable,
   slippageBps: z.number().int(),
   routePlan: z.array(
     z.object({
+      // Jupiter sent no feeAmount or feeMint here on 2 and 3 Dec 2026 (see docs/ARCHITECTURE.md, pool fees).
       swapInfo: z.object({ ammKey: B58, label: z.string().nullable().optional(), inputMint: B58, outputMint: B58, inAmount: RawStr, outAmount: RawStr }),
       percent: z.number().nullable().optional(),
     }),

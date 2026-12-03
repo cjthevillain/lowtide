@@ -22,9 +22,10 @@ import {
   WalletAddress,
   measured,
 } from './primitives';
+import { MinReceived, RouteStep } from './quote';
 import { CURVE_POINTS_MAX, CURVE_POINTS_MIN } from './rules';
 import { SourceHealthList } from './source-health';
-import { HoldingShape } from './wallet-report';
+import { FeeEstimates, HoldingShape } from './wallet-report';
 
 /**
  * One sampled sale size on the exit-door curve. x = size (on-screen USD), y = share of the screen price received.
@@ -42,6 +43,14 @@ export const CurvePoint = z
     receivedUsd: z.number().nonnegative().nullable(),
     pctReceived: z.number().nonnegative().nullable(),
     at: IsoUtc,
+    /**
+     * Jupiter's minimum out at this size (otherAmountThreshold, at QUOTE_SLIPPAGE_BPS): the least the swap would
+     * accept. Set (or null when Jupiter did not send it) for a quoted point; null for no route or a failed quote.
+     * Sent by the engine since v2.
+     */
+    minReceived: MinReceived.nullable().optional(),
+    /** The route Jupiter found at this size, step by step; null for no route or a failed quote. Since engine v2. */
+    route: z.array(RouteStep).min(1).max(16).nullable().optional(),
   })
   .refine(
     (p) =>
@@ -51,7 +60,9 @@ export const CurvePoint = z
           ? p.receivedUsd === 0 && p.pctReceived === 0
           : p.receivedUsd === null && p.pctReceived === null,
     'curve point values match its outcome (errors are gaps, never zeros)',
-  );
+  )
+  .refine((p) => p.outcome === 'quoted' || ((p.minReceived ?? null) === null && (p.route ?? null) === null), 'only a quoted point has a minimum out and a route')
+  .refine((p) => !p.minReceived || p.receivedUsd === null || p.minReceived.usd <= p.receivedUsd * (1 + 1e-9), 'the minimum out is not more than the quote');
 export type CurvePoint = z.infer<typeof CurvePoint>;
 
 export const ExitCurve = z.object({
@@ -101,6 +112,13 @@ export const TokenDetailShape = z.object({
   tiles: z.array(Tile).max(6),
   reasons: z.array(Reason).max(10),
   ai: AiLine.nullable(),
+  /**
+   * Fees for selling this token, the same shape as the wallet totals' fees, for this one row: the network fee for its
+   * sale (one sale when the whole bag has a route, else none; `networkFeePerSale*` is the fee for one sale either
+   * way), and the transfer and pool fees already inside its quote. Nothing here is taken off "If sold now". Sent by
+   * the engine since v2.
+   */
+  fees: FeeEstimates.optional(),
   freshness: FreshnessBySource,
   sourceHealth: SourceHealthList,
   attribution: Attribution,

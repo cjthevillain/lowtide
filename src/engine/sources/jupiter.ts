@@ -17,9 +17,21 @@ import type { EngineContext } from '../context';
 import { callUpstream, type CallErr } from '../upstream';
 import { JUP_NO_ROUTE_CODES, JupError, JupQuote } from './schemas';
 
-export type RouteLeg = { ammKey: string; label: string | null; inputMint: string; outputMint: string; inAmount: bigint; outAmount: bigint };
+export type RouteLeg = { ammKey: string; label: string | null; inputMint: string; outputMint: string; inAmount: bigint; outAmount: bigint; percent: number | null };
 export type QuoteResult =
-  | { kind: 'route'; at: number; inMint: string; outMint: string; inAmount: bigint; outAmount: bigint; legs: RouteLeg[]; priceImpactPct: number | null; slippageBps: number }
+  | {
+      kind: 'route';
+      at: number;
+      inMint: string;
+      outMint: string;
+      inAmount: bigint;
+      outAmount: bigint;
+      /** Jupiter's otherAmountThreshold: the least the swap would accept at the quote's slippage. */
+      minOut: bigint | null;
+      legs: RouteLeg[];
+      priceImpactPct: number | null;
+      slippageBps: number;
+    }
   | { kind: 'no_route'; at: number; inMint: string; inAmount: bigint; code: string }
   | { kind: 'error'; at: number; error: CallErr['error']; message: string; retryAfterMs: number | null };
 
@@ -85,6 +97,7 @@ export class Jupiter {
                 outMint,
                 inAmount: amount,
                 outAmount: parseRaw(q.outAmount),
+                minOut: q.otherAmountThreshold !== undefined ? parseRaw(q.otherAmountThreshold) : null,
                 legs: q.routePlan.map((l) => ({
                   ammKey: l.swapInfo.ammKey,
                   label: l.swapInfo.label ?? null,
@@ -92,6 +105,7 @@ export class Jupiter {
                   outputMint: l.swapInfo.outputMint,
                   inAmount: parseRaw(l.swapInfo.inAmount),
                   outAmount: parseRaw(l.swapInfo.outAmount),
+                  percent: typeof l.percent === 'number' && l.percent > 0 && l.percent <= 100 ? l.percent : null,
                 })),
                 priceImpactPct: q.priceImpactPct,
                 slippageBps: q.slippageBps,

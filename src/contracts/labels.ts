@@ -3,7 +3,7 @@
  * calculate" page say the same thing. Plain English, no advice words, no "safe".
  */
 import type { SourceId, UnknownReason } from './primitives';
-import { DEAD_RESERVE_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD } from './rules';
+import { CROSS_CHECK_PROBE_USD, DEAD_RESERVE_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD } from './rules';
 import type { SourceStatus } from './source-health';
 import type { ExitDoor, StatusPill } from './wallet-report';
 
@@ -38,7 +38,7 @@ export const STATUS_MEANING: Record<StatusPill, string> = {
   price_slips: 'A full sale keeps less than 95%. The price moves as you sell.',
   no_buyers: 'We asked for a sell quote and no route came back, but a pool still holds money.',
   dead: `No route came back, and there is no pool, or the best pool holds under $${DEAD_RESERVE_USD} and traded under $${DEAD_VOLUME_24H_USD} in 24 hours.`,
-  lookalike: 'Same name or symbol as a bigger token, different address.',
+  lookalike: 'Same name or symbol as a bigger token at a different address, or as a big coin with no Solana address at all.',
   unavailable: 'We could not get a quote just now. This is not the same as no buyers.',
   checking: 'The sell quote is still on its way.',
   not_checked: `We did not ask for a quote: it is worth under $${DUST_LINE_USD} on screen, or the account is frozen.`,
@@ -95,3 +95,6 @@ export const UNKNOWN_NOTE: Record<UnknownReason, string> = {
 };
 
 export const PRICE_LAG_NOTE = 'The quote beat the screen price, so the price on screen is behind. Shown as about 100%.';
+
+/** Short badge for a row with `screenAboveSmallSale` (the cross-check flag; the full line is in its "What we see"). */
+export const SCREEN_ABOVE_SMALL_SALE_LABEL = `Screen price above a $${CROSS_CHECK_PROBE_USD} sale`;

@@ -10,9 +10,10 @@
  * What is saved, per call: the request key (a hash), a short description, the status, content-type and retry-after,
  * and the body as returned with two changes, both listed in the manifest:
  *  - the address scrub rule of record-example-basket.mjs: an address under a field that could name a person
- *    (an authority, a creator, free text) becomes "[address removed]";
+ *    (an authority, a creator, free text) becomes "[address removed]" (a blockhash is a hash, not an address, and is
+ *    kept, so the replay prices the network fee);
  *  - the coin list and the market pages are cut to the coins the run's lookalike check can touch (same mint, symbol
- *    or name as a basket token). Numbers are never changed.
+ *    or name as a basket or token-info token). Numbers are never changed.
  * Then the run is replayed from the saved files at the recorded clock, and the result is written as expected.json.
  * `npx tsx scripts/fixtures/record-engine.ts --replay [dir]` rewrites expected.json from a saved recording, no calls.
  * The live and replayed numbers are compared and any difference is printed.
@@ -53,13 +54,13 @@ const live = createEngine({ fetch: recordingFetch((u, i) => fetch(u, i), (e) => 
 const liveRun = await runGolden(live);
 const finishedAt = new Date().toISOString();
 
-// Coins the lookalike check can touch: the basket's mints, symbols and names.
+// Coins the lookalike check can touch: the mints, symbols and names of the basket and the token infos.
 const words = new Set<string>();
 const mints = new Set<string>();
-for (const h of liveRun.wallet.holdings) {
-  mints.add(h.token.mint);
-  words.add(normaliseWord(h.token.symbol));
-  words.add(normaliseWord(h.token.name));
+for (const t of [...liveRun.wallet.holdings.map((h) => h.token), ...liveRun.infos.map((i) => i.token)]) {
+  mints.add(t.mint);
+  words.add(normaliseWord(t.symbol));
+  words.add(normaliseWord(t.name));
 }
 type Coin = { id: string; symbol: string; name: string; platforms?: Record<string, string | null> | null };
 const relevant = (c: Coin) => mints.has(c.platforms?.solana ?? '') || words.has(normaliseWord(c.symbol)) || words.has(normaliseWord(c.name));
@@ -94,7 +95,7 @@ for (const e of raw) {
     const before = body.length;
     body = (body as Coin[]).filter(relevant);
     for (const c of body as Coin[]) keptIds.add(c.id);
-    filtered.push(`coins/list: kept ${(body as Coin[]).length} of ${before} coins (same mint, symbol or name as a basket token)`);
+    filtered.push(`coins/list: kept ${(body as Coin[]).length} of ${before} coins (same mint, symbol or name as a basket or token-info token)`);
   }
   exchanges.push({ key: e.key, source: e.source, what: describe(e.url, e.requestBody), status: e.status, headers: e.headers, body });
 }
@@ -105,9 +106,6 @@ for (const x of exchanges) {
     filtered.push(`coins/markets page: kept ${(x.body as Coin[]).length} of ${before} coins (the ones kept from the coin list)`);
   }
   x.body = scrub(x.body, ['body'], x.key);
-}
-if (removed.some((r) => r.path.endsWith('.blockhash'))) {
-  filtered.push('getLatestBlockhash: the address rule removes the blockhash, so the replayed network fee is unknown (the live run read it)');
 }
 
 const stamp = startedAt.replace(/\.\d+Z$/, 'Z').replace(/:/g, '-');
@@ -122,7 +120,7 @@ const replayRun = await runGolden(replay);
 const expected = summarise(replayRun);
 fs.writeFileSync(path.join(dir, 'expected.json'), JSON.stringify(expected, null, 1) + '\n');
 const manifest: Manifest = {
-  what: 'Raw responses behind the engine golden run (example basket, two token pages, three round trips). Example amounts, no wallet.',
+  what: 'Raw responses behind the engine golden run (example basket, two token pages, three round trips, two token infos). Example amounts, no wallet.',
   clockMs,
   startedAt,
   finishedAt,

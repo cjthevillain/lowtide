@@ -11,7 +11,9 @@
  *  - decimals and token program: Solana RPC (checked against CoinGecko's decimals)
  *  - sell value: the Jupiter quote for the whole example amount, USDC out x the recorded CoinGecko USDC price
  *  - exit door: the largest sampled size (1, 10, 25, 50, 100%) that keeps the 95% line, from the same recording
- *  - cross-check: CoinGecko unit price against the 1% quote's unit price
+ *  - cross-check (the engine's v2 rule, classify.ts): CoinGecko unit price against the probe's unit price. The
+ *    recording predates the $1 probe, so its probe is the smallest recorded sale (1% of the bag). On screen is always
+ *    the CoinGecko price.
  * Anything the recording did not read (network fee, Token-2022 fee settings, clean-up) stays unknown, never 0.
  */
 import fs from 'node:fs';
@@ -19,7 +21,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ATTRIBUTION,
-  CROSS_CHECK_LINE_PCT,
   EXAMPLE_ADDRESS,
   FRESHNESS_TTL_SEC,
   SELLS_IN_FULL_LINE,
@@ -31,7 +32,7 @@ import {
   type Holding,
   type QuoteOutcome,
 } from '../../src/contracts';
-import { noRouteStatus } from '../../src/engine/classify';
+import { compareUnitPrices, noRouteStatus } from '../../src/engine/classify';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const RECORDED_DIR = path.join(root, 'fixtures/recorded');
@@ -212,15 +213,15 @@ export function buildExampleBasket(dir: string): WalletReport {
         : { kind: 'none', source: 'jupiter', at: quoteAt };
     }
 
-    // Cross-check against the smallest quote.
+    // Cross-check against the smallest recorded quote (the probe of this recording).
     const small = sized[0];
     let crossCheck: CrossCheck;
     if (small && small.q.kind === 'quoted') {
-      const smallUnit = small.q.outUsd / units(small.amountRaw);
-      const diffPct = ((smallUnit - priceUsd) / priceUsd) * 100;
-      if (Math.abs(diffPct) > CROSS_CHECK_LINE_PCT) throw new Error(`${t.symbol}: prices disagree by ${diffPct.toFixed(1)}%; the fixture does not model "show the lower value"`);
-      crossCheck = { kind: 'agree', coingeckoUnitUsd: priceUsd, smallQuoteUnitUsd: smallUnit, diffPct, at: small.q.at };
+      crossCheck = compareUnitPrices(priceUsd, small.q.outUsd / units(small.amountRaw), small.q.at, small.screen);
     } else crossCheck = { kind: 'not_checked', reason: small?.q.kind === 'error' ? 'source_error' : 'not_applicable' };
+    if (crossCheck.kind !== 'agree' && crossCheck.kind !== 'not_checked') {
+      throw new Error(`${t.symbol}: the cross-check says ${crossCheck.kind}; the fixture writes no "What we see" lines for it`);
+    }
 
     const inTotals = q.kind === 'quoted' || q.kind === 'no_route';
     return {
@@ -234,6 +235,7 @@ export function buildExampleBasket(dir: string): WalletReport {
       pctReal,
       quote: q,
       crossCheck,
+      screenAboveSmallSale: false,
       status,
       exitDoor,
       lookalikeOf: null,
@@ -322,6 +324,8 @@ export function buildExampleBasket(dir: string): WalletReport {
     cleanup: { value: null, reason: 'not_applicable', note: 'The example basket has no token accounts to close.' },
     unpricedAccounts: { value: null, reason: 'not_applicable' },
     attribution: { ...ATTRIBUTION },
+    // No `share` here: the app and landing tests clone this file and change rows and totals, and a share payload
+    // must match its report. The live engine sends it; sharePayloadOf(report) builds it from this file when needed.
   };
 
   const parsed = WalletReport.safeParse(report);

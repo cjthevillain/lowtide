@@ -1,0 +1,130 @@
+/**
+ * TokenInfo for "Check before you buy": who the token is (name, symbol, logo, program), its CoinGecko price, a short
+ * pool summary, and the lookalike, transfer-fee and authority lines. No quotes here: the round trip is check.ts.
+ * The engine gathers the inputs (engine.ts, tokenInfo); this file only shapes and words them.
+ */
+import { ATTRIBUTION, SolanaAddress, TOKEN_INFO_POOLS_LISTED_MAX, TOKEN_INFO_TOP_POOLS, type PoolSummary, type Reason, type SourceHealth, type TokenInfo, type TokenRef, type Unknown } from '@/contracts';
+import type { LookalikeHit } from './lookalike';
+import { errorReason, freshnessOf, iso, lookalikeRefOf, lookalikeWords } from './report';
+import type { CgPoolMeta, CgPrice, CgToken, Lookup } from './sources/coingecko';
+import type { MintFacts } from './sources/rpc';
+import type { CallResult } from './upstream';
+import { ageWords, cleanLabel, pctWords } from './words';
+
+export type TokenInfoInput = {
+  token: TokenRef;
+  facts: MintFacts;
+  factsAt: number;
+  price: Lookup<CgPrice> | undefined;
+  data: Lookup<CgToken> | undefined;
+  /** CoinGecko's pool list for the token (null: not listed), or the failed call. */
+  pools: CallResult<CgPoolMeta[] | null>;
+  lookalike: LookalikeHit | null;
+  /** The transfer fee in force, or null when it could not be read. */
+  transferBps: number | null;
+};
+
+const notListed: Unknown = { value: null, reason: 'not_listed', source: 'coingecko' };
+
+function cgValue(v: number | null | undefined, at: number): TokenInfo['pools']['totalReserveUsd'] {
+  return v !== null && v !== undefined && Number.isFinite(v) && v >= 0 ? { value: v, source: 'coingecko', at: iso(at) } : notListed;
+}
+
+function poolOf(p: CgPoolMeta): PoolSummary {
+  return {
+    address: p.address,
+    name: cleanLabel(p.name) ?? 'Pool',
+    dex: cleanLabel(p.dex, 40),
+    reserveUsd: cgValue(p.reserveUsd, p.at),
+    volume24hUsd: cgValue(p.volume24hUsd, p.at),
+    createdAt: p.createdAt && Number.isFinite(Date.parse(p.createdAt)) ? new Date(p.createdAt).toISOString() : null,
+    feePct: p.feePct,
+  };
+}
+
+export function tokenInfoOf(inp: TokenInfoInput, sourceHealth: SourceHealth[], now: number): TokenInfo {
+  const reasons: Reason[] = [];
+  const say = (code: string, tone: Reason['tone'], text: string, source: Reason['source'], at: number) => {
+    if (reasons.length < 6 && !reasons.some((x) => x.code === code)) reasons.push({ code, tone, text, source, at: iso(at) });
+  };
+
+  // Price.
+  const p = inp.price;
+  let price: TokenInfo['price'];
+  if (p?.kind === 'ok' && p.value.priceUsd !== null) {
+    price = {
+      usd: { value: p.value.priceUsd, source: 'coingecko', at: iso(p.value.at) },
+      change24hPct: p.value.change24hPct !== null ? { value: p.value.change24hPct, source: 'coingecko', at: iso(p.value.at) } : { value: null, reason: 'no_price', source: 'coingecko' },
+    };
+  } else {
+    const missing: Unknown =
+      p?.kind === 'error'
+        ? { value: null, reason: errorReason(p.error.error), source: 'coingecko' }
+        : p?.kind === 'ok'
+          ? { value: null, reason: 'no_price', source: 'coingecko', at: iso(p.value.at) }
+          : { value: null, reason: 'not_listed', source: 'coingecko', ...(p ? { at: iso(p.at) } : {}) };
+    price = { usd: missing, change24hPct: missing };
+  }
+
+  // Pools: CoinGecko's pool list for the token; when it could not be read, the one top pool from the token data.
+  const d = inp.data?.kind === 'ok' ? inp.data.value : null;
+  const list = inp.pools.ok ? inp.pools.value : null;
+  const listed = list ?? d?.topPools ?? [];
+  const seen = new Set<string>();
+  const unique = listed.filter((x) => SolanaAddress.safeParse(x.address).success && !seen.has(x.address) && seen.add(x.address));
+  unique.sort((a, b) => (b.reserveUsd ?? -1) - (a.reserveUsd ?? -1));
+  const countFromList = inp.pools.ok && list !== null ? Math.min(list.length, TOKEN_INFO_POOLS_LISTED_MAX) : null;
+  const dataMissing = (): Unknown =>
+    inp.data?.kind === 'error' ? { value: null, reason: errorReason(inp.data.error.error), source: 'coingecko' } : notListed;
+  const pools: TokenInfo['pools'] = {
+    count:
+      countFromList !== null
+        ? { value: countFromList, source: 'coingecko', at: iso(inp.pools.ok ? inp.pools.at : now) }
+        : inp.pools.ok
+          ? notListed
+          : { value: null, reason: errorReason(inp.pools.error), source: 'coingecko', note: 'The pool list could not be read just now.' },
+    countCapped: countFromList === TOKEN_INFO_POOLS_LISTED_MAX,
+    totalReserveUsd: d ? cgValue(d.totalReserveUsd, d.at) : dataMissing(),
+    volume24hUsd: d ? cgValue(d.volume24hUsd, d.at) : dataMissing(),
+    top: unique.slice(0, TOKEN_INFO_TOP_POOLS).map(poolOf),
+  };
+
+  // What we see.
+  const cgAt = d?.at ?? (p?.kind === 'ok' ? p.value.at : p?.kind === 'not_listed' ? p.at : now);
+  if (inp.lookalike) say('lookalike', 'bad', lookalikeWords(inp.lookalike), 'coingecko', cgAt);
+  if (p?.kind === 'not_listed') say('not_listed', 'neutral', 'CoinGecko has no price for this token.', 'coingecko', p.at);
+  else if (p?.kind === 'ok' && p.value.priceUsd === null) say('no_price', 'neutral', 'CoinGecko lists this token but has no price for it right now.', 'coingecko', p.value.at);
+  if (countFromList === 0) say('no_pools', 'bad', 'CoinGecko lists no pool for this token.', 'coingecko', inp.pools.ok ? inp.pools.at : now);
+  const biggest = unique[0];
+  if (biggest?.createdAt) {
+    const hours = (now - Date.parse(biggest.createdAt)) / 3_600_000;
+    if (Number.isFinite(hours) && hours >= 0) say('pool_age', hours < 48 ? 'warn' : 'neutral', `The largest pool opened ${ageWords(hours)}.`, 'coingecko', biggest.at);
+  }
+  if (inp.transferBps && inp.transferBps > 0) {
+    say('transfer_fee', 'warn', `This token charges a ${pctWords(inp.transferBps / 100)} fee on every transfer, so it is paid on the way in and again on the way out.`, 'solana_rpc', inp.factsAt);
+  }
+  if (inp.facts.mintAuthority) say('mint_authority', 'warn', 'Someone can still mint more of this token.', 'solana_rpc', inp.factsAt);
+  if (inp.facts.freezeAuthority) say('freeze_authority', 'warn', 'The token issuer can freeze accounts that hold it.', 'solana_rpc', inp.factsAt);
+
+  const cgTimes = [p?.kind === 'ok' ? p.value.at : null, d?.at ?? null, inp.pools.ok ? inp.pools.at : null].filter((x): x is number => x !== null);
+  return {
+    kind: 'token_info',
+    schemaVersion: 1,
+    at: iso(now),
+    token: inp.token,
+    price,
+    pools,
+    lookalikeOf: inp.lookalike ? lookalikeRefOf(inp.lookalike) : null,
+    transferFeeBps:
+      inp.transferBps !== null
+        ? { value: inp.transferBps, source: 'solana_rpc', at: iso(inp.factsAt) }
+        : { value: null, reason: 'source_error', source: 'solana_rpc', note: 'The transfer fee in force could not be read.' },
+    reasons,
+    freshness: {
+      coingecko: freshnessOf('coingecko', cgTimes.length ? Math.max(...cgTimes) : null, now),
+      solana_rpc: freshnessOf('solana_rpc', inp.factsAt, now),
+    },
+    sourceHealth,
+    attribution: { ...ATTRIBUTION },
+  };
+}

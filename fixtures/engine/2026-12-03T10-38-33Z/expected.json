@@ -7,15 +7,15 @@
    "pollAfterMs": null
   },
   "totals": {
-   "onScreenUsd": 3544.356141195465,
-   "ifSoldNowUsd": 2959.173431046986,
+   "onScreenUsd": 2626.261127098527,
+   "ifSoldNowUsd": 2113.0831654948443,
    "pctReal": {
-    "value": 83.48973165120182,
-    "raw": 83.48973165120182
+    "value": 80.45975107697542,
+    "raw": 80.45975107697542
    },
    "gap": {
-    "total": 585.1827101484791,
-    "priceSlips": 183.43989851262714,
+    "total": 513.1779616036829,
+    "priceSlips": 111.4351499678308,
     "noBuyers": 401.7428116358519
    },
    "byStatus": {
@@ -29,12 +29,12 @@
     "not_checked": 0
    },
    "fees": {
-    "networkFeeLamports": null,
+    "networkFeeLamports": 25000,
     "transferFeesUsd": 0,
     "poolFeesUsd": null,
     "poolFeeLegs": {
      "withFee": 0,
-     "total": 14
+     "total": 10
     }
    }
   },
@@ -67,13 +67,13 @@
     "program": "token_2022",
     "amountRaw": "13000000000000",
     "status": "price_slips",
-    "priceUsd": 0.00009905640560557341,
+    "priceUsd": 0.00005841728090333026,
     "priceFrom": "coingecko",
-    "onScreenUsd": 1287.7332728724543,
-    "sellNowUsd": 1167.6311995961096,
-    "pctReal": 90.67337345346046,
+    "onScreenUsd": 759.4246517432933,
+    "sellNowUsd": 693.6695826118334,
+    "pctReal": 91.34146238464656,
     "quote": "quoted",
-    "outAmountRaw": "1166910635",
+    "outAmountRaw": "693431132",
     "crossCheck": "agree",
     "exitDoor": {
      "kind": "part_of_bag",
@@ -88,13 +88,13 @@
     "program": "token_2022",
     "amountRaw": "6900000000000",
     "status": "price_slips",
-    "priceUsd": 0.00015732713240022055,
+    "priceUsd": 0.00011068308979142962,
     "priceFrom": "coingecko",
-    "onScreenUsd": 1085.5572135615218,
-    "sellNowUsd": 1019.5286900789646,
-    "pctReal": 93.917545509561,
+    "onScreenUsd": 763.7133195608644,
+    "sellNowUsd": 718.3686969926769,
+    "pctReal": 94.06261205523288,
     "quote": "quoted",
-    "outAmountRaw": "1018899522",
+    "outAmountRaw": "718121756",
     "crossCheck": "agree",
     "exitDoor": {
      "kind": "part_of_bag",
@@ -109,13 +109,13 @@
     "program": "spl_token",
     "amountRaw": "1300000000",
     "status": "sells_in_full",
-    "priceUsd": 0.2376510877354227,
+    "priceUsd": 0.21533577902494025,
     "priceFrom": "coingecko",
-    "onScreenUsd": 308.9464140560495,
-    "sellNowUsd": 308.92952253663003,
-    "pctReal": 99.99453254070903,
+    "onScreenUsd": 279.93651273242233,
+    "sellNowUsd": 279.1121454811462,
+    "pctReal": 99.70551635325108,
     "quote": "quoted",
-    "outAmountRaw": "308738877",
+    "outAmountRaw": "279016200",
     "crossCheck": "agree",
     "exitDoor": {
      "kind": "whole_bag"
@@ -125,17 +125,17 @@
     "reasons": []
    },
    {
-    "symbol": "Bonk",
+    "symbol": "SOL",
     "program": "spl_token",
-    "amountRaw": "12000000000000",
+    "amountRaw": "2800000000",
     "status": "sells_in_full",
-    "priceUsd": 0.0000021533092041098933,
+    "priceUsd": 65.03497916714632,
     "priceFrom": "coingecko",
-    "onScreenUsd": 258.3971044931872,
-    "sellNowUsd": 259.6224123003984,
+    "onScreenUsd": 182.09794166800967,
+    "sellNowUsd": 182.2202386517214,
     "pctReal": 100,
     "quote": "quoted",
-    "outAmountRaw": "259462195",
+    "outAmountRaw": "182157600",
     "crossCheck": "agree",
     "exitDoor": {
      "kind": "whole_bag"
@@ -147,17 +147,17 @@
     ]
    },
    {
-    "symbol": "SOL",
+    "symbol": "Bonk",
     "program": "spl_token",
-    "amountRaw": "2800000000",
+    "amountRaw": "12000000000000",
     "status": "sells_in_full",
-    "priceUsd": 72.1354730630001,
+    "priceUsd": 0.0000019945490813173775,
     "priceFrom": "coingecko",
-    "onScreenUsd": 201.97932457640027,
-    "sellNowUsd": 203.4616065348834,
+    "onScreenUsd": 239.3458897580853,
+    "sellNowUsd": 239.71250175746638,
     "pctReal": 100,
     "quote": "quoted",
-    "outAmountRaw": "203336047",
+    "outAmountRaw": "239630100",
     "crossCheck": "agree",
     "exitDoor": {
      "kind": "whole_bag"
@@ -176,126 +176,132 @@
    "sameSnapshot": true,
    "curve": [
     [
-     1,
-     12.877332728724545,
+     0.1316786329923077,
+     1.0000000000221623,
      "quoted",
-     12.866940402515375
+     0.9859399192533017
+    ],
+    [
+     1,
+     7.594246517432934,
+     "quoted",
+     7.482472118050582
     ],
     [
      2,
-     25.75466545744909,
+     15.188493034865868,
      "quoted",
-     25.715869690072726
+     14.953240212814597
     ],
     [
      3,
-     38.63199818617363,
+     22.7827395522988,
      "quoted",
-     38.40596595913771
+     22.41220424990498
     ],
     [
      5,
-     64.38666364362273,
+     37.97123258716467,
      "quoted",
-     63.88296924078458
+     37.29502025422605
     ],
     [
      7.5,
-     96.57999546543408,
+     56.956848880747,
      "quoted",
-     95.58898955224309
+     55.8322924867938
     ],
     [
      10,
-     128.77332728724545,
+     75.94246517432934,
      "quoted",
-     127.13545740122841
+     74.29653961680434
     ],
     [
      15,
-     193.15999093086816,
+     113.913697761494,
      "quoted",
-     189.76710843277402
+     111.00685887863736
     ],
     [
      20,
-     257.5466545744909,
+     151.88493034865868,
      "quoted",
-     251.7863815557467
+     147.43017948398185
     ],
     [
      25,
-     321.9333182181136,
+     189.85616293582333,
      "quoted",
-     313.19785459519824
+     183.5667015016119
     ],
     [
      30,
-     386.3199818617363,
+     227.827395522988,
      "quoted",
-     374.0183119090346
+     219.4221268915902
     ],
     [
      40,
-     515.0933091489818,
+     303.76986069731737,
      "quoted",
-     493.92495128666127
+     290.30509308419965
     ],
     [
      50,
-     643.8666364362272,
+     379.71232587164667,
      "quoted",
-     611.5422088487655
+     360.1076878965105
     ],
     [
      60,
-     772.6399637234726,
+     455.654791045976,
      "quoted",
-     726.9463086344673
+     428.83361260084433
     ],
     [
      75,
-     965.7999546543408,
+     569.56848880747,
      "quoted",
-     896.0375056190636
+     530.0072032695377
     ],
     [
      90,
-     1158.959945585209,
+     683.482186568964,
      "quoted",
-     1060.518251417699
+     628.930978558704
     ],
     [
      100,
-     1287.7332728724543,
+     759.4246517432933,
      "quoted",
-     1167.6311995961096
+     693.6695826118334
     ]
    ],
    "exitDoor": {
     "kind": "part_of_bag",
     "measured": {
      "amountRaw": "5200000000000",
-     "usd": 515.0933091489818,
+     "usd": 303.76986069731737,
      "pctOfBag": 40
     }
    },
    "tiles": [
     [
      "pool_size",
-     24947.0197
+     18105.1574
     ],
     [
      "volume_24h",
-     440314.764285374
+     301348.754244723
     ],
     [
      "holders",
-     931
+     770
     ],
     [
      "top10_holders",
-     33.416
+     38.8262
     ],
     [
      "creator_share",
@@ -313,6 +319,12 @@
    "symbol": "TED",
    "sameSnapshot": true,
    "curve": [
+    [
+     0.24891546807142859,
+     1.0000000000266984,
+     "no_route",
+     0
+    ],
     [
      1,
      4.017428116358519,
@@ -424,7 +436,7 @@
     ],
     [
      "holders",
-     24
+     23
     ],
     [
      "top10_holders",
@@ -453,40 +465,40 @@
      50,
      "quoted",
      "quoted",
-     48.447,
-     96.894
+     48.310675,
+     96.62135
     ],
     [
      100,
      "quoted",
      "quoted",
-     96.1705,
-     96.1705
+     95.640624,
+     95.640624
     ],
     [
      250,
      "quoted",
      "quoted",
-     235.128664,
-     94.0514656
+     232.027802,
+     92.8111208
     ],
     [
      500,
      "quoted",
      "quoted",
-     453.696633,
-     90.7393266
+     442.26746,
+     88.453492
     ],
     [
      1000,
      "quoted",
      "quoted",
-     847.599966,
-     84.7599966
+     808.606106,
+     80.86061059999999
     ]
    ],
    "reasons": [
-    "$250.00 in comes back as $235.13 (94%), if the price stays the same."
+    "$250.00 in comes back as $232.03 (93%), if the price stays the same."
    ]
   },
   {
@@ -535,33 +547,99 @@
      50,
      "quoted",
      "quoted",
-     49.96928,
-     99.93856
+     49.9588,
+     99.9176
     ],
     [
      100,
      "quoted",
      "quoted",
-     99.936892,
-     99.936892
+     99.9008,
+     99.9008
     ],
     [
      500,
      "quoted",
      "quoted",
-     499.420196,
-     99.88403919999999
+     499.189847,
+     99.83796939999999
     ],
     [
      1000,
      "quoted",
      "quoted",
-     998.485909,
-     99.8485909
+     997.943076,
+     99.7943076
     ]
    ],
    "reasons": [
-    "$1,000 in comes back as $998.49 (99.8%), if the price stays the same."
+    "$1,000 in comes back as $997.94 (99.7%), if the price stays the same."
+   ]
+  }
+ ],
+ "infos": [
+  {
+   "symbol": "DELIA",
+   "program": "token_2022",
+   "priceUsd": 0.00005841728090333026,
+   "pools": {
+    "count": 17,
+    "countCapped": false,
+    "totalReserveUsd": 9728.008819906894,
+    "top": [
+     [
+      "pumpswap",
+      18105.1574,
+      null
+     ],
+     [
+      "pump-fun",
+      1903.5822,
+      null
+     ],
+     [
+      "pump-fun",
+      1782.0808,
+      null
+     ]
+    ]
+   },
+   "lookalikeOf": null,
+   "transferFeeBps": 0,
+   "reasons": [
+    "pool_age"
+   ]
+  },
+  {
+   "symbol": "JUP",
+   "program": "spl_token",
+   "priceUsd": 0.21533577902494025,
+   "pools": {
+    "count": 20,
+    "countCapped": true,
+    "totalReserveUsd": 3318127.3616016055,
+    "top": [
+     [
+      "meteora",
+      1487459.8548,
+      null
+     ],
+     [
+      "orca",
+      441710.9671,
+      null
+     ],
+     [
+      "meteora",
+      323931.7909,
+      null
+     ]
+    ]
+   },
+   "lookalikeOf": null,
+   "transferFeeBps": 0,
+   "reasons": [
+    "pool_age"
    ]
   }
  ]

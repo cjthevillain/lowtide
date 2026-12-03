@@ -5,6 +5,7 @@
  */
 import {
   ATTRIBUTION,
+  CLEANUP_ACCOUNTS_MAX,
   FRESHNESS_TTL_SEC,
   PRICE_LAG_NOTE,
   StatusPill,
@@ -12,24 +13,27 @@ import {
   sumKnown,
   type CrossCheck,
   type ExternalSource,
+  type FeeEstimates,
   type Freshness,
   type Holding,
   type QuoteOutcome,
   type Reason,
   type SourceErrorCode,
+  type SharePayload,
   type SourceHealth,
   type Unknown,
   type UnknownReason,
   type WalletReport,
 } from '@/contracts';
-import { DEAD_VOLUME_24H_USD, DUST_LINE_USD } from '@/contracts/rules';
+import { DEAD_VOLUME_24H_USD, DUST_LINE_USD, sharePctOf } from '@/contracts/rules';
 import { transferFeeRaw, unitsOf, usdOf } from './amounts';
-import { bestPool, compareUnitPrices, exitDoorOf, noRouteStatus, pctOfBag, routedStatus, shownUnitPrice, unitPriceOf, type DoorSample } from './classify';
+import { bestPool, compareUnitPrices, exitDoorOf, noRouteStatus, pctOfBag, routedStatus, unitPriceOf, type DoorSample } from './classify';
 import { EXAMPLE_LABEL } from './example-basket';
+import type { LookalikeHit } from './lookalike';
 import type { QuoteResult } from './sources/jupiter';
 import { WSOL_MINT } from './sources/rpc';
 import type { Row, WalletSnapshot } from './snapshot';
-import { cleanLabel, pctWords, usdWords } from './words';
+import { cleanLabel, higherWords, moreWords, pctWords, saleSizeWords, usdWords } from './words';
 
 export const iso = (ms: number) => new Date(ms).toISOString();
 type Src = 'coingecko' | 'jupiter' | 'solana_rpc' | 'example';
@@ -64,12 +68,8 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
     r.transfer !== null
       ? { value: r.transfer.bps, source: 'solana_rpc', at: iso(r.factsAt) }
       : { value: null, reason: 'source_error', source: 'solana_rpc', note: 'The transfer fee in force could not be read.' };
-  const lookalikeOf = r.lookalike
-    ? { mint: r.lookalike.mint, symbol: cleanLabel(r.lookalike.symbol.toUpperCase(), 40) ?? 'Unknown', name: cleanLabel(r.lookalike.name) ?? 'Unknown' }
-    : null;
-  if (r.lookalike) {
-    say('lookalike', 'bad', `Same ${r.lookalike.matchedOn} as ${r.lookalike.name} (${r.lookalike.symbol.toUpperCase()}), a bigger token with a different address.`, 'coingecko', r.price.at);
-  }
+  const lookalikeOf = r.lookalike ? lookalikeRefOf(r.lookalike) : null;
+  if (r.lookalike) say('lookalike', 'bad', lookalikeWords(r.lookalike), 'coingecko', r.price.at);
   if (r.transfer && r.transfer.bps > 0) {
     say('transfer_fee', 'warn', `This token charges a ${pctWords(r.transfer.bps / 100)} fee on every transfer. Sell quotes already include it.`, 'solana_rpc', r.factsAt);
   }
@@ -107,6 +107,7 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       pctReal: { value: null, reason },
       quote: { kind: 'not_quoted', reason: notQuoted },
       crossCheck: { kind: 'not_checked', reason },
+      screenAboveSmallSale: false,
       status: r.lookalike ? 'lookalike' : pending ? 'checking' : 'not_checked',
       exitDoor: { kind: 'unknown', reason },
       lookalikeOf,
@@ -116,34 +117,23 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
     };
   }
 
-  // Quoted rows. First the cross-check, which may lower the price the row shows.
+  // Quoted rows. On screen is the CoinGecko price x the amount, always; the cross-check only flags (rules.ts).
   const cg = cgPrice!;
   const small = r.small;
-  let crossCheck: CrossCheck;
-  if (!small || r.smallRaw === null) crossCheck = { kind: 'not_checked', reason: 'not_requested' };
-  else if (small.kind === 'route') {
-    const out = quoteOutUsd(snap, small);
-    // A small sale that pays nothing says the size is too small to route, not what a token is worth.
-    crossCheck =
-      out === null ? { kind: 'not_checked', reason: 'no_price' } : out <= 0 ? { kind: 'not_checked', reason: 'not_applicable' } : compareUnitPrices(cg, unitPriceOf(r.smallRaw, r.facts.decimals, out), iso(small.at));
-  } else crossCheck = { kind: 'not_checked', reason: small.kind === 'error' ? errorReason(small.error) : 'not_applicable' };
-  const shown = shownUnitPrice(cg, crossCheck);
-  const shownAt = shown.from === 'jupiter' && small ? small.at : r.price.at;
-  const onScreen = usdOf(r.amountRaw, r.facts.decimals, shown.price);
-  const priceUsd: Holding['priceUsd'] = { value: shown.price, source: shown.from, at: iso(shownAt) };
-  const onScreenUsd: Holding['onScreenUsd'] = { value: onScreen, source: 'lowtide', from: [amountSrc, shown.from], at: iso(shownAt) };
-  if (crossCheck.kind === 'disagree') {
-    say(
-      'prices_disagree',
-      'warn',
-      `The CoinGecko price and a small sale differ by ${pctWords(crossCheck.diffPct)}. We show the lower one.`,
-      'jupiter',
-      small?.at ?? r.price.at,
-    );
+  const crossCheck = crossCheckOf(snap, r, cg);
+  const onScreen = r.onScreenCg!;
+  const { priceUsd, onScreenUsd } = screenAtCg();
+  if (crossCheck.kind === 'screen_above') {
+    const probe = saleSizeWords(crossCheck.probeUsd);
+    const text =
+      crossCheck.abovePct === null
+        ? `A ${probe} sale gets nothing right now, far below the screen price.`
+        : `The screen price is ${higherWords(crossCheck.abovePct)} what even a ${probe} sale gets right now.`;
+    say('screen_above_sale', 'warn', text, 'jupiter', Date.parse(crossCheck.at));
   }
 
   const full = r.full!;
-  const screenOf = (raw: bigint) => usdOf(raw, r.facts.decimals, shown.price);
+  const screenOf = (raw: bigint) => usdOf(raw, r.facts.decimals, cg);
   const sample = (q: QuoteResult | null, raw: bigint | null, pct: number): DoorSample | null => {
     if (!q || raw === null) return null;
     if (q.kind === 'route') {
@@ -175,6 +165,7 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       pctReal: { value: null, reason },
       quote,
       crossCheck,
+      screenAboveSmallSale: crossCheck.kind === 'screen_above',
       status: 'unavailable',
       exitDoor: exitDoor.kind === 'unknown' ? exitDoor : { kind: 'unknown', reason },
       lookalikeOf: null,
@@ -203,9 +194,10 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       priceUsd,
       onScreenUsd,
       sellNowUsd: { value: 0, source: 'jupiter', at: iso(full.at) },
-      pctReal: pctRealOf(0, onScreen, iso(full.at), [amountSrc, shown.from, 'jupiter']),
+      pctReal: pctRealOf(0, onScreen, iso(full.at), [amountSrc, 'coingecko', 'jupiter']),
       quote: { kind: 'no_route', source: 'jupiter', at: iso(full.at), inMint: r.mint, inAmountRaw: r.amountRaw.toString() },
       crossCheck,
+      screenAboveSmallSale: crossCheck.kind === 'screen_above',
       status,
       exitDoor,
       lookalikeOf,
@@ -218,14 +210,17 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
   // A route: the sale pays outUsd.
   const sell = outUsd!;
   const fromSale: Exclude<Src, 'example'>[] = ['jupiter', 'coingecko'];
-  const pctReal = pctRealOf(sell, onScreen, iso(full.at), [amountSrc, shown.from, 'jupiter']);
+  const pctReal = pctRealOf(sell, onScreen, iso(full.at), [amountSrc, 'coingecko', 'jupiter']);
   const status = r.lookalike ? 'lookalike' : pctReal.value !== null ? routedStatus(pctReal.raw) : 'price_slips';
   if (pctReal.value !== null && pctReal.priceLag) say('price_lag', 'neutral', PRICE_LAG_NOTE, 'jupiter', full.at);
+  else if (crossCheck.kind === 'quote_above') {
+    say('screen_behind', 'neutral', `A ${saleSizeWords(crossCheck.probeUsd)} sale gets ${moreWords(crossCheck.abovePct)} the screen price right now, so the screen price is behind.`, 'jupiter', Date.parse(crossCheck.at));
+  }
   const feeRaw = r.transfer ? transferFeeRaw(r.amountRaw, r.transfer.bps, r.transfer.maxFee) : null;
   const transferUsd: Holding['priceUsd'] =
     feeRaw === null
       ? { value: null, reason: 'source_error', source: 'solana_rpc', note: 'The fee in force is not known.' }
-      : { value: unitsOf(feeRaw, r.facts.decimals) * shown.price, source: 'lowtide', from: ['solana_rpc', shown.from], at: iso(r.factsAt) };
+      : { value: unitsOf(feeRaw, r.facts.decimals) * cg, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(r.factsAt) };
   const pf = r.poolFees;
   const poolUsd: Holding['priceUsd'] =
     pf && pf.usd !== null
@@ -252,12 +247,73 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       slippageBps: full.slippageBps,
     },
     crossCheck,
+    screenAboveSmallSale: crossCheck.kind === 'screen_above',
     status,
     exitDoor,
     lookalikeOf,
     feesInQuote: { transferUsd, poolUsd, poolLegs: { withFee: pf?.withFee ?? 0, total: pf?.total ?? full.legs.length } },
     inTotals: true,
     notInTotalsReason: null,
+  };
+}
+
+/** The bigger coin a lookalike copies, as the contract carries it. */
+export function lookalikeRefOf(l: LookalikeHit): NonNullable<Holding['lookalikeOf']> {
+  return { mint: l.mint, symbol: cleanLabel(l.symbol.toUpperCase(), 40) ?? 'Unknown', name: cleanLabel(l.name) ?? 'Unknown', coingeckoId: l.id };
+}
+
+/** "What we see" for a lookalike. */
+export function lookalikeWords(l: LookalikeHit): string {
+  const who = `${cleanLabel(l.name, 60) ?? 'a bigger coin'} (${cleanLabel(l.symbol.toUpperCase(), 20) ?? '?'})`;
+  return l.mint
+    ? `Same ${l.matchedOn} as ${who}, a bigger token with a different address.`
+    : `Same ${l.matchedOn} as ${who}, a bigger coin that CoinGecko lists with no Solana address.`;
+}
+
+/**
+ * The cross-check of a quoted row (rules.ts, cross-check v2): the probe is the row's own small sale, or its full sale
+ * when the bag is worth less than the probe size. A probe that failed or found no route leaves it not checked.
+ */
+export function crossCheckOf(snap: Pick<WalletSnapshot, 'quoteCurrency'>, r: Row, coingeckoUnitUsd: number): CrossCheck {
+  const probe = r.smallRaw !== null ? r.small : r.full;
+  const raw = r.smallRaw ?? r.amountRaw;
+  if (!probe) return { kind: 'not_checked', reason: 'not_requested' };
+  if (probe.kind === 'error') return { kind: 'not_checked', reason: errorReason(probe.error) };
+  if (probe.kind === 'no_route') return { kind: 'not_checked', reason: 'not_applicable' };
+  const out = quoteOutUsd(snap, probe);
+  if (out === null) return { kind: 'not_checked', reason: 'no_price' };
+  return compareUnitPrices(coingeckoUnitUsd, unitPriceOf(raw, r.facts.decimals, out), iso(probe.at), usdOf(raw, r.facts.decimals, coingeckoUnitUsd));
+}
+
+/**
+ * Fee estimates for a set of rows in the totals (the whole wallet, or the one row of a token page). None of them is
+ * taken off "If sold now": the network fee is paid on top in SOL, once per sale (rows with a route); transfer and pool
+ * fees are already inside the quotes.
+ */
+export function feeEstimatesOf(snap: WalletSnapshot, inT: Holding[], pending: boolean, at: string): FeeEstimates {
+  const derived = (value: number, from: ('solana_rpc' | 'coingecko' | 'jupiter')[]) => ({ value, source: 'lowtide' as const, from, at });
+  const quoted = inT.filter((h) => h.feesInQuote !== null);
+  const legs = quoted.reduce((a, h) => ({ withFee: a.withFee + h.feesInQuote!.poolLegs.withFee, total: a.total + h.feesInQuote!.poolLegs.total }), { withFee: 0, total: 0 });
+  const transfer = quoted.length ? sumKnown(quoted.map((h) => h.feesInQuote!.transferUsd)) : 0;
+  const pool = legs.withFee ? quoted.reduce((s, h) => s + (h.feesInQuote!.poolUsd.value ?? 0), 0) : null;
+  const sol = snap.quoteCurrency.get(WSOL_MINT);
+  const routed = inT.filter((h) => h.quote.kind === 'quoted').length;
+  const nf = snap.networkFee;
+  const lamports = (sales: number): FeeEstimates['networkFeeLamports'] =>
+    nf ? { value: nf.value.perSaleLamports * sales, source: 'lowtide', from: ['solana_rpc'], at: iso(nf.at) } : { value: null, reason: 'source_error', source: 'solana_rpc' };
+  const usd = (sales: number): FeeEstimates['networkFeeUsd'] =>
+    nf && sol
+      ? { value: ((nf.value.perSaleLamports * sales) / 1e9) * sol.usd, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(Math.max(nf.at, sol.at)) }
+      : { value: null, reason: nf ? 'no_price' : 'source_error', source: nf ? 'coingecko' : 'solana_rpc' };
+  return {
+    networkFeeLamports: lamports(routed),
+    networkFeeUsd: usd(routed),
+    networkFeePerSaleLamports: lamports(1),
+    networkFeePerSaleUsd: usd(1),
+    transferFeesUsd: transfer === null ? { value: null, reason: 'source_error', source: 'solana_rpc', note: 'A transfer fee in force is not known.' } : derived(transfer, ['solana_rpc', 'coingecko']),
+    poolFeesUsd: pool === null ? { value: null, reason: pending ? 'pending' : 'not_listed', source: 'coingecko', note: 'No pool on these routes lists its fee.' } : derived(pool, ['jupiter', 'coingecko']),
+    poolFeeLegs: legs,
+    inIfSoldNow: false,
   };
 }
 
@@ -290,24 +346,7 @@ export function walletReportOf(snap: WalletSnapshot, sourceHealth: SourceHealth[
     : { value: null, reason: 'not_applicable', note: 'Nothing here has both a price and a sell quote.' };
 
   let totals: WalletReport['totals'];
-  const quoted = inT.filter((h) => h.feesInQuote !== null);
-  const legs = quoted.reduce((a, h) => ({ withFee: a.withFee + h.feesInQuote!.poolLegs.withFee, total: a.total + h.feesInQuote!.poolLegs.total }), { withFee: 0, total: 0 });
-  const transfer = quoted.length ? sumKnown(quoted.map((h) => h.feesInQuote!.transferUsd)) : 0;
-  const pool = legs.withFee ? quoted.reduce((s, h) => s + (h.feesInQuote!.poolUsd.value ?? 0), 0) : null;
-  const sol = snap.quoteCurrency.get(WSOL_MINT);
-  const routed = inT.filter((h) => h.quote.kind === 'quoted').length;
-  const nf = snap.networkFee;
-  const fees: WalletReport['totals']['fees'] = {
-    networkFeeLamports: nf ? { value: nf.value.perSaleLamports * routed, source: 'lowtide', from: ['solana_rpc'], at: iso(nf.at) } : { value: null, reason: 'source_error', source: 'solana_rpc' },
-    networkFeeUsd:
-      nf && sol
-        ? { value: ((nf.value.perSaleLamports * routed) / 1e9) * sol.usd, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(Math.max(nf.at, sol.at)) }
-        : { value: null, reason: nf ? 'no_price' : 'source_error', source: nf ? 'coingecko' : 'solana_rpc' },
-    transferFeesUsd: transfer === null ? { value: null, reason: 'source_error', source: 'solana_rpc', note: 'A transfer fee in force is not known.' } : derived(transfer, ['solana_rpc', 'coingecko']),
-    poolFeesUsd: pool === null ? { value: null, reason: pending ? 'pending' : 'not_listed', source: 'coingecko', note: 'No pool on these routes lists its fee.' } : derived(pool, ['jupiter', 'coingecko']),
-    poolFeeLegs: legs,
-    inIfSoldNow: false,
-  };
+  const fees = feeEstimatesOf(snap, inT, pending, totalsAt);
   const byStatus = Object.fromEntries(StatusPill.options.map((s) => [s, holdings.filter((h) => h.status === s).length])) as WalletReport['totals']['counts']['byStatus'];
   const counts = { holdings: holdings.length, inTotals: inT.length, notInTotals: holdings.length - inT.length, byStatus };
   if (!inT.length) {
@@ -333,7 +372,7 @@ export function walletReportOf(snap: WalletSnapshot, sourceHealth: SourceHealth[
   const jupTimes = quoteTimes.map((t) => Date.parse(t));
   const rpcAt = snap.example ? (snap.rows.length ? Math.max(...snap.rows.map((r) => r.factsAt)) : null) : snap.holdingsAt;
 
-  return {
+  const report: WalletReport = {
     kind: 'wallet_report',
     schemaVersion: 1,
     snapshotId: snap.id,
@@ -357,11 +396,55 @@ export function walletReportOf(snap: WalletSnapshot, sourceHealth: SourceHealth[
     totals,
     holdings,
     cleanup: snap.cleanup
-      ? { emptyAccounts: snap.cleanup.emptyAccounts, frozenSkipped: snap.cleanup.frozenSkipped, reclaimableLamports: snap.cleanup.reclaimableLamports.toString(), source: 'solana_rpc', at: iso(snap.cleanup.at) }
+      ? {
+          emptyAccounts: snap.cleanup.emptyAccounts,
+          frozenSkipped: snap.cleanup.frozenSkipped,
+          reclaimableLamports: snap.cleanup.reclaimableLamports.toString(),
+          source: 'solana_rpc',
+          at: iso(snap.cleanup.at),
+          accounts: snap.cleanup.accounts.slice(0, CLEANUP_ACCOUNTS_MAX).map((a) => ({
+            account: a.account,
+            mint: a.mint,
+            symbol: snap.rowFor(a.mint)?.token.symbol ?? (a.mint === WSOL_MINT ? 'SOL' : null),
+            tokenProgram: a.program,
+            lamports: a.lamports.toString(),
+            hasWithheldFees: a.withheld,
+          })),
+        }
       : { value: null, reason: 'not_applicable', note: 'The example basket has no token accounts to close.' },
     unpricedAccounts: snap.example
       ? { value: null, reason: 'not_applicable' }
       : { value: snap.unpricedAccounts, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(snap.holdingsAt) },
+    attribution: { ...ATTRIBUTION },
+    share: null,
+  };
+  report.share = sharePayloadOf(report);
+  return report;
+}
+
+/**
+ * The share card's payload from a report: % real rounded down (100 with the price-lag flag), how many tokens, up to
+ * three logos of the biggest rows in the totals, the time and whether it is the example. No amounts, no address.
+ * Null while the report is partial or when % real is unknown.
+ */
+export function sharePayloadOf(r: WalletReport): SharePayload | null {
+  const p = r.totals.pctReal;
+  if (!r.progress.complete || p.value === null) return null;
+  const logos = r.holdings
+    .filter((h) => h.inTotals && h.token.logoUrl !== null && h.onScreenUsd.value !== null)
+    .sort((a, b) => b.onScreenUsd.value! - a.onScreenUsd.value!)
+    .map((h) => h.token.logoUrl!)
+    .filter((l, i, all) => all.indexOf(l) === i)
+    .slice(0, 3);
+  return {
+    kind: 'share',
+    schemaVersion: 1,
+    pctReal: sharePctOf(p.value, p.priceLag),
+    priceLag: p.priceLag,
+    tokenCount: r.holdings.length,
+    logos,
+    snapshotAt: r.snapshotAt,
+    example: r.example !== null,
     attribution: { ...ATTRIBUTION },
   };
 }

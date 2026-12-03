@@ -9,9 +9,9 @@
  * Env: SMOKE_BASIC_AUTH="user:password" for a gated preview. Never sends a POST, never prints a key. Exit 1 on failure.
  * Data routes answer a valid 200 payload, or with live data off (the default local run) a contract-valid 503. When the
  * example basket answers 200 the test follows it: polls a partial report to the end (same snapshot id throughout),
- * opens one token page in the same snapshot and runs one round trip. About 30 GETs in all.
+ * opens one token page in the same snapshot and runs one round trip. Token info is asked for JUP. About 32 GETs in all.
  */
-import { API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, TokenDetail, WalletReport } from '../src/contracts';
+import { API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, SharePayload, TokenDetail, TokenInfo, WalletReport } from '../src/contracts';
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from '../src/contracts/constants';
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from './ci/copy-rules.mjs';
@@ -144,6 +144,7 @@ try {
       r = next.data;
     }
     check(`example basket: complete after ${polls} poll(s), same snapshot throughout`, !!r && r.progress.complete && sameSnapshot, r ? JSON.stringify(r.progress) : `status ${ex.status}`);
+    check('example basket: carries its share payload (percentage only)', !!r && r.share !== undefined && r.share !== null && SharePayload.safeParse(r.share).success && !JSON.stringify(r.share).includes(EXAMPLE_ADDRESS));
     const row = r?.holdings.find((x) => x.quote.kind === 'quoted');
     if (r && row) {
       const t = await get(`/api/token/${row.token.mint}?address=${EXAMPLE_ADDRESS}`);
@@ -163,6 +164,13 @@ try {
   dataRoute('GET /api/token/not-a-mint', await get('/api/token/not-a-mint'), TokenDetail, ['invalid_address']);
   dataRoute('GET /api/check (no query)', await get('/api/check'), RoundTripCheck, ['invalid_request']);
   dataRoute('GET /api/check?mint=<JUP>&usd=500', await get(`/api/check?mint=${JUP_MINT}&usd=500`), RoundTripCheck, busy);
+  const ti = await get(`/api/token-info/${JUP_MINT}`);
+  dataRoute('GET /api/token-info/<JUP>', ti, TokenInfo, busy);
+  if (ti.status === 200) {
+    const t = TokenInfo.safeParse(ti.body);
+    check('token info: credits CoinGecko and lists at most three pools', t.success && t.data.attribution.text === COINGECKO_ATTRIBUTION_TEXT && t.data.pools.top.length <= 3);
+  }
+  dataRoute('GET /api/token-info/not-a-mint', await get('/api/token-info/not-a-mint'), TokenInfo, ['invalid_address']);
 
   // ---- pages: credit, words, headers
   const pages = ['/', `/w/${TEST_WALLET}`, `/w/${EXAMPLE_ADDRESS}`, `/w/${TEST_WALLET}/t/${JUP_MINT}`, '/check', '/watch', '/how'];

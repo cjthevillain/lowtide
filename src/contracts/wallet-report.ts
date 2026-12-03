@@ -27,6 +27,7 @@ import {
   measured,
 } from './primitives';
 import { QuoteOutcome } from './quote';
+import { SharePayload } from './share';
 import { SourceHealthList } from './source-health';
 
 export { SELLS_IN_FULL_LINE } from './rules';
@@ -77,28 +78,51 @@ export const ExitDoor = z.discriminatedUnion('kind', [
 export type ExitDoor = z.infer<typeof ExitDoor>;
 
 /**
- * Cross-check of the CoinGecko price against a small Jupiter quote (unit price, USD per whole token).
- * When they disagree beyond the threshold the engine shows the LOWER value and the UI says so.
+ * Cross-check of the CoinGecko price against a tiny Jupiter probe sale (unit prices, USD per whole token). Rules in
+ * rules.ts (CROSS_CHECK_LINE_PCT, CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_TEXT). It never changes "On screen", which is
+ * always the CoinGecko price x the amount.
+ *  agree         neither price is more than 10% above the other
+ *  screen_above  CoinGecko is more than 10% above what the probe gets: the row is flagged (screenAboveSmallSale)
+ *  quote_above   the probe gets more than 10% above CoinGecko: the screen price is behind (price-lag handling)
+ *  not_checked   the probe did not come back, found no route, or was not taken
+ *  disagree      engine v1 only (it showed the lower price). Never sent since engine v2; the schema rejects it.
+ *
+ * Fields: `diffPct` is the probe's price relative to CoinGecko ((probe - coingecko) / coingecko x 100, negative when
+ * the probe gets less). `probeUsd` is the probe's size at the CoinGecko price. `abovePct` is how much higher the
+ * higher price is than the lower one, in percent (null when the probe got nothing at all).
  */
+const CrossCheckPrices = {
+  coingeckoUnitUsd: z.number().nonnegative(),
+  smallQuoteUnitUsd: z.number().nonnegative(),
+  diffPct: z.number(),
+  at: IsoUtc,
+};
 export const CrossCheck = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('agree'),
-    coingeckoUnitUsd: z.number().nonnegative(),
-    smallQuoteUnitUsd: z.number().nonnegative(),
-    diffPct: z.number(),
-    at: IsoUtc,
-  }),
-  z.object({
-    kind: z.literal('disagree'),
-    coingeckoUnitUsd: z.number().nonnegative(),
-    smallQuoteUnitUsd: z.number().nonnegative(),
-    diffPct: z.number(),
-    at: IsoUtc,
-    shown: z.literal('lower'),
-  }),
+  z.object({ kind: z.literal('agree'), ...CrossCheckPrices, probeUsd: z.number().positive().optional() }),
+  z.object({ kind: z.literal('screen_above'), ...CrossCheckPrices, probeUsd: z.number().positive(), abovePct: z.number().positive().nullable() }),
+  z.object({ kind: z.literal('quote_above'), ...CrossCheckPrices, probeUsd: z.number().positive(), abovePct: z.number().positive() }),
+  z.object({ kind: z.literal('disagree'), ...CrossCheckPrices, shown: z.literal('lower') }),
   z.object({ kind: z.literal('not_checked'), reason: UnknownReason }),
 ]);
 export type CrossCheck = z.infer<typeof CrossCheck>;
+
+/**
+ * The bigger coin a lookalike copies. `mint` is its Solana mint, or null when CoinGecko lists no Solana address for it
+ * (a Solana token called "BTC" copies Bitcoin, which has none). `coingeckoId` names the coin on CoinGecko; the engine
+ * always sends it (since engine v2), and it is required when `mint` is null.
+ */
+export const LookalikeRef = z
+  .object({
+    mint: SolanaAddress.nullable(),
+    symbol: Label,
+    name: Label,
+    coingeckoId: z
+      .string()
+      .regex(/^[0-9a-z][0-9a-z._-]{0,99}$/i, 'a CoinGecko coin id')
+      .optional(),
+  })
+  .refine((l) => l.mint !== null || l.coingeckoId !== undefined, { message: 'a lookalike of a coin with no Solana mint names the coin (coingeckoId)', path: ['coingeckoId'] });
+export type LookalikeRef = z.infer<typeof LookalikeRef>;
 
 /** Why a row is left out of the totals (the UI lists these rows apart, never as 0). */
 export const NotInTotalsReason = z.enum(['no_price', 'quote_failed', 'frozen', 'not_quoted']);
@@ -114,20 +138,25 @@ export const HoldingShape = z.object({
     source: z.enum(['solana_rpc', 'example']),
     at: IsoUtc,
   }),
-  /** CoinGecko on-chain price per whole token, and its 24h change in percent. */
+  /** CoinGecko on-chain price per whole token, and its 24h change in percent. Always CoinGecko's when known. */
   priceUsd: Usd,
   change24hPct: Percent,
-  /** amount x CoinGecko price: what most wallet apps show. */
+  /** amount x CoinGecko price: what most wallet apps show. Never lowered by the cross-check. */
   onScreenUsd: Usd,
   /** What a Jupiter quote for the whole amount pays now. Known 0 for no route; unknown when the quote failed. */
   sellNowUsd: Usd,
   pctReal: PctRealOrUnknown,
   quote: QuoteOutcome,
   crossCheck: CrossCheck,
+  /**
+   * The flag: the screen price is more than 10% above what even a $1 sale gets right now (crossCheck.kind is
+   * `screen_above`; "What we see" says so). Set exactly then. Sent by the engine since v2.
+   */
+  screenAboveSmallSale: z.boolean(),
   status: StatusPill,
   exitDoor: ExitDoor,
-  /** Set exactly when status is lookalike: the bigger token this one copies. */
-  lookalikeOf: z.object({ mint: SolanaAddress, symbol: Label, name: Label }).nullable(),
+  /** Set exactly when status is lookalike: the bigger token this one copies (see LookalikeRef). */
+  lookalikeOf: LookalikeRef.nullable(),
   /** Token-2022 transfer fee in basis points (0 for classic SPL tokens). */
   transferFeeBps: measured(z.number().int().min(0).max(10_000)),
   /**
@@ -163,6 +192,9 @@ export const FeeEstimates = z.object({
   /** All sales together: (base fee + priority fee estimate) x the number of rows with a route. */
   networkFeeLamports: measured(z.number().int().nonnegative()),
   networkFeeUsd: Usd,
+  /** The network fee for ONE sale (base fee + priority fee estimate), paid in SOL. Sent by the engine since v2. */
+  networkFeePerSaleLamports: measured(z.number().int().nonnegative()).optional(),
+  networkFeePerSaleUsd: Usd.optional(),
   /** Sum of feesInQuote.transferUsd over the rows in the totals (already inside the quotes). */
   transferFeesUsd: Usd,
   /** Sum of the known feesInQuote.poolUsd over the rows in the totals (already inside the quotes). */
@@ -206,15 +238,52 @@ export const Totals = z.object({
 });
 export type Totals = z.infer<typeof Totals>;
 
+/** At most this many empty accounts are listed one by one in Cleanup.accounts (the biggest rent first). */
+export const CLEANUP_ACCOUNTS_MAX = 1000;
+
+/** One empty token account that can be closed for its rent. */
+export const CleanupAccount = z.object({
+  /** The token account itself (closing it sends its rent back to the wallet). */
+  account: SolanaAddress,
+  mint: SolanaAddress,
+  /** The token's symbol when this report knows it (the wallet holds more of it elsewhere); else null. */
+  symbol: Label.nullable(),
+  tokenProgram: z.enum(['spl_token', 'token_2022']),
+  /** The rent this account holds, measured (lamports, a u64 string). */
+  lamports: RawAmount,
+  /**
+   * Token-2022 only: the account still holds transfer fees withheld from tokens it received. A plain close fails
+   * until they are moved to the mint (HarvestWithheldTokensToMint, which anyone may sign, can go first in the same
+   * transaction). Sent by the engine since v2; false for SPL Token accounts.
+   */
+  hasWithheldFees: z.boolean().optional(),
+}).refine((a) => !a.hasWithheldFees || a.tokenProgram === 'token_2022', { message: 'only Token-2022 accounts withhold transfer fees', path: ['hasWithheldFees'] });
+export type CleanupAccount = z.infer<typeof CleanupAccount>;
+
 /** Empty token accounts that can be closed for their rent (measured per account, never the rent constant). */
 export const Cleanup = z.union([
-  z.object({
-    emptyAccounts: z.number().int().nonnegative(),
-    frozenSkipped: z.number().int().nonnegative(),
-    reclaimableLamports: RawAmount,
-    source: z.literal('solana_rpc'),
-    at: IsoUtc,
-  }),
+  z
+    .object({
+      emptyAccounts: z.number().int().nonnegative(),
+      frozenSkipped: z.number().int().nonnegative(),
+      reclaimableLamports: RawAmount,
+      source: z.literal('solana_rpc'),
+      at: IsoUtc,
+      /**
+       * The empty accounts one by one, biggest rent first (at most CLEANUP_ACCOUNTS_MAX). When every one is listed,
+       * their lamports add up to reclaimableLamports. Frozen accounts are not listed. Sent by the engine since v2.
+       */
+      accounts: z.array(CleanupAccount).max(CLEANUP_ACCOUNTS_MAX).optional(),
+    })
+    .superRefine((c, ctx) => {
+      if (!c.accounts) return;
+      if (c.accounts.length > c.emptyAccounts) ctx.addIssue({ code: 'custom', message: 'the listed accounts are some of the empty accounts', path: ['accounts'] });
+      if (c.accounts.length === c.emptyAccounts) {
+        const sum = c.accounts.reduce((a, x) => a + BigInt(x.lamports), 0n);
+        if (sum.toString() !== c.reclaimableLamports) ctx.addIssue({ code: 'custom', message: 'the listed accounts add up to the reclaimable rent', path: ['accounts'] });
+      }
+      if (new Set(c.accounts.map((x) => x.account)).size !== c.accounts.length) ctx.addIssue({ code: 'custom', message: 'each account is listed once', path: ['accounts'] });
+    }),
   Unknown,
 ]);
 export type Cleanup = z.infer<typeof Cleanup>;
@@ -260,6 +329,11 @@ export const WalletReportShape = z.object({
   /** Token accounts the engine found but did not price (count only), e.g. unknown mints. */
   unpricedAccounts: Count,
   attribution: Attribution,
+  /**
+   * The share card's payload, built on the server from this report: percentage only, no amounts, no address (see
+   * SharePayload). Null while the report is partial or when % real is unknown. Sent by the engine since v2.
+   */
+  share: SharePayload.nullable().optional(),
 });
 export const WalletReport = WalletReportShape.superRefine((r, ctx) => addIssues(ctx, checkWalletReport(r)));
 export type WalletReport = z.infer<typeof WalletReportShape>;

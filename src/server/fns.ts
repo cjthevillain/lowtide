@@ -2,7 +2,7 @@
  * Server functions for page loaders: the same answers as the HTTP API (src/server/api.ts), without the page calling
  * its own HTTP endpoint during server rendering. Each returns an ApiResult:
  *
- *   { ok: true, value }              the payload (WalletReport, TokenDetail, RoundTripCheck)
+ *   { ok: true, value }              the payload (WalletReport, TokenDetail, RoundTripCheck, TokenInfo)
  *   { ok: false, status, error }     the same ApiError and status the HTTP route would answer
  *
  * A partial wallet report (`progress.complete: false`) is polled with the same function and `snapshot` set to its
@@ -46,4 +46,12 @@ export const fetchRoundTrip = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const { checkResult } = await import('./api');
     return checkResult(data.mint, data.usd, await ip());
+  });
+
+/** fetchTokenInfo({ data: { mint } }): name, price and pools for "Check before you buy" */
+export const fetchTokenInfo = createServerFn({ method: 'GET' })
+  .validator((d: { mint: string }) => ({ mint: str(obj(d).mint) }))
+  .handler(async ({ data }) => {
+    const { tokenInfoResult } = await import('./api');
+    return tokenInfoResult(data.mint, await ip());
   });
