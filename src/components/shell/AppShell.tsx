@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-sidebar flex-col gap-8 border-r border-hairline bg-bg px-4 py-6 lg:flex" aria-label="Sidebar">
         <Link to="/" className="px-3" aria-label="Lowtide home">
-          <Logo />
+          <Logo lazy />
         </Link>
         <nav aria-label="Main">
           <SidebarLinks />

@@ -7,13 +7,14 @@
  * only when SELL_SEND_ENABLED is on (off in production); it hands the reviewed quote to `onConfirm`.
  */
 import { useNavigate } from "@tanstack/react-router";
-import { NOT_AVAILABLE, type Holding, type TokenRef } from "@/contracts/client";
+import { NOT_AVAILABLE, type Holding, type MinReceived, type RouteStep, type TokenRef } from "@/contracts/client";
 import { formatRawAmount, formatSol, formatUsd, formatUtc } from "@/lib/format";
 import { ConnectWalletButton } from "../ConnectButton";
 import { useWalletMode } from "../WalletMenu";
 import { SELL_SEND_ENABLED } from "../flags";
 import { ProtectList, Sheet } from "../ui/Sheet";
 import { buttonClass } from "../ui/primitives";
+import { RouteSteps, atLeastLabel, stepsWords } from "../token/RouteSteps";
 
 /** One sale the person is reviewing: a measured size from the curve, or the whole bag. */
 export type SellReview = {
@@ -29,6 +30,10 @@ export type SellReview = {
   onScreenUsd: number;
   /** When the quote was taken. */
   at: string;
+  /** Jupiter's minimum out for this size (null when its quote did not send one, or there is no measured point). */
+  minReceived: MinReceived | null;
+  /** The route Jupiter found for this size, step by step (null when not known). */
+  route: RouteStep[] | null;
 };
 
 export type SellHandoff = SellReview & { address: string };
@@ -60,9 +65,11 @@ export function ReviewSellSheet({
   if (!review) return null;
   const q = holding.quote.kind === "quoted" ? holding.quote : null;
   const whole = review.pctOfBag >= 100;
-  const outSymbol = q?.outMint === USDC ? " USDC" : "";
-  const atLeast = q ? (review.receivedUsd * (10_000 - q.slippageBps)) / 10_000 : null;
-  const legs = whole && q?.routeLegs ? q.routeLegs : null;
+  const outMint = review.minReceived?.mint ?? review.route?.at(-1)?.outMint ?? q?.outMint;
+  const outSymbol = outMint === USDC ? " USDC" : "";
+  // The least this size's own quote would accept (Jupiter's minimum out); never worked out here.
+  const atLeast = review.minReceived?.usd ?? null;
+  const legs = review.route ? null : whole && q?.routeLegs ? q.routeLegs : null;
   const fee = networkFeeLamports;
   // Fees inside the whole-bag quote (estimates). For a smaller size they are inside that quote too, at their own size.
   const inQuote = holding.feesInQuote;
@@ -83,12 +90,9 @@ export function ReviewSellSheet({
   const rows: [string, string][] = [
     ["You sell", `${formatRawAmount(review.sizeRaw, review.decimals)} ${review.token.symbol}`],
     ["You get about", `${formatUsd(review.receivedUsd)}${outSymbol}`],
-    [
-      q ? `At least, if the price moves ${(q.slippageBps / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%` : "At least",
-      atLeast === null ? NOT_AVAILABLE : formatUsd(atLeast),
-    ],
+    [atLeastLabel(review.minReceived), atLeast === null ? NOT_AVAILABLE : `${formatUsd(atLeast)}${outSymbol}`],
     ["On screen value", formatUsd(review.onScreenUsd)],
-    ["Route", legs ? `Jupiter · ${legs} ${legs === 1 ? "step" : "steps"}` : "Jupiter"],
+    ["Route", review.route ? `Jupiter · ${stepsWords(review.route)}` : legs ? `Jupiter · ${legs} ${legs === 1 ? "step" : "steps"}` : "Jupiter"],
     ...feeRows,
     ["Network fee", fee === null ? NOT_AVAILABLE : `About ${formatSol(fee)}`],
     ["Lowtide fee", "None"],
@@ -97,11 +101,16 @@ export function ReviewSellSheet({
     <Sheet open={open} onClose={onClose} title="Review sell" testId="review-sell" wide>
       <dl className="flex flex-col">
         {rows.map(([k, v], i) => (
-          <div key={k} className={`flex min-h-10 items-center justify-between gap-4 py-2 ${i ? "border-t border-hairline" : ""}`}>
-            <dt className="text-callout text-fg-2">{k}</dt>
+          <div key={k} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 ${i ? "border-t border-hairline" : ""}`}>
+            <dt className="flex min-h-10 items-center py-2 text-callout text-fg-2">{k}</dt>
             <dd className="text-right text-callout font-semibold text-fg-1" data-row={k}>
               {v}
             </dd>
+            {k === "Route" && review.route ? (
+              <dd className="col-span-2 mb-2 rounded-tile bg-surface-1 px-3">
+                <RouteSteps route={review.route} />
+              </dd>
+            ) : null}
           </div>
         ))}
       </dl>

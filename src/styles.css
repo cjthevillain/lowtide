@@ -326,14 +326,15 @@ html:has(.lt-sheet[open]) {
   margin: 0;
 }
 
-/* "≈" (U+2248, shown as "≈100" when the quote beats the screen price) is not in the Geist subset above. This second
-   face of the same family carries that one glyph, from Geist 1.900 (SIL OFL 1.1, see src/assets/fonts-web/README.txt),
-   so "≈" matches the numbers next to it. The file is 1.2 KB, so the build inlines it into this stylesheet. */
+/* "→" (U+2192: "Sell $725 → keep 96.1%", route steps "JUP → SOL") and "≈" (U+2248, shown as "≈100" when the quote
+   beats the screen price) are not in the Geist subset above. This second face of the same family carries those two
+   glyphs, from Geist 1.900 (SIL OFL 1.1, see src/assets/fonts-web/README.txt), so they match the text next to them.
+   The file is 1.3 KB, so the build inlines it into this stylesheet. */
 @font-face {
   font-family: "Geist";
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url("./assets/fonts-web/geist-approx.woff2") format("woff2-variations");
-  unicode-range: U+2248;
+  src: url("./assets/fonts-web/geist-symbols.woff2") format("woff2-variations");
+  unicode-range: U+2192, U+2248;
 }

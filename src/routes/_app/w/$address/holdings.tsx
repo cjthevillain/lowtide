@@ -3,7 +3,8 @@
  * Data: the same wallet report (cached in the tab, or loaded).
  */
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS } from "@/contracts/client";
+import { EXAMPLE_ADDRESS, isWalletAddress } from "@/contracts/client";
+import { earlyWalletScript } from "@/components/app/data/api";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { shortAddress, formatUtcRange } from "@/lib/format";
@@ -15,7 +16,10 @@ import { ProgressLabel } from "@/components/app/report/Summary";
 import { useIsDesktop } from "@/components/app/ui/motion";
 
 export const Route = createFileRoute("/_app/w/$address/holdings")({
-  head: ({ params }) => ({ meta: [{ title: `Holdings · ${params.address === EXAMPLE_ADDRESS ? "Example basket" : shortAddress(params.address)} · Lowtide` }] }),
+  head: ({ params }) => ({
+    meta: [{ title: `Holdings · ${params.address === EXAMPLE_ADDRESS ? "Example basket" : shortAddress(params.address)} · Lowtide` }],
+    scripts: isWalletAddress(params.address) ? [{ children: earlyWalletScript(params.address) }] : [],
+  }),
   component: HoldingsPage,
 });
 

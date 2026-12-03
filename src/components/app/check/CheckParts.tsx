@@ -11,17 +11,30 @@ import {
   type Reason,
   type RoundTripCheck,
   type RoundTripRow,
+  type TokenInfo,
   type TokenRef,
   type WalletReport,
 } from "@/contracts/client";
+import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
-import { formatLoss, formatPrice, formatUsd, formatUsdWhole, shortAddress } from "@/lib/format";
+import { formatLoss, formatPctChange, formatPrice, formatUsd, formatUsdCompact, formatUsdWhole, formatUtc, shortAddress } from "@/lib/format";
 import { HeroValue } from "../ui/HeroValue";
 import { Sheet } from "../ui/Sheet";
 import { TokenLogo, buttonClass } from "../ui/primitives";
 
-/** A token to check: from the wallet in view when we have it, else just its address. */
-export type TokenChoice = { mint: string; token: Pick<TokenRef, "symbol" | "name" | "logoUrl"> | null; priceUsd: number | null };
+/** A token to check: from the wallet in view when we have it, or from its token info, else just its address. */
+export type TokenChoice = {
+  mint: string;
+  token: Pick<TokenRef, "symbol" | "name" | "logoUrl"> | null;
+  priceUsd: number | null;
+  /** CoinGecko's 24h change, when the token info is here. */
+  change24hPct?: number | null;
+};
+
+/** The choice for a token from its token info (a pasted address). */
+export function choiceFromInfo(info: TokenInfo): TokenChoice {
+  return { mint: info.token.mint, token: info.token, priceUsd: info.price.usd.value, change24hPct: info.price.change24hPct.value };
+}
 
 export function tokenChoices(report: WalletReport | null): TokenChoice[] {
   if (!report) return [];
@@ -48,7 +61,10 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
         <span className="truncate text-body font-medium text-fg-1">{t ? t.name : "Token"}</span>
         <span className="truncate text-callout text-fg-2">
           {t ? t.symbol : shortAddress(choice.mint)}
-          {choice.priceUsd !== null ? ` · ${formatPrice(choice.priceUsd)}` : ""}
+          {choice.priceUsd !== null ? ` · ${formatPrice(choice.priceUsd)}` : t && choice.change24hPct !== undefined ? ` · Price ${NOT_AVAILABLE}` : ""}
+          {choice.change24hPct !== undefined && choice.change24hPct !== null ? (
+            <span className={choice.change24hPct >= 0 ? "text-up" : "text-down"}> {formatPctChange(choice.change24hPct)} in 24h</span>
+          ) : null}
         </span>
       </span>
       <span className="sr-only">, change token</span>
@@ -124,6 +140,96 @@ export function TokenPickerSheet({
         </ul>
       ) : null}
     </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------- token info (before any quote)
+
+const DOT: Record<Reason["tone"], string> = { good: "bg-up", warn: "bg-warn", bad: "bg-down", neutral: "bg-fg-3" };
+
+function poolCountText(info: TokenInfo): string {
+  const n = info.pools.count.value;
+  if (n === null) return NOT_AVAILABLE;
+  return info.pools.countCapped ? `${n}+` : String(n);
+}
+
+const usdOrNot = (v: number | null) => (v === null ? NOT_AVAILABLE : formatUsdCompact(v));
+
+/**
+ * What CoinGecko says about a pasted token before any quote: its pools, liquidity and 24h volume, the largest pools,
+ * and "What we see" (a lookalike, a transfer fee, a young pool...). Unknown values say "Not available", never 0.
+ */
+export function TokenInfoCard({ info }: { info: TokenInfo }) {
+  const stats: [string, string][] = [
+    ["Pools", poolCountText(info)],
+    ["Liquidity", usdOrNot(info.pools.totalReserveUsd.value)],
+    ["24h volume", usdOrNot(info.pools.volume24hUsd.value)],
+  ];
+  return (
+    <section aria-labelledby="ti-h" className="flex flex-col gap-3 rounded-card bg-surface-1 p-4 lg:bg-surface-2" data-testid="token-info">
+      <h2 id="ti-h" className="text-callout font-medium text-fg-1">
+        About this token
+      </h2>
+      <dl className="grid grid-cols-3 gap-2">
+        {stats.map(([k, v]) => (
+          <div key={k} className="flex min-w-0 flex-col gap-1 rounded-tile bg-surface-2 px-3 py-2 lg:bg-surface-3">
+            <dt className="text-footnote text-fg-2">{k}</dt>
+            <dd className={v === NOT_AVAILABLE ? "text-footnote text-fg-2" : "text-body font-semibold text-fg-1"}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {info.pools.top.length ? (
+        <details className="group" data-testid="top-pools">
+          <summary className="flex min-h-chip cursor-pointer list-none items-center justify-between gap-3 text-callout text-fg-2 hover:text-fg-1 [&::-webkit-details-marker]:hidden">
+            <span>{info.pools.top.length === 1 ? "The largest pool" : `The ${info.pools.top.length} largest pools`}</span>
+            <Icon name="down" size={18} className="shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <ul>
+            {info.pools.top.map((p) => (
+              <li key={p.address} className="flex min-h-11 items-center justify-between gap-3 border-t border-hairline py-2">
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-callout font-medium text-fg-1">{p.name}</span>
+                  {p.dex ? <span className="truncate text-footnote text-fg-2">{p.dex}</span> : null}
+                </span>
+                <span className="shrink-0 text-right text-callout text-fg-1">{usdOrNot(p.reserveUsd.value)}</span>
+              </li>
+            ))}
+          </ul>
+          {/* CoinGecko's pool reserve counts both tokens in the pool; the Liquidity tile counts this token's side only. */}
+          <p className="border-t border-hairline pt-2 text-footnote text-fg-2" data-testid="pool-size-note">
+            A pool’s size counts both of its tokens, so it can be more than the liquidity above.
+          </p>
+        </details>
+      ) : null}
+      {info.reasons.length ? (
+        <ul data-testid="token-info-reasons">
+          {info.reasons.map((r, i) => (
+            <li key={`${r.code}-${i}`} className={`flex min-h-11 items-center gap-3 py-2 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}>
+              <span aria-hidden className={`size-2 shrink-0 rounded-pill ${DOT[r.tone]}`} />
+              {r.text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Attribution quotes={false} note={`Price and pools as of ${formatUtc(info.at)}`} />
+    </section>
+  );
+}
+
+/** The token info while it loads: the shape of the card, nothing that looks like a number. */
+export function TokenInfoSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 rounded-card bg-surface-1 p-4 lg:bg-surface-2" aria-busy="true" data-testid="token-info-loading">
+      <p className="sr-only" role="status">
+        Getting the token’s price and pools
+      </p>
+      <span className="lt-skeleton block h-5 w-32 rounded-tile" />
+      <div className="grid grid-cols-3 gap-2">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="lt-skeleton block h-14 rounded-tile" />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -263,10 +369,8 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
   return (
     <div className="flex flex-col gap-6" data-testid="round-trip">
       <section aria-labelledby="rt-h" className="flex flex-col gap-2 px-2 lg:px-0">
-        <h2 id="rt-h" className="flex flex-wrap items-center gap-1 text-callout text-fg-2">
-          Put in {formatUsdWhole(row.putInUsd)}
-          <Icon name="arrow" size={16} />
-          you could get back out right now
+        <h2 id="rt-h" className="text-callout text-fg-2">
+          Put in {formatUsdWhole(row.putInUsd)} → you could get back out right now
         </h2>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <HeroValue value={back} />
@@ -332,8 +436,6 @@ function RowNote({ row }: { row: RoundTripRow }) {
     </p>
   );
 }
-
-const DOT: Record<Reason["tone"], string> = { good: "bg-up", warn: "bg-warn", bad: "bg-down", neutral: "bg-fg-3" };
 
 function Reasons({ reasons }: { reasons: Reason[] }) {
   if (!reasons.length) return null;

@@ -1,5 +1,5 @@
 import type { Route } from '@playwright/test';
-import { DEAD_RESERVE_USD, DUST_LINE_USD } from '../src/contracts/rules';
+import { CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_TEXT, CURVE_POINTS_TARGET, DEAD_RESERVE_USD, DUST_LINE_USD } from '../src/contracts/rules';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from './landing-mock';
 
@@ -155,7 +155,9 @@ test.describe('how we calculate', () => {
     await page.goto('/how');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('How we calculate');
     await expect(page.getByText('A full sale keeps 95% or more of the screen price.')).toBeVisible();
-    await expect(page.getByText(/differ by more than 10%/)).toBeVisible();
+    await expect(page.getByText(CROSS_CHECK_RULE_TEXT)).toBeVisible();
+    await expect(page.getByText(/lower one/)).toHaveCount(0);
+    await expect(page.getByText(`${CURVE_POINTS_TARGET} sell quotes, from $${CROSS_CHECK_PROBE_USD} to the whole amount`, { exact: false })).toBeVisible();
     await expect(page.getByText(/refresh every 60 seconds/)).toBeVisible();
     await expect(page.getByText(/These are targets, not promises/)).toBeVisible();
     await expect(page.getByText(`Tokens worth under $${DUST_LINE_USD} on screen are not quoted.`, { exact: false })).toBeVisible();
@@ -178,6 +180,22 @@ test.describe('share', () => {
     expect((await request.get('/api/og/share/7x')).status()).toBe(404);
     const site = await request.get('/api/og/site');
     expect(site.headers()['content-type']).toBe('image/png');
+  });
+
+  test('a shared example basket says so, and "≈100" keeps its mark; nothing else rides along', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/s/33?example=1&address=x');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This example basket is 33% real.');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/api\/og\/share\/33\?example=1$/);
+    await page.goto('/s/100?about=1');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My wallet is ≈100% real.');
+    await page.goto('/s/72?about=1');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My wallet is 72% real.');
+    for (const url of ['/api/og/share/33?example=1', '/api/og/share/100?about=1']) {
+      const card = await request.get(url);
+      expect(card.status()).toBe(200);
+      expect(card.headers()['content-type']).toBe('image/png');
+    }
   });
 
   test('a share link with anything but 0 to 100 goes to the landing page', async ({ page }) => {

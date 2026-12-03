@@ -49,3 +49,13 @@ export async function mockCheck(page: Page, payload: unknown | ((usd: number) =>
     return answer(route, asReply(typeof payload === 'function' ? (payload as (u: number) => unknown)(usd) : payload), delayMs);
   });
 }
+
+/** GET /api/token-info/<mint>. Returns the number of calls so far (a getter). */
+export async function mockTokenInfo(page: Page, mint: string, payload: unknown | (() => unknown), delayMs = 0): Promise<() => number> {
+  let calls = 0;
+  await page.route(new RegExp(`/api/token-info/${mint}$`), (route) => {
+    calls += 1;
+    return answer(route, asReply(typeof payload === 'function' ? (payload as () => unknown)() : payload), delayMs);
+  });
+  return () => calls;
+}

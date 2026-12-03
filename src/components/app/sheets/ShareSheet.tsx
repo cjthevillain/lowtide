@@ -1,12 +1,13 @@
 /**
- * Share: the percentage-only card (square 1080 and wide 1200 x 630), drawn in HTML and CSS from the share payload,
- * scaled to fit the sheet. Sharing sends the sentence and a link to Lowtide: no amounts, no address.
+ * Share: the percentage-only card (square 1080 and wide 1200 x 630), drawn in HTML and CSS from the server's share
+ * payload (`WalletReport.share`), scaled to fit the sheet. Sharing sends the sentence and the link to its share page
+ * ("/s/72"), whose social image is the same card: no amounts, no address.
  */
 import { useState } from "react";
 import type { SharePayload } from "@/contracts/client";
 import { CREDIT_TEXT } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
-import { moreTokensText, sharePct, shareSentence } from "../data/share";
+import { moreTokensText, shareLinkPath, sharePct, shareSentence } from "../data/share";
 import { Sheet } from "../ui/Sheet";
 import { Segmented, buttonClass } from "../ui/primitives";
 import { useMeasure } from "../ui/useMeasure";
@@ -22,7 +23,8 @@ export function ShareSheet({ open, onClose, payload }: { open: boolean; onClose:
   const size = SIZE[shape];
   const scale = width / size.w;
   const text = `${shareSentence(payload)} Check yours on Lowtide.`;
-  const link = () => `${(import.meta.env.VITE_SITE_URL ?? window.location.origin).replace(/\/$/, "")}/`;
+  // The shared link opens the share page for this percentage (its card is the social image): the same facts only.
+  const link = () => `${(import.meta.env.VITE_SITE_URL ?? window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload)}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(`${text} ${link()}`);

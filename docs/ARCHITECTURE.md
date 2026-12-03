@@ -68,12 +68,13 @@ e2e/                Playwright specs and fixtures.
 
 | Path | File | Now | Next |
 | --- | --- | --- | --- |
-| `/` | `routes/index.tsx` | Title, empty state, credit; own header (no app chrome) | Landing: paste an address, example basket, how it works |
-| `/w/$address` | `routes/_app/w/$address/route.tsx` (validates), `index.tsx` | Title, empty state; bad address shows the plain error; `example-basket` shows "Example basket" | Wallet report |
+| `/` | `routes/index.tsx` | Landing: paste an address, the live example basket, how it works, FAQ, the credit; own header (no app chrome). The nav's "Connect wallet" opens the app's connect sheet; its code (and the wallet code) loads on the tap only | |
+| `/w/$address` | `routes/_app/w/$address/route.tsx` (validates), `index.tsx` | Wallet report. The HTML carries the frame and the loading hero in words (the first paint's main text) and an inline script that starts `GET /api/wallet/$address` while the app loads (used once). The report view, share and clean-up sheets load when needed. Bad address shows the plain error; `example-basket` shows "Example basket" | History beyond this tab |
 | `/w/$address/t/$mint` | `routes/_app/w/$address/t/$mint.tsx` | Title, empty state | Token page: exit-door curve, tiles, "What we see" |
-| `/check` | `routes/_app/check.tsx` | Title, empty state | Check before you buy (round trip) |
-| `/watch` | `routes/_app/watch.tsx` | Title, empty state | Watch rules and alerts |
+| `/check` | `routes/_app/check.tsx` | Check before you buy. Steps in the URL: none, `?mint=` (a pasted token first gets `GET /api/token-info/$mint`: name, symbol, logo, price, pools, the credit; then the amount), `?mint=&usd=` (`GET /api/check`, the round trip). 400/404/429/503 say why, with no amount step | |
+| `/watch` | `routes/_app/watch.tsx` | Watch, to watch-api-spec.md: `GET /api/watch/config` (`not_configured`, or a server without the Watch API, shows "Alerts aren't switched on yet" and no button); "Turn on alerts" asks for notifications only on the tap, then `POST /api/watch`; the watchId is the only thing kept on the device (localStorage). Alerts newest first, last checked, test alert, pause (`enabled: false`), rules (quiet hours stored in UTC, shown in local time), stop watching (`DELETE`). iPhone outside the Home Screen gets the iOS 16.4+ hint; blocked or unsupported devices say so. The example alert shows only where no real alert exists, labelled. Types: local mirror `components/app/watch/watch-contract.ts` until they land in `src/contracts` | Swap the mirror for the contracts; push handlers in `public/sw.js` |
 | `/how` | `routes/_app/how.tsx` | What each number means, status words (from `labels.ts`) | Full method page |
+| `/s/$pct` | `routes/s/$pct.tsx` | A shared result: "My wallet is 72% real." from the server's `report.share` only. The link holds the whole percent (0 to 100) and at most two marks, `example=1` (the example basket) and `about=1` ("≈100", price lag); anything else redirects to `/`. Its social image is `GET /api/og/share/$pct` with the same marks (the percent only, no other facts). No address, no amounts | |
 | `/lab/tokens` | `routes/lab/tokens.tsx` | Token swatches and type scale. Dev only: 404 in production unless `LOWTIDE_LAB=1` | Component lab |
 
 `routes/_app.tsx` is the app layout: a bottom tab bar on phones (Wallet, Check, Watch) and a sidebar from 1024 px

@@ -3,10 +3,11 @@
  * "What we see". Used as the phone page and as the desktop side panel. Rows with no buyers, a dead pool, a lookalike
  * or a failed quote each get their own card instead of a chart that would mislead.
  */
-import { useState, type ReactNode } from "react";
+import { Suspense, lazy, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   NOT_AVAILABLE,
+  SCREEN_ABOVE_SMALL_SALE_LABEL,
   STATUS_MEANING,
   UNKNOWN_NOTE,
   type CurvePoint,
@@ -23,9 +24,15 @@ import { AI_LINE_ENABLED } from "../flags";
 import { useWalletMode } from "../WalletMenu";
 import { HeroValue } from "../ui/HeroValue";
 import { Segmented, StatusPill, buttonClass } from "../ui/primitives";
-import { ReviewSellSheet, type SellHandoff, type SellReview } from "../sheets/ReviewSellSheet";
+import type { SellHandoff, SellReview } from "../sheets/ReviewSellSheet";
+import { useMountedOnce } from "../ui/lazy";
 import { networkFeePerSale, notInTotalsWords } from "../data/report";
 import { ExitDoorChart } from "./ExitDoorChart";
+import { RouteDetails, atLeastWords } from "./RouteSteps";
+
+// The review sheet (and the connect button inside it) loads on the first tap of Sell, or when the finger reaches it.
+const loadReview = () => import("../sheets/ReviewSellSheet");
+const ReviewSellSheet = lazy(() => loadReview().then((m) => ({ default: m.ReviewSellSheet })));
 
 type SizeOption = "10" | "25" | "50" | "all";
 const OPTIONS: { value: SizeOption; label: string; pct: number }[] = [
@@ -60,6 +67,9 @@ export function tileValue(t: Tile): string | null {
   }
 }
 
+/** The engine's reason code for the cross-check flag ("The screen price is 45% higher than what even a $1 sale gets"). */
+const FLAG_REASON = "screen_above_sale";
+
 const REASON_DOT: Record<Reason["tone"], string> = { good: "bg-up", warn: "bg-warn", bad: "bg-down", neutral: "bg-fg-3" };
 
 export function TokenView({
@@ -91,6 +101,7 @@ export function TokenView({
   const asSize = (i: number) => (i === lastIndex && points[i]!.pctOfBag >= 99.5 ? null : i);
   const shown = preview !== null ? asSize(preview) : selected;
   const [review, setReview] = useState(false);
+  const reviewMounted = useMountedOnce(review);
   const mode = useWalletMode(address);
 
   const noRoute = h.status === "no_buyers" || h.status === "dead";
@@ -110,6 +121,10 @@ export function TokenView({
     if (i >= 0) setSelected(i);
   };
 
+  // The measured sale the hero shows: the chosen point, or for the whole bag the curve's last point (the row's own
+  // full-sale quote). Its minimum out and route come from that quote only.
+  const last = points[lastIndex];
+  const salePoint = point && !whole ? point : last && last.pctOfBag >= 99.5 && last.outcome === "quoted" ? last : null;
   const sale: SellReview | null =
     received !== null && received > 0 && onScreen !== null
       ? {
@@ -120,8 +135,18 @@ export function TokenView({
           receivedUsd: received,
           onScreenUsd: onScreen,
           at: point && !whole ? point.at : h.quote.kind === "quoted" ? h.quote.at : detail.snapshotAt,
+          minReceived: salePoint?.minReceived ?? null,
+          route: salePoint?.route ?? null,
         }
       : null;
+  // The network fee for one sale: the token's own estimate (sent with the token, so a page opened directly has it),
+  // else the wallet report's.
+  const feePerSale = detail.fees?.networkFeePerSaleLamports?.value ?? (report ? networkFeePerSale(report) : null);
+  // "What we see": the row's own lines first, then the token page's (the engine already starts with the row's).
+  // The cross-check flag shows its label and its line under the hero, so "What we see" leaves that line out.
+  const flag = h.screenAboveSmallSale ? { text: h.reasons.find((r) => r.code === FLAG_REASON)?.text ?? null } : null;
+  const reasons = mergeReasons(h.reasons, detail.reasons).filter((r) => !flag?.text || r.code !== FLAG_REASON);
+  const atLeast = salePoint ? atLeastWords(salePoint.minReceived) : null;
 
   const quoteNote = curve
     ? `${points.length} quotes, ${formatUtc(curve.at)}`
@@ -177,10 +202,18 @@ export function TokenView({
             </>
           ) : null}
         </p>
-        {h.crossCheck.kind === "disagree" ? (
-          <p className="flex items-start gap-2 pt-1 text-footnote text-fg-2" data-testid="cross-check">
-            <Icon name="info" size={16} className="mt-px shrink-0" />
-            The CoinGecko price and a small Jupiter sell quote differ by {Math.abs(Math.round(h.crossCheck.diffPct))}%. We use the lower one.
+        {atLeast && showChart ? (
+          <p className="text-footnote text-fg-2" data-testid="at-least">
+            {atLeast}
+          </p>
+        ) : null}
+        {flag ? (
+          <p className="flex items-start gap-2 pt-1 text-callout text-fg-2" data-testid="cross-check-flag">
+            <Icon name="warning" size={18} className="mt-0.5 shrink-0 text-warn" />
+            <span>
+              <span className="font-medium text-warn">{SCREEN_ABOVE_SMALL_SALE_LABEL}.</span>
+              {flag.text ? ` ${flag.text}` : null}
+            </span>
           </p>
         ) : null}
       </section>
@@ -206,12 +239,13 @@ export function TokenView({
             onPreview={setPreview}
             symbol={detail.token.symbol}
             card={card}
+            footer={salePoint?.route ? <RouteDetails route={salePoint.route} /> : null}
           />
         </>
       ) : null}
 
       <Tiles tiles={detail.tiles} panel={panel} card={card} />
-      <WhatWeSee reasons={detail.reasons} card={card} />
+      <WhatWeSee reasons={reasons} card={card} />
       {AI_LINE_ENABLED && detail.ai ? <AiCard text={detail.ai.text} label={detail.ai.label} card={card} /> : null}
 
       <footer className="flex flex-col items-center px-4 pt-2 text-center">
@@ -220,15 +254,19 @@ export function TokenView({
 
       <BottomAction status={h.status} sale={sale} mode={mode} onReview={() => setReview(true)} />
 
-      <ReviewSellSheet
-        open={review}
-        onClose={() => setReview(false)}
-        review={sale}
-        holding={h}
-        address={address}
-        networkFeeLamports={report ? networkFeePerSale(report) : null}
-        onConfirm={onSellConfirm}
-      />
+      {reviewMounted ? (
+        <Suspense fallback={null}>
+          <ReviewSellSheet
+            open={review}
+            onClose={() => setReview(false)}
+            review={sale}
+            holding={h}
+            address={address}
+            networkFeeLamports={feePerSale}
+            onConfirm={onSellConfirm}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
@@ -253,7 +291,14 @@ function BottomAction({
   }
   if (!sale || status === "dead" || status === "unavailable") return null;
   return (
-    <button type="button" onClick={onReview} className={buttonClass("primary", "control", "w-full")} data-testid="sell-action">
+    <button
+      type="button"
+      onClick={onReview}
+      onPointerEnter={() => void loadReview()}
+      onFocus={() => void loadReview()}
+      className={buttonClass("primary", "control", "w-full")}
+      data-testid="sell-action"
+    >
       {mode === "read-only" ? "Connect to sell" : "Review sell"}
     </button>
   );
@@ -283,9 +328,7 @@ function StatusCard({ detail, onRetry, card }: { detail: TokenDetail; onRetry: (
       icon = "warning";
       tone = "bg-down-tint text-down";
       title = "Lookalike";
-      body = h.lookalikeOf
-        ? `Same name as ${h.lookalikeOf.name} (${h.lookalikeOf.symbol}), a bigger token at a different address. The screen price may belong to the other one.`
-        : STATUS_MEANING.lookalike;
+      body = lookalikeWords(h);
       break;
     case "unavailable":
       title = NOT_AVAILABLE;
@@ -319,6 +362,24 @@ function StatusCard({ detail, onRetry, card }: { detail: TokenDetail; onRetry: (
       </div>
     </div>
   );
+}
+
+/**
+ * What the lookalike card says. A copy of a coin that has a Solana address names "a bigger token at a different
+ * address"; a copy of a coin with no Solana address at all (a Solana "BTC") uses the row's own line from the engine.
+ */
+function lookalikeWords(h: TokenDetail["holding"]): string {
+  const l = h.lookalikeOf;
+  const own = h.reasons.find((r) => r.code === "lookalike")?.text;
+  if (!l) return own ?? STATUS_MEANING.lookalike;
+  if (l.mint === null) return own ?? `Same name as ${l.name} (${l.symbol}), a coin with no Solana address of its own. The screen price may belong to the other one.`;
+  return `Same name as ${l.name} (${l.symbol}), a bigger token at a different address. The screen price may belong to the other one.`;
+}
+
+/** The row's own "What we see" lines, then the token page's, each code once. */
+function mergeReasons(row: Reason[], page: Reason[]): Reason[] {
+  const seen = new Set<string>();
+  return [...row, ...page].filter((r) => (seen.has(r.code) ? false : (seen.add(r.code), true)));
 }
 
 /** The exit-door curve could not be drawn: say why ("Not available" and the engine's note), never an empty chart. */

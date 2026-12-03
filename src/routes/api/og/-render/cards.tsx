@@ -5,6 +5,7 @@
 import "@tanstack/react-start/server-only";
 import lockupSvg from "@/../public/brand/lockup-flat.svg?raw";
 import tideJpg from "./og-tide.jpg?inline";
+import { sharePctLabel, type ShareFacts } from "@/components/landing/share-pct";
 
 export const CARD = { width: 1200, height: 630 } as const;
 
@@ -46,7 +47,7 @@ export function SiteCard() {
 }
 
 /** The 300 degree gauge from the app, open at the bottom, filled to `pct`. No currency symbol on it. */
-function Gauge({ pct, size }: { pct: number; size: number }) {
+function Gauge({ pct, label, size }: { pct: number; label: string; size: number }) {
   const arc = "M30 84.64 A40 40 0 1 1 70 84.64";
   return (
     <div style={{ width: size, height: size, display: "flex", position: "relative", alignItems: "center", justifyContent: "center" }}>
@@ -55,15 +56,17 @@ function Gauge({ pct, size }: { pct: number; size: number }) {
         {pct > 0 ? <path d={arc} fill="none" stroke={C.accent} strokeWidth={7} strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} /> : null}
       </svg>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 6 }}>
-        <div style={{ fontSize: 112, lineHeight: 1, letterSpacing: -4, fontWeight: 600 }}>{pct}</div>
+        <div style={{ fontSize: label.length > 3 ? 92 : 112, lineHeight: 1, letterSpacing: -4, fontWeight: 600 }}>{label}</div>
         <div style={{ fontSize: 26, color: C.accent, marginTop: 6 }}>% real</div>
       </div>
     </div>
   );
 }
 
-/** The share card: one percentage, the question back, the credit. */
-export function ShareCard({ pct }: { pct: number }) {
+/** The share card: one percentage, the question back, the credit. The example basket says so. */
+export function ShareCard({ facts }: { facts: ShareFacts }) {
+  const { pct } = facts;
+  const label = sharePctLabel(facts);
   return (
     <div
       style={{
@@ -78,12 +81,12 @@ export function ShareCard({ pct }: { pct: number }) {
         color: C.fg1,
       }}
     >
-      <Gauge pct={pct} size={380} />
+      <Gauge pct={pct} label={label} size={380} />
       <div style={{ display: "flex", flexDirection: "column", marginLeft: 72, flex: 1 }}>
         <Lockup height={40} />
-        <div style={{ marginTop: 34, display: "flex", flexDirection: "column", fontSize: 80, lineHeight: 1.04, letterSpacing: -3, fontWeight: 600 }}>
-          <div>My wallet is</div>
-          <div>{`${pct}% real.`}</div>
+        <div style={{ marginTop: 34, display: "flex", flexDirection: "column", fontSize: facts.example ? 56 : 80, lineHeight: 1.04, letterSpacing: -3, fontWeight: 600 }}>
+          <div>{facts.example ? "This example basket is" : "My wallet is"}</div>
+          <div>{`${label}% real.`}</div>
         </div>
         <div style={{ marginTop: 18, fontSize: 34, color: C.fg2 }}>What’s yours?</div>
         <div style={{ marginTop: 40, fontSize: 22, color: C.fg2 }}>{CREDIT}</div>

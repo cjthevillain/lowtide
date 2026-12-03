@@ -33,7 +33,7 @@ export function ConnectWalletButton({
         className={buttonClass(variant, size, className)}
         aria-busy={loading || undefined}
         onClick={() =>
-          openConnect({
+          void openConnect({
             onConnected: onConnected ?? ((address) => void navigate({ to: "/w/$address", params: { address } })),
             onPasteInstead: () => void navigate({ to: "/w" }),
           })

@@ -116,19 +116,21 @@ export function LoadErrorState({
   );
 }
 
-/** The wallet report while it loads: the hero, the gauge card and three rows (phone), or the two cards and the table. */
+/**
+ * The wallet report while it loads: the hero says in words what is happening (it is in the server's HTML, so the
+ * first paint already carries the page's main text), then the gauge card and three rows (phone), or the two cards and
+ * the table.
+ */
 export function ReportSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" data-testid="report-loading">
-      <p className="sr-only" role="status">
-        Getting prices and sell quotes
-      </p>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
         <div className="flex flex-col lg:h-[280px] lg:rounded-card lg:bg-surface-1 lg:p-6">
           <div className="flex flex-col gap-2 px-2 py-8 lg:p-0">
-            <Skeleton className="h-5 w-24 rounded-tile" />
-            <Skeleton className="h-15 w-64 rounded-tile" />
-            <Skeleton className="h-5 w-56 rounded-tile" />
+            <span className="text-callout text-fg-2">If sold now</span>
+            <p className="max-w-md text-title text-fg-2" role="status" data-testid="report-loading-words">
+              Getting prices and live sell quotes for each token in this wallet
+            </p>
           </div>
           <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:bg-transparent lg:p-0">
             <div className="flex items-center gap-3 lg:hidden">

@@ -29,21 +29,23 @@ function loadHost(): Promise<Host> {
   return hostPromise;
 }
 
-/** Open the connect sheet (loads the wallet code on the first call). */
-export function openConnect(opts: ConnectOptions = {}): void {
+/** Open the connect sheet (loads the wallet code on the first call). Resolves true once it is open, false if the code failed to load. */
+export function openConnect(opts: ConnectOptions = {}): Promise<boolean> {
   loading = true;
   loadError = false;
   emit();
-  loadHost().then(
+  return loadHost().then(
     (host) => {
       loading = false;
       emit();
       host.openConnectSheet(opts);
+      return true;
     },
     () => {
       loading = false;
       loadError = true;
       emit();
+      return false;
     },
   );
 }

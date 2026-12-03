@@ -1,9 +1,9 @@
 /**
- * The one client for the data API. Calls the real endpoints (GET /api/wallet, /api/token, /api/check) from the
+ * The one client for the data API. Calls the real endpoints (GET /api/wallet, /api/token, /api/check, /api/token-info) from the
  * browser and returns the contract payload or a typed error. No zod here (it stays out of the first load): the server
  * parses every payload against the contracts before it answers, so the client checks only the envelope.
  */
-import type { ApiError, RoundTripCheck, TokenDetail, WalletReport } from "@/contracts/client";
+import type { ApiError, RoundTripCheck, TokenDetail, TokenInfo, WalletReport } from "@/contracts/client";
 
 /** Why a load failed. "No buyers" is never one of these: it is a normal payload. */
 export type LoadError =
@@ -18,27 +18,77 @@ export type LoadError =
 
 export type Loaded<T> = { ok: true; data: T } | { ok: false; error: LoadError };
 
-async function getJson<T>(path: string, kind: string, signal?: AbortSignal): Promise<Loaded<T>> {
+/**
+ * One JSON request. `accept` says whether a successful answer is the payload (for /api/watch answers, which carry no
+ * `kind`); a 202 or 204 with no body is accepted as `null` when `empty` is set. Errors use the ApiError envelope.
+ */
+export async function requestJson<T>(
+  path: string,
+  opts: {
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
+    body?: unknown;
+    signal?: AbortSignal;
+    accept: (body: unknown) => boolean;
+    empty?: boolean;
+    /** The same GET, already sent by the page before the app loaded (see earlyWalletScript). */
+    early?: Promise<Response> | null;
+  },
+): Promise<Loaded<T>> {
   let res: Response;
   try {
-    res = await fetch(path, { signal, headers: { accept: "application/json" } });
+    res = await (opts.early ?? fetch(path, {
+      method: opts.method ?? "GET",
+      signal: opts.signal,
+      headers: opts.body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    }));
+    if (opts.signal?.aborted) throw opts.signal.reason;
   } catch (e) {
-    if (signal?.aborted) throw e;
+    if (opts.signal?.aborted) throw e;
     return { ok: false, error: { kind: "network" } };
   }
+  if (opts.empty && res.ok && (res.status === 202 || res.status === 204)) return { ok: true, data: null as T };
   let body: unknown = null;
   try {
     body = await res.json();
   } catch {
     /* not JSON: handled below */
   }
-  if (res.ok && isObject(body) && body.kind === kind) return { ok: true, data: body as T };
+  if (res.ok && opts.accept(body)) return { ok: true, data: body as T };
   const error = isObject(body) && isObject(body.error) && typeof body.error.code === "string" ? (body.error as ApiError) : null;
   if (!res.ok && error) return { ok: false, error: { kind: "api", status: res.status, error } };
   return { ok: false, error: { kind: "bad_response", status: res.status } };
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const getJson = <T>(path: string, kind: string, signal?: AbortSignal, early?: Promise<Response> | null) =>
+  requestJson<T>(path, { signal, early, accept: (b) => isObject(b) && b.kind === kind });
+
+// ---------------------------------------------------------------- the wallet report, asked for by the HTML itself
+
+type Early = { url: string; at: number; res: Promise<Response> };
+const EARLY_MAX_AGE_MS = 15_000;
+
+/**
+ * An inline script for the wallet page's head: it asks for the wallet report while the app's code is still loading,
+ * so the answer is on its way (or here) when the page first needs it. Only for an address that passed the address
+ * check (base58, or the example placeholder), so nothing from the URL reaches the script unescaped.
+ */
+export function earlyWalletScript(address: string): string {
+  const url = JSON.stringify(`/api/wallet/${enc(address)}`);
+  return `(function(){try{var u=${url},r=fetch(u,{headers:{accept:"application/json"}});r.catch(function(){});window.__ltEarly={url:u,at:Date.now(),res:r}}catch(e){}})()`;
+}
+
+/** Take the page's early request for this path, once, if it is fresh. */
+function takeEarly(path: string): Promise<Response> | null {
+  if (typeof window === "undefined") return null;
+  const w = window as Window & { __ltEarly?: Early };
+  const e = w.__ltEarly;
+  if (!e || e.url !== path) return null;
+  w.__ltEarly = undefined;
+  return Date.now() - e.at <= EARLY_MAX_AGE_MS ? e.res : null;
+}
+
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const enc = encodeURIComponent;
 
 export const api = {
@@ -46,8 +96,10 @@ export const api = {
    * GET /api/wallet/$address: the wallet report (also the labelled example basket). With `snapshot` it polls a partial
    * report: the same snapshot comes back with more quotes filled in.
    */
-  wallet: (address: string, signal?: AbortSignal, snapshot?: string) =>
-    getJson<WalletReport>(`/api/wallet/${enc(address)}${snapshot ? `?snapshot=${enc(snapshot)}` : ""}`, "wallet_report", signal),
+  wallet: (address: string, signal?: AbortSignal, snapshot?: string) => {
+    const path = `/api/wallet/${enc(address)}${snapshot ? `?snapshot=${enc(snapshot)}` : ""}`;
+    return getJson<WalletReport>(path, "wallet_report", signal, snapshot ? null : takeEarly(path));
+  },
   /**
    * GET /api/token/$mint?address=: one token inside a wallet report. `snapshot` is the report on screen, so the token
    * page can show the same snapshot (the server ignores it until it reads it; today it reuses the wallet's snapshot
@@ -58,10 +110,13 @@ export const api = {
   /** GET /api/check?mint=&usd=: the round trip for Check before you buy. */
   check: (mint: string, usd: number, signal?: AbortSignal) =>
     getJson<RoundTripCheck>(`/api/check?mint=${enc(mint)}&usd=${enc(String(usd))}`, "round_trip_check", signal),
+  /** GET /api/token-info/$mint: name, CoinGecko price and pool summary for a pasted token, before any quote. */
+  tokenInfo: (mint: string, signal?: AbortSignal) => getJson<TokenInfo>(`/api/token-info/${enc(mint)}`, "token_info", signal),
 };
 
 export const keys = {
   wallet: (address: string) => `wallet:${address}`,
   token: (address: string, mint: string) => `token:${address}:${mint}`,
   check: (mint: string, usd: number) => `check:${mint}:${usd}`,
+  tokenInfo: (mint: string) => `token-info:${mint}`,
 };

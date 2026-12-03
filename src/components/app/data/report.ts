@@ -62,11 +62,13 @@ const NOT_IN_TOTALS_WORDS: Record<NonNullable<Holding["notInTotalsReason"]>, str
 };
 
 /**
- * The network fee estimate for one sale. The report gives it for all sales together (the per-sale estimate times the
- * rows with a route), so this undoes that one multiplication. Null when unknown or when nothing has a route.
- * (The token payload will carry its own fee estimate later; then the token page reads that instead.)
+ * The network fee estimate for one sale: the engine's own per-sale figure (`networkFeePerSaleLamports`). A report from
+ * before that field gives the fee for all sales together (the per-sale estimate times the rows with a route), so then
+ * this undoes that one multiplication. Null when unknown or when nothing has a route.
  */
 export function networkFeePerSale(report: WalletReport): number | null {
+  const perSale = report.totals.fees.networkFeePerSaleLamports;
+  if (perSale) return perSale.value;
   const all = report.totals.fees.networkFeeLamports.value;
   const sales = report.holdings.filter((h) => h.inTotals && h.quote.kind === "quoted").length;
   return all === null || sales === 0 ? null : Math.round(all / sales);

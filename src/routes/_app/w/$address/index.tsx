@@ -1,35 +1,39 @@
 /**
  * Wallet report: "If sold now", % real, the gap, the holdings and clean-up. Data: GET /api/wallet/$address.
  * Phones: hero, gauge card, the first five rows ("See all"), clean-up. Desktop: hero and history cards, then the table.
+ * Speed: the HTML asks for the report itself, the loading hero is in that HTML, and the sheets load when first opened.
  */
-import { useState } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS } from "@/contracts/client";
-import { EmptyState } from "@/components/EmptyState";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { EXAMPLE_ADDRESS, isWalletAddress } from "@/contracts/client";
+import { earlyWalletScript } from "@/components/app/data/api";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
-import { shortAddress, formatUtcRange } from "@/lib/format";
+import { shortAddress } from "@/lib/format";
 import { useHistory } from "@/components/app/data/session";
-import { sharePayloadOf } from "@/components/app/data/share";
-import { listRows } from "@/components/app/data/report";
-import { FreshnessLabel } from "@/components/app/report/Freshness";
-import { HoldingsList, HoldingsTable, OutOfTotals } from "@/components/app/report/Holdings";
-import { CleanupCard } from "@/components/app/report/CleanupCard";
-import { HistoryCard } from "@/components/app/report/HistoryCard";
 import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
-import { ProgressLabel, Summary } from "@/components/app/report/Summary";
-import { RefreshError, ReportFooter, ReportHeader, ShareButton, reportTitle, useWalletReport } from "@/components/app/report/ReportParts";
-import { ShareSheet } from "@/components/app/sheets/ShareSheet";
-import { CleanupSheet } from "@/components/app/sheets/CleanupSheet";
+import { ReportFooter, ReportHeader, ShareButton, reportTitle, useWalletReport } from "@/components/app/report/ReportParts";
 import { useIsDesktop } from "@/components/app/ui/motion";
+import { preloadable, useMountedOnce, whenIdle } from "@/components/app/ui/lazy";
 
 export const Route = createFileRoute("/_app/w/$address/")({
   head: ({ params }) => ({
     meta: [{ title: `${params.address === EXAMPLE_ADDRESS ? "Example basket" : `Wallet ${shortAddress(params.address)}`} · Lowtide` }],
+    // Ask for the report from the HTML itself, while the app's code loads (see earlyWalletScript).
+    scripts: isWalletAddress(params.address) ? [{ children: earlyWalletScript(params.address) }] : [],
   }),
   component: WalletReportPage,
 });
 
-const PHONE_ROWS = 5;
+// The report view (hero, holdings, clean-up) loads on its own: the first load carries the frame and loading state.
+const loadView = () => import("@/components/app/report/ReportView");
+const ReportBody = preloadable(() => loadView().then((m) => m.ReportBody));
+const ReportFreshness = preloadable(() => loadView().then((m) => m.ReportFreshness));
+
+// The sheets load when first opened (and, once the report is on screen, while the browser is idle).
+const loadShare = () => import("@/components/app/sheets/ShareSheet");
+const loadCleanup = () => import("@/components/app/sheets/CleanupSheet");
+const ShareSheet = lazy(() => loadShare().then((m) => ({ default: m.ShareSheet })));
+const CleanupSheet = lazy(() => loadCleanup().then((m) => ({ default: m.CleanupSheet })));
 
 function WalletReportPage() {
   const { address } = Route.useParams();
@@ -39,13 +43,29 @@ function WalletReportPage() {
   const [sheet, setSheet] = useState<"share" | "cleanup" | null>(null);
   const report = res.data;
   const title = reportTitle(address);
+  const shareMounted = useMountedOnce(sheet === "share");
+  const cleanupMounted = useMountedOnce(sheet === "cleanup");
+  const hasReport = report !== null;
+  useEffect(() => {
+    if (!hasReport) return;
+    return whenIdle(() => {
+      void loadShare();
+      void loadCleanup();
+    });
+  }, [hasReport]);
+
+  // The report view's code starts loading as soon as the page is up (the report itself is already on its way).
+  useEffect(() => {
+    void ReportBody.preload();
+    void ReportFreshness.preload();
+  }, []);
 
   // While quotes fill in, the progress takes the freshness label's place.
-  const freshness = !report ? null : report.progress.complete ? (
-    <FreshnessLabel at={report.snapshotAt} freshness={report.freshness} example={report.example} refreshing={res.refreshing} onRefresh={res.reload} />
-  ) : res.error ? null : (
-    <ProgressLabel report={report} />
-  );
+  const freshness = report ? (
+    <Suspense fallback={null}>
+      <ReportFreshness report={report} refreshing={res.refreshing} error={res.error} onRefresh={res.reload} />
+    </Suspense>
+  ) : null;
 
   let body;
   if (!report) {
@@ -60,61 +80,21 @@ function WalletReportPage() {
       ) : (
         <ReportSkeleton />
       );
-  } else if (!report.holdings.length) {
-    body = (
-      <>
-        <EmptyState
-          icon="wallet"
-          title="No tokens here yet"
-          body="This wallet holds no tokens we can price. Check another wallet, or try the example basket."
-          action={
-            <Link to="/w" className="text-callout font-semibold text-accent">
-              Check another wallet
-            </Link>
-          }
-        />
-        <CleanupCard cleanup={report.cleanup} onOpen={() => setSheet("cleanup")} />
-      </>
-    );
   } else {
-    const rows = listRows(report);
-    const meta = [
-      `${rows.length} ${rows.length === 1 ? "token" : "tokens"}`,
-      report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
     body = (
-      <>
-        {res.error ? <RefreshError error={res.error} onRetry={res.reload} partial={!report.progress.complete} /> : null}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
-          <Summary report={report} freshness={freshness} onShare={() => setSheet("share")} />
-          {desktop ? <HistoryCard points={history} recorded={Boolean(report.example?.recordedAt)} /> : null}
-        </div>
-        {desktop ? (
-          <HoldingsTable report={report} meta={meta} />
-        ) : rows.length ? (
-          <section aria-labelledby="holdings-h" className="flex flex-col gap-2">
-            <div className="flex min-h-chip items-center justify-between px-2">
-              <h2 id="holdings-h" className="text-headline text-fg-1">
-                Holdings
-              </h2>
-              {rows.length > PHONE_ROWS ? (
-                <Link
-                  to="/w/$address/holdings"
-                  params={{ address }}
-                  className="-mr-3 inline-flex min-h-chip items-center rounded-pill px-3 text-callout font-semibold text-accent hover:bg-surface-1"
-                >
-                  See all {rows.length}
-                </Link>
-              ) : null}
-            </div>
-            <HoldingsList report={report} limit={PHONE_ROWS} />
-          </section>
-        ) : null}
-        <OutOfTotals report={report} />
-        <CleanupCard cleanup={report.cleanup} onOpen={() => setSheet("cleanup")} />
-      </>
+      <Suspense fallback={<ReportSkeleton />}>
+        <ReportBody
+          report={report}
+          address={address}
+          history={history}
+          desktop={desktop}
+          refreshing={res.refreshing}
+          error={res.error}
+          onRetry={res.reload}
+          onShare={report.share ? () => setSheet("share") : null}
+          onCleanup={() => setSheet("cleanup")}
+        />
+      </Suspense>
     );
   }
 
@@ -130,16 +110,18 @@ function WalletReportPage() {
       {body}
       <ReportFooter report={report} />
       {report ? (
-        <>
-          <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} payload={sharePayloadOf(report)} />
-          <CleanupSheet
-            open={sheet === "cleanup"}
-            onClose={() => setSheet(null)}
-            cleanup={report.cleanup}
-            address={address}
-            noBuyerTokens={report.totals.counts.byStatus.no_buyers}
-          />
-        </>
+        <Suspense fallback={null}>
+          {shareMounted ? <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} payload={report.share ?? null} /> : null}
+          {cleanupMounted ? (
+            <CleanupSheet
+              open={sheet === "cleanup"}
+              onClose={() => setSheet(null)}
+              cleanup={report.cleanup}
+              address={address}
+              noBuyerTokens={report.totals.counts.byStatus.no_buyers}
+            />
+          ) : null}
+        </Suspense>
       ) : null}
     </>
   );

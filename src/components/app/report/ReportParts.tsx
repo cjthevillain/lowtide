@@ -12,7 +12,7 @@ import { WalletChipButton } from "../WalletMenu";
 import { recordCheck, setWalletInView } from "../data/session";
 import { useWalletResource } from "../data/wallet";
 import { buttonClass } from "../ui/primitives";
-import { pctWord } from "./Summary";
+import { sharePct } from "../data/share";
 import type { LoadError } from "../data/api";
 import { loadErrorWords } from "./States";
 
@@ -50,10 +50,13 @@ export function ReportHeader({ address, title, freshness, trailing }: { address:
   );
 }
 
-/** Share: a round icon button on phones, "Share 72%" from 1024 px. Only once every quote is in. */
+/**
+ * Share: a round icon button on phones, "Share 72%" from 1024 px. Only with the server's share payload, which comes
+ * once every quote is in and % real is known.
+ */
 export function ShareButton({ report, onClick }: { report: WalletReport; onClick: () => void }) {
-  const word = pctWord(report);
-  if (!word || !report.progress.complete) return null;
+  if (!report.share) return null;
+  const word = sharePct(report.share);
   return (
     <>
       <button

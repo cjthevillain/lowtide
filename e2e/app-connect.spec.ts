@@ -5,6 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, expectNoSeriousA11y, test } from './fixtures';
+import { mockLanding, settleIntro } from './landing-mock';
 
 /** Same-origin scripts the page has loaded so far, with whether their code carries the wallet host. */
 function trackScripts(page: Page) {
@@ -51,6 +52,25 @@ test('the wallet code loads on the first tap only, and the sheet reads the addre
 
   await sheet.getByRole('button', { name: 'Paste an address instead' }).click();
   await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/w$/);
+  expect(errors).toEqual([]);
+});
+
+test('the landing nav opens the same connect sheet, loading its code only on the tap', async ({ page, errors }) => {
+  await mockLanding(page);
+  const scripts = trackScripts(page);
+  await page.goto('/');
+  await settleIntro(page);
+  await page.waitForLoadState('networkidle');
+  expect([...scripts.values()].some(Boolean), 'wallet code loaded before the tap').toBe(false);
+  const nav = page.getByRole('navigation', { name: 'Site' });
+  await nav.getByRole('button', { name: 'Connect wallet' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Connect wallet' });
+  await expect(sheet).toBeVisible();
+  await expect.poll(() => [...scripts.values()].some(Boolean)).toBe(true);
+  await expect(sheet.getByRole('list', { name: 'Wallets' }).getByRole('link', { name: /Phantom/ })).toBeVisible();
+  await expect(sheet).toContainText('Read-only until you sign. Nothing moves without your signature.');
+  await sheet.getByRole('button', { name: 'Paste an address instead' }).click();
   await expect(page).toHaveURL(/\/w$/);
   expect(errors).toEqual([]);
 });

@@ -5,10 +5,11 @@
  */
 import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { apiError, exampleReport, partialReport, statesReport, tokenDetail, walletReport } from './app-data';
+import { apiError, exampleReport, partialReport, statesReport, tokenDetail, v2Report, walletReport } from './app-data';
 import { mockToken, mockWallet } from './app-mock';
 import { formatUsd } from '../src/lib/format';
 import type { CurvePoint, TokenDetail, WalletReport } from '../src/contracts';
+import { SCREEN_ABOVE_SMALL_SALE_LABEL } from '../src/contracts/labels';
 
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 const pointsOf = (d: TokenDetail) => ('points' in d.curve ? d.curve.points : []) as CurvePoint[];
@@ -107,7 +108,12 @@ test.describe('token: a token that sells', () => {
     await expect(sheet).toContainText('You sell');
     await expect(sheet).toContainText('DELIA');
     await expect(sheet).toContainText(`You get about${formatUsd(d.holding.sellNowUsd.value!)}`);
-    await expect(sheet).toContainText('At least, if the price moves');
+    // "At least" and the route are the whole-bag quote's own (Jupiter's minimum out and route plan).
+    const all = pointsOf(d).at(-1)!;
+    await expect(sheet).toContainText(`At least, if the price moves 0.5%${formatUsd(all.minReceived!.usd)} USDC`);
+    await expect(sheet).toContainText(`RouteJupiter · ${all.route!.length} steps`);
+    await expect(sheet.getByTestId('route-steps').getByRole('listitem')).toHaveCount(all.route!.length);
+    await expect(sheet.getByTestId('route-steps')).toContainText('DELIA → SOL');
     // Fees already inside the quote are shown (not taken off again); an unlisted pool fee is Not available, never 0.
     await expect(sheet).toContainText('Pool fees, inside the quoteNot available');
     await expect(sheet).not.toContainText('Transfer fee');
@@ -119,6 +125,57 @@ test.describe('token: a token that sells', () => {
     await expectNoSeriousA11y(page);
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
+  });
+});
+
+test.describe('token: engine v2 lines (test data)', () => {
+  test('the hero shows "At least" and the route for the size picked, from that quote', async ({ page }) => {
+    const r = walletReport();
+    const d = tokenDetail(r, 'DELIA');
+    await openToken(page, r, 'DELIA', d);
+    const all = pointsOf(d).at(-1)!;
+    await expect(page.getByTestId('at-least')).toHaveText(`At least ${formatUsd(all.minReceived!.usd)} if the price moves 0.5%`);
+    const route = page.getByTestId('route-details');
+    await expect(route.locator('summary')).toHaveText(`Route for this sizeJupiter · ${all.route!.length} steps`);
+    await route.locator('summary').click();
+    await expect(route.getByRole('listitem')).toHaveCount(all.route!.length);
+    await page.getByRole('radio', { name: '10%' }).click();
+    const tenth = pointsOf(d).find((p) => p.pctOfBag === 10)!;
+    await expect(page.getByTestId('at-least')).toHaveText(`At least ${formatUsd(tenth.minReceived!.usd)} if the price moves 0.5%`);
+    await expect(route.locator('summary')).toHaveText(`Route for this sizeJupiter · ${tenth.route!.length} ${tenth.route!.length === 1 ? 'step' : 'steps'}`);
+    await expectNoSeriousA11y(page);
+  });
+
+  test('a flagged row shows the flag and its own line once', async ({ page, errors }) => {
+    await openToken(page, v2Report(), 'INFINITE');
+    const flag = page.getByTestId('cross-check-flag');
+    await expect(flag).toContainText(SCREEN_ABOVE_SMALL_SALE_LABEL);
+    await expect(flag).toContainText('The screen price is 45% higher than what even a $1 sale gets right now.');
+    await expect(page.getByTestId('what-we-see')).not.toContainText('45% higher');
+    await expect(page.getByText('lower one')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('a lookalike of a coin with no Solana address uses the row’s own words', async ({ page }) => {
+    await openToken(page, v2Report(), 'Bonk');
+    const card = page.getByTestId('status-card');
+    await expect(card).toContainText('Same symbol as Bitcoin (BTC), a bigger coin that CoinGecko lists with no Solana address.');
+    await expect(card).not.toContainText('different address');
+  });
+
+  test('the network fee comes with the token, so a token page opened on its own has it', async ({ page }) => {
+    const r = walletReport();
+    const d = tokenDetail(r, 'DELIA');
+    // A report that knows no network fee: the fee in the sheet can only come from the token's own estimate.
+    const noFee = structuredClone(r);
+    delete noFee.totals.fees.networkFeePerSaleLamports;
+    delete noFee.totals.fees.networkFeePerSaleUsd;
+    noFee.totals.fees.networkFeeLamports = { value: null, reason: 'source_error', source: 'solana_rpc' };
+    noFee.totals.fees.networkFeeUsd = { value: null, reason: 'source_error', source: 'solana_rpc' };
+    await openToken(page, noFee, 'DELIA', d);
+    await page.getByTestId('sell-action').click();
+    await expect(page.getByRole('dialog', { name: 'Review sell' })).toContainText('Network feeAbout 0.000005 SOL');
   });
 });
 

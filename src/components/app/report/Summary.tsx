@@ -10,6 +10,7 @@ import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
 import { formatLoss, formatSol, formatUsd, pctRealWhole } from "@/lib/format";
 import { barShares, isPendingValue, listRows, networkFeePerSale } from "../data/report";
+import { sharePct } from "../data/share";
 import { Gauge } from "../ui/Gauge";
 import { HeroValue } from "../ui/HeroValue";
 import { Skeleton, Spinner, buttonClass } from "../ui/primitives";
@@ -111,9 +112,9 @@ export function Summary({
             </p>
             <p className="whitespace-nowrap text-callout text-fg-2">{partial ? "of the screen price, so far" : "of the screen price"}</p>
           </div>
-          {onShare && word && !partial ? (
+          {onShare && report.share ? (
             <button type="button" onClick={onShare} className={buttonClass("secondary", "chip", "shrink-0")}>
-              Share {word}
+              Share {sharePct(report.share)}
             </button>
           ) : null}
         </div>

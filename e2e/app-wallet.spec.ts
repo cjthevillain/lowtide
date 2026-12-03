@@ -237,6 +237,17 @@ test.describe('wallet report', () => {
     await expect(visible(page, 'hero-value')).toBeVisible();
   });
 
+  test('the page asks for the report once: the HTML sends the request, the app uses that answer', async ({ page, errors }) => {
+    const urls = await mockWalletSequence(page, TEST_WALLET, [walletReport()], 200);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(visible(page, 'hero-value')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(urls.map((u) => new URL(u).pathname)).toEqual([`/api/wallet/${TEST_WALLET}`]);
+    // A reload of the data (Try again, refresh) asks again; the early answer is used once only.
+    expect(await page.evaluate(() => (window as unknown as { __ltEarly?: unknown }).__ltEarly)).toBeUndefined();
+    expect(errors).toEqual([]);
+  });
+
   test('a short busy wait is tried again by itself', async ({ page }) => {
     await mockWalletSequence(page, TEST_WALLET, [apiError.pollBusy, walletReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
@@ -244,11 +255,13 @@ test.describe('wallet report', () => {
     await expect(visible(page, 'hero-value')).toBeVisible();
   });
 
-  test('while loading, the skeleton holds the shape and says so', async ({ page }) => {
+  test('while loading, the skeleton holds the shape and says so, in the server HTML too', async ({ page }) => {
     await mockWallet(page, TEST_WALLET, 'hang');
-    await page.goto(`/w/${TEST_WALLET}`);
+    const res = await page.goto(`/w/${TEST_WALLET}`);
+    expect(await res!.text()).toContain('Getting prices and live sell quotes for each token in this wallet');
     await expect(page.getByTestId('report-loading')).toBeVisible();
     await expect(page.getByTestId('report-loading')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('report-loading-words')).toHaveText('Getting prices and live sell quotes for each token in this wallet');
     await expect(page.getByTestId('hero-value')).toHaveCount(0);
     await expectNoSeriousA11y(page);
   });
@@ -369,8 +382,32 @@ test.describe('wallet report', () => {
     await sheet.getByRole('radio', { name: 'Wide' }).click();
     await expect(sheet.getByRole('radio', { name: 'Wide' })).toBeChecked();
     await expectNoSeriousA11y(page);
+    // The copied text links the share page for the server's percentage, nothing else.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await sheet.getByRole('button', { name: 'Copy text' }).click();
+    await expect(sheet).toContainText('Copied.');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(new RegExp(`^My wallet is ${r.share!.pctReal}% real\\. Check yours on Lowtide\\. https?://[^/]+/s/${r.share!.pctReal}$`));
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
+  });
+
+  test('Share follows the server: the sheet shows its payload, and no payload means no Share (test data)', async ({ page }) => {
+    const r = walletReport();
+    // The server's payload is what is shared, even where the page could work out its own.
+    r.share = { ...r.share!, pctReal: 84, logos: [] };
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page.getByRole('button', { name: 'Share 84%' }).locator('visible=true').first().click();
+    await expect(page.getByRole('dialog', { name: 'Share 84%' }).getByTestId('share-card')).toContainText('84');
+    await page.keyboard.press('Escape');
+    const none = walletReport();
+    none.share = null;
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await mockWallet(page, TEST_WALLET, none);
+    await page.reload();
+    await expect(visible(page, 'hero-value')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Share/ })).toHaveCount(0);
   });
 
   test('the clean-up sheet: light clean-up, the deep option and a connect button for a pasted wallet', async ({ page }) => {
@@ -378,8 +415,16 @@ test.describe('wallet report', () => {
     await page.goto(`/w/${TEST_WALLET}`);
     await page.getByTestId('cleanup-card').click();
     const sheet = page.getByRole('dialog', { name: 'Clean up' });
-    await expect(sheet.getByTestId('light-cleanup')).toContainText('Close 3 empty accounts');
-    await expect(sheet.getByTestId('light-cleanup')).toContainText('SOL back');
+    // Each account with its own rent; the Token-2022 account that still holds withheld fees is left out of the close.
+    await expect(sheet.getByTestId('light-cleanup')).toContainText('Close 2 empty accounts · About 0.004078 SOL back');
+    await expect(sheet.getByTestId('rent-groups')).toHaveText('2 accounts × 0.00203928 SOL');
+    await expect(sheet.getByTestId('withheld-note')).toContainText('1 account is left out');
+    const list = sheet.getByTestId('cleanup-accounts');
+    await list.locator('summary').click();
+    await expect(list.getByTestId('cleanup-account')).toHaveCount(3);
+    await expect(list.getByTestId('cleanup-account').first()).toContainText('0.0021576 SOL');
+    await expect(list.getByTestId('cleanup-account').first()).toContainText('Holds fees, left out');
+    await expect(list.getByTestId('cleanup-account').nth(1)).toContainText('JUP');
     const deep = sheet.getByRole('switch', { name: 'Deep clean-up' });
     await expect(deep).not.toBeChecked();
     await deep.click();

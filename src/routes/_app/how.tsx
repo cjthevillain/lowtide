@@ -5,13 +5,15 @@
 import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  CROSS_CHECK_BAG_PCT,
-  CROSS_CHECK_LINE_PCT,
-  CROSS_CHECK_MAX_USD,
+  CROSS_CHECK_PROBE_USD,
+  CROSS_CHECK_RULE_TEXT,
+  CURVE_POINTS_TARGET,
   DEAD_RESERVE_USD,
   DEAD_VOLUME_24H_USD,
   DUST_LINE_USD,
   FRESHNESS_TTL_SEC,
+  QUOTE_SLIPPAGE_BPS,
+  SALE_COMPUTE_UNITS_ASSUMED,
   SELLS_IN_FULL_LINE,
   STATUS_LABEL,
   STATUS_MEANING,
@@ -35,6 +37,7 @@ export const Route = createFileRoute("/_app/how")({
 });
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+const pct = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
 
 const PILL: Record<(typeof STATUS_TONE)[StatusPill], string> = {
   up: "bg-up-tint text-up",
@@ -47,7 +50,11 @@ const NUMBERS = [
   ["On screen", "Your amount times the latest pool price. This is the number most wallet apps show.", "Prices and pools: CoinGecko API"],
   ["If sold now", "What a live sell quote pays out for your whole amount, after the price slips and swap fees.", "Sell quotes: Jupiter"],
   ["% real", "If sold now divided by On screen.", "Worked out from the two numbers above"],
-  ["Exit door", `The largest amount you can sell and still keep about ${SELLS_IN_FULL_LINE}% of the screen price.`, "Sell quotes at several sizes: Jupiter"],
+  [
+    "Exit door",
+    `The largest amount you can sell and still keep about ${SELLS_IN_FULL_LINE}% of the screen price.`,
+    `${CURVE_POINTS_TARGET} sell quotes, from ${usd(CROSS_CHECK_PROBE_USD)} to the whole amount: Jupiter`,
+  ],
   ["Your amount", "The token balances in the wallet. Read-only.", "Balances: Solana RPC"],
 ] as const;
 
@@ -143,7 +150,7 @@ function HowPage() {
             <Points
               items={[
                 "If a number can’t be read, we show “Not available”. We never show 0 in its place.",
-                `We check the CoinGecko price against a small Jupiter sell quote (${CROSS_CHECK_BAG_PCT}% of the amount, at most ${usd(CROSS_CHECK_MAX_USD)}). If they differ by more than ${CROSS_CHECK_LINE_PCT}%, we use the lower one and say so.`,
+                CROSS_CHECK_RULE_TEXT,
                 `Tokens worth under ${usd(DUST_LINE_USD)} on screen are not quoted. They show as Not checked and stay out of the totals.`,
                 "If a source is slow, a banner says how old the number is.",
               ]}
@@ -154,7 +161,8 @@ function HowPage() {
               items={[
                 "Crypto moves every second. This is an estimate at the time shown, not exact and not advice.",
                 "A quote is not a promise. The amount you receive is set when you sign in your wallet.",
-                "Swap and transfer fees are already inside each quote. The network fee is paid on top, in SOL.",
+                `“At least” is the least a sale would accept: the quote minus ${pct(QUOTE_SLIPPAGE_BPS / 100)} for price moves while it goes through.`,
+                `Swap and transfer fees are already inside each quote. The network fee is paid on top, in SOL: an estimate from the base fee and the recent priority fee for ${SALE_COMPUTE_UNITS_ASSUMED.toLocaleString("en-US")} compute units (a sale usually needs fewer).`,
               ]}
             />
           </Card>

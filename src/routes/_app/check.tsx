@@ -1,10 +1,12 @@
 /**
  * Check before you buy: a round trip (buy, then sell straight back, if the price stays the same).
- * Data: GET /api/check?mint=&usd=. Steps live in the URL: no token yet, ?mint= (the amount), ?mint=&usd= (the result).
+ * Data: GET /api/token-info/$mint (what the token is, its CoinGecko price and pools, before any quote), then
+ * GET /api/check?mint=&usd=. Steps live in the URL: no token yet, ?mint= (token info and the amount), ?mint=&usd=
+ * (the result). A pasted token gets its amount step only once its token info is here.
  */
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { isSolanaAddress, type RoundTripCheck, type SourceHealth } from "@/contracts/client";
+import { isSolanaAddress, type RoundTripCheck, type SourceHealth, type TokenInfo } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
@@ -14,7 +16,18 @@ import { api, keys } from "@/components/app/data/api";
 import { useSession } from "@/components/app/data/session";
 import { load, useResource } from "@/components/app/data/store";
 import { useWalletResource } from "@/components/app/data/wallet";
-import { AmountStep, MAX_USD, RoundTripResult, TokenCard, TokenPickerSheet, tokenChoices, type TokenChoice } from "@/components/app/check/CheckParts";
+import {
+  AmountStep,
+  MAX_USD,
+  RoundTripResult,
+  TokenCard,
+  TokenInfoCard,
+  TokenInfoSkeleton,
+  TokenPickerSheet,
+  choiceFromInfo,
+  tokenChoices,
+  type TokenChoice,
+} from "@/components/app/check/CheckParts";
 import { LoadErrorState } from "@/components/app/report/States";
 import { useIsDesktop } from "@/components/app/ui/motion";
 import { Skeleton, TokenLogo, buttonClass } from "@/components/app/ui/primitives";
@@ -43,14 +56,39 @@ function CheckPage() {
   const wallet = useWalletResource(inView, false);
   const choices = tokenChoices(wallet.data);
   const result = useResource<RoundTripCheck>(mint && usd ? keys.check(mint, usd) : null, (s) => api.check(mint!, usd!, s));
-  usePublishSourceHealth(result.data?.sourceHealth ?? NO_SOURCES, result.reload);
+  // What the token is, before any quote (cached by the server for a minute; free to ask again).
+  const info = useResource<TokenInfo>(mint ? keys.tokenInfo(mint) : null, (s) => api.tokenInfo(mint!, s));
+  usePublishSourceHealth(result.data?.sourceHealth ?? info.data?.sourceHealth ?? NO_SOURCES, result.data ? result.reload : info.reload);
   const [amount, setAmount] = useState(usd ? String(usd) : "500");
   const [picker, setPicker] = useState(false);
 
   const check = result.data;
+  const held = mint ? choices.find((c) => c.mint === mint) : undefined;
+  const infoData = info.data && info.data.token.mint === mint ? info.data : null;
   const choice: TokenChoice | null = mint
-    ? (choices.find((c) => c.mint === mint) ?? { mint, token: check && check.token.mint === mint ? check.token : null, priceUsd: null })
+    ? infoData
+      ? { ...choiceFromInfo(infoData), ...(held ? { priceUsd: held.priceUsd ?? infoData.price.usd.value } : {}) }
+      : (held ?? { mint, token: check && check.token.mint === mint ? check.token : null, priceUsd: null })
     : null;
+  // A pasted token gets the amount step once we know what it is; a token from the wallet in view straight away.
+  const known = Boolean(held || infoData);
+  const infoBody = infoData ? (
+    <TokenInfoCard info={infoData} />
+  ) : info.status === "error" && info.error ? (
+    <LoadErrorState
+      error={info.error}
+      what="this token"
+      onRetry={info.reload}
+      offerExample={false}
+      extra={
+        <button type="button" onClick={() => setPicker(true)} className={buttonClass("secondary")}>
+          Pick another token
+        </button>
+      }
+    />
+  ) : mint ? (
+    <TokenInfoSkeleton />
+  ) : null;
 
   const review = () => {
     const n = Number(amount);
@@ -141,8 +179,11 @@ function CheckPage() {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
           <section aria-label="Amount" className="flex flex-col gap-6 lg:rounded-card lg:bg-surface-1 lg:p-6">
-            <TokenCard choice={choice!} onOpen={() => setPicker(true)} />
-            <AmountStep amount={amount} setAmount={setAmount} desktop={desktop} onReview={review} busy={false} />
+            <div className="flex flex-col gap-3">
+              <TokenCard choice={choice!} onOpen={() => setPicker(true)} />
+              {infoBody}
+            </div>
+            {known ? <AmountStep amount={amount} setAmount={setAmount} desktop={desktop} onReview={review} busy={false} /> : null}
           </section>
           {desktop ? (
             <section aria-label="Round trip" className="rounded-card bg-surface-1 p-6">

@@ -1,13 +1,16 @@
 /**
- * Watch: the wallet being watched (its % real now), recent alerts and the alert rules. Push alerts are wired later,
- * so the switches show their real state (off) and say so; an illustrative alert is always labelled "Example alert"
- * and carries no numbers.
+ * Watch: the alerts of a watched wallet, the switch that turns them on for this device, and the rules. Built to
+ * watch-api-spec.md: nothing here pretends to be live. A server with alerts off says so and offers no button; a
+ * device that cannot get alerts says why (on iPhone and iPad: iOS 16.4+ and Lowtide on the Home Screen). The
+ * illustrative alert shows only where no real alert exists, and says "Example alert".
  */
-import { useSyncExternalStore } from "react";
-import { type WatchAlert, type WatchAlertKind } from "@/contracts/client";
+import { type ReactNode } from "react";
+import { type WatchAlert, type WatchAlertKind, type WatchRules } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatClockUtc } from "@/lib/format";
-import { Pill, TokenLogo, Toggle } from "../ui/primitives";
+import type { LoadError } from "../data/api";
+import { Pill, Spinner, TokenLogo, Toggle, buttonClass } from "../ui/primitives";
+import { DEFAULT_PCT_REAL_BELOW, DEFAULT_QUIET_LOCAL, localToUtc, utcToLocal, type DevicePush } from "./watch-api";
 
 const KIND_WORDS: Record<WatchAlertKind, string> = {
   pool_emptied: "Pool emptied",
@@ -26,23 +29,32 @@ const KIND_TONE: Record<WatchAlertKind, "up" | "down" | "warn"> = {
   pct_real_below: "warn",
 };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2 Dec, 18:13" (UTC). */
+export const dayClockUtc = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${formatClockUtc(iso)}`;
+};
+
 /** One alert from the watcher (contract WatchAlert). Example alerts say so in their pill. */
 export function AlertRow({ alert, first }: { alert: WatchAlert; first: boolean }) {
   const change = alert.changePct !== null && (alert.kind === "pool_down" || alert.kind === "pool_up") ? ` ${Math.abs(Math.round(alert.changePct))}%` : "";
   return (
-    <li className={`flex min-h-row items-center gap-3 py-3 ${first ? "" : "border-t border-hairline"}`} data-testid="alert-row">
+    <li className={`flex min-h-row items-start gap-3 py-3 ${first ? "" : "border-t border-hairline"}`} data-testid="alert-row">
       {alert.token ? <TokenLogo token={alert.token} size={40} /> : <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body font-medium text-fg-1">{alert.token?.name ?? "Your wallet"}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <span className="truncate text-body font-medium text-fg-1">{alert.token?.name ?? "Your wallet"}</span>
+          <Pill tone={KIND_TONE[alert.kind]}>
+            {alert.example ? "Example · " : ""}
+            {KIND_WORDS[alert.kind]}
+            {change}
+          </Pill>
+        </div>
         <span className="text-callout text-fg-2">{alert.text}</span>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <Pill tone={KIND_TONE[alert.kind]}>
-          {alert.example ? "Example · " : ""}
-          {KIND_WORDS[alert.kind]}
-          {change}
-        </Pill>
-        <span className="text-footnote text-fg-2">{formatClockUtc(alert.at)}</span>
+        <time dateTime={alert.at} className="text-footnote text-fg-2">
+          {dayClockUtc(alert.at)} UTC
+        </time>
       </div>
     </li>
   );
@@ -64,25 +76,210 @@ export function ExampleAlertRow() {
   );
 }
 
-const subscribeNothing = () => () => {};
+// ---------------------------------------------------------------- what the watch card says under the wallet
 
-/** Whether this browser can show push alerts at all (iOS needs 16.4+ and the app on the home screen). */
-export function usePushSupport(): "supported" | "unsupported" | "unknown" {
-  return useSyncExternalStore(
-    subscribeNothing,
-    () => ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window ? "supported" : "unsupported"),
-    () => "unknown",
+/** A short line after an action: what happened, in plain words. */
+export type Note = { tone: "neutral" | "good" | "error"; text: string };
+
+/** Words for a failed change ("turn on alerts", "save your rules"...). */
+export function actionError(error: LoadError, doing: string): Note {
+  if (error.kind === "network") return { tone: "error", text: `You seem to be offline, so we could not ${doing}. Try again.` };
+  if (error.kind === "api" && error.error.code === "rate_limited") {
+    const s = error.error.retryAfterSec;
+    return { tone: "neutral", text: `Busy right now. Try again in ${s < 90 ? `${s} seconds` : `${Math.ceil(s / 60)} minutes`}.` };
+  }
+  return { tone: "error", text: `We could not ${doing} just now. Try again in a moment.` };
+}
+
+export function NoteLine({ note }: { note: Note | null }) {
+  return (
+    <p role="status" className={`min-h-0 text-callout ${note?.tone === "error" ? "text-down" : note?.tone === "good" ? "text-up" : "text-fg-2"}`} data-testid="watch-note">
+      {note?.text ?? ""}
+    </p>
   );
 }
 
-export function RuleRow({ label, sub, first }: { label: string; sub?: string; first?: boolean }) {
+function Block({ title, children, testId, icon }: { title: string; children: ReactNode; testId: string; icon?: ReactNode }) {
   return (
-    <li className={`flex min-h-14 items-center justify-between gap-4 py-2 ${first ? "" : "border-t border-hairline"}`}>
-      <div className="flex min-w-0 flex-col">
-        <span className="text-callout text-fg-1">{label}</span>
-        {sub ? <span className="text-footnote text-fg-2">{sub}</span> : null}
+    <div className="flex items-start gap-3 rounded-tile bg-surface-2 p-4" data-testid={testId}>
+      {icon}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h3 className="text-body font-medium text-fg-1">{title}</h3>
+        {children}
       </div>
-      <Toggle checked={false} onChange={() => {}} label={label} disabled />
+    </div>
+  );
+}
+
+/** The server has no push keys: Watch is shown, but nothing can be switched on. */
+export function NotConfigured() {
+  return (
+    <Block title="Alerts aren't switched on yet" testId="watch-not-configured" icon={<Icon name="info" size={20} className="mt-0.5 shrink-0 text-fg-2" />}>
+      <p className="text-callout text-fg-2">Lowtide can't send alerts from here yet, so there is nothing to turn on. You can still check this wallet any time.</p>
+    </Block>
+  );
+}
+
+/** Why this device cannot get alerts. iPhone and iPad first: they need iOS 16.4+ and Lowtide on the Home Screen. */
+export function DeviceBlocked({ device }: { device: Exclude<DevicePush, "unknown" | "default" | "granted"> }) {
+  if (device === "ios_install") {
+    return (
+      <Block title="Add Lowtide to your Home Screen first" testId="ios-hint" icon={<Icon name="info" size={20} className="mt-0.5 shrink-0 text-accent" />}>
+        <p className="text-callout text-fg-2">On iPhone and iPad, alerts need iOS 16.4 or later and Lowtide opened from the Home Screen.</p>
+        <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-callout text-fg-1">
+          <li>In Safari, tap Share.</li>
+          <li>Tap Add to Home Screen.</li>
+          <li>Open Lowtide from your Home Screen and come back to Watch.</li>
+        </ol>
+      </Block>
+    );
+  }
+  const [title, body] =
+    device === "ios_update"
+      ? ["Alerts need iOS 16.4 or later", "Update iOS, then open Lowtide from your Home Screen again."]
+      : device === "denied"
+        ? ["Notifications are blocked", "Lowtide is not allowed to show notifications in this browser. Allow them in the site settings, then come back here."]
+        : ["This browser can't get alerts", "It can't show notifications from websites. Try another browser on this device."];
+  return (
+    <Block title={title} testId={`device-${device}`} icon={<Icon name="info" size={20} className="mt-0.5 shrink-0 text-warn" />}>
+      <p className="text-callout text-fg-2">{body}</p>
+    </Block>
+  );
+}
+
+/** The one button that asks for permission (only on tap) and creates the watch. */
+export function TurnOn({ onTap, busy }: { onTap: () => void; busy: boolean }) {
+  return (
+    <div className="flex flex-col gap-2" data-testid="turn-on">
+      <button type="button" onClick={onTap} disabled={busy} className={buttonClass("primary", "control", "w-full lg:w-auto lg:self-start")}>
+        {busy ? <Spinner /> : <Icon name="watch" size={18} />}
+        {busy ? "Turning on alerts" : "Turn on alerts"}
+      </button>
+      <p className="text-footnote text-fg-2">
+        Your browser asks to allow notifications first. To send alerts, Lowtide keeps this wallet's address, your rules and this device's notification
+        address. Stop watching deletes all of it.
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- rules
+
+function RuleRow({ label, sub, first, children }: { label: string; sub?: ReactNode; first?: boolean; children: ReactNode }) {
+  return (
+    <li className={`flex flex-col gap-3 py-3 ${first ? "" : "border-t border-hairline"}`}>
+      <div className="flex min-h-10 items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col">
+          <span className="text-callout text-fg-1">{label}</span>
+          {sub ? <span className="text-footnote text-fg-2">{sub}</span> : null}
+        </div>
+        {children}
+      </div>
     </li>
+  );
+}
+
+const PCT_STEPS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+const zoneName = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+};
+
+const field = "min-h-control rounded-tile border border-control bg-surface-2 px-3 text-callout text-fg-1";
+
+/**
+ * The rules, switchable. Quiet hours are kept in UTC (as the server reads them) and shown, and picked, in this
+ * device's local time.
+ */
+export function RulesList({ rules, onChange, disabled }: { rules: WatchRules; onChange: (r: WatchRules) => void; disabled: boolean }) {
+  const q = rules.quietHours;
+  const local = q ? { from: utcToLocal(q.from), to: utcToLocal(q.to) } : null;
+  const zone = zoneName();
+  const setQuiet = (from: string, to: string) => onChange({ ...rules, quietHours: { from: localToUtc(from), to: localToUtc(to), timeZone: "UTC" } });
+  return (
+    <ul data-testid="rule-list">
+      <RuleRow label="No buyers for a token I hold" first>
+        <Toggle checked={rules.noBuyers} onChange={(v) => onChange({ ...rules, noBuyers: v })} label="No buyers for a token I hold" disabled={disabled} />
+      </RuleRow>
+      <RuleRow label="Pool drops by half">
+        <Toggle checked={rules.poolDropsByHalf} onChange={(v) => onChange({ ...rules, poolDropsByHalf: v })} label="Pool drops by half" disabled={disabled} />
+      </RuleRow>
+      <RuleRow label={rules.pctRealBelow === null ? "My % real falls below a line" : `My % real falls below ${rules.pctRealBelow}%`}>
+        <Toggle
+          checked={rules.pctRealBelow !== null}
+          onChange={(v) => onChange({ ...rules, pctRealBelow: v ? DEFAULT_PCT_REAL_BELOW : null })}
+          label="My % real falls below a line"
+          disabled={disabled}
+        />
+      </RuleRow>
+      {rules.pctRealBelow !== null ? (
+        <li className="flex items-center justify-between gap-4 pb-3">
+          <label htmlFor="pct-below" className="text-footnote text-fg-2">
+            Alert below
+          </label>
+          <select
+            id="pct-below"
+            className={field}
+            value={rules.pctRealBelow}
+            disabled={disabled}
+            onChange={(e) => onChange({ ...rules, pctRealBelow: Number(e.target.value) })}
+          >
+            {[...new Set([...PCT_STEPS, rules.pctRealBelow])]
+              .sort((a, b) => a - b)
+              .map((n) => (
+                <option key={n} value={n}>
+                  {n}%
+                </option>
+              ))}
+          </select>
+        </li>
+      ) : null}
+      <RuleRow
+        label="Quiet hours"
+        sub={
+          local && q ? (
+            <span data-testid="quiet-hours">
+              {local.from} to {local.to} your time{zone ? ` (${zone})` : ""} · {q.from} to {q.to} UTC
+            </span>
+          ) : (
+            "No alerts at night"
+          )
+        }
+      >
+        <Toggle
+          checked={q !== null}
+          onChange={(v) => (v ? setQuiet(DEFAULT_QUIET_LOCAL.from, DEFAULT_QUIET_LOCAL.to) : onChange({ ...rules, quietHours: null }))}
+          label="Quiet hours"
+          disabled={disabled}
+        />
+      </RuleRow>
+      {local ? (
+        <li className="grid grid-cols-2 gap-3 pb-3">
+          <label className="flex min-w-0 flex-col gap-1 text-footnote text-fg-2">
+            From (your time)
+            <input
+              type="time"
+              className={`${field} w-full min-w-0`}
+              value={local.from}
+              disabled={disabled}
+              onChange={(e) => e.target.value && e.target.value !== local.from && setQuiet(e.target.value, local.to)}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-footnote text-fg-2">
+            To (your time)
+            <input
+              type="time"
+              className={`${field} w-full min-w-0`}
+              value={local.to}
+              disabled={disabled}
+              onChange={(e) => e.target.value && e.target.value !== local.to && setQuiet(local.from, e.target.value)}
+            />
+          </label>
+        </li>
+      ) : null}
+    </ul>
   );
 }

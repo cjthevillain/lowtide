@@ -6,9 +6,8 @@
  * between two quotes is shown as a number. The line between points is drawn smooth for reading, nothing more. A failed
  * quote is a gap in the line, never a drop to 0. Screen readers get every point in a table.
  */
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { CurvePoint, ExitDoor } from "@/contracts/client";
-import { Icon } from "@/components/Icon";
 import { formatUsdWhole } from "@/lib/format";
 import { useMeasure } from "../ui/useMeasure";
 
@@ -85,6 +84,7 @@ export function ExitDoorChart({
   onPreview,
   symbol,
   card = "bg-surface-1",
+  footer,
 }: {
   points: CurvePoint[];
   door: ExitDoor;
@@ -97,6 +97,8 @@ export function ExitDoorChart({
   symbol: string;
   /** Card background class. */
   card?: string;
+  /** Shown under the chart, inside the card (the route for the size the hero shows). */
+  footer?: ReactNode;
 }) {
   const [ref, width] = useMeasure<HTMLDivElement>(358);
   const dragging = useRef(false);
@@ -291,15 +293,14 @@ export function ExitDoorChart({
         {sel && selWords && selected !== sorted.length - 1 ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute top-2 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-pill bg-fg-1 px-3 text-footnote font-semibold text-on-light"
+            className="pointer-events-none absolute top-2 inline-flex h-7 items-center whitespace-nowrap rounded-pill bg-fg-1 px-3 text-footnote font-semibold text-on-light"
             style={{ left: tipX }}
           >
-            Sell {selWords.size}
-            <Icon name="arrow" size={14} strokeWidth={2.25} />
-            {selWords.result}
+            Sell {selWords.size} → {selWords.result}
           </span>
         ) : null}
       </div>
+      {footer}
       <table className="sr-only">
         <caption>Sell quotes for your {symbol}, by sale size</caption>
         <thead>

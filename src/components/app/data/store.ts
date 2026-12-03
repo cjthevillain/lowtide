@@ -86,6 +86,13 @@ export function load<T>(key: string, loader: Loader<T>, force = false): void {
   );
 }
 
+/** Put a payload the screen already has (the answer to a change it sent) under a key, as if it had been loaded. */
+export function put<T>(key: string, data: T): void {
+  inflight.get(key)?.abort();
+  inflight.delete(key);
+  set(key, { status: "ready", data, error: null, refreshing: false, incomplete: false });
+}
+
 /** The cached payload for a key, if any (for example the wallet report behind a token page). */
 export function peek<T>(key: string): T | null {
   return (entries.get(key)?.data as T | undefined) ?? null;
