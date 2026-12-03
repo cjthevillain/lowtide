@@ -7,6 +7,10 @@ import '@tanstack/react-start/server-only';
  *
  * Sends go only to the known browser push services (an allowlist, so a watch cannot make the server call any URL).
  * A push service that answers 404 or 410 says the subscription is gone: the caller deletes the watch.
+ *
+ * TEST HOOK (end-to-end tests only, off by default): LOWTIDE_E2E_PUSH_SINK names a local mock push service, and every
+ * push is then delivered there instead of to the browser's push service (see pushSinkFromEnv). The production deploy
+ * never sets it, and no request can.
  */
 import { createECDH } from 'node:crypto';
 import webpush from 'web-push';
@@ -94,4 +98,63 @@ export function createPushSender(vapid: Vapid, fetchImpl: PushFetch = (u, i) => 
       return { ok: false, gone: false, status: null };
     }
   };
+}
+
+// ---------------------------------------------------------------- test hook: a local mock push service
+
+/** The environment variable of the test hook. Set only by the end-to-end runner (scripts/ci/run-e2e.mjs). */
+export const PUSH_SINK_ENV = 'LOWTIDE_E2E_PUSH_SINK';
+
+/**
+ * The local mock push service the end-to-end tests run, from LOWTIDE_E2E_PUSH_SINK: `http://127.0.0.1:<port>` or
+ * `http://localhost:<port>` and nothing else (no other host, no https, no path, query or credentials). Unset: null, no
+ * problem (the normal case, and production). Set to anything else: refused, with the reason (the caller then sends no
+ * push at all, so a typo in a test never reaches a real push service).
+ */
+export function pushSinkFromEnv(env: NodeJS.ProcessEnv = process.env): { sink: string | null; problem: string | null } {
+  const raw = env[PUSH_SINK_ENV]?.trim();
+  if (!raw) return { sink: null, problem: null };
+  const refused = { sink: null, problem: `${PUSH_SINK_ENV} must be http://127.0.0.1:<port> or http://localhost:<port>` };
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return refused;
+  }
+  const loopback = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+  if (u.protocol !== 'http:' || !loopback || u.port === '' || u.username || u.password || u.pathname !== '/' || u.search || u.hash) return refused;
+  return { sink: u.origin, problem: null };
+}
+
+/**
+ * Delivers to the local sink instead: POST <sink>/push with the same headers and encrypted body, plus the push service
+ * URL it was for (x-push-endpoint). The sender still checks that URL against the push services allowlist first.
+ */
+export function sinkFetch(sink: string, fetchImpl: PushFetch = (u, i) => fetch(u, i as unknown as RequestInit)): PushFetch {
+  return (url, init) => fetchImpl(`${sink}/push`, { ...init, headers: { ...init.headers, 'x-push-endpoint': url } });
+}
+
+/** A sender that sends nothing (offline, or a refused test hook): every push fails without a call. */
+export const sendNothing: PushSender = async () => ({ ok: false, gone: false, status: null });
+
+/**
+ * The push sender for this process: none without VAPID keys; the local sink when the test hook is on; nothing at all
+ * when the hook is refused or the server is offline; else the browser push services.
+ */
+export function pushSenderFor(
+  vapid: Vapid | null,
+  opts: { offline: boolean; env?: NodeJS.ProcessEnv; fetchImpl?: PushFetch; log?: (msg: string) => void },
+): PushSender | null {
+  if (!vapid) return null;
+  const { sink, problem } = pushSinkFromEnv(opts.env);
+  if (problem) {
+    opts.log?.(`test push sink refused, no push will be sent: ${problem}`);
+    return sendNothing;
+  }
+  if (sink) {
+    opts.log?.(`TEST HOOK ON (${PUSH_SINK_ENV}): every push goes to the local mock push service at ${sink}, never to a browser push service`);
+    return createPushSender(vapid, sinkFetch(sink, opts.fetchImpl));
+  }
+  if (opts.offline) return sendNothing;
+  return createPushSender(vapid, opts.fetchImpl);
 }

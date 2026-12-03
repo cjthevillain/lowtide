@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CurvePoint, Holding, Reason, RoundTripCheck, SourceHealth, Tile, TokenDetail, TokenInfo, WalletReport, WatchAlert } from '../src/contracts';
-import type { WatchConfig, WatchState } from '../src/components/app/watch/watch-contract';
+import type { WatchConfig, WatchState } from '../src/contracts';
 import bs58 from 'bs58';
 import { sharePctOf } from '../src/contracts/rules';
 import { ageWords } from '../src/engine/words';
@@ -650,46 +650,63 @@ export const apiError = {
 
 const ENGINE_RECORDED = path.join(root, 'fixtures/engine/2026-12-03T10-38-33Z');
 const startedAt = (dir: string) => readJson<{ startedAt: string }>(path.join(dir, 'manifest.json')).startedAt;
-
-/** The pool totals CoinGecko gave in the later recording (3 Dec), by mint. */
-function laterReserves(): Map<string, number> {
-  type Call = { what: string; body: { data: { attributes: { address: string; total_reserve_in_usd: string } }[] } };
-  const call = readJson<Call[]>(path.join(ENGINE_RECORDED, 'calls.json')).find((c) => c.what.includes('/tokens/multi/'))!;
-  return new Map(call.body.data.map((d) => [d.attributes.address, Number(d.attributes.total_reserve_in_usd)]));
-}
-
-const usdWhole = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const MIN = 60_000;
+const isoAt = (ms: number) => new Date(ms).toISOString();
 
 /**
- * Alerts as the watcher would send them for the test wallet, built from two real readings of the same pools: the
- * recorded CoinGecko totals of 2 Dec 18:12 UTC and of 3 Dec 10:38 UTC (DELIA and INFINITE fell between them). TEST
- * DATA: the watcher has not sent these; the numbers are the recorded ones.
+ * Alerts as the watcher (src/server/watch/rules.ts) sends them, for the test wallet, newest first. TEST DATA: the
+ * watcher has not sent these. Each starts from a real reading of 2 Dec 18:12 UTC (the recorded CoinGecko pool totals,
+ * the recorded screen value) and ends at a made-up later reading chosen to cross a rule's line:
+ *
+ *  - INFINITE, pool_emptied: its pools fall from the recorded total to under $100 (WATCH_POOL_EMPTY_USD) in 40 minutes.
+ *  - DELIA, pool_down: its pools fall 52% (at least WATCH_POOL_DROP_PCT) in 25 minutes (within WATCH_POOL_WINDOW_MINUTES).
+ *  - TED, no_buyers: a full sale that found a route stops finding one for two checks in a row (WATCH_CONFIRM_CHECKS).
+ *
+ * src/server/watch/test-alerts.test.ts replays every one of them through the watcher's own rules, so this data cannot
+ * drift from what the watcher could send.
  */
 export function watchAlerts(): WatchAlert[] {
   const r = exampleReport();
-  const t0 = startedAt(RECORDED);
-  const t1 = startedAt(ENGINE_RECORDED);
-  const later = laterReserves();
-  const minutes = Math.round((Date.parse(t1) - Date.parse(t0)) / 60_000);
-  return ['DELIA', 'INFINITE'].map((symbol) => {
-    const h = bySymbol(r, symbol);
-    const from = Number(attrsOf(symbol).total_reserve_in_usd);
-    const to = later.get(h.token.mint)!;
+  const t0 = Date.parse(startedAt(RECORDED));
+  const reserve = (symbol: string) => Number(attrsOf(symbol).total_reserve_in_usd);
+  const pool = (id: string, symbol: string, kind: 'pool_down' | 'pool_emptied', minutes: number, to: number, text: string): WatchAlert => {
+    const from = reserve(symbol);
+    const at = isoAt(t0 + minutes * MIN);
     return {
-      id: `alert_${symbol.toLowerCase()}_0001`,
-      kind: 'pool_down' as const,
+      id,
+      kind,
       example: false,
       address: TEST_WALLET,
-      token: h.token,
-      from: { value: from, source: 'coingecko' as const, at: t0 },
-      to: { value: to, source: 'coingecko' as const, at: t1 },
-      changePct: Math.round(((to - from) / from) * 1000) / 10,
+      token: bySymbol(r, symbol).token,
+      from: { value: from, source: 'coingecko', at: isoAt(t0) },
+      to: { value: to, source: 'coingecko', at },
+      changePct: (to / from - 1) * 100,
       windowMinutes: minutes,
-      at: t1,
-      text: `${usdWhole(from)} to ${usdWhole(to)} in ${Math.round(minutes / 60)} hours`,
-      source: 'coingecko' as const,
+      at,
+      text,
+      source: 'coingecko',
     };
-  });
+  };
+  const ted = bySymbol(r, 'TED');
+  return [
+    pool('alert_infinite_0001', 'INFINITE', 'pool_emptied', 40, 63.4, 'INFINITE: its pools are almost empty, from $21,476 to $63.40 in 40 minutes.'),
+    pool('alert_delia_0001', 'DELIA', 'pool_down', 25, 6_805, 'DELIA: the money in its pools fell 52%, from $14,091 to $6,805 in 25 minutes.'),
+    {
+      id: 'alert_ted_0001',
+      kind: 'no_buyers',
+      example: false,
+      address: TEST_WALLET,
+      token: ted.token,
+      // The last full sale that found a route (made up), then Jupiter's "no route" twice, 5 minutes apart.
+      from: { value: 0.42, source: 'lowtide', from: ['jupiter', 'coingecko'], at: isoAt(t0) },
+      to: { value: 0, source: 'jupiter', at: isoAt(t0 + 10 * MIN) },
+      changePct: null,
+      windowMinutes: 10,
+      at: isoAt(t0 + 10 * MIN),
+      text: `TED: no buyers right now. A sale of your whole bag finds no route; on screen it shows $${ted.onScreenUsd.value!.toFixed(2)}.`,
+      source: 'jupiter',
+    },
+  ];
 }
 
 /** A test watchId (URL-safe, 26 characters; the server makes random ones). */
@@ -701,7 +718,7 @@ export function watchConfig(push: WatchConfig['push'] = 'ready'): WatchConfig {
   return { push, vapidPublicKey: push === 'ready' ? TEST_VAPID_KEY : null, checkEveryMinutes: 5 };
 }
 
-/** The test wallet's watch: on, the two recorded pool drops, quiet hours 21:00 to 06:00 UTC. TEST DATA. */
+/** The test wallet's watch: on, the three test alerts above, quiet hours 21:00 to 06:00 UTC. TEST DATA. */
 export function watchState(over: Partial<WatchState> = {}): WatchState {
   return {
     watchId: TEST_WATCH_ID,

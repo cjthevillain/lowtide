@@ -504,9 +504,18 @@ describe('SourceHealth, WatchAlert, API errors and health', () => {
     expect(ApiErrorBody.safeParse({ error: e }).success).toBe(true);
     expect(ApiErrorBody.safeParse({ error: { code: 'no_buyers', message: 'x' } }).success).toBe(false);
     expect(Object.keys(API_ERROR_STATUS).sort()).toEqual(
-      ['internal', 'invalid_address', 'invalid_request', 'not_found', 'not_implemented', 'rate_limited', 'service_unavailable', 'upstream_unavailable'].sort(),
+      ['internal', 'invalid_address', 'invalid_request', 'method_not_allowed', 'not_found', 'not_implemented', 'rate_limited', 'service_unavailable', 'upstream_unavailable'].sort(),
     );
     expect(Health.safeParse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 3, sources: [] }).success).toBe(true);
+  });
+
+  it('a method an API route does not answer is a 405 method_not_allowed that lists the methods it does answer', () => {
+    const e: ApiError = { code: 'method_not_allowed', message: 'This API route does not answer DELETE.', allow: ['GET', 'HEAD'] };
+    expect(ApiErrorBody.safeParse({ error: e }).success).toBe(true);
+    expect(API_ERROR_STATUS.method_not_allowed).toBe(405);
+    expect(ApiErrorBody.safeParse({ error: { ...e, allow: [] } }).success).toBe(false);
+    expect(ApiErrorBody.safeParse({ error: { ...e, allow: ['get'] } }).success).toBe(false);
+    expect(ApiErrorBody.safeParse({ error: { ...e, allow: ['TRACE'] } }).success).toBe(false);
   });
 });
 

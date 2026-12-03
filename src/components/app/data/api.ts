@@ -72,10 +72,16 @@ const EARLY_MAX_AGE_MS = 15_000;
  * An inline script for the wallet page's head: it asks for the wallet report while the app's code is still loading,
  * so the answer is on its way (or here) when the page first needs it. Only for an address that passed the address
  * check (base58, or the example placeholder), so nothing from the URL reaches the script unescaped.
+ *
+ * It asks once per page. After hydration the router adds a route's inline script again unless it finds the same one
+ * on the page, and it compares nonce attributes to decide; browsers blank a script's nonce attribute once it is
+ * parsed (nonce hiding), so with the CSP nonce it never finds the server's copy. A copy that runs while the same
+ * script is already in the document does nothing.
  */
 export function earlyWalletScript(address: string): string {
   const url = JSON.stringify(`/api/wallet/${enc(address)}`);
-  return `(function(){try{var u=${url},r=fetch(u,{headers:{accept:"application/json"}});r.catch(function(){});window.__ltEarly={url:u,at:Date.now(),res:r}}catch(e){}})()`;
+  const once = `var me=document.currentScript,all=document.scripts;for(var i=0;i<all.length;i++){var s=all[i];if(me&&s!==me&&!s.src&&s.textContent===me.textContent)return}`;
+  return `(function(){try{${once}var u=${url},r=fetch(u,{headers:{accept:"application/json"}});r.catch(function(){});window.__ltEarly={url:u,at:Date.now(),res:r}}catch(e){}})()`;
 }
 
 /** Take the page's early request for this path, once, if it is fresh. */

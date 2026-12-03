@@ -9,6 +9,10 @@ import { z } from 'zod';
 import { ExternalSource, PlainText } from './primitives';
 import { SourceHealthList } from './source-health';
 
+/** HTTP methods an API route can answer (for 405 method_not_allowed). */
+export const HttpMethod = z.enum(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
+export type HttpMethod = z.infer<typeof HttpMethod>;
+
 export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('invalid_address'), message: PlainText, field: z.string().min(1) }),
   z.object({
@@ -36,6 +40,11 @@ export const ApiError = z.discriminatedUnion('code', [
     feature: z.enum(['push', 'watch']),
     retryAfterSec: z.number().int().positive().nullable(),
   }),
+  /**
+   * The path is one of our API routes, but it does not answer this method (since 4 Dec). `allow` lists the methods it
+   * does answer, the same list as the response's Allow header.
+   */
+  z.object({ code: z.literal('method_not_allowed'), message: PlainText, allow: z.array(HttpMethod).min(1) }),
   z.object({ code: z.literal('internal'), message: PlainText, requestId: z.string().nullable() }),
 ]);
 export type ApiError = z.infer<typeof ApiError>;
@@ -52,6 +61,7 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   upstream_unavailable: 503,
   not_implemented: 501,
   service_unavailable: 503,
+  method_not_allowed: 405,
   internal: 500,
 };
 

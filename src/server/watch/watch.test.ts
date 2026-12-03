@@ -4,7 +4,7 @@
  * checked here, independently of the web-push package. No real push service is ever called.
  * TEST DATA: wallets, amounts and times are synthetic.
  */
-import { createECDH, createHmac, createDecipheriv, createPublicKey, randomBytes, verify, type ECDH } from 'node:crypto';
+import { createECDH, randomBytes, type ECDH } from 'node:crypto';
 import webpush from 'web-push';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { WATCH_TEST_TEXT, WatchPushPayload, WatchState, type WalletReport, type WatchRules } from '@/contracts';
@@ -14,6 +14,7 @@ import { createPushSender, isPushService, vapidFromEnv, type PushFetch, type Vap
 import { createResult, createWatchDeps, deleteResult, getResult, readJson, testResult, updateResult, watchCapacity, type WatchDeps } from './service';
 import { WatchStore } from './store';
 import { Watcher } from './watcher';
+import { decryptPush, vapidClaims } from '../../../e2e/push-kit';
 
 const MIN = 60_000;
 const START = Date.parse('2026-12-03T12:00:00.000Z');
@@ -44,40 +45,12 @@ function mockPushService() {
   return { service, send: createPushSender(VAPID, fetchImpl) };
 }
 
-const hmac = (key: Buffer, data: Buffer) => createHmac('sha256', key).update(data).digest();
-
-/** RFC 8291 + RFC 8188 (aes128gcm, one record), as the browser does it. */
-function decrypt(body: Buffer, ua: ECDH, auth: Buffer): unknown {
-  const salt = body.subarray(0, 16);
-  const idLen = body[20]!;
-  const serverKey = body.subarray(21, 21 + idLen);
-  const cipher = body.subarray(21 + idLen);
-  const secret = ua.computeSecret(serverKey);
-  const prkKey = hmac(auth, secret);
-  const ikm = hmac(prkKey, Buffer.concat([Buffer.from('WebPush: info\0'), ua.getPublicKey(), serverKey, Buffer.from([1])]));
-  const prk = hmac(salt, ikm);
-  const cek = hmac(prk, Buffer.from('Content-Encoding: aes128gcm\0\x01')).subarray(0, 16);
-  const nonce = hmac(prk, Buffer.from('Content-Encoding: nonce\0\x01')).subarray(0, 12);
-  const d = createDecipheriv('aes-128-gcm', cek, nonce);
-  d.setAuthTag(cipher.subarray(cipher.length - 16));
-  const plain = Buffer.concat([d.update(cipher.subarray(0, cipher.length - 16)), d.final()]);
-  let end = plain.length - 1;
-  while (end > 0 && plain[end] === 0) end--;
-  expect(plain[end]).toBe(2); // the last record's delimiter
-  return JSON.parse(plain.subarray(0, end).toString('utf8'));
-}
+/** RFC 8291 + RFC 8188 (aes128gcm, one record), as the browser does it (e2e/push-kit.ts, shared with the e2e). */
+const decrypt = (body: Buffer, ua: ECDH, auth: Buffer): unknown => decryptPush(body, ua, auth);
 
 /** The VAPID header: an ES256 JWT for the push service's origin, signed by the server's key. */
 function checkVapid(d: Delivery): void {
-  const m = /^vapid t=([^,]+), k=(.+)$/.exec(d.headers.Authorization ?? '');
-  expect(m, 'vapid authorization header').not.toBeNull();
-  const [jwt, k] = [m![1]!, m![2]!];
-  expect(k).toBe(VAPID.publicKey);
-  const [h, p, s] = jwt.split('.') as [string, string, string];
-  const raw = Buffer.from(k, 'base64url');
-  const key = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: raw.subarray(1, 33).toString('base64url'), y: raw.subarray(33).toString('base64url') }, format: 'jwk' });
-  expect(verify('sha256', Buffer.from(`${h}.${p}`), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url'))).toBe(true);
-  const claims = JSON.parse(Buffer.from(p, 'base64url').toString('utf8'));
+  const claims = vapidClaims(d.headers.Authorization, d.url, VAPID.publicKey);
   expect(claims.aud).toBe(new URL(d.url).origin);
   expect(claims.sub).toBe(VAPID.subject);
   expect(d.headers['Content-Encoding']).toBe('aes128gcm');

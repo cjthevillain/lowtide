@@ -4,6 +4,7 @@ import {
   API_ERROR_STATUS,
   ApiErrorBody,
   WATCH_ALERTS_MAX,
+  WATCH_ID_PATTERN,
   WATCH_RULE_TEXT,
   WATCH_TEST_TEXT,
   WatchAlert,
@@ -49,7 +50,12 @@ describe('Watch API contracts', () => {
   it('a watch id is 22 to 64 URL-safe characters', () => {
     expect(id).toHaveLength(24);
     expect(WatchId.safeParse(id).success).toBe(true);
-    for (const bad of ['short', 'x'.repeat(65), 'a'.repeat(21), 'abc/def+ghi=jklmnopqrstuv', '../../etc/passwd/xxxxxxxxxx']) expect(WatchId.safeParse(bad).success, bad).toBe(false);
+    for (const bad of ['short', 'x'.repeat(65), 'a'.repeat(21), 'abc/def+ghi=jklmnopqrstuv', '../../etc/passwd/xxxxxxxxxx']) {
+      expect(WatchId.safeParse(bad).success, bad).toBe(false);
+      // The browser checks the ids it keeps with the same pattern (no zod there).
+      expect(WATCH_ID_PATTERN.test(bad), bad).toBe(false);
+    }
+    expect(WATCH_ID_PATTERN.test(id)).toBe(true);
   });
 
   it('a create request carries the address, the rules and the browser push subscription', () => {

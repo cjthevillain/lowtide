@@ -33,7 +33,7 @@ import { createBudget, MEASURED_PER_10S, PUBLIC_RPC_URL } from '@/engine/context
 import { getEngine, type Engine } from '@/engine/engine';
 import { apiError, json } from '../http';
 import { clientIp, IpRateLimiter } from '../rate-limit';
-import { createPushSender, isPushService, isUsableKey, vapidFromEnv, type PushSender, type Vapid } from './push';
+import { createPushSender, isPushService, isUsableKey, pushSenderFor, vapidFromEnv, type PushSender, type Vapid } from './push';
 import { emptyMemory } from './rules';
 import { newWatchId, watchDir, WatchStore, type StoredWatch } from './store';
 import { Watcher } from './watcher';
@@ -118,8 +118,9 @@ export function watchService(): Service {
   const deps = createWatchDeps({
     store: new WatchStore(watchDir()),
     vapid,
-    // Offline (CI) nothing goes out, pushes included: a send fails without a call.
-    send: !vapid ? null : engine.ctx.offline ? async () => ({ ok: false, gone: false, status: null }) : createPushSender(vapid),
+    // Offline (CI) nothing goes out, pushes included: a send fails without a call. The end-to-end test hook
+    // (LOWTIDE_E2E_PUSH_SINK, push.ts) sends every push to a local mock push service instead, and logs that it is on.
+    send: pushSenderFor(vapid, { offline: engine.ctx.offline, log }),
     everyMinutes,
     maxAddresses: Number.isInteger(max) && max > 0 ? max : watchCapacity(everyMinutes, engine.ctx.config.rpcUrl === PUBLIC_RPC_URL),
   });

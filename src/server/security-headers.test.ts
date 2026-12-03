@@ -34,6 +34,31 @@ describe('security headers', () => {
     expect(csp.split(/[ ;]+/)).not.toContain('*');
   });
 
+  it("allows inline scripts only by this response's nonce, never by 'unsafe-inline'; styles keep it", () => {
+    const nonce = 'q2VnHqC3T9mXr2f1oQk0Zg==';
+    const directive = (csp: string, name: string) => csp.split('; ').find((d) => d.startsWith(`${name} `))!;
+    expect(directive(contentSecurityPolicy({}, nonce), 'script-src')).toBe(`script-src 'self' 'nonce-${nonce}'`);
+    // No nonce (or a malformed one): no inline script at all.
+    expect(directive(contentSecurityPolicy({}), 'script-src')).toBe("script-src 'self'");
+    expect(directive(contentSecurityPolicy({}, "x' 'unsafe-inline"), 'script-src')).toBe("script-src 'self'");
+    expect(directive(contentSecurityPolicy({}, 'short'), 'script-src')).toBe("script-src 'self'");
+    expect(directive(contentSecurityPolicy({}, nonce), 'style-src')).toBe("style-src 'self' 'unsafe-inline'");
+  });
+
+  it('puts the nonce in the CSP of that HTML response and keeps it out of shared caches', () => {
+    const nonce = 'q2VnHqC3T9mXr2f1oQk0Zg==';
+    const page = withSecurityHeaders(req(), html(), {}, nonce);
+    expect(page.headers.get('content-security-policy')).toContain(`'nonce-${nonce}'`);
+    expect(page.headers.get('cache-control')).toBe('private, no-cache');
+    const cached = new Response('<html></html>', { headers: { 'content-type': 'text/html', 'cache-control': 'public, max-age=600' } });
+    expect(withSecurityHeaders(req(), cached, {}, nonce).headers.get('cache-control')).toBe('private, no-cache');
+    const noStore = new Response('<html></html>', { headers: { 'content-type': 'text/html', 'cache-control': 'no-store' } });
+    expect(withSecurityHeaders(req(), noStore, {}, nonce).headers.get('cache-control')).toBe('no-store');
+    const json = withSecurityHeaders(req(), new Response('{}', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }), {}, nonce);
+    expect(json.headers.get('content-security-policy')).toBeNull();
+    expect(json.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('adds the configured browser RPC (https and wss) and ignores junk', () => {
     expect(contentSecurityPolicy({ VITE_SOLANA_RPC_URL: 'https://rpc.example.com/x' } as never)).toContain('https://rpc.example.com wss://rpc.example.com');
     expect(contentSecurityPolicy({ VITE_SOLANA_RPC_URL: 'javascript:alert(1)' } as never)).not.toContain('javascript');

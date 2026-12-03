@@ -1,6 +1,6 @@
 /**
- * Watch: the alerts of a watched wallet, the switch that turns them on for this device, and the rules. Built to
- * watch-api-spec.md: nothing here pretends to be live. A server with alerts off says so and offers no button; a
+ * Watch: the alerts of a watched wallet, the switch that turns them on for this device, and the rules. Built to the
+ * Watch API contracts (src/contracts/watch.ts): nothing here pretends to be live. A server with alerts off says so and offers no button; a
  * device that cannot get alerts says why (on iPhone and iPad: iOS 16.4+ and Lowtide on the Home Screen). The
  * illustrative alert shows only where no real alert exists, and says "Example alert".
  */
@@ -9,6 +9,7 @@ import { type WatchAlert, type WatchAlertKind, type WatchRules } from "@/contrac
 import { Icon } from "@/components/Icon";
 import { formatClockUtc } from "@/lib/format";
 import type { LoadError } from "../data/api";
+import { featureOffWords } from "../report/States";
 import { Pill, Spinner, TokenLogo, Toggle, buttonClass } from "../ui/primitives";
 import { DEFAULT_PCT_REAL_BELOW, DEFAULT_QUIET_LOCAL, localToUtc, utcToLocal, type DevicePush } from "./watch-api";
 
@@ -69,7 +70,7 @@ export function ExampleAlertRow() {
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="text-body font-medium text-fg-1">A token you hold</span>
-        <span className="text-callout text-fg-2">Its pool lost most of its money within the hour.</span>
+        <span className="text-callout text-fg-2">The money in its pools fell by half or more within the hour.</span>
       </div>
       <Pill tone="neutral">Example alert</Pill>
     </li>
@@ -119,6 +120,22 @@ export function NotConfigured() {
     </Block>
   );
 }
+
+/** Watch is full right now (503 service_unavailable, feature `watch`): when to try again only when the server says. */
+export function WatchFull({ retryAfterSec }: { retryAfterSec: number | null }) {
+  const w = featureOffWords("watch", retryAfterSec);
+  return (
+    <Block title={w.title} testId="watch-full" icon={<Icon name="info" size={20} className="mt-0.5 shrink-0 text-warn" />}>
+      <p className="text-callout text-fg-2">{w.body}</p>
+    </Block>
+  );
+}
+
+/**
+ * The line for a watch the server no longer has (404): the push service said this device's subscription is gone, so
+ * the server deleted the watch, and this device forgot it.
+ */
+export const GONE_TEXT = "Alerts stopped on this device: its notifications were switched off or expired, so the watch and its alerts were deleted. You can start watching again any time.";
 
 /** Why this device cannot get alerts. iPhone and iPad first: they need iOS 16.4+ and Lowtide on the Home Screen. */
 export function DeviceBlocked({ device }: { device: Exclude<DevicePush, "unknown" | "default" | "granted"> }) {

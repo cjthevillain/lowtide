@@ -1,12 +1,15 @@
 /**
- * Watch, built to watch-api-spec.md: alerts not switched on, turning them on (permission only on tap, then
- * POST /api/watch), a watched wallet with its alerts, a test alert, pause, rule changes, stop watching, and devices
- * that cannot get alerts (iPhone outside the Home Screen, blocked notifications, no push at all).
- * The Watch API and the push stack are fakes (watch-mock.ts) checked against the local mirror of the spec. TEST DATA.
+ * Watch, built to the Watch API contracts: alerts not switched on, turning them on (permission only on tap, then
+ * POST /api/watch), a watched wallet with its alerts, a test alert (202 with the watch), pause, rule changes, stop
+ * watching, a watch the server no longer has (404: the device forgets it and says so), Watch's own 503s (alerts not
+ * switched on, Watch full), and devices that cannot get alerts (iPhone outside the Home Screen, blocked
+ * notifications, no push at all). The Watch API and the push stack are fakes (watch-mock.ts) checked against the
+ * contracts; watch-real.spec.ts drives the real server. TEST DATA.
  */
 import type { Locator, Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { TEST_WATCH_ID, walletReport, watchAlerts, watchConfig, watchState } from './app-data';
+import type { WatchAlert } from '../src/contracts';
 import { mockWallet } from './app-mock';
 import { createdFrom, fakePush, mockWatchApi, pushCounts, storeWatchIds, storedWatchIds } from './watch-mock';
 import { pctRealWhole } from '../src/lib/format';
@@ -68,19 +71,14 @@ test.describe('watch', () => {
     expect(errors).toEqual([]);
   });
 
-  // A 404, or the app server's 406 for a path with no API route (what a build without the Watch API answers).
-  for (const [status, body] of [
-    [404, { error: { code: 'not_found', message: 'Not found.' } }],
-    [406, { error: 'Only HTML requests are supported here' }],
-  ] as const) {
-    test(`a server without the Watch API (${status}) reads as alerts not switched on`, async ({ page }) => {
-      await mockWatchApi(page, { config: { status, body } });
-      await fakePush(page, { installed: true });
-      await watchFromWallet(page);
-      await expect(page.getByTestId('watch-not-configured')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
-    });
-  }
+  // Unknown API paths answer a JSON 404 (not_found): a build without the Watch API has no alerts switched on either.
+  test('a server without the Watch API (404) reads as alerts not switched on', async ({ page }) => {
+    await mockWatchApi(page, { config: { status: 404, body: { error: { code: 'not_found', message: 'There is no API route at this path.' } } } });
+    await fakePush(page, { installed: true });
+    await watchFromWallet(page);
+    await expect(page.getByTestId('watch-not-configured')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
+  });
 
   test('turn on alerts: permission is asked only on the tap, then the watch is created with the rules set here', async ({ page, errors }) => {
     const api = await mockWatchApi(page, { config: watchConfig(), create: createdFrom() });
@@ -134,17 +132,40 @@ test.describe('watch', () => {
     expect(await storedWatchIds(page)).toEqual([]);
   });
 
-  test('the server says alerts are off after all (503): nothing is stored', async ({ page }) => {
+  test('the server says alerts are off after all (503 push): alerts not switched on, no button, nothing stored', async ({ page, errors }) => {
     await mockWatchApi(page, {
       config: watchConfig(),
-      fail: { create: { status: 503, body: { error: { code: 'not_implemented', message: 'Alerts are not switched on.', route: '/api/watch' } } } },
+      fail: { create: { status: 503, body: { error: { code: 'service_unavailable', feature: 'push', message: "Alerts aren't switched on yet on this server.", retryAfterSec: null } } } },
     });
     await fakePush(page, { installed: true, answer: 'granted' });
     await watchFromWallet(page);
     await page.getByRole('button', { name: 'Turn on alerts' }).click();
-    await expect(page.getByTestId('watch-note')).toContainText('nothing was turned on');
+    await expect(page.getByTestId('watch-not-configured')).toContainText("Alerts aren't switched on yet");
+    await expect(page.getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
+    await rulesOff(page);
     expect(await storedWatchIds(page)).toEqual([]);
+    expect(errors).toEqual([]);
   });
+
+  for (const retryAfterSec of [null, 300] as const) {
+    test(`Watch is full (503 watch, retry after ${retryAfterSec ?? 'unknown'}): it says so in plain words, and when only if the server says`, async ({ page, errors }) => {
+      await mockWatchApi(page, {
+        config: watchConfig(),
+        fail: { create: { status: 503, body: { error: { code: 'service_unavailable', feature: 'watch', message: 'Watch is full right now.', retryAfterSec } } } },
+      });
+      await fakePush(page, { installed: true, answer: 'granted' });
+      await watchFromWallet(page);
+      await page.getByRole('button', { name: 'Turn on alerts' }).click();
+      const full = page.getByTestId('watch-full');
+      await expect(full).toContainText('Watch is full right now');
+      if (retryAfterSec === null) await expect(full).not.toContainText('Try again in');
+      else await expect(full).toContainText('Try again in 5 minutes.');
+      await expect(page.getByTestId('watch-note')).toHaveText('');
+      expect(await storedWatchIds(page)).toEqual([]);
+      await expectNoSeriousA11y(page);
+      expect(errors).toEqual([]);
+    });
+  }
 
   test('a device that cannot get alerts says why (iPhone: the Home Screen and iOS 16.4; elsewhere: no push)', async ({ page }, info) => {
     await mockWatchApi(page, { config: watchConfig() });
@@ -186,12 +207,14 @@ test.describe('watch', () => {
       const rows = page.getByTestId('alert-row');
       const alerts = watchAlerts();
       await expect(rows).toHaveCount(alerts.length);
+      const pill = (a: WatchAlert) => (a.kind === 'pool_down' ? `Pool down ${Math.abs(Math.round(a.changePct!))}%` : a.kind === 'pool_emptied' ? 'Pool emptied' : 'No buyers');
       for (const [i, a] of alerts.entries()) {
         await expect(rows.nth(i)).toContainText(a.token!.name);
         await expect(rows.nth(i)).toContainText(a.text);
-        await expect(rows.nth(i)).toContainText(`Pool down ${Math.abs(Math.round(a.changePct!))}%`);
+        await expect(rows.nth(i)).toContainText(pill(a));
       }
-      await expect(rows.first()).toContainText('$14,091 to $9,728 in 16 hours');
+      await expect(rows.first()).toContainText('its pools are almost empty, from $21,476 to $63.40 in 40 minutes');
+      await expect(rows.nth(1)).toContainText('Pool down 52%');
       await expect(page.getByTestId('example-alert')).toHaveCount(0);
       await expect(page.getByTestId('last-checked')).toContainText('Last checked 3 Dec, 10:38 UTC');
       // Stored as 21:00 to 06:00 UTC; Tokyo is UTC+9.
@@ -213,6 +236,9 @@ test.describe('watch', () => {
 
       await page.getByRole('button', { name: 'Send a test alert' }).click();
       await expect(note).toContainText('Test alert sent.');
+      // 202 with the watch: the screen keeps it as the server answered.
+      await expect(status).toHaveText('On · we check every 5 minutes');
+      await expect(page.getByTestId('alert-row')).toHaveCount(watchAlerts().length);
       await page.getByRole('button', { name: 'Send a test alert' }).click();
       await expect(note).toHaveText('One test alert a minute. Try again shortly.');
       expect(api.calls.filter((c) => c.path === `/api/watch/${TEST_WATCH_ID}/test`)).toHaveLength(2);
@@ -249,13 +275,55 @@ test.describe('watch', () => {
       expect(errors).toEqual([]);
     });
 
-    test('a stored watch the server no longer knows (404) is dropped from this device', async ({ page }) => {
+    test('a stored watch the server no longer has (404) is dropped from this device, and the screen says why', async ({ page, errors }) => {
       await mockWatchApi(page, { config: watchConfig(), watches: [] });
       await fakePush(page, { installed: true, permission: 'granted' });
       await storeWatchIds(page, [TEST_WATCH_ID]);
       await page.goto('/watch');
-      await expect(page.getByTestId('empty-state')).toContainText('No wallet watched yet');
+      const empty = page.getByTestId('empty-state');
+      await expect(empty).toContainText('Alerts stopped on this device');
+      await expect(empty).toContainText('You can start watching again any time.');
+      await expect(empty).not.toContainText(/404|not_found|error/i);
       expect(await storedWatchIds(page)).toEqual([]);
+      await expectNoSeriousA11y(page);
+      expect(errors).toEqual([]);
+    });
+
+    test('the push service says the subscription is gone (test alert, 404): the device forgets the watch and can start again', async ({ page, errors }) => {
+      await mockWallet(page, TEST_WALLET, walletReport());
+      const api = await mockWatchApi(page, { config: watchConfig(), watches: [watchState()], goneOnTest: true, create: createdFrom('testwatch-0000000000000002') });
+      await fakePush(page, { installed: true, permission: 'granted' });
+      await storeWatchIds(page, [TEST_WATCH_ID]);
+      await page.goto('/watch');
+      await expect(page.getByTestId('watch-status')).toHaveText('On · we check every 5 minutes');
+      await page.getByRole('button', { name: 'Send a test alert' }).click();
+      const note = page.getByTestId('watch-note');
+      await expect(note).toHaveText('Alerts stopped on this device: its notifications were switched off or expired, so the watch and its alerts were deleted. You can start watching again any time.');
+      expect(await storedWatchIds(page)).toEqual([]);
+      // The wallet stays on screen, not watched, with the button to start again.
+      await expect(page.getByTestId('watch-card')).toContainText(`Watch ${short}`);
+      await expect(page.getByTestId('alert-row')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Turn on alerts' }).click();
+      await expect(page.getByTestId('watch-status')).toHaveText('On · we check every 5 minutes');
+      await expect(note).toContainText('Alerts are on for this wallet.');
+      expect(await storedWatchIds(page)).toEqual(['testwatch-0000000000000002']);
+      expect(api.calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual([`/api/watch/${TEST_WATCH_ID}/test`, '/api/watch']);
+      expect(errors).toEqual([]);
+    });
+
+    test('the push service did not take the test alert (503 push with a wait): it says when to try again', async ({ page }) => {
+      await mockWallet(page, TEST_WALLET, walletReport());
+      await mockWatchApi(page, {
+        config: watchConfig(),
+        watches: [watchState()],
+        fail: { test: { status: 503, body: { error: { code: 'service_unavailable', feature: 'push', message: 'The push service did not take the test alert.', retryAfterSec: 60 } } } },
+      });
+      await fakePush(page, { installed: true, permission: 'granted' });
+      await storeWatchIds(page, [TEST_WATCH_ID]);
+      await page.goto('/watch');
+      await page.getByRole('button', { name: 'Send a test alert' }).click();
+      await expect(page.getByTestId('watch-note')).toHaveText('The push service did not take the test alert. Try again in a minute.');
+      expect(await storedWatchIds(page)).toEqual([TEST_WATCH_ID]);
     });
   });
 });

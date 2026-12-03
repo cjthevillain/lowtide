@@ -37,7 +37,8 @@ src/
   styles.css        Tailwind theme tokens, CSS variables, Geist, base layer, shell CSS.
   lib/              format.ts (money, %, amounts, short addresses), lab-flag.ts.
   server/           Server-only code: http.ts (JSON and errors), api.ts (the data API), fns.ts (server functions for
-                    loaders), rate-limit.ts (per-IP limits), health.ts, security-headers.ts, compress.ts, lab.ts.
+                    loaders), rate-limit.ts (per-IP limits), health.ts, security-headers.ts (CSP with the request's
+                    nonce), api-routes.ts (JSON 404 and 405 for /api paths and methods with no route), compress.ts, lab.ts.
     watch/            Watch (see Watch): rules.ts (pure alert rules), store.ts (watch files), push.ts (VAPID, web
                       push), watcher.ts (the loop), service.ts (the Watch API, capacity, the process-wide service).
     plugins/          watcher.ts: the Nitro plugin that starts the Watch loop on boot.
@@ -54,7 +55,9 @@ src/
   components/       Attribution, SourceHealthBanner, ExampleLabel, EmptyState, PageHeader, RouteStates, Icon,
                     shell/ (AppShell, NavLinks, Logo, nav.ts). New: components/app/, components/landing/.
   routes/           File routes (see the route map). routeTree.gen.ts is written by the router plugin.
-  server-entry.ts   Adds security headers and compression to every response.
+  server-entry.ts   Makes each request's CSP nonce, answers /api paths and methods with no route (404, 405), adds
+                    security headers and compression to every response.
+  router.tsx        The router; on the server it takes the request's CSP nonce for every inline script it renders.
 public/brand/       Mark, lockups, favicon, app icon.
 fixtures/           example-basket.json (built), recorded/<UTC time>/ (raw responses), golden test,
                     engine/<UTC time>/ (the engine golden run: calls, expected numbers, manifest),
@@ -67,7 +70,9 @@ scripts/fixtures/   record-example-basket.mjs (calls the APIs), build-example-ba
 scripts/smoke-live.ts  Read-only checks against a running server.
 scripts/canary-live.ts The real engine against the real sources, run by hand.
 scripts/watch-live-run.ts The Watch loop against the real sources for a few checks, push mocked, run by hand.
-e2e/                Playwright specs and fixtures.
+e2e/                Playwright specs and fixtures. watch-real.spec.ts drives Watch against the real API (see Watch, Tests);
+                    push-kit.ts decrypts and checks web pushes (shared with the Watch unit tests); csp.spec.ts checks
+                    the CSP on every kind of page; api-routes.spec.ts the API's 404 and 405.
 ```
 
 ## Route map
@@ -80,7 +85,7 @@ e2e/                Playwright specs and fixtures.
 | `/w/$address` | `routes/_app/w/$address/route.tsx` (validates), `index.tsx` | Wallet report. The HTML carries the frame and the loading hero in words (the first paint's main text) and an inline script that starts `GET /api/wallet/$address` while the app loads (used once). The report view, share and clean-up sheets load when needed. Bad address shows the plain error; `example-basket` shows "Example basket" | History beyond this tab |
 | `/w/$address/t/$mint` | `routes/_app/w/$address/t/$mint.tsx` | Title, empty state | Token page: exit-door curve, tiles, "What we see" |
 | `/check` | `routes/_app/check.tsx` | Check before you buy. Steps in the URL: none, `?mint=` (a pasted token first gets `GET /api/token-info/$mint`: name, symbol, logo, price, pools, the credit; then the amount), `?mint=&usd=` (`GET /api/check`, the round trip). 400/404/429/503 say why, with no amount step | |
-| `/watch` | `routes/_app/watch.tsx` | Watch, to watch-api-spec.md: `GET /api/watch/config` (`not_configured`, or a server without the Watch API, shows "Alerts aren't switched on yet" and no button); "Turn on alerts" asks for notifications only on the tap, then `POST /api/watch`; the watchId is the only thing kept on the device (localStorage). Alerts newest first, last checked, test alert, pause (`enabled: false`), rules (quiet hours stored in UTC, shown in local time), stop watching (`DELETE`). iPhone outside the Home Screen gets the iOS 16.4+ hint; blocked or unsupported devices say so. The example alert shows only where no real alert exists, labelled. Types: local mirror `components/app/watch/watch-contract.ts` until they land in `src/contracts` | Swap the mirror for the contracts; push handlers in `public/sw.js` |
+| `/watch` | `routes/_app/watch.tsx` | Watch, on the Watch API contracts (types from `@/contracts/client`, no zod in the browser): `GET /api/watch/config` (`not_configured`, or a JSON 404 from a server without the Watch API, shows "Alerts aren't switched on yet" and no button); "Turn on alerts" asks for notifications only on the tap, then `POST /api/watch`; the watchId is the only thing kept on the device (localStorage). Alerts newest first, last checked, test alert (202 with the watch, shown as answered), pause (`enabled: false`), rules (quiet hours stored in UTC, shown in local time), stop watching (`DELETE`). A watch the server no longer has (404) is forgotten and the screen says alerts stopped on this device; 503 `service_unavailable` reads as alerts not switched on (`push`) or Watch is full (`watch`). See Watch, The screen and the API. iPhone outside the Home Screen gets the iOS 16.4+ hint; blocked or unsupported devices say so. The example alert shows only where no real alert exists, labelled | |
 | `/how` | `routes/_app/how.tsx` | What each number means, status words (from `labels.ts`) | Full method page |
 | `/s/$pct` | `routes/s/$pct.tsx` | A shared result: "My wallet is 72% real." from the server's `report.share` only. The link holds the whole percent (0 to 100) and at most two marks, `example=1` (the example basket) and `about=1` ("≈100", price lag); anything else redirects to `/`. Its social image is `GET /api/og/share/$pct` with the same marks (the percent only, no other facts). No address, no amounts | |
 | `/lab/tokens` | `routes/lab/tokens.tsx` | Token swatches and type scale. Dev only: 404 in production unless `LOWTIDE_LAB=1` | Component lab |
@@ -100,6 +105,16 @@ e2e/                Playwright specs and fixtures.
 
 Errors are always `{ error: ApiError }` with the status from `API_ERROR_STATUS` and `cache-control: no-store`.
 "No buyers" is never an API error: it is a normal 200 payload whose row has `quote.kind = 'no_route'`.
+
+- **Paths and methods with no route (since 3 Dec).** Under `/api` the server entry checks the request against the
+  route tree before anything renders (`src/server/api-routes.ts`): a path with no API route (`/api`, `/api/nope`,
+  `/api/watch/x/y/z`, `/api/wallet` with no address), whatever the method and the Accept header, is a 404
+  `not_found`; a method the route has no handler for is a 405 `method_not_allowed` with an `Allow` header (and the
+  same list in `allow`). HEAD works wherever GET does (the server answers it from the GET handler, without a body);
+  OPTIONS is not answered anywhere, so it is never listed. A new API route needs nothing extra: its handlers are the
+  list. Page routes and static files never reach this check (an unknown page is still the HTML 404 page). Before,
+  such requests fell through to the page renderer: an HTML page (a 200 for `POST /api/health`), or a 406 to a JSON
+  client.
 
 - **503 `upstream_unavailable`** when the balances (RPC) or the prices (CoinGecko) cannot be read, with the source and
   `retryAfterSec` when known. With `LOWTIDE_OFFLINE=1` (CI) every data route answers this, never made-up numbers.
@@ -124,12 +139,12 @@ All in `src/contracts/`; each schema exports its inferred type.
 | `TokenDetail` | Token page | The row, the curve (2 to 24 points; errors are gaps, not zeros) and the tiles share the snapshot id. Each quoted curve point carries Jupiter's minimum out (`minReceived`, from `otherAmountThreshold` at 0.5% slippage) and its `route` (`RouteStep[]`: venue, pool, in and out mint and symbol, amounts, split share); other points carry null for both. `fees` is the row's own `FeeEstimates` (one sale when the whole bag has a route; `networkFeePerSale*` either way). One AI line at most: labelled "AI explanation" and based only on numbers on the page |
 | `RoundTripCheck` | Check before you buy | Amounts go up; a failed leg leaves the result unknown; no route back is a measured 0; always carries "if the price stays the same" |
 | `TokenInfo` | Check before you buy (before the round trip) | The price is CoinGecko's, or Not available, never 0. `pools.count` is how many pools CoinGecko lists on the first page of the token's pool list (at most 20; `countCapped` when full, so there may be more), Unknown when the list could not be read. `pools.top` holds up to 3 of them, largest reserve first, each once. `totalReserveUsd` and `volume24hUsd` are CoinGecko's token totals, not a sum of the pools (a pool's reserve counts both of its tokens). `lookalikeOf` follows the wallet's lookalike rule. Up to six reasons. Cached 60 s per mint |
-| `WatchAlert`, `WatchRules`, `WatchSubscription` | Watch | Example alerts carry `example: true`. Only wallet-wide alerts (`pct_real_below`) have no token. `from`/`to` are real readings with their source and time (see Watch, Alerts) |
-| `WatchId`, `WatchPush`, `WatchCreateRequest`, `WatchUpdateRequest`, `WatchConfig`, `WatchState`, `WatchPushPayload` | Watch API (since 3 Dec) | A watch id is 22 to 64 URL-safe characters. Push keys are real key sizes (p256dh 65 bytes, auth 16, base64url) and the endpoint is https. An update sends `enabled`, `rules` or both. `WatchConfig.vapidPublicKey` is set exactly when `push` is `ready`. `WatchState.alerts` are the watch's own, newest first, at most 20, never examples. The push payload's `url` is a same-site path |
+| `WatchAlert`, `WatchRules`, `WatchSubscription` | Watch | Example alerts carry `example: true`. Only wallet-wide alerts (`pct_real_below`) have no token. `from`/`to` are real readings with their source and time (see Watch, Alerts). Test and screenshot alerts (`e2e/app-data.ts`) must be ones the watcher could send: `src/server/watch/test-alerts.test.ts` replays each through the watcher's rules |
+| `WatchId`, `WatchPush`, `WatchCreateRequest`, `WatchUpdateRequest`, `WatchConfig`, `WatchState`, `WatchPushPayload` | Watch API (since 3 Dec) | A watch id is 22 to 64 URL-safe characters (`WATCH_ID_PATTERN` in `rules.ts`, which the browser uses too). Push keys are real key sizes (p256dh 65 bytes, auth 16, base64url) and the endpoint is https. An update sends `enabled`, `rules` or both. `WatchConfig.vapidPublicKey` is set exactly when `push` is `ready`. `WatchState.alerts` are the watch's own, newest first, at most 20, never examples. The push payload's `url` is a same-site path |
 | `WATCH_*` in `rules.ts` | Watch screen, How page, watcher | The numbers the watcher uses (browser-safe), and `WATCH_RULE_TEXT`, the rules in plain English |
 | `SharePayload` | Share card, Blink | Strict: percentage, token count, up to three logos and the time. No amounts, no address. The engine builds it on the server and sends it as `WalletReport.share` (null while the report is partial or % real is unknown): `pctReal` is the report's % real rounded down by `sharePctOf` (100 with the price-lag flag), `tokenCount` is the report's rows, `logos` the biggest rows in the totals, `example` whether it is the example basket. The report check rejects a payload that does not match its report. The recorded `fixtures/example-basket.json` leaves it out (app and landing tests clone that file and change it); `sharePayloadOf(report)` builds it from any complete report |
 | `SourceHealth` | Banner, health route | A source that is not `ok` explains why in one plain line |
-| `ApiError` | Every error | `invalid_address`, `invalid_request`, `not_found`, `rate_limited`, `upstream_unavailable`, `not_implemented`, `service_unavailable` (503, since 3 Dec: one of our own features cannot serve now, `feature: 'push' \| 'watch'`), `internal` |
+| `ApiError` | Every error | `invalid_address`, `invalid_request`, `not_found`, `rate_limited`, `upstream_unavailable`, `not_implemented`, `service_unavailable` (503, since 3 Dec: one of our own features cannot serve now, `feature: 'push' \| 'watch'`), `method_not_allowed` (405, since 3 Dec: an API route that does not answer this method; `allow` lists the methods it does, as the `Allow` header does), `internal` |
 
 The rules behind them:
 
@@ -351,6 +366,32 @@ The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts
   contract rejects it, and a screen price from any source but CoinGecko.
 - The How page prints `CROSS_CHECK_RULE_TEXT` (built from the constants).
 
+## Security headers and CSP
+
+`src/server/security-headers.ts`, applied to every response by `src/server-entry.ts`: nosniff, a strict
+Referrer-Policy and a Permissions-Policy everywhere; HTML pages also get the Content-Security-Policy,
+`X-Frame-Options: DENY` and, over HTTPS, HSTS.
+
+- **Scripts by nonce (since 3 Dec).** `script-src 'self' 'nonce-<n>'`, never `'unsafe-inline'`. The server entry
+  makes a fresh nonce for each request (16 random bytes, base64) and passes it to the handler in the request context
+  (`handler.fetch(request, { context: { nonce } })`); `getRouter()` reads it on the server (`getGlobalStartContext()`)
+  and sets `createRouter({ ssr: { nonce } })`, so every inline script the router and React render carries it: the
+  wallet pages' head script (`earlyWalletScript`, the early report request on `/w/$address` and its holdings), the
+  streamed hydration data, scroll restoration. The browser's router reads it back from the page's `csp-nonce` meta
+  tag. The same nonce goes into that response's CSP header. An HTML response with a nonce gets
+  `cache-control: private, no-cache`, so a shared cache never serves one nonce twice; HTML without a nonce allows no
+  inline script at all. A new inline script must go through the router (route `head().scripts`, `ScriptOnce`), never
+  a raw `<script>` or `dangerouslySetInnerHTML`, or the CSP blocks it. A route `head().scripts` inline script runs
+  twice with a nonce: after hydration the router adds it again because it looks for the server's copy by its nonce
+  attribute, which browsers blank once a script is parsed. Such a script must be safe to run twice;
+  `earlyWalletScript` does nothing when the same script is already in the document (`e2e/app-wallet.spec.ts`
+  checks the page asks for the report once).
+- **Styles** keep `'unsafe-inline'` (style attributes). **connect-src** is this origin, the public Solana RPC (plus
+  `VITE_SOLANA_RPC_URL`) and `ws://localhost:*` for Mobile Wallet Adapter, the one wildcard; never a bare `*`.
+- Tests: `security-headers.test.ts` (the policy), `e2e/csp.spec.ts` (landing, wallet, holdings, Check, Watch, How
+  and a share page: no `securitypolicyviolation` event and no CSP console message, a control that needs hydration
+  works, a nonce in `script-src` and no `'unsafe-inline'`, a fresh nonce per response).
+
 ## Conventions
 
 - Ports 4310 to 4314 only. Check that a port is free (`ss -ltn`) and stop servers by their own PID. Never stop
@@ -471,12 +512,66 @@ leaves the server. Payload: `{ title: "Lowtide", body: alert.text, url: "/watch"
 tab, moving it to the alert's page, or opens one; it never opens another site.
 
 Tests (`src/server/watch/*.test.ts`) make a VAPID pair and browser keys in memory and use a mock push service that
-decrypts each push and checks its VAPID signature itself; CI never calls a push service.
+decrypts each push and checks its VAPID signature itself (`e2e/push-kit.ts`, shared with the e2e); CI never calls a
+push service.
+
+### The screen and the API
+
+The Watch screen (`routes/_app/watch.tsx`, `components/app/watch/`) uses the contract types and constants
+(`WatchConfig`, `WatchState`, `WatchCreateRequest`, `WatchUpdateRequest`, `WATCH_*`, `WATCH_ID_PATTERN`) from
+`@/contracts/client`, types only; the e2e mocks check every mocked answer against the zod schemas.
+
+- **Test push:** `POST /api/watch/$watchId/test` answers 202 with the `WatchState`; the screen shows it as answered.
+  Its 429 says "one test alert a minute"; a 503 `push` with `retryAfterSec` says the push service did not take it and
+  when to try again.
+- **Gone (404):** any call for a stored watch that answers 404 (GET on load or on the watcher's beat, PATCH, the test
+  push) means the server no longer has it, usually because a push service said this device's subscription is gone.
+  The device forgets the watchId (and, with nothing left to watch, its push subscription) and shows the not-watching
+  state with one plain line: "Alerts stopped on this device: its notifications were switched off or expired, so the
+  watch and its alerts were deleted. You can start watching again any time." With no wallet to show, the empty state
+  says the same. A DELETE that answers 404 counts as deleted.
+- **503 `service_unavailable`:** `feature: 'push'` shows "Alerts aren't switched on yet" with no button, the same as a
+  config that says `not_configured`; `feature: 'watch'` shows "Watch is full right now", and "Try again in N minutes"
+  only when `retryAfterSec` is a number (`featureOffWords` in `report/States.tsx`, also used by `LoadErrorState`).
+- **Config fallback:** a JSON 404 for `/api/watch/config` (a build without the Watch API) still reads as
+  `not_configured`. The 406 fallback is gone: unknown API paths answer JSON now, never the page renderer's 406.
+
+### Tests against the real API
+
+`e2e/watch-real.spec.ts` drives the Watch screen against the real API on the production build. `npm run e2e`
+(`scripts/ci/run-e2e.mjs`) starts a second server for it next to the usual one, inside the same CI step:
+
+- offline (`LOWTIDE_OFFLINE=1`, so the watcher is off and nothing reaches a data source);
+- a VAPID pair made by the runner in memory (`web-push` `generateVAPIDKeys()`), passed to that server's environment
+  only, never written or printed;
+- `LOWTIDE_DATA_DIR` in a temporary folder under the system temp dir, deleted after the run;
+- the push test hook, `LOWTIDE_E2E_PUSH_SINK=http://127.0.0.1:<port>`, pointing at a local mock push service
+  (`scripts/ci/push-sink.mjs`: records each push, answers 201 or a status set per endpoint, such as 410).
+
+The browser gets notification permission from the test context, and `PushManager.subscribe`/`getSubscription` and
+`PushSubscription.unsubscribe` are stubbed by an init script with a subscription whose keys the test made (a P-256
+pair and a 16-byte auth secret) and an `https://fcm.googleapis.com/fcm/send/e2e-...` endpoint, which the server's
+allowlist takes. So no real push service is called by the browser or the server. The spec turns on alerts, sends a
+test alert, pauses, changes the rules and stops watching, and checks the screen, `GET /api/watch/$watchId` and the
+mock's deliveries after each step (each push decrypted with the test's keys, parsed as `WatchPushPayload`, its VAPID
+signature checked); a second test has the mock answer 410 and checks the 404 path end to end. The runner takes three
+ports from the project range (the usual server, the mock push service, the Watch server) and stops each by PID.
+
+**The push test hook** (`pushSinkFromEnv` and `pushSenderFor` in `src/server/watch/push.ts`): when
+`LOWTIDE_E2E_PUSH_SINK` is set, every push (test pushes and alerts, offline too) goes to `POST <sink>/push` with the
+same encrypted body and VAPID headers, plus the push service URL it was for in `x-push-endpoint`. It accepts only
+`http://127.0.0.1:<port>` or `http://localhost:<port>` (no other host, no https, path, query or credentials); any
+other value is refused and then no push is sent at all, so a test typo never reaches a real push service. It is read
+from the environment once, when the Watch service starts, never from a request; when on, the server logs one line:
+`[watch] TEST HOOK ON (LOWTIDE_E2E_PUSH_SINK): every push goes to the local mock push service at ...`. The push
+services allowlist is unchanged and still checked before any send. Unit tests: `src/server/watch/push-sink.test.ts`.
 
 ### Production
 
 - Env: the three `VAPID_*` (make the pair once with `npx web-push generate-vapid-keys` and keep it: a new pair cuts off
-  every subscription), optionally `LOWTIDE_WATCH_EVERY_MINUTES` and `LOWTIDE_WATCH_MAX_WALLETS`.
+  every subscription), optionally `LOWTIDE_WATCH_EVERY_MINUTES` and `LOWTIDE_WATCH_MAX_WALLETS`. Never set
+  `LOWTIDE_E2E_PUSH_SINK` (the e2e test hook): with it, no push reaches a phone. A server log line starting
+  `[watch] TEST HOOK ON` means it is set.
 - Storage: the Docker image sets `LOWTIDE_DATA_DIR=/data` and makes `/data` writable for the `node` user. Mount a
   persistent volume there (a new named volume takes that owner), or every deploy starts with no watches.
 - One instance: the loop and the store live in the server process. Two instances would check and push twice.

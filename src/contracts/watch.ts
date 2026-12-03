@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import { HttpsUrl, IsoUtc, PlainText, SourceId, TokenRef, Usd, WalletAddress } from './primitives';
-import { WATCH_ALERTS_MAX, WATCH_PUSH_TITLE } from './rules';
+import { WATCH_ALERTS_MAX, WATCH_ID_PATTERN, WATCH_PUSH_TITLE } from './rules';
 
 export const WatchAlertKind = z.enum(['pool_emptied', 'pool_down', 'pool_up', 'no_buyers', 'buyers_returned', 'pct_real_below']);
 export type WatchAlertKind = z.infer<typeof WatchAlertKind>;
@@ -60,7 +60,7 @@ export type WatchSubscription = z.infer<typeof WatchSubscription>;
  * The key to one watch: 22 to 64 random URL-safe characters (the server makes 24, 144 random bits). There are no
  * accounts: whoever holds the id manages the watch, so the device keeps it (localStorage) and never shows it.
  */
-export const WatchId = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/, 'a watch id is 22 to 64 letters, digits, - or _');
+export const WatchId = z.string().regex(WATCH_ID_PATTERN, 'a watch id is 22 to 64 letters, digits, - or _');
 export type WatchId = z.infer<typeof WatchId>;
 
 const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;

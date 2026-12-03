@@ -53,9 +53,29 @@ export function loadErrorWords(error: LoadError, what: string): { title: string;
       return { title: "Nothing found", body: e.message || `We could not find ${what}. Check the link and try again.`, retry: false, tone: "neutral" };
     case "invalid_request":
       return { title: "Something is missing", body: "Check the link and try again.", retry: false, tone: "error" };
+    case "service_unavailable":
+      return { ...featureOffWords(e.feature, e.retryAfterSec), tone: "neutral" };
     default:
       return { title: "Something went wrong", body: `We could not check ${what}. Try again in a moment.`, retry: true, tone: "error" };
   }
+}
+
+/**
+ * One of Lowtide's own features cannot serve right now (503 service_unavailable), in plain words: `push` means alerts
+ * are not switched on on this server (nothing to retry); `watch` means Watch is full (it checks only as many wallets as
+ * its share of the data limits allows), with when to try again only when the server says.
+ */
+export function featureOffWords(feature: "push" | "watch", retryAfterSec: number | null): { title: string; body: string; retry: boolean } {
+  if (feature === "push")
+    return { title: "Alerts aren't switched on yet", body: "Lowtide can't send alerts from here yet, so there is nothing to turn on.", retry: false };
+  const min = retryAfterSec === null ? null : Math.max(1, Math.ceil(retryAfterSec / 60));
+  return {
+    title: "Watch is full right now",
+    body:
+      "Watch checks only so many wallets at a time, so live prices stay quick for everyone, and that limit is reached." +
+      (min === null ? "" : ` Try again in ${min} ${min === 1 ? "minute" : "minutes"}.`),
+    retry: min !== null,
+  };
 }
 
 /** "1 second", "12 seconds", "2 minutes". */

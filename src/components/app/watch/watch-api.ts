@@ -1,38 +1,68 @@
 /**
- * The Watch API client (watch-api-spec.md) and what this device keeps: the watchIds it created, in localStorage, and
- * nothing else. The server keeps the address, the rules and the push subscription; deleting a watch removes all of it.
- * No zod here: the types come from the local mirror (watch-contract.ts) as types only.
+ * The Watch API client (docs/ARCHITECTURE.md, Watch; contracts in src/contracts/watch.ts) and what this device keeps:
+ * the watchIds it created, in localStorage, and nothing else. The server keeps the address, the rules and the push
+ * subscription; deleting a watch removes all of it. No zod here: the contract types come in as types only, from
+ * "@/contracts/client", and the server checks every answer against the schemas before it sends it.
+ *
+ * Answers the screen relies on:
+ *  - POST /api/watch/$watchId/test is a 202 with the watch's WatchState (the screen refreshes from it).
+ *  - A watch the server no longer has answers 404 on every call. That happens when the push service says this
+ *    device's subscription is gone (the server then deletes the watch). The device forgets the id and the screen says
+ *    alerts stopped here (see markGone).
+ *  - 503 service_unavailable says which of our features cannot serve: `push` (no keys on the server) or `watch` (the
+ *    watcher is full).
  */
 import { useSyncExternalStore } from "react";
-import type { WatchRules } from "@/contracts/client";
-import { isObject, requestJson, type Loaded } from "../data/api";
-import type { WatchConfig, WatchCreateRequest, WatchState, WatchUpdateRequest } from "./watch-contract";
+import {
+  WATCH_CHECK_EVERY_MINUTES,
+  WATCH_ID_PATTERN,
+  type WatchConfig,
+  type WatchCreateRequest,
+  type WatchRules,
+  type WatchState,
+  type WatchUpdateRequest,
+} from "@/contracts/client";
+import { isObject, requestJson, type LoadError, type Loaded } from "../data/api";
 
 export type { WatchConfig, WatchState };
 
-/** Same rule as the mirror's WATCH_ID (kept here so the browser bundle needs no zod). */
-const WATCH_ID = /^[A-Za-z0-9_-]{22,128}$/;
-const isState = (b: unknown) => isObject(b) && typeof b.watchId === "string" && isObject(b.subscription) && Array.isArray(b.alerts);
+const isState = (b: unknown) => isObject(b) && typeof b.watchId === "string" && WATCH_ID_PATTERN.test(b.watchId) && isObject(b.subscription) && Array.isArray(b.alerts);
 const enc = encodeURIComponent;
+/** A WatchState answer, with its wallet noted (see markGone). */
+const state = async (p: Promise<Loaded<WatchState>>): Promise<Loaded<WatchState>> => {
+  const r = await p;
+  if (r.ok) seen(r.data);
+  return r;
+};
+
+/** What a build with no Watch API at all answers for its config: alerts are not switched on there. */
+const NOT_CONFIGURED: WatchConfig = { push: "not_configured", vapidPublicKey: null, checkEveryMinutes: WATCH_CHECK_EVERY_MINUTES };
 
 export const watchApi = {
   /**
-   * GET /api/watch/config. A server without the watch API has no alerts switched on either: it answers 404, or 406
-   * (the app server's "only HTML here" answer for a path with no API route behind it).
+   * GET /api/watch/config. Unknown API paths answer a JSON 404 (not_found), so a server without the Watch API reads as
+   * alerts not switched on (no button), never as an error.
    */
   config: async (signal?: AbortSignal): Promise<Loaded<WatchConfig>> => {
     const r = await requestJson<WatchConfig>("/api/watch/config", { signal, accept: (b) => isObject(b) && (b.push === "ready" || b.push === "not_configured") });
-    if (!r.ok && (r.error.kind === "bad_response" || r.error.kind === "api") && (r.error.status === 404 || r.error.status === 406)) {
-      return { ok: true, data: { push: "not_configured", vapidPublicKey: null, checkEveryMinutes: 0 } };
-    }
+    if (!r.ok && r.error.kind === "api" && r.error.status === 404) return { ok: true, data: NOT_CONFIGURED };
     return r;
   },
-  create: (body: WatchCreateRequest) => requestJson<WatchState>("/api/watch", { method: "POST", body, accept: isState }),
-  get: (id: string, signal?: AbortSignal) => requestJson<WatchState>(`/api/watch/${enc(id)}`, { signal, accept: isState }),
-  update: (id: string, body: WatchUpdateRequest) => requestJson<WatchState>(`/api/watch/${enc(id)}`, { method: "PATCH", body, accept: isState }),
+  create: (body: WatchCreateRequest) => state(requestJson<WatchState>("/api/watch", { method: "POST", body, accept: isState })),
+  get: (id: string, signal?: AbortSignal) => state(requestJson<WatchState>(`/api/watch/${enc(id)}`, { signal, accept: isState })),
+  update: (id: string, body: WatchUpdateRequest) => state(requestJson<WatchState>(`/api/watch/${enc(id)}`, { method: "PATCH", body, accept: isState })),
   remove: (id: string) => requestJson<null>(`/api/watch/${enc(id)}`, { method: "DELETE", accept: () => true, empty: true }),
-  test: (id: string) => requestJson<null>(`/api/watch/${enc(id)}/test`, { method: "POST", accept: () => true, empty: true }),
+  /** 202 with the watch's WatchState after one test push. */
+  test: (id: string) => state(requestJson<WatchState>(`/api/watch/${enc(id)}/test`, { method: "POST", accept: isState })),
 };
+
+/** The server no longer has this watch (404): its subscription is gone, or the watch was deleted. */
+export const isGone = (e: LoadError) => e.kind === "api" && e.status === 404 && e.error.code === "not_found";
+
+/** One of Watch's own features cannot serve right now (503 service_unavailable): push not switched on, or Watch full. */
+export function watchUnavailable(e: LoadError): { feature: "push" | "watch"; retryAfterSec: number | null } | null {
+  return e.kind === "api" && e.error.code === "service_unavailable" ? { feature: e.error.feature, retryAfterSec: e.error.retryAfterSec } : null;
+}
 
 export const watchKeys = {
   config: "watch-config",
@@ -40,13 +70,13 @@ export const watchKeys = {
   states: (ids: string[]) => `watches:${ids.join(",")}`,
 };
 
-/** Load every stored watch. A watch the server no longer knows (404) is dropped from this device. */
+/** Load every stored watch. A watch the server no longer has (404) is dropped from this device (see markGone). */
 export async function loadWatches(ids: string[], signal: AbortSignal): Promise<Loaded<WatchState[]>> {
   const answers = await Promise.all(ids.map((id) => watchApi.get(id, signal)));
   const out: WatchState[] = [];
   for (const [i, r] of answers.entries()) {
     if (r.ok) out.push(r.data);
-    else if (r.error.kind === "api" && r.error.status === 404) forgetWatch(ids[i]!);
+    else if (isGone(r.error)) markGone(ids[i]!);
     else return r;
   }
   return { ok: true, data: out };
@@ -63,7 +93,7 @@ function read(): string[] {
   let ids: string[] = [];
   try {
     const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    if (Array.isArray(v)) ids = v.filter((x): x is string => typeof x === "string" && WATCH_ID.test(x)).slice(0, 10);
+    if (Array.isArray(v)) ids = v.filter((x): x is string => typeof x === "string" && WATCH_ID_PATTERN.test(x)).slice(0, 10);
   } catch {
     /* storage blocked or garbled: nothing stored */
   }
@@ -86,6 +116,47 @@ export function rememberWatch(id: string) {
 
 export function forgetWatch(id: string) {
   if (read().includes(id)) write(read().filter((x) => x !== id));
+}
+
+// ---------------------------------------------------------------- watches the server no longer has
+
+/** The wallet of each watch seen in an answer during this visit (in memory only), to keep it on screen once it is gone. */
+const addressOf = new Map<string, string>();
+const seen = (s: WatchState) => addressOf.set(s.watchId, s.subscription.address);
+
+/** A watch this device kept that the server no longer has, found during this visit. `address` when it was seen before. */
+export type GoneWatch = { watchId: string; address: string | null };
+let gone: GoneWatch | null = null;
+const goneListeners = new Set<() => void>();
+
+/**
+ * The server answered 404 for a stored watch: the push service said this device's subscription is gone (or the watch
+ * was deleted). Forget the id here, and remember it for the plain-English line the screen shows.
+ */
+export function markGone(id: string) {
+  gone = { watchId: id, address: addressOf.get(id) ?? null };
+  forgetWatch(id);
+  // Nothing left to watch here: drop the device's push subscription too, so turning alerts on again makes a fresh one.
+  if (!read().length) void unsubscribePush();
+  goneListeners.forEach((f) => f());
+}
+
+/** The line is shown until alerts are turned on again (or another wallet is picked). */
+export function clearGone() {
+  if (!gone) return;
+  gone = null;
+  goneListeners.forEach((f) => f());
+}
+
+export function useGoneWatch(): GoneWatch | null {
+  return useSyncExternalStore(
+    (f) => {
+      goneListeners.add(f);
+      return () => goneListeners.delete(f);
+    },
+    () => gone,
+    () => null,
+  );
 }
 
 function subscribe(f: () => void) {

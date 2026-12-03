@@ -1,11 +1,11 @@
 /**
- * A fake Watch API (watch-api-spec.md) on page.route, and a fake push stack in the page (Notification, the service
- * worker's push manager). Every answer and every request body is checked against the local mirror of the spec
- * (src/components/app/watch/watch-contract.ts), so the screen is tested against the shape the server will send.
+ * A fake Watch API on page.route, and a fake push stack in the page (Notification, the service worker's push manager).
+ * Every answer and every request body is checked against the contracts (src/contracts/watch.ts and api.ts), so the
+ * screen is tested against the shapes the server sends. The real server is driven in watch-real.spec.ts.
  * TEST DATA only; nothing is sent anywhere.
  */
 import { expect, type Page, type Route } from '@playwright/test';
-import { WatchConfig, WatchCreateRequest, WatchState, WatchUpdateRequest } from '../src/components/app/watch/watch-contract';
+import { ApiErrorBody, WatchConfig, WatchCreateRequest, WatchState, WatchUpdateRequest } from '../src/contracts';
 import { TEST_WATCH_ID } from './app-data';
 
 type Err = { status: number; body: unknown };
@@ -14,14 +14,17 @@ type Calls = { method: string; path: string; body: unknown }[];
 const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
   r.success ? [] : r.error!.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
 
-/** Check a payload against a mirror schema; a mock that breaks the spec fails the test. */
+/** Check a payload against a contract schema; a mock that breaks the contract fails the test. */
 function checked<T>(schema: { safeParse: (v: unknown) => { success: boolean } }, v: T, what: string): T {
-  expect(issues(schema.safeParse(v) as never), `${what} matches watch-api-spec.md`).toEqual([]);
+  expect(issues(schema.safeParse(v) as never), `${what} matches the contract`).toEqual([]);
   return v;
 }
 
 const json = (route: Route, status: number, body?: unknown) =>
   body === undefined ? route.fulfill({ status }) : route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+/** An error answer: the body must be a contract ApiError. */
+const error = (route: Route, e: Err) => json(route, e.status, checked(ApiErrorBody, e.body, 'ApiError'));
+const NOT_FOUND: Err = { status: 404, body: { error: { code: 'not_found', message: 'There is no watch with this id. It may have been deleted, or its notifications were switched off.' } } };
 
 /**
  * Serve /api/watch/*. `config` answers GET /api/watch/config; `watches` are the watches the server knows (by id).
@@ -37,6 +40,8 @@ export async function mockWatchApi(
     fail?: Partial<Record<'create' | 'get' | 'update' | 'remove' | 'test', Err>>;
     /** Answer the second test alert within a minute with 429, as the server does. */
     testLimit?: boolean;
+    /** The push service says the subscription is gone on the test push: the server deletes the watch and answers 404. */
+    goneOnTest?: boolean;
   },
 ): Promise<{ calls: Calls; watches: Map<string, WatchState> }> {
   const calls: Calls = [];
@@ -51,31 +56,36 @@ export async function mockWatchApi(
     const [, , , id, extra] = url.pathname.split('/');
     if (url.pathname === '/api/watch/config') {
       const c = opts.config;
-      return 'status' in c ? json(route, c.status, c.body) : json(route, 200, checked(WatchConfig, c, 'WatchConfig'));
+      return 'status' in c ? error(route, c) : json(route, 200, checked(WatchConfig, c, 'WatchConfig'));
     }
     if (req.method() === 'POST' && !id) {
       checked(WatchCreateRequest, body, 'WatchCreateRequest');
-      if (fail.create) return json(route, fail.create.status, fail.create.body);
+      if (fail.create) return error(route, fail.create);
       const made = checked(WatchState, opts.create!(body as WatchCreateRequest), 'WatchState');
       watches.set(made.watchId, made);
       return json(route, 201, made);
     }
     const w = id ? watches.get(id) : undefined;
     if (req.method() === 'POST' && extra === 'test') {
-      if (fail.test) return json(route, fail.test.status, fail.test.body);
-      if (!w) return json(route, 404, { error: { code: 'not_found', message: 'No such watch.' } });
+      if (fail.test) return error(route, fail.test);
+      if (!w) return error(route, NOT_FOUND);
+      if (opts.goneOnTest) {
+        watches.delete(w.watchId);
+        return error(route, NOT_FOUND);
+      }
       tests += 1;
-      if (opts.testLimit && tests > 1) return json(route, 429, { error: { code: 'rate_limited', message: 'One test a minute.', retryAfterSec: 60 } });
-      return json(route, 202);
+      if (opts.testLimit && tests > 1) return error(route, { status: 429, body: { error: { code: 'rate_limited', message: 'One test alert a minute. Try again soon.', retryAfterSec: 60 } } });
+      // 202 with the watch as it is.
+      return json(route, 202, checked(WatchState, w, 'WatchState'));
     }
     if (req.method() === 'GET') {
-      if (fail.get) return json(route, fail.get.status, fail.get.body);
-      return w ? json(route, 200, w) : json(route, 404, { error: { code: 'not_found', message: 'No such watch.' } });
+      if (fail.get) return error(route, fail.get);
+      return w ? json(route, 200, w) : error(route, NOT_FOUND);
     }
     if (req.method() === 'PATCH') {
       checked(WatchUpdateRequest, body, 'WatchUpdateRequest');
-      if (fail.update) return json(route, fail.update.status, fail.update.body);
-      if (!w) return json(route, 404, { error: { code: 'not_found', message: 'No such watch.' } });
+      if (fail.update) return error(route, fail.update);
+      if (!w) return error(route, NOT_FOUND);
       const u = body as WatchUpdateRequest;
       const next = checked(
         WatchState,
@@ -86,11 +96,12 @@ export async function mockWatchApi(
       return json(route, 200, next);
     }
     if (req.method() === 'DELETE') {
-      if (fail.remove) return json(route, fail.remove.status, fail.remove.body);
+      if (fail.remove) return error(route, fail.remove);
+      if (!w) return error(route, NOT_FOUND);
       watches.delete(id!);
       return json(route, 204);
     }
-    return json(route, 405, { error: { code: 'invalid_request', message: 'Not in the spec.', issues: [] } });
+    return error(route, { status: 405, body: { error: { code: 'method_not_allowed', message: 'Not a Watch API method.', allow: ['GET', 'HEAD'] } } });
   });
   return { calls, watches };
 }
@@ -142,7 +153,8 @@ export async function fakePush(
       const sub = {
         endpoint: 'https://push.example.test/send/e2e-device',
         options: { applicationServerKey: null as ArrayBuffer | null },
-        toJSON: () => ({ endpoint: sub.endpoint, keys: { p256dh: 'BE2eTestP256dhKeyNotReal', auth: 'e2eAuthNotReal' } }),
+        // Key-sized test values (65 and 16 bytes, base64url), not real keys: this API is a fake and encrypts nothing.
+        toJSON: () => ({ endpoint: sub.endpoint, keys: { p256dh: `B${'E2eTestKey'.repeat(8)}AAAAAA`, auth: 'E2eTestAuth00000000000' } }),
         unsubscribe: async () => {
           counts.unsubscribed += 1;
           current = null;

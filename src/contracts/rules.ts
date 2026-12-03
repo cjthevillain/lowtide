@@ -117,6 +117,11 @@ export function sharePctOf(pctRealValue: number, priceLag: boolean): number {
 
 /** A watch keeps its newest alerts, at most this many (WatchState.alerts, newest first). */
 export const WATCH_ALERTS_MAX = 20;
+/**
+ * A watch id: 22 to 64 URL-safe characters (the server makes 24). The contract's WatchId uses it, and so does the
+ * browser when it reads the ids this device keeps (no zod there).
+ */
+export const WATCH_ID_PATTERN = /^[A-Za-z0-9_-]{22,64}$/;
 /** How often the server checks each watched wallet, by default. The server's WatchConfig says what it uses. */
 export const WATCH_CHECK_EVERY_MINUTES = 5;
 /** "Pool drops by half": the money in a token's pools (CoinGecko's total reserve) falls by at least this much... */

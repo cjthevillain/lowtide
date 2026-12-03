@@ -2,7 +2,11 @@
  * Watch: push alerts when the pools of a watched wallet change.
  * Data: GET /api/watch/config (are alerts switched on here?), then the watches this device created (their ids are
  * the only thing kept on the device) through GET/PATCH/DELETE /api/watch/$watchId, and POST /api/watch to create one.
- * Permission to notify is asked only when "Turn on alerts" is tapped. See watch-api-spec.md.
+ * Permission to notify is asked only when "Turn on alerts" is tapped. Contracts: src/contracts/watch.ts.
+ *
+ * A watch the server no longer has (404: the push service said this device's subscription is gone, so the server
+ * deleted it) is forgotten here and the screen says so in plain words. A 503 says which feature is off: alerts not
+ * switched on (no button), or Watch full.
  *
  * The wallet shown is the one picked here, else the wallet in view, else the first one this device watches (an alert
  * opens /watch in a fresh tab, where no wallet is in view).
@@ -24,25 +28,32 @@ import {
   AlertRow,
   DeviceBlocked,
   ExampleAlertRow,
+  GONE_TEXT,
   NotConfigured,
   NoteLine,
   RulesList,
   TurnOn,
+  WatchFull,
   actionError,
   dayClockUtc,
   type Note,
 } from "@/components/app/watch/WatchParts";
 import {
   DEFAULT_RULES,
+  clearGone,
   forgetWatch,
+  isGone,
   loadWatches,
+  markGone,
   rememberWatch,
   subscribePush,
   unsubscribePush,
   useDevicePush,
+  useGoneWatch,
   useStoredWatches,
   watchApi,
   watchKeys,
+  watchUnavailable,
   type WatchConfig,
   type WatchState,
 } from "@/components/app/watch/watch-api";
@@ -66,7 +77,9 @@ function WatchPage() {
   const states = useResource<WatchState[]>(statesKey, (s) => loadWatches(ids ?? [], s));
   const list = states.data ?? NO_WATCHES;
   const [picked, setPicked] = useState<string | null>(null);
-  const address = picked ?? inView ?? list[0]?.subscription.address ?? null;
+  // A stored watch the server no longer has: its wallet stays on screen when this visit saw it.
+  const gone = useGoneWatch();
+  const address = picked ?? inView ?? list[0]?.subscription.address ?? gone?.address ?? null;
   // Whether alerts are switched on here: asked once there is a wallet to watch.
   const config = useResource<WatchConfig>(address ? watchKeys.config : null, (s) => watchApi.config(s));
   const watch = address ? (list.find((w) => w.subscription.address === address) ?? null) : null;
@@ -82,8 +95,19 @@ function WatchPage() {
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // A 503 from the Watch API: alerts not switched on here after all (push), or Watch full (watch).
+  const [off, setOff] = useState<{ feature: "push" | "watch"; retryAfterSec: number | null } | null>(null);
 
   const replace = (s: WatchState) => statesKey && put(statesKey, list.map((w) => (w.watchId === s.watchId ? s : w)));
+
+  /** The server no longer has this watch: forget it here and show the not-watching state for its wallet. */
+  const goneNow = (w: WatchState) => {
+    setPicked(w.subscription.address);
+    setPending(null);
+    setConfirmDelete(false);
+    setNote(null);
+    markGone(w.watchId);
+  };
 
   // Rule edits on a live watch: shown at once, saved once they settle.
   const pendingRef = useRef<{ rules: WatchRules; id: string } | null>(null);
@@ -102,7 +126,8 @@ function WatchPage() {
       if (r.ok) {
         replace(r.data);
         setNote({ tone: "neutral", text: "Rules saved." });
-      } else setNote(actionError(r.error, "save your rules"));
+      } else if (isGone(r.error) && watch) goneNow(watch);
+      else setNote(actionError(r.error, "save your rules"));
     }, SAVE_AFTER_MS);
     return () => clearTimeout(t);
     // replace reads the latest list when it runs.
@@ -149,6 +174,17 @@ function WatchPage() {
         {header}
         {states.status === "error" && states.error ? (
           <LoadErrorState error={states.error} what="your watch" onRetry={states.reload} offerExample={false} />
+        ) : gone ? (
+          <EmptyState
+            icon="watch"
+            title="Alerts stopped on this device"
+            body={`${GONE_TEXT} Open a wallet to watch it.`}
+            action={
+              <Link to="/w" className={buttonClass("secondary")}>
+                Check a wallet
+              </Link>
+            }
+          />
         ) : (
           <EmptyState
             icon="watch"
@@ -172,7 +208,7 @@ function WatchPage() {
   const word = report && !partial ? pctWord(report) : null;
   const name = address === EXAMPLE_ADDRESS ? "the example basket" : shortAddress(address);
   const cfg = config.data;
-  const ready = cfg?.push === "ready" && Boolean(cfg.vapidPublicKey);
+  const ready = cfg?.push === "ready" && Boolean(cfg.vapidPublicKey) && off?.feature !== "push";
   const canAsk = device === "default" || device === "granted";
   const rules = watch ? (pending ?? watch.subscription.rules) : draft;
   const rulesEditable = watch ? !busy : ready && canAsk && !busy;
@@ -194,10 +230,16 @@ function WatchPage() {
     if (r.ok) {
       put(watchKeys.states([...(ids ?? []), r.data.watchId]), [...list, r.data]);
       rememberWatch(r.data.watchId);
+      clearGone();
+      setOff(null);
       setNote({ tone: "good", text: "Alerts are on for this wallet. Send a test alert to see one." });
-    } else if (r.error.kind === "api" && r.error.status === 503) {
-      config.reload();
-      setNote({ tone: "neutral", text: "Alerts aren't switched on yet, so nothing was turned on." });
+      return;
+    }
+    const u = watchUnavailable(r.error);
+    if (u) {
+      // Push not switched on: the same state as a config that says so (no button). Watch full: says so, and when.
+      setOff(u);
+      if (u.feature === "push") config.reload();
     } else setNote(actionError(r.error, "turn on alerts"));
   };
 
@@ -210,7 +252,8 @@ function WatchPage() {
     if (r.ok) {
       replace(r.data);
       setNote({ tone: "neutral", text: enabled ? "Alerts are back on." : "Alerts are paused. Your rules stay as they are." });
-    } else setNote(actionError(r.error, enabled ? "turn alerts back on" : "pause alerts"));
+    } else if (isGone(r.error)) goneNow(watch);
+    else setNote(actionError(r.error, enabled ? "turn alerts back on" : "pause alerts"));
   };
 
   const sendTest = async () => {
@@ -219,9 +262,20 @@ function WatchPage() {
     setNote(null);
     const r = await watchApi.test(watch.watchId);
     setBusy(null);
-    if (r.ok) setNote({ tone: "good", text: "Test alert sent. It should show on this device in a few seconds." });
-    else if (r.error.kind === "api" && r.error.status === 429) setNote({ tone: "neutral", text: "One test alert a minute. Try again shortly." });
-    else setNote(actionError(r.error, "send a test alert"));
+    if (r.ok) {
+      // 202 with the watch as it is now.
+      replace(r.data);
+      setNote({ tone: "good", text: "Test alert sent. It can take a few seconds to show on this device." });
+      return;
+    }
+    const u = watchUnavailable(r.error);
+    if (r.error.kind === "api" && r.error.status === 429) setNote({ tone: "neutral", text: "One test alert a minute. Try again shortly." });
+    else if (isGone(r.error)) goneNow(watch);
+    else if (u?.feature === "push" && u.retryAfterSec === null) setOff(u);
+    else if (u?.feature === "push") {
+      const min = Math.max(1, Math.ceil(u.retryAfterSec! / 60));
+      setNote({ tone: "neutral", text: `The push service did not take the test alert. Try again in ${min === 1 ? "a minute" : `${min} minutes`}.` });
+    } else setNote(actionError(r.error, "send a test alert"));
   };
 
   const remove = async () => {
@@ -255,6 +309,7 @@ function WatchPage() {
         <Toggle checked={watch.subscription.enabled} onChange={(v) => void setEnabled(v)} label="Alerts for this wallet" disabled={busy !== null} />
       </div>
       {device === "denied" || device === "unsupported" || device === "ios_install" || device === "ios_update" ? <DeviceBlocked device={device} /> : null}
+      {off?.feature === "push" ? <NotConfigured /> : null}
       {confirmDelete ? (
         <div className="flex flex-col gap-3 rounded-tile bg-surface-2 p-4" data-testid="confirm-delete">
           <p className="text-callout text-fg-1">Stop watching {name}? This deletes the watch, its rules and its alerts.</p>
@@ -292,7 +347,10 @@ function WatchPage() {
   ) : !ready ? (
     <NotConfigured />
   ) : canAsk ? (
-    <TurnOn onTap={() => void subscribe()} busy={busy === "subscribe"} />
+    <div className="flex flex-col gap-4">
+      {off?.feature === "watch" ? <WatchFull retryAfterSec={off.retryAfterSec} /> : null}
+      <TurnOn onTap={() => void subscribe()} busy={busy === "subscribe"} />
+    </div>
   ) : (
     <DeviceBlocked device={device} />
   );
@@ -328,7 +386,7 @@ function WatchPage() {
             </div>
             <div className="flex flex-col gap-3 border-t border-hairline pt-4">
               {control}
-              <NoteLine note={note} />
+              <NoteLine note={note ?? (!watch && gone && (gone.address === null || gone.address === address) ? { tone: "neutral", text: GONE_TEXT } : null)} />
             </div>
           </section>
 
@@ -433,6 +491,7 @@ function WatchPage() {
                         setPicked(w.subscription.address);
                         setNote(null);
                         setConfirmDelete(false);
+                        clearGone();
                       }}
                       className="-mx-3 flex min-h-14 w-[calc(100%+1.5rem)] items-center justify-between gap-3 rounded-tile px-3 text-left hover:bg-surface-2"
                     >
