@@ -15,6 +15,9 @@ COPY . .
 ARG SOURCE_COMMIT=""
 ARG GIT_COMMIT=""
 ENV SOURCE_COMMIT=$SOURCE_COMMIT GIT_COMMIT=$GIT_COMMIT
+# Public origin for share links, social images and the Blink, built into the bundle (optional:
+# --build-arg VITE_SITE_URL=https://your.domain). Not passed: each request's own origin is used.
+ARG VITE_SITE_URL
 RUN npm run build && test -f .output/server/index.mjs
 
 # ---- runtime ----

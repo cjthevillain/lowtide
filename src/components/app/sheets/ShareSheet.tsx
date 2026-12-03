@@ -24,7 +24,8 @@ export function ShareSheet({ open, onClose, payload }: { open: boolean; onClose:
   const scale = width / size.w;
   const text = `${shareSentence(payload)} Check yours on Lowtide.`;
   // The shared link opens the share page for this percentage (its card is the social image): the same facts only.
-  const link = () => `${(import.meta.env.VITE_SITE_URL ?? window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload)}`;
+  // `||`, not `??`: a VITE_SITE_URL built in as "" (an empty line in .env.local) must fall back to the page's origin.
+  const link = () => `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload)}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(`${text} ${link()}`);
