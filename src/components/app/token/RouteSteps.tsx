@@ -48,9 +48,9 @@ export function RouteSteps({ route }: { route: RouteStep[] }) {
 }
 
 /** Under the chart: the route for the size the hero shows, folded away until asked for. */
-export function RouteDetails({ route }: { route: RouteStep[] }) {
+export function RouteDetails({ route, inset = true }: { route: RouteStep[]; /** Inset from the card's edges (false when the card has its own padding). */ inset?: boolean }) {
   return (
-    <details className="group mx-6 border-t border-hairline pt-2" data-testid="route-details">
+    <details className={`group border-t border-hairline pt-2 ${inset ? "mx-6" : ""}`} data-testid="route-details">
       <summary
         className="flex min-h-chip cursor-pointer list-none items-center justify-between gap-3 rounded-tile text-callout text-fg-2 hover:text-fg-1 [&::-webkit-details-marker]:hidden"
       >

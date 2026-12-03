@@ -17,6 +17,9 @@ const BOTTOM = 160;
 const PAD_L = 24;
 /** The least room right of the grid (the % labels sit there); wider labels ("102.5%") get more, see axisPadRight. */
 const PAD_R = 40;
+/** The same room in the wide card (the token page from 1024 to 1279 px): a 48 px gutter for the % labels. */
+const PAD_R_WIDE = 48;
+const AXIS_GAP_WIDE = 12;
 /** Between the grid's right end and its % labels. */
 const AXIS_GAP = 6;
 /** Between two x-axis labels. */
@@ -37,10 +40,13 @@ export function labelWidth(text: string, size: number): number {
 /** An axis label for a share: "100%", "97.5%". */
 export const axisPct = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
 
-/** Room right of the grid for the % labels: the gap and the widest label, never less than the usual 40 px. */
-export function axisPadRight(labels: string[]): number {
+/**
+ * Room right of the grid for the % labels: the gap and the widest label, never less than `least` (40 px; 48 in the
+ * wide card, whose labels sit 12 px from the grid).
+ */
+export function axisPadRight(labels: string[], least = PAD_R, gap = AXIS_GAP): number {
   const widest = Math.max(0, ...labels.map((l) => labelWidth(l, Y_LABEL_SIZE)));
-  return Math.max(PAD_R, Math.ceil(AXIS_GAP + widest + 1));
+  return Math.max(least, Math.ceil(gap + widest + 1));
 }
 
 /**
@@ -48,11 +54,16 @@ export function axisPadRight(labels: string[]): number {
  * it stays inside the chart) and the round sizes between, each only where it touches neither its neighbours nor the
  * two ends. Positions are the label centres.
  */
-export function xAxisLabels(ticks: { v: number; at: number }[], end: { v: number; at: number }, width: number): { ticks: { v: number; at: number }[]; endAt: number } {
+export function xAxisLabels(
+  ticks: { v: number; at: number }[],
+  end: { v: number; at: number },
+  width: number,
+  padL = PAD_L,
+): { ticks: { v: number; at: number }[]; endAt: number } {
   const half = (v: number) => labelWidth(formatUsdWhole(v), X_LABEL_SIZE) / 2;
   const endAt = Math.min(end.at, width - 2 - half(end.v));
   const kept: { v: number; at: number }[] = [];
-  let leftEdge = PAD_L + labelWidth(formatUsdWhole(0), X_LABEL_SIZE) + X_LABEL_GAP;
+  let leftEdge = padL + labelWidth(formatUsdWhole(0), X_LABEL_SIZE) + X_LABEL_GAP;
   for (const t of ticks) {
     const h = half(t.v);
     if (t.at - h < leftEdge || t.at + h + X_LABEL_GAP > endAt - half(end.v)) continue;
@@ -130,6 +141,7 @@ export function ExitDoorChart({
   symbol,
   card = "bg-surface-1",
   footer,
+  wide = false,
 }: {
   points: CurvePoint[];
   door: ExitDoor;
@@ -144,6 +156,11 @@ export function ExitDoorChart({
   card?: string;
   /** Shown under the chart, inside the card (the route for the size the hero shows). */
   footer?: ReactNode;
+  /**
+   * The card of the one-column token page (1024 to 1279 px): padded 24 px all round, the plot from the card's padding,
+   * a 48 px gutter on its right for the % labels, nothing drawn past the padding.
+   */
+  wide?: boolean;
 }) {
   const [ref, width] = useMeasure<HTMLDivElement>(358);
   const dragging = useRef(false);
@@ -152,8 +169,10 @@ export function ExitDoorChart({
   const maxX = Math.max(...sorted.map((p) => p.sizeUsd), 0);
   const { lo, hi, step } = yRange(sorted);
   const yLabels = [0, 1, 2, 3, 4].map((k) => hi - k * step);
-  const right = width - axisPadRight(yLabels.map(axisPct));
-  const x = (v: number) => PAD_L + (maxX > 0 ? (v / maxX) * (right - PAD_L) : 0);
+  const padL = wide ? 0 : PAD_L;
+  const axisGap = wide ? AXIS_GAP_WIDE : AXIS_GAP;
+  const right = width - axisPadRight(yLabels.map(axisPct), wide ? PAD_R_WIDE : PAD_R, axisGap);
+  const x = (v: number) => padL + (maxX > 0 ? (v / maxX) * (right - padL) : 0);
   const y = (v: number) => BOTTOM - ((Math.min(v, hi) - lo) / (hi - lo || 1)) * (BOTTOM - TOP);
 
   // Segments between failed quotes.
@@ -184,6 +203,7 @@ export function ExitDoorChart({
     xTicks(maxX).map((v) => ({ v, at: x(v) })),
     { v: maxX, at: right },
     width,
+    padL,
   );
 
   const nearest = (clientX: number, el: Element) => {
@@ -243,13 +263,13 @@ export function ExitDoorChart({
   const labelY = BOTTOM - 34;
 
   return (
-    <div className={`flex flex-col gap-2 rounded-card py-4 ${card}`} data-testid="exit-chart">
-      <h2 className="px-6 text-callout font-medium text-fg-1" id="exit-chart-h">
+    <div className={`flex flex-col rounded-card ${wide ? "gap-4 p-6" : "gap-2 py-4"} ${card}`} data-testid="exit-chart">
+      <h2 className={`text-callout font-medium text-fg-1 ${wide ? "" : "px-6"}`} id="exit-chart-h">
         What you keep as you sell more
       </h2>
       <div
         ref={ref}
-        className="relative mx-2 rounded-tile focus-visible:outline-offset-0"
+        className={`relative rounded-tile focus-visible:outline-offset-0 ${wide ? "" : "mx-2"}`}
         role="slider"
         tabIndex={0}
         aria-labelledby="exit-chart-h"
@@ -281,24 +301,24 @@ export function ExitDoorChart({
           </defs>
           {yLabels.map((v, k) => (
             <g key={k}>
-              <line x1={PAD_L} x2={right} y1={y(v)} y2={y(v)} stroke="var(--color-hairline)" />
-              <text x={right + AXIS_GAP} y={y(v) + 4} fontSize={Y_LABEL_SIZE} fill="var(--color-fg-3)">
+              <line x1={padL} x2={right} y1={y(v)} y2={y(v)} stroke="var(--color-hairline)" />
+              <text x={right + axisGap} y={y(v) + 4} fontSize={Y_LABEL_SIZE} fill="var(--color-fg-3)">
                 {axisPct(v)}
               </text>
             </g>
           ))}
           {doorX !== null ? (
             <>
-              <rect x={PAD_L} y={TOP} width={Math.max(0, doorX - PAD_L)} height={BOTTOM - TOP} fill="url(#door-shade)" />
+              <rect x={padL} y={TOP} width={Math.max(0, doorX - padL)} height={BOTTOM - TOP} fill="url(#door-shade)" />
               {door.kind === "part_of_bag" ? <line x1={doorX} x2={doorX} y1={TOP} y2={BOTTOM} stroke="rgb(98 224 255 / 0.6)" /> : null}
             </>
           ) : null}
           {doorText ? (
-            <text x={PAD_L + 10} y={labelY} fontSize={13}>
+            <text x={padL + 10} y={labelY} fontSize={13}>
               <tspan fill="var(--color-accent)" fontWeight={600}>
                 Exit door
               </tspan>
-              <tspan x={PAD_L + 10} dy={18} fill="var(--color-fg-2)">
+              <tspan x={padL + 10} dy={18} fill="var(--color-fg-2)">
                 {doorText}
               </tspan>
             </text>
@@ -312,7 +332,7 @@ export function ExitDoorChart({
           {sorted.map((p, i) =>
             p.outcome === "error" ? <circle key={i} cx={x(p.sizeUsd)} cy={BOTTOM} r={3} fill="none" stroke="var(--color-fg-3)" strokeDasharray="2 2" /> : null,
           )}
-          <text x={PAD_L} y={H - 8} fontSize={X_LABEL_SIZE} fill="var(--color-fg-3)">
+          <text x={padL} y={H - 8} fontSize={X_LABEL_SIZE} fill="var(--color-fg-3)">
             {formatUsdWhole(0)}
           </text>
           {xAxis.ticks.map((t) => (

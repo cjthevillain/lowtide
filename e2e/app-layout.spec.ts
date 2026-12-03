@@ -2,14 +2,16 @@
  * Layout at every width from 320 to 1920 px: the page never scrolls sideways and nothing is cut off or covered. Found
  * on 3 Dec: phone grids that grew to their widest unbreakable line (wallet at 320 px, Check at 320 px),
  * screen-reader tables that widened the page (token at 320 and 375 px, wallet at 1024 px), the holdings table that
- * needed 840 px of fixed columns at 1024 px, the token page's list that cut off its status pills at 1024 px, and the
- * gauge card's words that ran under Share on narrow phones. TEST DATA from app-data.ts, every /api answer mocked.
+ * needed 840 px of fixed columns at 1024 px (now fewer, wider columns that fit at every desktop width), the token
+ * page's list that cut off its status pills (now one column below 1280 px), and the gauge card's words that ran under
+ * Share on narrow phones. TEST DATA from app-data.ts, every /api answer mocked.
  */
 import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, test } from './fixtures';
 import { exampleReport, partialReport, roundTrip, statesReport, tokenDetail, tokenInfo, walletReport, watchConfig } from './app-data';
 import { mockCheck, mockToken, mockTokenInfo, mockWallet } from './app-mock';
 import { mockWatchApi } from './watch-mock';
+import { formatUsdWhole } from '../src/lib/format';
 
 const WIDTHS = [320, 375, 390, 768, 1024, 1280, 1440, 1920];
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
@@ -90,11 +92,11 @@ test.describe('layout from 320 to 1920 px', () => {
     }
   });
 
-  test('token page at 1024 px: the list beside the panel shows every status pill whole', async ({ page }) => {
+  test('token page at 1280 px: the list beside the panel shows every status pill whole', async ({ page }) => {
     const r = walletReport();
     await mockWallet(page, TEST_WALLET, r);
     await mockToken(page, DELIA, tokenDetail(r, 'DELIA'));
-    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/w/${TEST_WALLET}/t/${DELIA}`);
     const list = page.getByTestId('holdings-compact');
     await expect(list.getByRole('link')).toHaveCount(r.holdings.length);
@@ -103,17 +105,81 @@ test.describe('layout from 320 to 1920 px', () => {
     expect(rows.filter((r) => r.over > 0)).toEqual([]);
   });
 
-  test('holdings table from 1024 to 1279 px: it scrolls inside its card and keeps its Token column', async ({ page }) => {
-    await mockWallet(page, TEST_WALLET, walletReport());
+  test('holdings table at every desktop width: no inside scroll, no Amount column, the Exit door from 1280 px, % and status in one pill', async ({ page }) => {
+    // Built from the recorded example basket: its real token names.
+    const r = walletReport();
+    await mockWallet(page, TEST_WALLET, r);
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
-    const scroller = page.getByTestId('holdings-table-scroll');
-    await expect(scroller).toBeVisible();
-    expect(await sideways(page)).toBe(0);
-    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
-    const name = page.getByTestId('holdings-table').getByRole('link', { name: 'Delia' });
-    expect((await name.boundingBox())!.width).toBeGreaterThan(60);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const table = page.getByTestId('holdings-table');
+    await expect(table.getByTestId('holding-row')).toHaveCount(r.holdings.length);
+    for (const width of [1024, 1279, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const wide = width >= 1280;
+      expect(await sideways(page), `${width} px: no sideways scroll`).toBe(0);
+      // Nothing inside the card scrolls either: the table is as wide as its card's content box.
+      const fit = await table.evaluate((card) => {
+        const t = card.querySelector('table')!;
+        const cs = getComputedStyle(card);
+        const inner = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const scrollers = [...card.querySelectorAll('*')].filter((el) => el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowX));
+        return { table: Math.round(t.getBoundingClientRect().width), inner: Math.round(inner), scrollers: scrollers.length };
+      });
+      expect(fit.scrollers, `${width} px: no inside scroll`).toBe(0);
+      expect(fit.table, `${width} px: the table fits its card`).toBeLessThanOrEqual(fit.inner);
+      const heads = await table.getByRole('columnheader').allTextContents();
+      expect(heads.map((h) => h.trim()), `${width} px: columns`).toEqual(['Token', 'On screen', 'If sold now', ...(wide ? ['Exit door'] : []), '% real']);
+      // The Token column: at least 220 px (260 from 1280 px).
+      const token = (await table.getByRole('columnheader', { name: 'Token' }).boundingBox())!;
+      expect(token.width, `${width} px: Token column`).toBeGreaterThanOrEqual(wide ? 260 : 220);
+    }
+    // Every % in the table has its status word in the same pill.
+    const pills = await table.getByTestId('pct-pill').allTextContents();
+    expect(pills).toHaveLength(r.holdings.length);
+    for (const text of pills) expect(text).toMatch(/^(≈?\d+% · )?(Sells in full|Price slips|No buyers|Dead|Lookalike|Not available|Checking|Not checked)$/);
+    expect(pills.filter((t) => t.includes('%'))).toHaveLength(r.holdings.filter((h) => h.pctReal.value !== null).length);
+    // At 1280 px every name shows whole.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(150);
+    const names = await table.getByTestId('token-name').evaluateAll((els) => els.map((el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth })));
+    expect(names.map((n) => n.text)).toEqual(expect.arrayContaining(['Ted Crypto', 'Delia', 'FORTNITE INFINITE', 'Jupiter', 'Bonk', 'Wrapped SOL']));
+    expect(names.filter((n) => n.cut)).toEqual([]);
+  });
+
+  test('wallet history: a strip under the summary from 1024 to 1279 px, a card beside it (520 px) from 1280 px', async ({ page }) => {
+    const r = walletReport();
+    await mockWallet(page, TEST_WALLET, r);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto(`/w/${TEST_WALLET}`);
+    const summary = page.getByTestId('summary').locator('visible=true').first();
+    await expect(summary).toBeVisible();
+    const box = async (testId: string) => (await page.getByTestId(testId).boundingBox())!;
+    for (const width of [1024, 1279]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const strip = await box('history-strip');
+      const s = (await summary.boundingBox())!;
+      expect(Math.round(strip.width), `${width} px: full width`).toBe(Math.round(s.width));
+      expect(strip.y, `${width} px: under the summary`).toBeGreaterThanOrEqual(s.y + s.height);
+      await expect(page.getByTestId('history-card')).toHaveCount(0);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(150);
+    const s = (await summary.boundingBox())!;
+    const card = await box('history-card');
+    expect(Math.round(s.width)).toBe(520);
+    expect(Math.round(card.y)).toBe(Math.round(s.y));
+    expect(card.x).toBeGreaterThan(s.x + s.width);
+    await expect(page.getByTestId('history-strip')).toHaveCount(0);
+    // One check: its two values, not a chart with two dots.
+    const values = page.getByTestId('history-card').getByTestId('history-values');
+    await expect(values).toContainText(`On screen${formatUsdWhole(r.totals.onScreenUsd.value!)}`);
+    await expect(values).toContainText(`If sold now${formatUsdWhole(r.totals.ifSoldNowUsd.value!)}`);
+    await expect(page.getByTestId('history-card').locator('svg')).toHaveCount(0);
+    await expect(page.getByTestId('history-card')).toContainText('History starts today · 1 check');
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect(page.getByTestId('history-strip').getByTestId('history-values')).toContainText(formatUsdWhole(r.totals.ifSoldNowUsd.value!));
+    await expect(page.getByTestId('history-strip').locator('svg')).toHaveCount(0);
   });
 });

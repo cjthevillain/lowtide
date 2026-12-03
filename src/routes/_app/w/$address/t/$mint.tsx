@@ -1,9 +1,11 @@
 /**
  * Token detail: exit-door curve, tiles, What we see. Data: GET /api/token/$mint?address=...
- * Phones: a full page with back and bell. Desktop: the wallet's holdings on the left and this token in a side panel.
+ * Phones: a full page with back and bell. From 1024 to 1279 px: one column, "← All holdings" and ‹ › through the
+ * tokens in the holdings table's order, the token in one card. From 1280 px: the wallet's holdings on the left and this
+ * token in a side panel.
  */
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, isSolanaAddress, type SourceHealth, type TokenDetail, type WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { EmptyState } from "@/components/EmptyState";
@@ -11,7 +13,8 @@ import { Icon } from "@/components/Icon";
 import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHealthBanner";
 import { formatUsd, shortAddress } from "@/lib/format";
 import { api, keys } from "@/components/app/data/api";
-import { setWalletInView } from "@/components/app/data/session";
+import { restoreWalletScrollNext, setWalletInView, useTableSort } from "@/components/app/data/session";
+import { listRows, sortRows } from "@/components/app/data/report";
 import { peek, useResource } from "@/components/app/data/store";
 import { useWalletResource } from "@/components/app/data/wallet";
 import { FreshnessLabel } from "@/components/app/report/Freshness";
@@ -19,7 +22,7 @@ import { CompactHoldings } from "@/components/app/report/Holdings";
 import { LoadErrorState } from "@/components/app/report/States";
 import { ProgressLabel, pctWord } from "@/components/app/report/Summary";
 import { TokenSkeleton, TokenView } from "@/components/app/token/TokenView";
-import { useIsDesktop } from "@/components/app/ui/motion";
+import { useIsDesktop, useIsWide } from "@/components/app/ui/motion";
 import { Skeleton, TokenLogo } from "@/components/app/ui/primitives";
 
 export const Route = createFileRoute("/_app/w/$address/t/$mint")({
@@ -53,6 +56,7 @@ function TokenPage() {
   const { address, mint } = Route.useParams();
   const valid = isSolanaAddress(mint);
   const desktop = useIsDesktop();
+  const wide = useIsWide();
   // Ask for the snapshot of the report already on screen, when there is one.
   const res = useResource<TokenDetail>(valid ? keys.token(address, mint) : null, (s) =>
     api.token(mint, address, s, peek<WalletReport>(keys.wallet(address))?.snapshotId),
@@ -90,7 +94,7 @@ function TokenPage() {
     </>
   );
 
-  const view = (layout: "page" | "panel", header: ReactNode) =>
+  const view = (layout: "page" | "column" | "panel", header: ReactNode) =>
     detail ? (
       <TokenView key={detail.token.mint} detail={detail} report={wallet.data} address={address} layout={layout} header={header} onRetry={res.reload} />
     ) : (
@@ -135,7 +139,7 @@ function TokenPage() {
   }
 
   const report = wallet.data;
-  return (
+  const pageHead = (
     <>
       <header className="flex min-h-14 items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -160,6 +164,34 @@ function TokenPage() {
         ) : null}
       </header>
       <SourceHealthSlot />
+    </>
+  );
+
+  // 1024 to 1279 px: one column. The list is hidden while a token is open; the top bar goes back to it or steps on.
+  if (!wide) {
+    return (
+      <>
+        {pageHead}
+        <TopBar address={address} mint={mint} report={report} />
+        <section aria-label="Token" className="rounded-card bg-surface-1 p-7" data-testid="token-card">
+          {view(
+            "column",
+            <header className="flex min-w-0 items-center gap-3">
+              {detail ? <TokenLogo token={detail.token} size={40} /> : null}
+              <h1 className="flex min-w-0 items-baseline gap-2">
+                <span className="truncate text-headline text-fg-1">{detail ? detail.token.name : "Token"}</span>
+                {detail ? <span className="shrink-0 text-callout text-fg-2">{detail.token.symbol}</span> : null}
+              </h1>
+            </header>,
+          )}
+        </section>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {pageHead}
       {/* The list keeps at least 300 px (logo, name, value, status): from 1024 to about 1150 px the panel gives up the
           rest, instead of the list cutting off its status pills and names. */}
       <div className="grid grid-cols-[minmax(300px,1fr)_minmax(0,520px)] items-start gap-6">
@@ -200,5 +232,56 @@ function TokenPage() {
         </aside>
       </div>
     </>
+  );
+}
+
+/**
+ * The one-column token page's top bar: "← All holdings" back to the wallet at the same scroll position, and "2 of 6"
+ * with ‹ › through the tokens in the holdings table's current order (dimmed and aria-disabled at the ends). Stepping
+ * replaces the history entry, so the browser's Back still goes to the wallet.
+ */
+function TopBar({ address, mint, report }: { address: string; mint: string; report: WalletReport | null }) {
+  const sort = useTableSort();
+  const navigate = useNavigate();
+  const rows = report ? sortRows(listRows(report), sort.key, sort.dir) : [];
+  const i = rows.findIndex((h) => h.token.mint === mint);
+  const step = (to: number, label: string, icon: "back" | "forward") => {
+    const target = i >= 0 ? rows[to] : undefined;
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        aria-disabled={target ? undefined : true}
+        onClick={() => {
+          if (target) void navigate({ to: "/w/$address/t/$mint", params: { address, mint: target.token.mint }, replace: true });
+        }}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-1 ${target ? "hover:bg-surface-3" : "cursor-default opacity-40"}`}
+      >
+        <Icon name={icon} size={20} />
+      </button>
+    );
+  };
+  return (
+    <nav aria-label="Tokens" className="flex items-center justify-between gap-4" data-testid="token-top-bar">
+      <Link
+        to="/w/$address"
+        params={{ address }}
+        resetScroll={false}
+        onClick={() => restoreWalletScrollNext(address)}
+        className="inline-flex h-11 items-center gap-2 rounded-pill bg-surface-2 pl-3 pr-4 text-fg-1 hover:bg-surface-3"
+      >
+        <Icon name="arrow" size={18} className="rotate-180" />
+        <span className="text-callout font-medium">All holdings</span>
+      </Link>
+      {i >= 0 ? (
+        <div className="flex items-center gap-2">
+          <p className="pr-2 text-footnote text-fg-2" data-testid="token-step">
+            {i + 1} of {rows.length}
+          </p>
+          {step(i - 1, "Previous token", "back")}
+          {step(i + 1, "Next token", "forward")}
+        </div>
+      ) : null}
+    </nav>
   );
 }

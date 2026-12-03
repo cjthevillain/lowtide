@@ -45,18 +45,37 @@ const PILL: Record<PillTone, string> = {
   accent: "bg-accent-tint text-accent",
 };
 
-export function Pill({ tone, children, className = "" }: { tone: PillTone; children: ReactNode; className?: string }) {
+/** Pill sizes: 24 high (lists), 26 (the desktop holdings table), 28 (the token page from 1024 to 1279 px). */
+export type PillSize = "sm" | "md" | "lg";
+const PILL_SIZE: Record<PillSize, string> = { sm: "h-6 px-2", md: "h-[26px] px-2.5", lg: "h-7 px-3" };
+
+export function Pill({
+  tone,
+  children,
+  className = "",
+  size = "sm",
+  "data-testid": testId,
+}: {
+  tone: PillTone;
+  children: ReactNode;
+  className?: string;
+  size?: PillSize;
+  "data-testid"?: string;
+}) {
   return (
-    <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2 text-footnote font-medium ${PILL[tone]} ${className}`}>
+    <span
+      data-testid={testId}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill text-footnote font-medium ${PILL_SIZE[size]} ${PILL[tone]} ${className}`}
+    >
       <span aria-hidden className="size-1.5 rounded-pill bg-current" />
       {children}
     </span>
   );
 }
 
-export function StatusPill({ status, className }: { status: Status; className?: string }) {
+export function StatusPill({ status, className, size }: { status: Status; className?: string; size?: PillSize }) {
   return (
-    <Pill tone={toneOf(status)} className={className}>
+    <Pill tone={toneOf(status)} className={className} size={size}>
       {STATUS_LABEL[status]}
     </Pill>
   );
@@ -154,15 +173,18 @@ export function Segmented<T extends string>({
   onChange,
   label,
   className = "",
+  track = "bg-surface-1",
 }: {
   options: { value: T; label: string; disabled?: boolean }[];
   value: T | null;
   onChange: (v: T) => void;
   label: string;
   className?: string;
+  /** The track's colour class (one step lighter than the card it sits on). */
+  track?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={`flex h-11 rounded-pill bg-surface-1 p-1 ${className}`}>
+    <div role="radiogroup" aria-label={label} className={`flex h-11 rounded-pill p-1 ${track} ${className}`}>
       {options.map((o) => {
         const on = o.value === value;
         return (

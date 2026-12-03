@@ -3,11 +3,12 @@
  * out of the totals and clean-up; or the empty wallet. Loaded on its own (the page preloads it as soon as it mounts),
  * so the page's first load carries only the frame and the loading state.
  */
+import { useLayoutEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import type { WalletReport } from "@/contracts/client";
 import { EmptyState } from "@/components/EmptyState";
 import { formatUtcRange } from "@/lib/format";
-import type { HistoryPoint } from "../data/session";
+import { takeWalletScroll, type HistoryPoint } from "../data/session";
 import type { LoadError } from "../data/api";
 import { listRows } from "../data/report";
 import { FreshnessLabel } from "./Freshness";
@@ -16,6 +17,7 @@ import { CleanupCard } from "./CleanupCard";
 import { HistoryCard } from "./HistoryCard";
 import { ProgressLabel, Summary } from "./Summary";
 import { RefreshError } from "./ReportParts";
+import { useIsWide } from "../ui/motion";
 
 const PHONE_ROWS = 5;
 
@@ -49,6 +51,12 @@ export function ReportBody({
   onShare: (() => void) | null;
   onCleanup: () => void;
 }) {
+  const wide = useIsWide();
+  // Back from a token page through "All holdings": the same place in the list as when the person left it.
+  useLayoutEffect(() => {
+    const y = takeWalletScroll(address);
+    if (y !== null) window.scrollTo(0, y);
+  }, [address]);
   const freshness = <ReportFreshness report={report} refreshing={refreshing} error={error} onRefresh={onRetry} />;
   if (!report.holdings.length) {
     return (
@@ -77,9 +85,11 @@ export function ReportBody({
   return (
     <>
       {error ? <RefreshError error={error} onRetry={onRetry} partial={!report.progress.complete} /> : null}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+      {/* From 1280 px the summary (520 px) and the history card sit side by side; from 1024 to 1279 px the history is a
+          strip under the summary, so the holdings below get the full width. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[520px_minmax(0,1fr)] xl:items-start">
         <Summary report={report} freshness={freshness} onShare={onShare} />
-        {desktop ? <HistoryCard points={history} recorded={Boolean(report.example?.recordedAt)} /> : null}
+        {desktop ? <HistoryCard points={history} recorded={Boolean(report.example?.recordedAt)} wide={wide} /> : null}
       </div>
       {desktop ? (
         <HoldingsTable report={report} meta={meta} />

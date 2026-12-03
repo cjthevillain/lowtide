@@ -1,16 +1,19 @@
 /**
  * The holdings: phone rows (logo, name, amount; what it sells for now, a small % real meter and the status pill), the
- * desktop table (sortable, % real lowest first) and the compact list beside the desktop token panel. Rows left out of
- * the totals are listed apart with the reason, never as 0. Rows whose quote is still on its way (a partial report) sit
- * in the list with a placeholder for the value and their pill (Checking), and fill in on the next poll.
+ * desktop table (sortable, % real lowest first, "92% · Price slips" in one pill) and the compact list beside the token
+ * panel from 1280 px. Rows left out of the totals are listed apart with the reason, never as 0. Rows whose quote is
+ * still on its way (a partial report) sit in the list with a placeholder for the value and their pill (Checking), and
+ * fill in on the next poll.
  */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { DUST_LINE_USD, EXIT_DOOR_LABEL, NOT_AVAILABLE, type Holding, type WalletReport } from "@/contracts/client";
+import { DUST_LINE_USD, EXIT_DOOR_LABEL, NOT_AVAILABLE, STATUS_LABEL, type Holding, type WalletReport } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatTokenAmount, formatTokenAmountShort, formatUsd, formatUsdWhole, pctRealWhole } from "@/lib/format";
-import { TONE_FILL, TONE_TEXT, isQuotePending, listRows, notInTotalsWords, outRows, sortRows, toneOf, type SortKey } from "../data/report";
-import { Skeleton, StatusPill, TokenLogo } from "../ui/primitives";
+import { TONE_FILL, isQuotePending, listRows, notInTotalsWords, outRows, sortRows, toneOf, type SortKey } from "../data/report";
+import { setTableSort, useTableSort } from "../data/session";
+import { useIsWide } from "../ui/motion";
+import { Pill, Skeleton, StatusPill, TokenLogo, type PillSize } from "../ui/primitives";
 
 const tokenLink = (address: string, mint: string) => ({ to: "/w/$address/t/$mint" as const, params: { address, mint } });
 
@@ -19,15 +22,16 @@ function sellNowText(h: Holding): string {
   return h.sellNowUsd.value === null ? NOT_AVAILABLE : formatUsd(h.sellNowUsd.value);
 }
 
-function pctText(h: Holding): string {
+export function pctText(h: Holding): string {
   const p = h.pctReal;
   if (p.value === null) return NOT_AVAILABLE;
   return p.priceLag ? "≈100%" : `${pctRealWhole(p.value)}%`;
 }
 
+/** The exit door in the table: a measured part of the bag is its amount (whole dollars), else "Whole bag", "Part of bag" or "None". */
 export function exitDoorText(h: Holding): string {
   const d = h.exitDoor;
-  if (d.kind === "part_of_bag" && d.measured) return `Up to about ${formatUsdWhole(d.measured.usd)}`;
+  if (d.kind === "part_of_bag" && d.measured) return formatUsdWhole(d.measured.usd);
   return EXIT_DOOR_LABEL[d.kind];
 }
 
@@ -197,21 +201,43 @@ function DustGroup({ rows, address }: { rows: Holding[]; address: string }) {
 
 // ---------------------------------------------------------------- desktop table
 
-const COLS: { key: SortKey | null; label: string; width: number | null; align: "left" | "right" }[] = [
-  { key: null, label: "Token", width: null, align: "left" },
-  { key: null, label: "Amount", width: 190, align: "right" },
-  { key: "onScreen", label: "On screen", width: 140, align: "right" },
-  { key: "sellNow", label: "If sold now", width: 140, align: "right" },
-  { key: "pctReal", label: "% real", width: 110, align: "right" },
-  { key: null, label: "Exit door", width: 120, align: "right" },
-  { key: null, label: "Status", width: 140, align: "right" },
-];
+type Col = { key: SortKey | null; label: string; width: number | null; align: "left" | "right" };
+
+/**
+ * The columns: the Token column takes the rest (at least 220 px at 1024, 264 there in fact; 260 or more from 1280
+ * px). The Exit door shows from 1280 px; below that it is on the token page only. % real and the status share one pill.
+ */
+function columns(wide: boolean): Col[] {
+  const w = wide ? 128 : 116;
+  return [
+    { key: null, label: "Token", width: null, align: "left" },
+    { key: "onScreen", label: "On screen", width: w, align: "right" },
+    { key: "sellNow", label: "If sold now", width: w, align: "right" },
+    ...(wide ? [{ key: null, label: "Exit door", width: 128, align: "right" } as Col] : []),
+    { key: "pctReal", label: "% real", width: wide ? 190 : 176, align: "right" },
+  ];
+}
+
+/**
+ * One pill for % real and the status ("92% · Price slips"), so a % is never shown in colour only. A row with no % (still
+ * checking, not checked, not available) shows the status alone.
+ */
+export function PctStatusPill({ h, size = "md", className }: { h: Holding; size?: PillSize; className?: string }) {
+  const label = STATUS_LABEL[h.status];
+  return (
+    <Pill tone={toneOf(h.status)} size={size} className={className} data-testid="pct-pill">
+      {h.pctReal.value === null ? label : `${pctText(h)} · ${label}`}
+    </Pill>
+  );
+}
 
 export function HoldingsTable({ report, meta }: { report: WalletReport; meta: string }) {
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "pctReal", dir: "asc" });
+  const wide = useIsWide();
+  const sort = useTableSort();
   const rows = sortRows(listRows(report), sort.key, sort.dir);
+  const cols = columns(wide);
   const toggle = (key: SortKey) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "pctReal" ? "asc" : "desc" }));
+    setTableSort(sort.key === key ? { key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "pctReal" ? "asc" : "desc" });
   return (
     <section aria-labelledby="holdings-h" className="rounded-card bg-surface-1 px-6 pb-2 pt-2" data-testid="holdings-table">
       <div className="flex min-h-control items-center justify-between gap-6">
@@ -220,99 +246,98 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
         </h2>
         <p className="text-right text-footnote text-fg-3">{meta}</p>
       </div>
-      {/* The fixed columns take 840 px and the Token column the rest: 88 px at 1280 px. Narrower (1024 to 1279 px), the
-          table keeps that width and scrolls inside its card, instead of the page scrolling and the Token column
-          vanishing. The padding keeps the focus ring of the first column visible. */}
-      <div className="-mx-2 overflow-x-auto px-2" data-testid="holdings-table-scroll">
-        <table className="w-full min-w-[928px] table-fixed border-collapse text-callout">
-          <caption className="sr-only">
-            Holdings, sorted by {COLS.find((c) => c.key === sort.key)?.label}, {sort.dir === "asc" ? "lowest first" : "highest first"}
-          </caption>
-          <colgroup>
-            {COLS.map((c) => (
-              <col key={c.label} style={c.width ? { width: c.width } : undefined} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr className="h-10 border-b border-hairline">
-              {COLS.map((c) => {
-                const active = c.key !== null && sort.key === c.key;
-                return (
-                  <th
-                    key={c.label}
-                    scope="col"
-                    aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
-                    className={`text-footnote font-medium ${c.align === "right" ? "text-right" : "text-left"} ${active ? "text-fg-1" : "text-fg-2"}`}
-                  >
-                    {c.key ? (
-                      <button
-                        type="button"
-                        onClick={() => toggle(c.key!)}
-                        className={`-mx-2 inline-flex min-h-chip items-center gap-1 rounded-tile px-2 hover:text-fg-1 ${active ? "font-semibold" : ""}`}
-                      >
-                        {c.label}
-                        <Icon name={active ? (sort.dir === "asc" ? "up" : "down") : "up"} size={14} strokeWidth={2} className={active ? "" : "opacity-0"} />
-                      </button>
-                    ) : (
-                      c.label
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((h) => {
-              const pending = isQuotePending(h);
-              const tone = TONE_TEXT[toneOf(h.status)];
+      {/* Fits its card at every desktop width (no inside scroll): at 1024 px the fixed columns take 408 of 672 px. */}
+      <table className="w-full table-fixed border-collapse text-callout">
+        <caption className="sr-only">
+          Holdings, sorted by {cols.find((c) => c.key === sort.key)?.label}, {sort.dir === "asc" ? "lowest first" : "highest first"}
+        </caption>
+        <colgroup>
+          {cols.map((c) => (
+            <col key={c.label} style={c.width ? { width: c.width } : undefined} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr className="h-10 border-b border-hairline">
+            {cols.map((c) => {
+              const active = c.key !== null && sort.key === c.key;
               return (
-                <tr
-                  key={h.token.mint}
-                  className="relative h-13 border-b border-hairline last:border-b-0 hover:bg-surface-2"
-                  data-testid="holding-row"
-                  data-status={pending ? "pending" : h.status}
+                <th
+                  key={c.label}
+                  scope="col"
+                  aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                  className={`text-footnote font-medium ${c.align === "right" ? "text-right" : "text-left"} ${active ? "text-fg-1" : "text-fg-2"}`}
                 >
-                  <td className="py-2 pr-4">
-                    <Link
-                      {...tokenLink(report.address, h.token.mint)}
-                      className="flex min-w-0 items-center gap-2 font-medium text-fg-1 after:absolute after:inset-0 after:content-['']"
+                  {c.key ? (
+                    <button
+                      type="button"
+                      onClick={() => toggle(c.key!)}
+                      className={`-mx-2 inline-flex min-h-chip items-center gap-1 rounded-tile px-2 hover:text-fg-1 ${active ? "font-semibold" : ""}`}
                     >
-                      <TokenLogo token={h.token} size={28} />
-                      <span className="truncate">{h.token.name}</span>
-                    </Link>
-                  </td>
-                  <td className="truncate text-right text-fg-2">
-                    {formatTokenAmount(h.amount.raw, h.amount.decimals)} {h.token.symbol}
-                  </td>
-                  <td className="text-right text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</td>
-                  {pending ? (
-                    <>
-                      <td colSpan={3} className="text-right">
-                        <span className="sr-only">Getting a sell quote</span>
-                        <Skeleton className="ml-auto h-5 w-64 rounded-tile" />
-                      </td>
-                      <td className="text-right">
-                        <StatusPill status={h.status} />
-                      </td>
-                    </>
+                      {c.label}
+                      <Icon name={active ? (sort.dir === "asc" ? "up" : "down") : "up"} size={14} strokeWidth={2} className={active ? "" : "opacity-0"} />
+                    </button>
                   ) : (
-                    <>
-                      <td className={`text-right font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>{sellNowText(h)}</td>
-                      <td className={`text-right ${h.pctReal.value === null ? "text-fg-2" : tone}`}>{pctText(h)}</td>
-                      <td className="truncate text-right text-fg-2">
-                        {h.exitDoor.kind === "part_of_bag" && h.exitDoor.measured ? formatUsdWhole(h.exitDoor.measured.usd) : EXIT_DOOR_LABEL[h.exitDoor.kind]}
-                      </td>
-                      <td className="text-right">
-                        <StatusPill status={h.status} />
-                      </td>
-                    </>
+                    c.label
                   )}
-                </tr>
+                </th>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((h) => {
+            const pending = isQuotePending(h);
+            return (
+              <tr
+                key={h.token.mint}
+                className="relative h-16 border-b border-hairline last:border-b-0 hover:bg-surface-2"
+                data-testid="holding-row"
+                data-status={pending ? "pending" : h.status}
+              >
+                <td className="py-2 pr-4">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <TokenLogo token={h.token} size={32} />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <Link
+                        {...tokenLink(report.address, h.token.mint)}
+                        className="truncate font-medium text-fg-1 after:absolute after:inset-0 after:content-['']"
+                        data-testid="token-name"
+                      >
+                        {h.token.name}
+                      </Link>
+                      <span className="truncate text-footnote text-fg-3">
+                        {formatTokenAmount(h.amount.raw, h.amount.decimals)} {h.token.symbol}
+                      </span>
+                    </span>
+                  </span>
+                </td>
+                <td className="text-right text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</td>
+                {pending ? (
+                  <>
+                    <td className="text-right">
+                      <span className="sr-only">Getting a sell quote</span>
+                      <Skeleton className="ml-auto h-5 w-20 rounded-tile" />
+                    </td>
+                    {wide ? (
+                      <td className="text-right">
+                        <Skeleton className="ml-auto h-5 w-20 rounded-tile" />
+                      </td>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <td className={`text-right font-semibold ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>{sellNowText(h)}</td>
+                    {wide ? <td className="truncate pl-2 text-right text-fg-2">{exitDoorText(h)}</td> : null}
+                  </>
+                )}
+                <td className="text-right">
+                  <PctStatusPill h={h} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </section>
   );
 }

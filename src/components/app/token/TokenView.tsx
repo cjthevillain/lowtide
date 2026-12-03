@@ -1,7 +1,8 @@
 /**
  * One token inside a wallet: what you hold, what a sale of a chosen size pays now, the exit-door curve, the tiles and
- * "What we see". Used as the phone page and as the desktop side panel. Rows with no buyers, a dead pool, a lookalike
- * or a failed quote each get their own card instead of a chart that would mislead.
+ * "What we see". Used as the phone page, as the one-column token card from 1024 to 1279 px and as the side panel from
+ * 1280 px. Rows with no buyers, a dead pool, a lookalike or a failed quote each get their own card instead of a chart
+ * that would mislead.
  */
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -24,6 +25,7 @@ import { AI_LINE_ENABLED } from "../flags";
 import { useWalletMode } from "../WalletMenu";
 import { HeroValue } from "../ui/HeroValue";
 import { Segmented, StatusPill, buttonClass } from "../ui/primitives";
+import { PctStatusPill } from "../report/Holdings";
 import type { SellHandoff, SellReview } from "../sheets/ReviewSellSheet";
 import { useMountedOnce } from "../ui/lazy";
 import { networkFeePerSale, notInTotalsWords } from "../data/report";
@@ -85,8 +87,9 @@ export function TokenView({
   /** The wallet report, when cached (network fee estimate). */
   report: WalletReport | null;
   address: string;
-  layout: "page" | "panel";
-  /** The header row (back and bell on phones, close in the panel). */
+  /** Phone page, the one-column card (1024 to 1279 px) or the side panel (1280 px and wider). */
+  layout: "page" | "column" | "panel";
+  /** The header row (back and bell on phones, the token's name in the card, close in the panel). */
   header: ReactNode;
   onRetry: () => void;
   onSellConfirm?: (sale: SellHandoff) => void;
@@ -160,12 +163,29 @@ export function TokenView({
 
   const price = detail.price.usd.value;
   const change = detail.price.change24hPct.value;
-  const panel = layout === "panel";
-  // Cards sit one step lighter inside the desktop panel (the panel itself is surface 1).
+  // Inside a desktop card (the one column or the panel): no side padding of its own.
+  const panel = layout !== "page";
+  const column = layout === "column";
+  // Cards sit one step lighter inside the desktop card (which is surface 1).
   const card = panel ? "bg-surface-2" : "bg-surface-1";
+  const onScreenLine = (
+    <p className="text-callout text-fg-2">
+      On screen {onScreen === null ? NOT_AVAILABLE : formatUsd(onScreen)}
+      {gap !== null ? (
+        <>
+          {" · "}
+          <span className={`font-medium ${gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(gap)}</span>
+        </>
+      ) : null}
+    </p>
+  );
+  const action = (
+    <BottomAction status={h.status} sale={sale} mode={mode} onReview={() => setReview(true)} className={column ? "w-[280px] shrink-0" : "w-full"} />
+  );
+  const credit = <Attribution note={quoteNote} className={column ? "" : "text-center"} />;
 
   return (
-    <div className={`flex flex-col ${panel ? "gap-4" : "gap-6"}`} data-testid="token-view" data-status={h.status}>
+    <div className={`flex flex-col ${column ? "gap-6" : panel ? "gap-4" : "gap-6"}`} data-testid="token-view" data-status={h.status}>
       {header}
       <div className={`flex flex-col gap-1 ${panel ? "" : "px-2"}`}>
         <p className="text-body font-medium text-fg-1">
@@ -190,18 +210,18 @@ export function TokenView({
           <h2 id="sale-h" className="text-callout text-fg-2">
             If you sold {sizeWords(point && !whole ? point.pctOfBag : 100)} now
           </h2>
-          <StatusPill status={h.status} />
+          {column ? null : <StatusPill status={h.status} />}
         </div>
         <HeroValue value={received} countKey={`token:${address}:${detail.token.mint}`} />
-        <p className="text-callout text-fg-2">
-          On screen {onScreen === null ? NOT_AVAILABLE : formatUsd(onScreen)}
-          {gap !== null ? (
-            <>
-              {" · "}
-              <span className={`font-medium ${gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(gap)}</span>
-            </>
-          ) : null}
-        </p>
+        {column ? (
+          // The whole bag's % real and status in one pill, on the right of the On screen line.
+          <div className="flex items-center justify-between gap-4">
+            {onScreenLine}
+            <PctStatusPill h={h} size="lg" />
+          </div>
+        ) : (
+          onScreenLine
+        )}
         {atLeast && showChart ? (
           <p className="text-footnote text-fg-2" data-testid="at-least">
             {atLeast}
@@ -228,7 +248,13 @@ export function TokenView({
           {options.length > 1 ? (
             <div className="flex flex-col gap-3">
               <p className={`text-callout text-fg-2 ${panel ? "" : "px-2"}`}>Selling this much of your {detail.token.symbol}</p>
-              <Segmented label={`Selling this much of your ${detail.token.symbol}`} options={options} value={segValue} onChange={pick} />
+              <Segmented
+                label={`Selling this much of your ${detail.token.symbol}`}
+                options={options}
+                value={segValue}
+                onChange={pick}
+                track={column ? "bg-surface-2" : undefined}
+              />
             </div>
           ) : null}
           <ExitDoorChart
@@ -239,20 +265,28 @@ export function TokenView({
             onPreview={setPreview}
             symbol={detail.token.symbol}
             card={card}
-            footer={salePoint?.route ? <RouteDetails route={salePoint.route} /> : null}
+            wide={column}
+            footer={salePoint?.route ? <RouteDetails route={salePoint.route} inset={!column} /> : null}
           />
         </>
       ) : null}
 
-      <Tiles tiles={detail.tiles} panel={panel} card={card} />
-      <WhatWeSee reasons={reasons} card={card} />
+      <Tiles tiles={detail.tiles} layout={layout} card={card} />
+      <WhatWeSee reasons={reasons} card={card} inset={!column} />
       {AI_LINE_ENABLED && detail.ai ? <AiCard text={detail.ai.text} label={detail.ai.label} card={card} /> : null}
 
-      <footer className="flex flex-col items-center px-4 pt-2 text-center">
-        <Attribution note={quoteNote} className="text-center" />
-      </footer>
-
-      <BottomAction status={h.status} sale={sale} mode={mode} onReview={() => setReview(true)} />
+      {column ? (
+        // The credit on the left, the action on the right.
+        <footer className="flex items-center justify-between gap-6" data-testid="token-foot">
+          {credit}
+          {action}
+        </footer>
+      ) : (
+        <>
+          <footer className="flex flex-col items-center px-4 pt-2 text-center">{credit}</footer>
+          {action}
+        </>
+      )}
 
       {reviewMounted ? (
         <Suspense fallback={null}>
@@ -276,15 +310,17 @@ function BottomAction({
   sale,
   mode,
   onReview,
+  className,
 }: {
   status: TokenDetail["holding"]["status"];
   sale: SellReview | null;
   mode: ReturnType<typeof useWalletMode>;
   onReview: () => void;
+  className: string;
 }) {
   if (status === "no_buyers") {
     return (
-      <Link to="/watch" className={buttonClass("quiet", "control", "w-full")} data-testid="alert-buyers">
+      <Link to="/watch" className={buttonClass("quiet", "control", className)} data-testid="alert-buyers">
         Alert me if buyers return
       </Link>
     );
@@ -296,7 +332,7 @@ function BottomAction({
       onClick={onReview}
       onPointerEnter={() => void loadReview()}
       onFocus={() => void loadReview()}
-      className={buttonClass("primary", "control", "w-full")}
+      className={buttonClass("primary", "control", className)}
       data-testid="sell-action"
     >
       {mode === "read-only" ? "Connect to sell" : "Review sell"}
@@ -396,15 +432,19 @@ function CurveUnavailable({ curve, card }: { curve: TokenDetail["curve"]; card: 
   );
 }
 
-function Tiles({ tiles, panel, card }: { tiles: Tile[]; panel: boolean; card: string }) {
+function Tiles({ tiles, layout, card }: { tiles: Tile[]; layout: "page" | "column" | "panel"; card: string }) {
   if (!tiles.length) return null;
+  const column = layout === "column";
   return (
-    // The engine sends six tiles: two rows of three in the desktop panel, three rows of two on a phone.
-    <dl className={`grid gap-2 ${panel ? "grid-cols-2 xl:grid-cols-3" : "grid-cols-2"}`} data-testid="tiles">
+    // The engine sends six tiles: two rows of three on the desktop card and panel, three rows of two on a phone.
+    <dl
+      className={`grid gap-2 ${column ? "grid-cols-3" : layout === "panel" ? "grid-cols-2 xl:grid-cols-3" : "grid-cols-2"}`}
+      data-testid="tiles"
+    >
       {tiles.map((t) => {
         const v = tileValue(t);
         return (
-          <div key={t.id} className={`flex flex-col gap-1 rounded-tile p-4 ${card}`}>
+          <div key={t.id} className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-[16px] px-4 py-3.5" : "rounded-tile p-4"} ${card}`}>
             <dt className="text-footnote text-fg-2">{t.label}</dt>
             <dd className={v === null ? "text-callout text-fg-2" : "text-[20px] font-semibold leading-6 text-fg-1"}>{v ?? NOT_AVAILABLE}</dd>
           </div>
@@ -414,11 +454,11 @@ function Tiles({ tiles, panel, card }: { tiles: Tile[]; panel: boolean; card: st
   );
 }
 
-function WhatWeSee({ reasons, card }: { reasons: Reason[]; card: string }) {
+function WhatWeSee({ reasons, card, inset }: { reasons: Reason[]; card: string; inset: boolean }) {
   if (!reasons.length) return null;
   return (
     <section aria-labelledby="wws-h" className="flex flex-col gap-2">
-      <h2 id="wws-h" className="flex min-h-chip items-center px-2 text-headline text-fg-1">
+      <h2 id="wws-h" className={`flex min-h-chip items-center text-headline text-fg-1 ${inset ? "px-2" : ""}`}>
         What we see
       </h2>
       <ul className={`rounded-card px-4 ${card}`} data-testid="what-we-see">

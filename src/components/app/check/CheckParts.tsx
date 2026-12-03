@@ -73,53 +73,120 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
   );
 }
 
+/** The words under the address field when what is there is not an address (shown after Check or Enter only). */
+export const NOT_AN_ADDRESS = "That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.";
+const MINT_HINT = "The token’s address on Solana, also called its mint. Press Enter or Check.";
+/** While the token is looked up (its token info: name, CoinGecko price and pools; no quotes yet). */
+export const CHECKING_WORDS = "Getting the token’s name, price and pools…";
+
+// The Check button: secondary while the field is empty, primary once it has text, pressed (and not tappable) while
+// the address is checked. 56 high, 96 wide (124 for "Checking…").
+const CHECK_BTN =
+  "inline-flex h-14 shrink-0 select-none items-center justify-center rounded-pill text-body font-semibold transition-[background-color,filter,transform] duration-150";
+const CHECK_BTN_SECONDARY = "w-24 bg-surface-3 text-fg-1 hover:brightness-125 active:scale-[0.985]";
+const CHECK_BTN_PRIMARY = "w-24 bg-fg-1 text-on-light hover:brightness-95 active:scale-[0.985] active:bg-pressed";
+const CHECK_BTN_BUSY = "w-[124px] cursor-default bg-pressed text-on-light";
+
+/** "3gZmTY…1z3q6": the first and last six characters. */
+const short6 = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-6)}` : a);
+
+/**
+ * Pick a token: paste its address (Check or Enter always submits: a valid address is checked, anything else gets the
+ * error, which goes once the field is edited) or pick one you hold. While a pasted address is checked the sheet says so.
+ * A token whose name and price are already here (one the wallet in view holds, or one checked before in this tab)
+ * shows them in a row before and during the check; for any other the page shows them once the check returns.
+ */
 export function TokenPickerSheet({
   open,
   onClose,
   choices,
   onPick,
+  checking = null,
+  known = () => null,
 }: {
   open: boolean;
   onClose: () => void;
   choices: TokenChoice[];
-  onPick: (mint: string) => void;
+  /** A token picked: `field` when its address was pasted and submitted, `list` when picked from the list. */
+  onPick: (mint: string, via: "field" | "list") => void;
+  /** The pasted address being checked now, if any. */
+  checking?: string | null;
+  /** The token's name and price when they are already here, with no new call. */
+  known?: (mint: string) => TokenChoice | null;
 }) {
   const [value, setValue] = useState("");
   const [touched, setTouched] = useState(false);
   const mint = value.trim();
   const ok = isSolanaAddress(mint);
+  const busy = checking !== null && checking === mint;
+  const error = touched && !ok;
+  const found = ok ? known(mint) : null;
+  const ring = busy
+    ? "border-control"
+    : error
+      ? "border-down ring-1 ring-inset ring-down"
+      : "border-control focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent";
   return (
     <Sheet open={open} onClose={onClose} title="Pick a token" sub="Paste a token address, or pick one you hold." testId="token-picker">
       <form
         className="flex flex-col gap-2"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
+          if (busy) return;
           setTouched(true);
-          if (ok) onPick(mint);
+          if (ok) onPick(mint, "field");
         }}
       >
         <label htmlFor="mint-field" className="text-footnote text-fg-2">
           Token address
         </label>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <input
             id="mint-field"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onBlur={() => setTouched(true)}
+            value={busy ? short6(mint) : value}
+            readOnly={busy}
+            onChange={(e) => {
+              setValue(e.target.value);
+              // The error goes as soon as the address is edited; it comes back only on the next Check or Enter.
+              setTouched(false);
+            }}
             autoComplete="off"
+            autoCapitalize="off"
             spellCheck={false}
-            placeholder="Token address"
-            aria-invalid={touched && !!mint && !ok}
+            placeholder="Paste a token address"
+            aria-invalid={error}
             aria-describedby="mint-error"
-            className={`min-h-chip min-w-0 flex-1 rounded-pill border bg-surface-1 px-4 text-callout text-fg-1 placeholder:text-fg-3 ${touched && mint && !ok ? "border-down" : "border-control"}`}
+            className={`h-14 min-w-0 flex-1 rounded-[16px] border bg-surface-1 px-4 text-body text-fg-1 outline-none placeholder:text-fg-3 focus-visible:outline-none ${ring}`}
+            data-testid="mint-field"
           />
-          <button type="submit" className={buttonClass("primary", "chip")} disabled={!ok}>
-            Check
+          <button
+            type="submit"
+            aria-disabled={busy || undefined}
+            className={`${CHECK_BTN} ${busy ? CHECK_BTN_BUSY : mint ? CHECK_BTN_PRIMARY : CHECK_BTN_SECONDARY}`}
+            data-testid="mint-check"
+            data-state={busy ? "checking" : mint ? "primary" : "secondary"}
+          >
+            {busy ? "Checking…" : "Check"}
           </button>
         </div>
-        <p id="mint-error" className="min-h-4 text-footnote text-down">
-          {touched && mint && !ok ? "That is not a token address. Check it and paste again." : ""}
+        {found && !error ? <FoundRow choice={found} tag={!busy} /> : null}
+        {busy ? (
+          <p className="flex items-center gap-2 text-footnote leading-[18px] text-fg-2" role="status" data-testid="mint-checking">
+            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" aria-hidden className="lt-spinner shrink-0">
+              <circle cx="12" cy="12" r="9" stroke="var(--color-hairline)" strokeWidth="3" />
+              <path d="M21 12a9 9 0 0 0-9-9" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+            {CHECKING_WORDS}
+          </p>
+        ) : null}
+        <p
+          id="mint-error"
+          aria-live="polite"
+          className={`text-footnote leading-[18px] ${error ? "text-down" : "text-fg-2"} ${busy || found ? "sr-only" : ""}`}
+          data-testid="mint-help"
+        >
+          {error ? NOT_AN_ADDRESS : MINT_HINT}
         </p>
       </form>
       {choices.length ? (
@@ -128,7 +195,7 @@ export function TokenPickerSheet({
             <li key={c.mint}>
               <button
                 type="button"
-                onClick={() => onPick(c.mint)}
+                onClick={() => onPick(c.mint, "list")}
                 className="flex min-h-14 w-full items-center gap-3 rounded-tile px-2 text-left hover:bg-surface-3"
               >
                 {c.token ? <TokenLogo token={c.token} size={32} /> : null}
@@ -140,6 +207,26 @@ export function TokenPickerSheet({
         </ul>
       ) : null}
     </Sheet>
+  );
+}
+
+/** "Delia · DELIA, Price $0.00006116 · CoinGecko", from what is already here; "Found" until the check starts. */
+function FoundRow({ choice, tag }: { choice: TokenChoice; tag: boolean }) {
+  const t = choice.token;
+  if (!t) return null;
+  return (
+    <div className="flex items-center gap-3 rounded-[16px] bg-surface-1 px-3.5 py-3" data-testid="mint-found">
+      <TokenLogo token={t} size={32} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-callout font-medium text-fg-1">
+          {t.name} · {t.symbol}
+        </span>
+        <span className="truncate text-footnote text-fg-2">
+          Price {choice.priceUsd === null ? NOT_AVAILABLE : formatPrice(choice.priceUsd)} · CoinGecko
+        </span>
+      </span>
+      {tag ? <span className="shrink-0 text-footnote font-medium text-up">Found</span> : null}
+    </div>
   );
 }
 

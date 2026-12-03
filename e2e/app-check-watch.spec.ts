@@ -9,6 +9,9 @@ import { apiError, exampleReport, roundTrip, tokenInfo, walletReport } from './a
 import { mockCheck, mockTokenInfo, mockWallet } from './app-mock';
 import { formatPrice, formatUsd, formatUsdCompact } from '../src/lib/format';
 
+/** The design's words, exactly. */
+const NOT_AN_ADDRESS = 'That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.';
+
 const DELIA = exampleReport().holdings.find((h) => h.token.symbol === 'DELIA')!.token.mint;
 const nav = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).locator('visible=true').first();
 
@@ -26,19 +29,47 @@ test.describe('check before you buy', () => {
     await page.getByRole('button', { name: 'Pick a token' }).click();
     const sheet = page.getByRole('dialog', { name: 'Pick a token' });
     const field = sheet.getByRole('textbox', { name: 'Token address' });
+    const check = sheet.getByRole('button', { name: 'Check', exact: true });
+    const help = sheet.getByTestId('mint-help');
+    // Empty: the hint, and Check is there to tap (secondary).
+    await expect(help).toHaveText('The token’s address on Solana, also called its mint. Press Enter or Check.');
+    await expect(check).toBeEnabled();
+    await expect(check).toHaveAttribute('data-state', 'secondary');
     await field.fill('not-a-token');
+    await expect(check).toHaveAttribute('data-state', 'primary');
+    // Leaving the field says nothing; only Check or Enter does.
     await field.blur();
-    await expect(sheet).toContainText('That is not a token address.');
-    await expect(sheet.getByRole('button', { name: 'Check', exact: true })).toBeDisabled();
+    await expect(field).toHaveAttribute('aria-invalid', 'false');
+    await expect(help).not.toContainText('isn’t');
+    await field.press('Enter');
+    await expect(help).toHaveText(NOT_AN_ADDRESS);
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAttribute('aria-describedby', 'mint-error');
     await expectNoSeriousA11y(page);
+    // Editing clears it; Check brings it back.
+    await field.press('x');
+    await expect(help).not.toContainText('isn’t');
+    await expect(field).toHaveAttribute('aria-invalid', 'false');
+    await check.click();
+    await expect(help).toHaveText(NOT_AN_ADDRESS);
+    await expect(page).toHaveURL(/\/check$/);
+
+    // A real address is checked: the sheet says so until the token info is here, then the page shows it.
     const info = tokenInfo('DELIA');
-    const calls = await mockTokenInfo(page, DELIA, info, 400);
+    const calls = await mockTokenInfo(page, DELIA, info, 1500);
     await field.fill(DELIA);
-    await sheet.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(help).not.toContainText('isn’t');
+    await check.click();
     await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}$`));
-    // What the token is comes first: no amount step until the token info is here.
-    await expect(page.getByTestId('token-info-loading')).toBeVisible();
-    await expect(page.getByTestId('review')).toHaveCount(0);
+    const busy = sheet.getByRole('button', { name: 'Checking…' });
+    await expect(busy).toBeVisible();
+    await expect(busy).toHaveAttribute('aria-disabled', 'true');
+    await expect(sheet.getByTestId('mint-checking')).toBeVisible();
+    await expect(field).toHaveValue(`${DELIA.slice(0, 6)}…${DELIA.slice(-6)}`);
+    // Not at hand before the check (no wallet in view, never looked up): no preview row.
+    await expect(sheet.getByTestId('mint-found')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+    await expect(sheet).toBeHidden();
     const card = page.getByTestId('token-info');
     await expect(card).toBeVisible();
     await expect(page.getByTestId('token-card')).toContainText(info.token.name);
@@ -55,7 +86,40 @@ test.describe('check before you buy', () => {
     await expect(page.getByTestId('review')).toBeEnabled();
     expect(calls()).toBe(1);
     await expectNoSeriousA11y(page);
+
+    // Looked up once in this tab, the same token is at hand: "Found" with its name and price, and no new check.
+    await page.getByTestId('token-card').click();
+    await field.fill(DELIA);
+    const found = sheet.getByTestId('mint-found');
+    await expect(found).toContainText(`${info.token.name} · ${info.token.symbol}`);
+    await expect(found).toContainText(`Price ${formatPrice(info.price.usd.value!)} · CoinGecko`);
+    await expect(found).toContainText('Found');
+    await field.press('Enter');
+    await expect(sheet).toBeHidden();
+    expect(calls()).toBe(1);
     expect(errors).toEqual([]);
+  });
+
+  test('a held token is at hand: Found, then Checking with its row until the token info is here', async ({ page }) => {
+    await walletInView(page);
+    await nav(page, 'Check').click();
+    await page.getByRole('button', { name: 'Pick a token' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Pick a token' });
+    const field = sheet.getByRole('textbox', { name: 'Token address' });
+    const held = walletReport().holdings.find((h) => h.token.mint === DELIA)!;
+    await mockTokenInfo(page, DELIA, tokenInfo('DELIA'), 1500);
+    await field.fill(DELIA);
+    const found = sheet.getByTestId('mint-found');
+    await expect(found).toContainText(`${held.token.name} · ${held.token.symbol}`);
+    await expect(found).toContainText(`Price ${formatPrice(held.priceUsd.value!)} · CoinGecko`);
+    await expect(found).toContainText('Found');
+    await expectNoSeriousA11y(page);
+    await field.press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Checking…' })).toBeVisible();
+    await expect(found).toBeVisible();
+    await expect(found).not.toContainText('Found');
+    await expect(sheet).toBeHidden();
+    await expect(page.getByTestId('token-info')).toBeVisible();
   });
 
   test('token info that fails says why and offers another token, with no amount step', async ({ page }) => {

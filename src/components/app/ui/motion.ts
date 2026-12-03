@@ -145,15 +145,25 @@ export function useHydrated(): boolean {
   );
 }
 
-/** Desktop layout (sidebar, table, side panel) from 1024 px. False on the server. */
-export function useIsDesktop(): boolean {
+/** A media query that holds now. False on the server. */
+function useMinWidth(query: string): boolean {
   return useSyncExternalStore(
     (cb) => {
-      const mq = window.matchMedia("(min-width: 64rem)");
+      const mq = window.matchMedia(query);
       mq.addEventListener("change", cb);
       return () => mq.removeEventListener("change", cb);
     },
-    () => window.matchMedia("(min-width: 64rem)").matches,
+    () => window.matchMedia(query).matches,
     () => false,
   );
+}
+
+/** Desktop layout (sidebar, table, token page beside or instead of the list) from 1024 px. False on the server. */
+export function useIsDesktop(): boolean {
+  return useMinWidth("(min-width: 64rem)");
+}
+
+/** 1280 px and wider: the wallet's summary and history side by side, the Exit door column, the token side panel. */
+export function useIsWide(): boolean {
+  return useMinWidth("(min-width: 80rem)");
 }

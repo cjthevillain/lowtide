@@ -199,6 +199,165 @@ test.describe('token: a token that sells', () => {
   });
 });
 
+test.describe('token page from 1024 to 1279 px: one column', () => {
+  test.skip(({ isMobile }) => isMobile, 'desktop widths');
+
+  /** The table's default order: % real, lowest first; unknown last; ties keep the engine's order. */
+  const tableOrder = (r: WalletReport) =>
+    r.holdings
+      .filter((h) => h.inTotals)
+      .map((h, i) => ({ h, i }))
+      .sort((a, b) => {
+        const x = a.h.pctReal.value;
+        const y = b.h.pctReal.value;
+        if (x === null || y === null) return x === null && y === null ? a.i - b.i : x === null ? 1 : -1;
+        return x === y ? a.i - b.i : x - y;
+      })
+      .map((x) => x.h.token.mint);
+
+  test('the list is hidden, the token is one card, and the pill joins % real and the status', async ({ page, errors }) => {
+    const r = walletReport();
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await openToken(page, r, 'DELIA');
+    const card = page.getByTestId('token-card');
+    await expect(card.getByTestId('exit-chart')).toBeVisible();
+    await expect(page.getByTestId('holdings-compact')).toHaveCount(0);
+    await expect(page.getByRole('complementary', { name: 'Token' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Close/ })).toHaveCount(0);
+    // One column: the card is as wide as the page's content.
+    const main = (await page.locator('main').boundingBox())!;
+    const c = (await card.boundingBox())!;
+    expect(Math.round(c.width)).toBe(Math.round(main.width - 64));
+    const h = r.holdings.find((x) => x.token.symbol === 'DELIA')!;
+    await expect(page.getByTestId('token-hero').getByTestId('pct-pill')).toHaveText(`${Math.floor(h.pctReal.value!)}% · Price slips`);
+    // Tiles three across, in equal thirds.
+    const tiles = await page
+      .getByTestId('tiles')
+      .locator(':scope > div')
+      .evaluateAll((els) => els.map((e) => ({ top: Math.round(e.getBoundingClientRect().top), width: Math.round(e.getBoundingClientRect().width) })));
+    expect(tiles.length).toBeGreaterThan(3);
+    expect(new Set(tiles.slice(0, 3).map((t) => t.top)).size).toBe(1);
+    expect(tiles[3]!.top).toBeGreaterThan(tiles[0]!.top);
+    const inner = Math.round(c.width - 2 * 28);
+    for (const t of tiles) expect(Math.abs(t.width - (inner - 16) / 3)).toBeLessThanOrEqual(1);
+    // The credit and Review sell share the foot.
+    const foot = page.getByTestId('token-foot');
+    await expect(foot.getByTestId('attribution')).toContainText('Powered by CoinGecko API');
+    const sell = (await foot.getByTestId('sell-action').boundingBox())!;
+    expect(Math.round(sell.width)).toBe(280);
+    expect(Math.round(sell.height)).toBe(56);
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('the chart and its labels stay inside the card, with room for the % labels on the right', async ({ page }) => {
+    const r = walletReport();
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await openToken(page, r, 'DELIA');
+    const chart = page.getByTestId('exit-chart');
+    await expect(chart.locator('svg text').first()).toBeVisible();
+    for (const width of [1024, 1279]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      const out = await chart.evaluate((card) => {
+        const box = card.getBoundingClientRect();
+        const pad = parseFloat(getComputedStyle(card).paddingRight);
+        const svg = card.querySelector('svg')!;
+        const s = svg.getBoundingClientRect();
+        const texts = [...svg.querySelectorAll('text')].map((t) => ({ text: t.textContent ?? '', r: t.getBoundingClientRect() }));
+        const lines = [...svg.querySelectorAll('line')].map((l) => l.getBoundingClientRect());
+        return {
+          pad,
+          svgInside: s.left >= box.left + pad - 0.5 && s.right <= box.right - pad + 0.5,
+          outside: texts.filter((t) => t.r.left < box.left + pad - 0.5 || t.r.right > box.right - pad + 0.5).map((t) => t.text),
+          gutter: Math.round(s.right - Math.max(...lines.map((l) => l.right))),
+        };
+      });
+      expect(out.pad, `${width} px: card padding`).toBe(24);
+      expect(out.svgInside, `${width} px: the chart inside the padding`).toBe(true);
+      expect(out.outside, `${width} px: labels inside the padding`).toEqual([]);
+      expect(out.gutter, `${width} px: gutter for the % labels`).toBeGreaterThanOrEqual(48);
+    }
+  });
+
+  test('‹ › step through the tokens in the table order and stop at the ends', async ({ page }) => {
+    const r = walletReport();
+    const order = tableOrder(r);
+    await mockWallet(page, TEST_WALLET, r);
+    for (const mint of order) {
+      const symbol = r.holdings.find((h) => h.token.mint === mint)!.token.symbol;
+      await mockToken(page, mint, tokenDetail(r, symbol));
+    }
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto(`/w/${TEST_WALLET}/t/${order[0]}`);
+    const prev = page.getByRole('button', { name: 'Previous token' });
+    const next = page.getByRole('button', { name: 'Next token' });
+    await expect(page.getByTestId('token-step')).toHaveText(`1 of ${order.length}`);
+    await expect(prev).toHaveAttribute('aria-disabled', 'true');
+    // Dimmed at the ends: a tap does nothing.
+    await prev.click({ force: true });
+    await page.waitForTimeout(200);
+    await expect(page).toHaveURL(new RegExp(`/t/${order[0]}$`));
+    for (let i = 1; i < order.length; i++) {
+      await next.click();
+      await expect(page).toHaveURL(new RegExp(`/t/${order[i]}$`));
+      await expect(page.getByTestId('token-step')).toHaveText(`${i + 1} of ${order.length}`);
+    }
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(prev).not.toHaveAttribute('aria-disabled');
+    await prev.click();
+    await expect(page).toHaveURL(new RegExp(`/t/${order[order.length - 2]}$`));
+    await expectNoSeriousA11y(page);
+  });
+
+  test('‹ › follow the table’s sort: sorted by If sold now, highest first', async ({ page }) => {
+    const r = walletReport();
+    await mockWallet(page, TEST_WALLET, r);
+    const bySale = r.holdings.filter((h) => h.inTotals).sort((a, b) => (b.sellNowUsd.value ?? -1) - (a.sellNowUsd.value ?? -1));
+    for (const h of bySale) await mockToken(page, h.token.mint, tokenDetail(r, h.token.symbol));
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page.getByTestId('holdings-table').getByRole('button', { name: 'If sold now' }).click();
+    await page.getByTestId('holdings-table').getByRole('link', { name: bySale[0]!.token.name }).click();
+    await expect(page.getByTestId('token-step')).toHaveText(`1 of ${bySale.length}`);
+    await page.getByRole('button', { name: 'Next token' }).click();
+    await expect(page).toHaveURL(new RegExp(`/t/${bySale[1]!.token.mint}$`));
+  });
+
+  test('← All holdings goes back to the wallet at the same scroll position', async ({ page }) => {
+    const r = walletReport();
+    await mockWallet(page, TEST_WALLET, r);
+    const target = r.holdings.find((h) => h.token.symbol === 'Bonk')!;
+    await mockToken(page, target.token.mint, tokenDetail(r, 'Bonk'));
+    await page.setViewportSize({ width: 1024, height: 600 });
+    await page.goto(`/w/${TEST_WALLET}`);
+    const link = page.getByTestId('holdings-table').getByRole('link', { name: target.token.name });
+    await link.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 120));
+    await page.waitForTimeout(200);
+    const y = await page.evaluate(() => window.scrollY);
+    expect(y).toBeGreaterThan(100);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/t/${target.token.mint}$`));
+    await expect(page.getByTestId('exit-chart')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.getByRole('link', { name: 'All holdings' }).click();
+    await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
+    await expect(page.getByTestId('holdings-table')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(Math.round(y));
+  });
+
+  test('1280 px stays as it is: the list beside the panel, closed with ×', async ({ page }) => {
+    const r = walletReport();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openToken(page, r, 'DELIA');
+    await expect(page.getByRole('complementary', { name: 'Token' }).getByTestId('exit-chart')).toBeVisible();
+    await expect(page.getByTestId('holdings-compact')).toBeVisible();
+    await expect(page.getByTestId('token-top-bar')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Close the token panel' })).toBeVisible();
+  });
+});
+
 test.describe('token: engine v2 lines (test data)', () => {
   test('the hero shows "At least" and the route for the size picked, from that quote', async ({ page }) => {
     const r = walletReport();

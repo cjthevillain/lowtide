@@ -144,7 +144,7 @@ export function LoadErrorState({
 export function ReportSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" data-testid="report-loading">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[520px_minmax(0,1fr)] xl:items-start">
         <div className="flex flex-col lg:h-[280px] lg:rounded-card lg:bg-surface-1 lg:p-6">
           <div className="flex flex-col gap-2 px-2 py-8 lg:p-0">
             <span className="text-callout text-fg-2">If sold now</span>
@@ -165,17 +165,18 @@ export function ReportSkeleton() {
             <Skeleton className="h-5 w-full rounded-tile" />
           </div>
         </div>
-        <div className="hidden h-[280px] rounded-card bg-surface-1 p-6 lg:block">
+        {/* The history: a strip under the summary from 1024 px, a card beside it from 1280 px. */}
+        <div className="hidden h-[88px] items-center gap-6 rounded-card bg-surface-1 px-6 lg:flex xl:h-[248px] xl:flex-col xl:items-start xl:p-6">
           <Skeleton className="h-5 w-48 rounded-tile" />
-          <Skeleton className="mt-8 h-36 w-full rounded-tile" />
+          <Skeleton className="h-10 w-40 rounded-tile xl:h-24" />
         </div>
       </div>
       <div className="flex flex-col gap-2">
         <Skeleton className="mx-2 h-6 w-28 rounded-tile lg:hidden" />
         <div className="rounded-card bg-surface-1 px-4 lg:px-6 lg:py-4">
           {[0, 1, 2].map((i) => (
-            <div key={i} className={`flex h-row items-center gap-3 lg:h-13 ${i ? "border-t border-hairline" : ""}`}>
-              <Skeleton className="size-10 rounded-pill lg:size-7" />
+            <div key={i} className={`flex h-row items-center gap-3 lg:h-16 ${i ? "border-t border-hairline" : ""}`}>
+              <Skeleton className="size-10 rounded-pill lg:size-8" />
               <div className="flex flex-1 flex-col gap-2">
                 <Skeleton className="h-4 w-28 rounded-tile" />
                 <Skeleton className="h-4 w-20 rounded-tile lg:hidden" />

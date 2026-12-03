@@ -7,7 +7,7 @@ import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { apiError, emptyReport, exampleReport, nothingQuotedReport, partialReport, retotal, slowReport, staleReport, statesReport, tokenDetail, walletReport } from './app-data';
 import { mockToken, mockWallet, mockWalletSequence } from './app-mock';
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from './app-motion';
-import { formatUsd, pctRealWhole } from '../src/lib/format';
+import { formatUsd, formatUsdWhole, pctRealWhole } from '../src/lib/format';
 import type { WalletReport } from '../src/contracts';
 
 const visible = (page: Page, testId: string) => page.getByTestId(testId).locator('visible=true').first();
@@ -182,11 +182,15 @@ test.describe('wallet report', () => {
     await expectNoSeriousA11y(page);
   });
 
-  test('stale numbers say so and Refresh gets new ones', async ({ page }) => {
+  test('stale numbers say so and Refresh gets new ones', async ({ page }, info) => {
     let calls = 0;
+    // The refresh is a new snapshot, so the history gets a second check.
+    const second = walletReport(1);
+    second.snapshotId = 'snap_e2e_wallet_0002';
+    for (const h of second.holdings) h.snapshotId = second.snapshotId;
     await page.route(`**/api/wallet/${TEST_WALLET}`, (route) => {
       calls += 1;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(calls === 1 ? staleReport() : walletReport(1)) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(calls === 1 ? staleReport() : second) });
     });
     await page.goto(`/w/${TEST_WALLET}`);
     const fresh = visible(page, 'freshness');
@@ -195,6 +199,17 @@ test.describe('wallet report', () => {
     await fresh.getByRole('button', { name: 'Refresh' }).click();
     await expect(visible(page, 'freshness')).toHaveAttribute('data-state', 'live');
     expect(calls).toBe(2);
+    if (info.project.name !== 'desktop') return;
+    // Two checks: the line chart in the card from 1280 px; the strip (1024 to 1279 px) keeps the latest values, no chart.
+    const card = page.getByTestId('history-card');
+    await expect(card).toContainText('History starts today · 2 checks');
+    await expect(card.getByTestId('history-chart').locator('svg')).toHaveCount(1);
+    await page.setViewportSize({ width: 1024, height: 900 });
+    const strip = page.getByTestId('history-strip');
+    await expect(strip).toContainText('History starts today · 2 checks');
+    await expect(strip.getByTestId('history-values')).toContainText(formatUsdWhole(second.totals.ifSoldNowUsd.value!));
+    await expect(strip.locator('svg')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
   });
 
   test('a wallet with no tokens says so and still offers the clean-up (test data)', async ({ page }) => {

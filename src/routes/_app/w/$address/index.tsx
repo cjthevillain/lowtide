@@ -3,13 +3,13 @@
  * Phones: hero, gauge card, the first five rows ("See all"), clean-up. Desktop: hero and history cards, then the table.
  * Speed: the HTML asks for the report itself, the loading hero is in that HTML, and the sheets load when first opened.
  */
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, isWalletAddress } from "@/contracts/client";
 import { earlyWalletScript } from "@/components/app/data/api";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { shortAddress } from "@/lib/format";
-import { useHistory } from "@/components/app/data/session";
+import { saveWalletScroll, useHistory } from "@/components/app/data/session";
 import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
 import { ReportFooter, ReportHeader, ShareButton, reportTitle, useWalletReport } from "@/components/app/report/ReportParts";
 import { useIsDesktop } from "@/components/app/ui/motion";
@@ -53,6 +53,20 @@ function WalletReportPage() {
       void loadCleanup();
     });
   }, [hasReport]);
+
+  // Keep where the page is scrolled to, for "All holdings" on a token page. Read from scroll events, not on the way
+  // out: by then the page below may already be gone and the position cut short.
+  useLayoutEffect(() => {
+    let y = window.scrollY;
+    const onScroll = () => {
+      y = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      saveWalletScroll(address, y);
+    };
+  }, [address]);
 
   // The report view's code starts loading as soon as the page is up (the report itself is already on its way).
   useEffect(() => {

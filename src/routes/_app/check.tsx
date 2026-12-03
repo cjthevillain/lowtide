@@ -14,7 +14,7 @@ import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHea
 import { formatUtc } from "@/lib/format";
 import { api, keys } from "@/components/app/data/api";
 import { useSession } from "@/components/app/data/session";
-import { load, useResource } from "@/components/app/data/store";
+import { load, peek, useResource } from "@/components/app/data/store";
 import { useWalletResource } from "@/components/app/data/wallet";
 import {
   AmountStep,
@@ -98,9 +98,33 @@ function CheckPage() {
     load(keys.check(mint, value), (s) => api.check(mint, value, s), true);
     void navigate({ search: { mint, usd: value } });
   };
-  const pick = (m: string) => {
-    setPicker(false);
+  // A pasted address stays in the sheet ("Checking…") until its token info is here (or has failed, which the page
+  // then explains); a token picked from the list, or one already looked up in this tab, closes the sheet at once.
+  const [checking, setChecking] = useState<string | null>(null);
+  const pick = (m: string, via: "field" | "list") => {
     void navigate({ search: { mint: m } });
+    if (via === "field" && !peek<TokenInfo>(keys.tokenInfo(m))) {
+      setChecking(m);
+      return;
+    }
+    setChecking(null);
+    setPicker(false);
+  };
+  // The check is back: close the sheet (state adjusted while rendering, so the sheet never shows a stale state).
+  if (checking !== null && mint === checking && (infoData !== null || info.status === "error")) {
+    setChecking(null);
+    setPicker(false);
+  }
+  const closePicker = () => {
+    setChecking(null);
+    setPicker(false);
+  };
+  // What is already here about a token, with no new call: the wallet in view's row, or token info from this tab.
+  const atHand = (m: string): TokenChoice | null => {
+    const own = choices.find((c) => c.mint === m);
+    if (own) return own;
+    const cached = peek<TokenInfo>(keys.tokenInfo(m));
+    return cached ? choiceFromInfo(cached) : null;
   };
 
   const note = `Buy and sell quotes: Jupiter${check ? ` · Quoted ${formatUtc(check.snapshotAt)}` : ""}`;
@@ -125,7 +149,9 @@ function CheckPage() {
       )
     ) : null;
 
-  const pickerSheet = <TokenPickerSheet open={picker} onClose={() => setPicker(false)} choices={choices} onPick={pick} />;
+  const pickerSheet = (
+    <TokenPickerSheet open={picker} onClose={closePicker} choices={choices} onPick={pick} checking={checking} known={atHand} />
+  );
   const empty = (
     <EmptyState
       icon="check"

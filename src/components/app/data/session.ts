@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import type { WalletReport } from "@/contracts/client";
+import type { SortKey } from "./report";
 
 export type HistoryPoint = { snapshotId: string; at: string; onScreenUsd: number; ifSoldNowUsd: number };
 
@@ -59,4 +60,52 @@ export function recordCheck(report: WalletReport) {
 const NO_HISTORY: HistoryPoint[] = [];
 export function useHistory(address: string): HistoryPoint[] {
   return useSession((s) => s.history[address] ?? NO_HISTORY);
+}
+
+// ---------------------------------------------------------------- the holdings table's sort
+
+/** How the desktop holdings table is sorted. The token page steps through the tokens (‹ ›) in the same order. */
+export type TableSort = { key: SortKey; dir: "asc" | "desc" };
+let tableSort: TableSort = { key: "pctReal", dir: "asc" };
+const sortListeners = new Set<() => void>();
+const DEFAULT_SORT: TableSort = tableSort;
+
+export function useTableSort(): TableSort {
+  return useSyncExternalStore(
+    (f) => {
+      sortListeners.add(f);
+      return () => sortListeners.delete(f);
+    },
+    () => tableSort,
+    () => DEFAULT_SORT,
+  );
+}
+
+export function setTableSort(next: TableSort) {
+  tableSort = next;
+  sortListeners.forEach((f) => f());
+}
+
+// ---------------------------------------------------------------- the wallet's scroll position
+
+/**
+ * Where the wallet page was scrolled when the person left it, per address, so "All holdings" on a token page goes
+ * back to the same place. In memory only.
+ */
+const walletScroll = new Map<string, number>();
+const restoreOnce = new Set<string>();
+
+export function saveWalletScroll(address: string, y: number) {
+  walletScroll.set(address, y);
+}
+
+/** Ask the wallet page to return to its saved position the next time it shows its report. */
+export function restoreWalletScrollNext(address: string) {
+  restoreOnce.add(address);
+}
+
+/** The position to return to, once (the top when the wallet was never scrolled in this tab), or null when not asked. */
+export function takeWalletScroll(address: string): number | null {
+  if (!restoreOnce.delete(address)) return null;
+  return walletScroll.get(address) ?? 0;
 }
