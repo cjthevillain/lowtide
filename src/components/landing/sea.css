@@ -2766,8 +2766,10 @@ html:has(.sg) {
   width: min(var(--maxw), calc(100% - 2 * var(--gut)));
   margin-inline: auto;
 }
+/* One row, links left and the live line right; when they don't fit, the live line drops under the links (the mock-up). */
 .sg-foot-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px 32px;
@@ -2867,12 +2869,16 @@ html:has(.sg) {
 }
 .sg-wl-credits {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 6px 24px;
+  gap: 6px 16px;
   padding-block: 20px 36px;
   font-size: 13px;
   line-height: 18px;
   color: var(--wl-credit);
+}
+.sg-wl-credits > p:last-child {
+  flex: none;
 }
 .sg-wl-credits a {
   text-decoration: underline 1px;
@@ -2893,7 +2899,8 @@ html:has(.sg) {
     align-items: flex-start;
   }
 }
-/* 768 to 1023: side padding 48; the Product and Learn links wrap as two groups when one line is too narrow. */
+/* 768 to 1023, as the mock-up's T1/T2: the page's side padding (32); 28 under the top line, Product and Learn in two 200 px
+   columns 24 apart, each link a 44 px tap row with its words in the middle; the live line 16 under them. */
 @media (max-width: 1023.98px) {
   .sg-foot {
     --wl-f: 160px;
@@ -2902,37 +2909,14 @@ html:has(.sg) {
     --wl-top: 14px;
     --wl-shift: 3px;
   }
-  .sg-foot-in {
-    width: calc(100% - 96px);
-  }
-  .sg-foot-nav {
-    flex-wrap: wrap;
-    row-gap: 16px;
-  }
-}
-/* Phones: the links in two columns of 44 px tap rows, the live line under them, the credits stacked. */
-@media (max-width: 767.98px) {
-  .sg-foot {
-    --wl-f: 112px;
-    --wl-clip: 96px;
-    --wl-strip: 28px;
-    --wl-top: 26px;
-    --wl-shift: 2px;
-  }
-  .sg-foot-in {
-    width: calc(100% - 2 * var(--gut));
-  }
   .sg-foot-top {
     align-items: stretch;
-    gap: 28px;
-    padding-top: 40px;
+    padding-top: 28px;
   }
   .sg-foot-nav {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, 200px);
     gap: 24px;
-    /* The tap rows reach 12 px past the first and last words, so the words sit where the design puts them. */
-    margin-block: -12px;
   }
   .sg-foot-nav ul {
     flex-direction: column;
@@ -2941,6 +2925,21 @@ html:has(.sg) {
   }
   .sg-foot-nav a {
     padding-block: 12px;
+  }
+}
+/* Phones, as the mock-up's M1/M2: the same rows in two equal columns, the credits stacked. */
+@media (max-width: 767.98px) {
+  .sg-foot {
+    --wl-f: 112px;
+    --wl-clip: 96px;
+    --wl-strip: 28px;
+    --wl-top: 26px;
+    --wl-shift: 2px;
+  }
+  .sg-foot-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sg-foot-nav a {
     white-space: normal;
   }
   .sg-wl-now {
@@ -2948,6 +2947,7 @@ html:has(.sg) {
   }
   .sg-wl-credits {
     flex-direction: column;
+    align-items: stretch;
     padding-block: 16px 32px;
   }
 }

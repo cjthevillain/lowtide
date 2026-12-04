@@ -15,7 +15,7 @@ const SIZES = {
   1440: { font: 280, clip: 200, strip: 64, top: 24, shift: 5, side: 120 },
   1280: { font: 280, clip: 200, strip: 64, top: 24, shift: 5, side: 40 },
   1024: { font: 200, clip: 143, strip: 46, top: 17, shift: 4, side: 32 },
-  768: { font: 160, clip: 114, strip: 37, top: 14, shift: 3, side: 48 },
+  768: { font: 160, clip: 114, strip: 37, top: 14, shift: 3, side: 32 },
   390: { font: 112, clip: 96, strip: 28, top: 26, shift: 2, side: 16 },
 } as const;
 type Width = keyof typeof SIZES;
@@ -208,15 +208,20 @@ test.describe('landing footer: F1 Waterline', () => {
           expect(Math.abs(g.now!.top + g.now!.height / 2 - (g.nav!.top + g.nav!.height / 2)), `${at}: one row`).toBeLessThanOrEqual(1);
           expect(g.now!.right, `${at}: live line on the right`).toBeCloseTo(width - s.side, 0);
           expect(g.nav!.top, `${at}: 56 above the links`).toBeCloseTo(1 + 56, 0);
-        } else if (width >= 768) {
-          // The live line under the links, left-aligned, 16 between.
+        } else if (width >= 1024) {
+          // 1024 to 1279 (no mock-up board): the live line under the links, left-aligned, 16 between.
           expect(g.now!.left, `${at}: left-aligned`).toBeCloseTo(g.nav!.left, 0);
           expect(g.now!.top - g.nav!.bottom, `${at}: 16 between`).toBeCloseTo(16, 0);
         } else {
-          // Phones: Product and Learn in two columns of 44 px tap rows; the live line 28 under the last word.
+          // Tablets and phones (mock-up T1 and M1): Product and Learn in two columns 24 apart (200 px wide on tablets),
+          // each link a 44 px tap row with no gap between rows; the live line 28 under the last word.
           for (const l of g.links) expect(l.height, `${at}: tap row`).toBeGreaterThanOrEqual(44);
+          for (let i = 1; i < PRODUCT.length; i++) expect(g.links[i]!.top - g.links[i - 1]!.top, `${at}: rows`).toBeCloseTo(44, 0);
           expect(g.links[PRODUCT.length]!.left, `${at}: Learn column`).toBeGreaterThan(g.links[0]!.right);
+          expect(g.links[PRODUCT.length]!.left - g.links[0]!.right, `${at}: 24 between the columns`).toBeCloseTo(24, 0);
+          if (width === 768) expect(g.links[0]!.width, `${at}: 200 px columns`).toBeCloseTo(200, 0);
           expect(g.links[0]!.top + 12, `${at}: 40 above the first word`).toBeCloseTo(1 + 40, 0);
+          expect(g.now!.left, `${at}: live line left-aligned`).toBeCloseTo(g.nav!.left, 0);
           expect(g.now!.top - (lastWord.bottom - 12), `${at}: 28 above the live line`).toBeCloseTo(28, 0);
         }
         // The clip sits right under the link row.
@@ -239,6 +244,66 @@ test.describe('landing footer: F1 Waterline', () => {
     await expect(foot.getByText('Real sell quotes for any Solana wallet')).toHaveCount(0);
     for (const h of ['Product', 'Learn']) await expect(foot.getByText(h, { exact: true })).toHaveCount(0);
     expect(unexpected(errors)).toEqual([]);
+  });
+
+  test("matches the mock-up's S11 frames (4 Dec) at 1440, 768 and 390: where each part starts, the gaps and the footer's height", async ({ page }, testInfo) => {
+    /**
+     * From the top of the footer (its 1 px top line included), as the mock-up's D1, T1 and M1 lay them out: the first link
+     * box, the live line, the clip, the water (the 1.5 px line, then the strip), the credits, the whole footer.
+     */
+    const MOCKUP = {
+      1440: { link: 57, now: 58, clip: 77, water: 277, credits: 362.5, height: 416.5 },
+      768: { link: 29, now: 221, clip: 239, water: 353, credits: 411.5, height: 465.5 },
+      390: { link: 29, now: 221, clip: 239, water: 335, credits: 380.5, height: 472.5 },
+    } as const;
+    await mockLanding(page);
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    for (const width of testInfo.project.name === 'mobile' ? ([390] as const) : ([1440, 768] as const)) {
+      const at = `${width}`;
+      const p = MOCKUP[width];
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await waitForLine(page);
+      const g = await geometry(page);
+      const f = await page.getByTestId('s11').evaluate((el) => {
+        const top = el.getBoundingClientRect().top;
+        return {
+          height: el.getBoundingClientRect().height,
+          wrap: getComputedStyle(el.querySelector('.sg-foot-top')!).flexWrap,
+          credits: [...el.querySelectorAll('.sg-wl-credits > p')].map((c) => {
+            const b = c.getBoundingClientRect();
+            return { top: b.top - top, bottom: b.bottom - top, left: b.left, right: b.right };
+          }),
+        };
+      });
+      expect(g.links[0]!.top, `${at}: first link`).toBeCloseTo(p.link, 1);
+      expect(g.now!.top, `${at}: live line`).toBeCloseTo(p.now, 1);
+      expect(g.clip.top, `${at}: clip`).toBeCloseTo(p.clip, 1);
+      expect(g.water.top, `${at}: water`).toBeCloseTo(p.water, 1);
+      expect(f.credits[0]!.top, `${at}: credits`).toBeCloseTo(p.credits, 1);
+      expect(f.height, `${at}: footer height`).toBeCloseTo(p.height, 1);
+      const side = SIZES[width].side;
+      if (width === 1440) {
+        // One row that wraps when it doesn't fit; the links 28 apart, 15/20.
+        expect(f.wrap, at).toBe('wrap');
+        for (let i = 1; i < g.links.length; i++) expect(g.links[i]!.left - g.links[i - 1]!.right, `${at}: 28 between links`).toBeCloseTo(28, 0);
+        for (const l of g.links) expect(l.height, `${at}: 20 px line`).toBeCloseTo(20, 1);
+      } else {
+        // The Learn column 24 after the Product column: 200 px columns on tablets, two equal columns on phones.
+        const col = width === 768 ? 200 : (width - 2 * side - 24) / 2;
+        expect(g.links[PRODUCT.length]!.left, `${at}: Learn column`).toBeCloseTo(side + col + 24, 0);
+        for (const l of g.links) expect(l.height, `${at}: 44 px rows`).toBeCloseTo(44, 1);
+      }
+      // The credits: one row on desktops and tablets (the note on the right edge), stacked 6 apart on phones, where the
+      // first line wraps after "Balances:" as on M1.
+      if (width === 390) {
+        expect(f.credits[0]!.bottom - f.credits[0]!.top, `${at}: two lines`).toBeCloseTo(36, 1);
+        expect(f.credits[1]!.top - f.credits[0]!.bottom, `${at}: 6 between`).toBeCloseTo(6, 1);
+      } else {
+        expect(f.credits[1]!.top, `${at}: one row`).toBeCloseTo(f.credits[0]!.top, 1);
+        expect(f.credits[1]!.right, `${at}: note on the right`).toBeCloseTo(width - side, 0);
+      }
+    }
   });
 
   test('the live line rounds the % down', async ({ page }) => {
