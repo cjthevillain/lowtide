@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { NO_SCRIPT_LINE } from '../src/components/landing/NoScript';
-import { expect, expectNoSeriousA11yWithoutScripts, revealAll, settled, test } from './fixtures';
+import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT } from '../src/contracts/constants';
+import { expect, expectNoSeriousA11yWithoutScripts, readOut, revealAll, settled, test } from './fixtures';
 import { fixture, mockLanding, unexpected } from './landing-mock';
 
 /**
@@ -18,6 +19,8 @@ const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's11'];
 const amount = (s: string) => Number(s.replace(/[^0-9.]/g, ''));
 /** The Sea glass text-2 colour of each scheme (sea.css). */
 const TEXT_2 = { light: 'rgb(59, 63, 73)', dark: 'rgb(201, 205, 212)' } as const;
+/** The S8 band is dark in both schemes; its text-2 is the dark scheme's. */
+const BAND_TEXT_2 = TEXT_2.dark;
 
 /** WCAG contrast of an element's text colour on the first solid background behind it (its own or an ancestor's). */
 const contrastOnSurface = (el: Locator) =>
@@ -39,7 +42,7 @@ const contrastOnSurface = (el: Locator) =>
     return (hi! + 0.05) / (lo! + 0.05);
   });
 
-/** The heights of the windows with live numbers: the hero peek, the S4 window, the S7 share cards (0 when not shown). */
+/** The heights of the windows with live numbers: the hero peek, the S4 window, the S7 share cards, the S8 receipt (0 when not shown). */
 const windowHeights = (page: Page) =>
   page.evaluate(() => {
     const at: Record<string, string> = {
@@ -47,6 +50,7 @@ const windowHeights = (page: Page) =>
       app: '[data-testid="s4"] .sg-win',
       'share wide': '[data-testid="s7"] [data-testid="share-card-wide"]',
       'share square': '[data-testid="s7"] [data-testid="share-card-square"]',
+      receipt: '[data-testid="s8"] [data-testid="receipt"]',
     };
     return Object.fromEntries(Object.entries(at).map(([k, sel]) => [k, document.querySelector(sel)?.getBoundingClientRect().height ?? -1]));
   });
@@ -143,7 +147,7 @@ test.describe('landing motion', () => {
       }
     });
 
-    test('each live slot shows one still line instead of placeholders: centred, 15/22 in text-2, every window at its loaded height', async ({
+    test('each live slot shows one still line instead of placeholders: centred, 15/22 in text-2, every window at its loaded height; no Example chip, no busy slot, and the S4 source line says the quotes load with JavaScript', async ({
       page,
       browser,
       baseURL,
@@ -167,16 +171,18 @@ test.describe('landing motion', () => {
           }
           await expect(loaded.getByTestId('peek-value')).toHaveText(IF_SOLD);
 
-          // The hero peek, the S4 window's body, the S7 share card's middle (and the square card's, from 1280).
+          // The hero peek, the S4 window's body, the S7 share card's middle (and the square card's, from 1280), the S8 receipt.
           const slots = page.locator('.sg-live').locator('visible=true');
-          await expect(slots, at).toHaveCount(width >= 1280 ? 4 : 3);
+          await expect(slots, at).toHaveCount(width >= 1280 ? 5 : 4);
+          await expect(page.getByTestId('receipt'), at).toHaveClass(/\bsg-live\b/);
           for (const slot of await slots.all()) {
             const line = slot.locator(':scope > noscript > .sg-nojs');
             await expect(line, at).toHaveText(NO_SCRIPT_LINE);
             await expect(line, at).toBeVisible();
             await expect(line, at).toHaveCSS('font-size', '15px');
             await expect(line, at).toHaveCSS('line-height', '22px');
-            await expect(line, at).toHaveCSS('color', TEXT_2[scheme]);
+            const onBand = await slot.evaluate((el) => !!el.closest('.sg-band'));
+            await expect(line, at).toHaveCSS('color', onBand ? BAND_TEXT_2 : TEXT_2[scheme]);
             // Centred: the words sit in the middle of the slot, both ways.
             const off = await slot.evaluate((el) => {
               const box = el.getBoundingClientRect();
@@ -197,6 +203,37 @@ test.describe('landing motion', () => {
           expect(await asking.count(), at).toBeGreaterThan(0);
           for (const t of await asking.all()) await expect(t, at).toBeHidden();
           for (const t of await page.getByTestId('s7').getByText('Not available').all()) await expect(t, at).toBeHidden();
+          // S8: no placeholder and no "Asking…" in the receipt, only the line.
+          const receipt = page.getByTestId('receipt');
+          await expect(receipt.locator('.sg-skel').locator('visible=true'), at).toHaveCount(0);
+          await expect(receipt.getByText('Asking for live sell quotes'), at).toBeHidden();
+          expect(await receipt.innerText(), at).toBe(NO_SCRIPT_LINE);
+          // Read out: every shown slot's line is in the browser's accessibility tree (the hero peek's first), and
+          // nothing in the page is marked busy.
+          const shown = await page.locator('.sg-live').evaluateAll((els) => els.map((el) => el.checkVisibility()));
+          const read = await readOut(page, '.sg-live', NO_SCRIPT_LINE);
+          expect(read.length, at).toBe(shown.length);
+          expect((await readOut(page, '[data-testid="peek"]', NO_SCRIPT_LINE))[0], `${at}: hero peek read out`).toBeGreaterThan(0);
+          shown.forEach((on, i) => (on ? expect(read[i], `${at}: slot ${i} read out`).toBeGreaterThan(0) : expect(read[i], `${at}: slot ${i}`).toBe(0)));
+          await expect(page.locator('[aria-busy]'), at).toHaveCount(0);
+
+          // The hero's Example chip is not shown (its numbers never load).
+          await expect(page.getByTestId('example-chip'), at).toBeHidden();
+          await expect(page.getByTestId('example-chip'), at).toHaveCSS('display', 'none');
+
+          // The S4 source line: "quotes load with JavaScript" in place of "quoted live", the credit as it is.
+          const src = page.getByTestId('s4').locator('.sg-src');
+          expect((await src.innerText()).replace(/\s+/g, ' '), at).toBe(
+            `Example basket · real tokens, example sizes · quotes load with JavaScript · ${COINGECKO_ATTRIBUTION_TEXT} · Sell quotes: Jupiter`,
+          );
+          expect(await readOut(page, '[data-testid="s4"] .sg-src', 'quotes load with JavaScript'), at).toEqual([1]);
+          expect(await readOut(page, '[data-testid="s4"] .sg-src', 'quoted live'), at).toEqual([0]);
+          await expect(src.getByText('quoted live'), at).toBeHidden();
+          const credit = src.getByRole('link', { name: 'CoinGecko API' });
+          await expect(credit, at).toBeVisible();
+          await expect(credit, at).toHaveAttribute('href', COINGECKO_API_URL);
+          await expect(credit, at).toHaveAttribute('target', '_blank');
+          await expect(credit, at).toHaveAttribute('rel', 'noopener noreferrer');
 
           // Every window keeps the height it has once the live numbers are in.
           const off = await windowHeights(page);

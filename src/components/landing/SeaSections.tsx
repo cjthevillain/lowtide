@@ -11,7 +11,8 @@ import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { formatLoss } from "@/lib/format";
 import { Credit, SourceLine } from "./CreditLine";
 import { utcDay, utcTime } from "./format-time";
-import { quotesIn, useLive, type Live } from "./live";
+import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
+import { NoScriptLine } from "./NoScript";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "./research";
 import { ArcGauge, ArrowIcon, Cents, CheckIcon, Count, Kicker, PillIcon, SeaLockup, SeaMark, SeaPill, money, pctRealWords } from "./SeaParts";
 import { settle, useArmed } from "./sea-motion";
@@ -461,6 +462,7 @@ export function SeaMore() {
 
 export function SeaShare() {
   const { report } = useLive();
+  const busy = useLiveBusy();
   const pct = sharePct(report.state === "ready" ? report.data : null);
   return (
     <section id="share" className="sg-sec sg-share" aria-labelledby="sg-share-title" data-testid="s7">
@@ -486,9 +488,9 @@ export function SeaShare() {
             </ul>
           </div>
           <div className="sg-share-cards" data-reveal="group">
-            <ShareCard pct={pct} variant="wide" ri={0} live />
+            <ShareCard pct={pct} variant="wide" ri={0} live busy={busy} />
             <span className="sg-only-d" data-ri="1">
-              <ShareCard pct={pct} variant="square" live />
+              <ShareCard pct={pct} variant="square" live busy={busy} />
             </span>
             <ul className="sg-bullets sg-bullets-acc sg-only-m">
               {["Wide for X, square for chats", "The link is a Solana Action (Blink) too"].map((t) => (
@@ -512,6 +514,7 @@ export function SeaShare() {
 // ---------------------------------------------------------------- S8 nothing hidden
 
 function Receipt({ report }: { report: Live<WalletReport> }) {
+  const busy = useLiveBusy();
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
   const loading = report.state === "loading";
@@ -521,7 +524,7 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
   const about = p && "priceLag" in p ? p.priceLag : false;
   const loss = (x: number | null | undefined) => (x == null ? NOT_AVAILABLE : formatLoss(x));
   return (
-    <div className="sg-receipt" data-testid="receipt" data-reveal="group">
+    <div className="sg-receipt sg-live" data-testid="receipt" data-reveal="group" aria-busy={busy}>
       <p className="sg-rc-head" data-ri="0">
         <span>Example basket</span>
         <span>
@@ -535,7 +538,7 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           ) : r ? (
             quotesIn(r)
           ) : loading ? (
-            "Asking for live sell quotes…"
+            <span className="sg-rc-wait">Asking for live sell quotes…</span>
           ) : (
             NOT_AVAILABLE
           )}
@@ -582,6 +585,7 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
         <span className="sg-only-d">Each part is rounded to the cent, so they can differ from the total by 1¢.</span>
         <span className="sg-only-m">Parts are rounded to the cent, so they can differ from the total by 1¢.</span>
       </p>
+      <NoScriptLine />
     </div>
   );
 }

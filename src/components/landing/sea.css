@@ -2425,6 +2425,10 @@ html:has(.sg) {
 .sg-card-mid .sg-nojs {
   padding: 0;
 }
+/* S8's receipt sits on the dark band in both schemes: the band's text-2. */
+.sg-band .sg-nojs {
+  color: #c9cdd4;
+}
 
 /* ---------------------------------------------------------------- S8 nothing hidden */
 

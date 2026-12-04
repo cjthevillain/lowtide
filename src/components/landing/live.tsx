@@ -8,6 +8,7 @@
  * and asks again for the same snapshot (`?snapshot=<id>`) after `progress.pollAfterMs` until every quote is in.
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useHydrated } from "@/components/app/ui/motion";
 import { EXAMPLE_ADDRESS, SOURCE_LABEL, type ApiError, type WalletReport } from "@/contracts/client";
 
 /** Why live numbers are missing: the per-visitor limit (429), a source that is down (503), no network, or anything else. */
@@ -157,6 +158,18 @@ export function useLive(): LiveValue {
   const v = useContext(LiveContext);
   if (!v) throw new Error("useLive outside LiveExampleProvider");
   return v;
+}
+
+/**
+ * aria-busy for a live slot: true while the example loads or fills in, cleared once it is in, has failed or has stopped
+ * asking. Only ever set in the browser (from the first render after hydration), so the server HTML, which is the whole
+ * page without JavaScript, never marks a slot busy and screen readers read its still line (NoScript.tsx).
+ */
+export function useLiveBusy(): true | undefined {
+  const { report } = useLive();
+  const inBrowser = useHydrated();
+  const busy = report.state === "loading" || (report.state === "ready" && report.filling);
+  return inBrowser && busy ? true : undefined;
 }
 
 /** "4 of 6 quotes in" while a partial report fills in. */

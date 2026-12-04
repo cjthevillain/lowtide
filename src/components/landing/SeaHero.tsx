@@ -17,7 +17,7 @@ import { formatLoss } from "@/lib/format";
 import { AskBox } from "./AskBox";
 import { Credit } from "./CreditLine";
 import { utcTime } from "./format-time";
-import { quotesIn, useLive, type Live } from "./live";
+import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NavConnect } from "./NavConnect";
 import { NoScriptLine } from "./NoScript";
 import { wholePct } from "./pct";
@@ -372,11 +372,11 @@ function Draining({ report, going, onDone }: { report: Live<WalletReport> & { st
 }
 
 function PeekCard({ report }: { report: Live<WalletReport> }) {
-  const busy = report.state === "loading" || (report.state === "ready" && report.data.progress.complete === false);
+  const busy = useLiveBusy();
   const ref = useRef<HTMLDivElement>(null);
   const [phase, rest] = usePeekDrain(report, ref);
   return (
-    <div className="sg-peek sg-live" data-testid="peek" aria-busy={busy || undefined} role="group" aria-label="Example basket, live" ref={ref}>
+    <div className="sg-peek sg-live" data-testid="peek" aria-busy={busy} role="group" aria-label="Example basket, live" ref={ref}>
       <div className="sg-peek-l">
         {phase !== "rest" && report.state === "ready" ? (
           <Draining report={report} going={phase === "drain"} onDone={rest} />

@@ -10,14 +10,14 @@
  * (120 ms), then the new one fades in and rises 8 (200 ms). Under reduced motion the tabs switch instantly. Without
  * JavaScript the selected tab draws its own pill.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { networkFeePerSale } from "@/components/app/data/report";
 import { formatLoss, formatSol } from "@/lib/format";
 import { SourceLine } from "./CreditLine";
-import { quotesIn, useLive, type Live } from "./live";
-import { NoScriptLine } from "./NoScript";
+import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
+import { NoScriptLine, NoScriptSwap } from "./NoScript";
 import { wholePct } from "./pct";
 import { GaugeCard, SummaryHead } from "./SeaHero";
 import { Kicker, Logo, SeaPill, money } from "./SeaParts";
@@ -168,10 +168,18 @@ function ShareView({ report }: { report: Live<WalletReport> }) {
   );
 }
 
-/** "Example basket · real tokens, example sizes · quoted 3 Dec 16:37 UTC" (or how far the quotes are). */
-function sourceText(report: Live<WalletReport>): string {
+/**
+ * "Example basket · real tokens, example sizes · quoted 3 Dec 16:37 UTC" (or how far the quotes are). While it loads,
+ * "quoted live"; without JavaScript (it never loads), "quotes load with JavaScript" in its place.
+ */
+function sourceText(report: Live<WalletReport>): ReactNode {
   const head = "Example basket · real tokens, example sizes";
-  if (report.state === "loading") return `${head} · quoted live`;
+  if (report.state === "loading")
+    return (
+      <>
+        {head} · <NoScriptSwap js="quoted live" off="quotes load with JavaScript" />
+      </>
+    );
   if (report.state === "unavailable") return `${head} · ${NOT_AVAILABLE}`;
   const r = report.data;
   if (!r.progress.complete) return `${head} · ${quotesIn(r)}`;
@@ -181,6 +189,7 @@ function sourceText(report: Live<WalletReport>): string {
 
 export function SeaApp() {
   const { report } = useLive();
+  const busy = useLiveBusy();
   const { origin } = landing.useLoaderData();
   const [tab, setTab] = useState<Tab>("wallet");
   // The view on show: it follows the selected tab after the old one has faded out (at once without motion).
@@ -310,7 +319,7 @@ export function SeaApp() {
         </div>
         {S4_TABS ? (
           <>
-            <div role="tabpanel" id="sg-panel-wallet" aria-labelledby="sg-tab-wallet" hidden={view !== "wallet"} className={`${panelClass("wallet")} sg-live`}>
+            <div role="tabpanel" id="sg-panel-wallet" aria-labelledby="sg-tab-wallet" hidden={view !== "wallet"} className={`${panelClass("wallet")} sg-live`} aria-busy={busy}>
               <WalletView report={report} onShare={() => pick("share", true)} />
               <NoScriptLine />
             </div>
@@ -319,7 +328,7 @@ export function SeaApp() {
             </div>
           </>
         ) : (
-          <div className="sg-panel sg-live" data-testid="app-wallet">
+          <div className="sg-panel sg-live" data-testid="app-wallet" aria-busy={busy}>
             <WalletView report={report} />
             <NoScriptLine />
           </div>

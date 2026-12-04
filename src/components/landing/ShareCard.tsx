@@ -20,9 +20,9 @@ export function sharePct(r: WalletReport | null): SharePct | null {
 
 /**
  * `ri`: its place in a reveal group (sea-motion.ts), when it is one. `live`: a live slot of its own (S7), so without
- * JavaScript its middle shows the still line (NoScript.tsx).
+ * JavaScript its middle shows the still line (NoScript.tsx); `busy` marks that middle busy while the example loads.
  */
-export function ShareCard({ pct, variant, ri, live }: { pct: SharePct | null; variant: "wide" | "square"; ri?: number; live?: boolean }) {
+export function ShareCard({ pct, variant, ri, live, busy }: { pct: SharePct | null; variant: "wide" | "square"; ri?: number; live?: boolean; busy?: true }) {
   const headline = pct ? shareHeadline({ pct: wholePct(pct.pct), example: true, about: pct.about }) : `This example basket: ${NOT_AVAILABLE}.`;
   const wide = variant === "wide";
   return (
@@ -32,7 +32,7 @@ export function ShareCard({ pct, variant, ri, live }: { pct: SharePct | null; va
         <SeaMark size={wide ? 22 : 16} />
         lowtide
       </span>
-      <span className={live ? "sg-card-mid sg-live" : "sg-card-mid"}>
+      <span className={live ? "sg-card-mid sg-live" : "sg-card-mid"} aria-busy={live ? busy : undefined}>
         <span className="sg-card-gauge">
           <ArcGauge pct={pct?.pct ?? null} about={pct?.about} size={wide ? 128 : 72} stroke={wide ? 9 : 6} />
           {wide ? <small aria-hidden="true">% real</small> : null}

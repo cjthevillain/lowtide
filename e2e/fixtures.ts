@@ -96,3 +96,25 @@ export async function expectNoSeriousA11yWithoutScripts(page: Page) {
   );
   expectNoSerious(violations);
 }
+
+/**
+ * For each element that matches `selector`, how many nodes in its part of Chromium's accessibility tree a screen reader
+ * can read with exactly this accessible name (0 when the element is not shown). Playwright's aria snapshot leaves out
+ * everything inside <noscript>, even on a page without JavaScript where the browser draws and exposes it; this asks the
+ * browser's own tree instead.
+ */
+export async function readOut(page: Page, selector: string, name: string): Promise<number[]> {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+    const counts: number[] = [];
+    for (const nodeId of nodeIds) {
+      const { nodes } = await cdp.send('Accessibility.queryAXTree', { nodeId, accessibleName: name });
+      counts.push(nodes.filter((n) => !n.ignored).length);
+    }
+    return counts;
+  } finally {
+    await cdp.detach();
+  }
+}

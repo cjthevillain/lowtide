@@ -6,7 +6,7 @@ import { S4_TABS } from '../src/components/landing/landing-flags';
 import { NO_SCRIPT_LINE } from '../src/components/landing/NoScript';
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from '../scripts/ci/copy-rules.mjs';
-import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
+import { TEST_WALLET, expect, expectNoSeriousA11y, readOut, test } from './fixtures';
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from './landing-mock';
 
 const isPoll = (u: URL) => u.pathname === '/api/wallet/example-basket' && u.searchParams.has('snapshot');
@@ -97,7 +97,7 @@ test.describe('landing (Sea glass)', () => {
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test('with JavaScript the still line for JavaScript-off is never drawn or read, and the placeholders show as before while the snapshot loads', async ({ page, errors }, testInfo) => {
+  test('with JavaScript the still line for JavaScript-off is never drawn or read, the placeholders, chip and source line show as before, and each live slot is busy only while the snapshot loads', async ({ page, errors }, testInfo) => {
     await mockLanding(page);
     const isFirst = (u: URL) => u.pathname === '/api/wallet/example-basket';
     const held: Route[] = [];
@@ -107,6 +107,9 @@ test.describe('landing (Sea glass)', () => {
       await expect(page.getByText(NO_SCRIPT_LINE), when).toHaveCount(0);
       expect(await page.locator('body').innerText(), when).not.toContain('load with JavaScript');
       expect(await page.locator('body').ariaSnapshot(), when).not.toContain('load with JavaScript');
+      // Nor in the browser's own accessibility tree (which, unlike the aria snapshot, would show <noscript> content).
+      expect(await readOut(page, 'body', NO_SCRIPT_LINE), when).toEqual([0]);
+      expect(await readOut(page, 'body', 'quotes load with JavaScript'), when).toEqual([0]);
       // The JavaScript-off style never applies: every live slot's content is drawn.
       for (const el of await page.locator('.sg-live > :not(noscript)').all()) await expect(el, when).toHaveCSS('visibility', 'visible');
     };
@@ -117,16 +120,37 @@ test.describe('landing (Sea glass)', () => {
     await expect(peek.getByText('Example · Asking for live sell quotes…')).toBeVisible();
     if (testInfo.project.name === 'desktop') await expect(page.getByTestId('app-wallet').getByRole('cell', { name: 'Asking for live sell quotes…' })).toBeVisible();
     await expect(page.getByTestId('share-card-wide').first()).toContainText('This example basket: Not available.');
+    await expect(page.getByTestId('receipt').locator('.sg-skel').first()).toBeVisible();
+    await expect(page.getByTestId('receipt').getByText('Asking for live sell quotes…')).toBeVisible();
+    // The Example chip shows as before, its numbers still loading.
+    const chip = page.getByTestId('example-chip');
+    await expect(chip).toBeVisible();
+    await expect(chip.locator('.sg-skel').first()).toBeVisible();
+    // The S4 source line says "quoted live" while the snapshot loads.
+    const src = page.getByTestId('s4').locator('.sg-src');
+    expect((await src.innerText()).replace(/\s+/g, ' ')).toBe('Example basket · real tokens, example sizes · quoted live · Powered by CoinGecko API · Sell quotes: Jupiter');
+    // Busy from the browser while it loads: the hero peek, the S4 window's body, the S7 cards' middles, the S8 receipt.
+    const slots = { peek, s4: page.getByTestId('s4').locator('.sg-live'), receipt: page.getByTestId('receipt') };
+    for (const [k, el] of Object.entries(slots)) await expect(el, k).toHaveAttribute('aria-busy', 'true');
+    for (const el of await page.getByTestId('s7').locator('.sg-live').all()) await expect(el, 's7').toHaveAttribute('aria-busy', 'true');
     await neverThere('while loading');
     await page.unroute(isFirst);
     for (const r of held) await r.fallback();
     await expect(page.getByTestId('peek-value')).toHaveText(IF_SOLD);
     await neverThere('once loaded');
+    // Cleared once the numbers are in; the chip and the source line read as before.
+    await expect(page.locator('.sg [aria-busy]')).toHaveCount(0);
+    await expect(chip).toHaveText(`ExampleA ${fixture.holdings.length}-token basket is ${PCT}% real →`);
+    await expect(src).toContainText(/^Example basket · real tokens, example sizes · quoted \d{1,2} [A-Z][a-z]{2} \d\d:\d\d UTC · Powered by CoinGecko API/);
+    expect(await src.innerText()).not.toContain('load with JavaScript');
     expect(unexpected(errors)).toEqual([]);
-    // The server HTML carries the line (hero, S4, both S7 cards) and its style, both only for a browser without JavaScript.
+    // The server HTML carries the line (hero, S4, both S7 cards, S8), its style and the S4 source line's words, all
+    // only for a browser without JavaScript, and marks nothing busy.
     const html = await (await page.request.get('/')).text();
-    expect(html.match(/<noscript><span class="sg-nojs">/g)).toHaveLength(4);
+    expect(html.match(/<noscript><span class="sg-nojs">/g)).toHaveLength(5);
     expect(html.match(/<noscript><style>/g)).toHaveLength(1);
+    expect(html.match(/<span class="sg-js">quoted live<\/span><noscript>quotes load with JavaScript<\/noscript>/g)).toHaveLength(1);
+    expect(html).not.toContain('aria-busy');
   });
 
   test('every status pill carries a word, not colour alone', async ({ page }) => {
@@ -280,6 +304,8 @@ test.describe('landing (Sea glass)', () => {
     await expect(page.getByTestId('app-value')).toHaveText('Not available');
     await expect(page.getByTestId('receipt')).toContainText('Not available');
     for (const id of ['peek', 'receipt']) await expect(page.getByTestId(id)).not.toContainText('$0.00');
+    // Failed is not busy: no live slot stays marked.
+    await expect(page.locator('.sg [aria-busy]')).toHaveCount(0);
     set('ready');
     await peek.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByTestId('peek-value')).toHaveText(IF_SOLD);
