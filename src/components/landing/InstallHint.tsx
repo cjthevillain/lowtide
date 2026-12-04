@@ -70,13 +70,17 @@ function isStandalone(): boolean {
 }
 
 export function IosInstallHint() {
-  const [show, setShow] = useState(false);
-  // While it shows, the page keeps room for it at the end, so the footer's last line can scroll clear of it.
+  // "off": not on the page. "shown". "waiting": a phone held sideways with the footer out of view: the hint is on the
+  // page but hidden, so its room at the end is already there when the footer comes into view and the hint shows (a
+  // jump straight to the end would otherwise find the last line under it until the next scroll).
+  const [mode, setMode] = useState<"off" | "waiting" | "shown">("off");
+  // While it is on the page, the page keeps room for it at the end, so the footer's last line can scroll clear of it.
   const ref = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
+  const onPage = mode !== "off";
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!show || !el) return;
+    if (!onPage || !el) return;
     const measure = () => setRoom(Math.ceil(window.innerHeight - el.getBoundingClientRect().top) + 12);
     measure();
     const ro = new ResizeObserver(measure);
@@ -86,7 +90,7 @@ export function IosInstallHint() {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [show]);
+  }, [onPage]);
   const dismissed = useRef(false);
   useEffect(() => {
     try {
@@ -97,7 +101,7 @@ export function IosInstallHint() {
     const sideways = matchMedia(PHONE_LANDSCAPE);
     let pastHero = false;
     let footerInView = false;
-    const update = () => setShow(!dismissed.current && (sideways.matches ? footerInView : pastHero));
+    const update = () => setMode(dismissed.current ? "off" : sideways.matches ? (footerInView ? "shown" : "waiting") : pastHero ? "shown" : "off");
     const onScroll = () => {
       if (window.scrollY > window.innerHeight * 0.9) {
         pastHero = true;
@@ -121,10 +125,10 @@ export function IosInstallHint() {
       sideways.removeEventListener("change", update);
     };
   }, []);
-  if (!show) return null;
+  if (!onPage) return null;
   const dismiss = () => {
     dismissed.current = true;
-    setShow(false);
+    setMode("off");
     try {
       localStorage.setItem(DISMISSED, "1");
     } catch {
@@ -135,7 +139,16 @@ export function IosInstallHint() {
     <>
       {/* No transition: the room appears at once (reduced motion would otherwise give it a tiny one). */}
       <div className="lt-hint-room" aria-hidden="true" style={{ height: room, transition: "none" }} />
-      <div className="lt-hint" role="dialog" aria-label="Add Lowtide to your Home Screen" ref={ref} data-testid="install-hint">
+      <div
+        className="lt-hint"
+        role="dialog"
+        aria-label="Add Lowtide to your Home Screen"
+        ref={ref}
+        data-testid="install-hint"
+        style={mode === "waiting" ? { visibility: "hidden" } : undefined}
+        aria-hidden={mode === "waiting" ? true : undefined}
+        inert={mode === "waiting" ? true : undefined}
+      >
         <img src="/brand/icon-192.png" alt="" width={40} height={40} loading="lazy" decoding="async" />
         <p>
           <b>Add Lowtide to your Home Screen.</b> Tap <Icon name="share" size={16} style={{ display: "inline", verticalAlign: "-3px" }} title="Share" /> Share,

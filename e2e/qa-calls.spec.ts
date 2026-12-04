@@ -91,32 +91,31 @@ test.describe('14 · the Home Screen hint', () => {
     await ready();
     await pastHero();
     await page.waitForTimeout(400);
-    await expect(hint).toHaveCount(0);
+    await expect(hint).toBeHidden();
     await toEnd();
     await expect(hint).toBeVisible();
     b = (await hint.boundingBox())!;
     expect([Math.round(b.x), Math.round(b.width)]).toEqual([212, 420]);
-    // The footer's last line stays clear of it.
+    // A jump straight to the end: the footer's last line is already clear of it (its room was there before it showed).
     const last = page.getByTestId('s11').getByText('Estimates only. Not advice.');
-    await toEnd();
-    await page.waitForTimeout(200);
-    expect((await last.boundingBox())!.y + (await last.boundingBox())!.height).toBeLessThanOrEqual(b.y);
+    const lb = (await last.boundingBox())!;
+    expect(lb.y + lb.height).toBeLessThanOrEqual(b.y);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(hint).toHaveCount(0);
+    await expect(hint).toBeHidden();
 
     // Dismiss is kept: not again at the end, nor after a reload.
     await toEnd();
     await hint.getByRole('button', { name: 'Dismiss' }).click();
-    await expect(hint).toHaveCount(0);
+    await expect(hint).toBeHidden();
     await page.evaluate(() => window.scrollTo(0, 0));
     await toEnd();
     await page.waitForTimeout(400);
-    await expect(hint).toHaveCount(0);
+    await expect(hint).toBeHidden();
     await page.reload();
     await ready();
     await toEnd();
     await page.waitForTimeout(400);
-    await expect(hint).toHaveCount(0);
+    await expect(hint).toBeHidden();
   });
 });
 
