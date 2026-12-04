@@ -3,6 +3,7 @@
  * S1 is SeaHero.tsx, S4 SeaApp.tsx, S5 SeaChapters.tsx.
  * Live values come from the example snapshot (live.tsx); the study figures from research.ts.
  * Motion: data-reveal and data-ri mark what reveals as it scrolls in (sea-motion.ts); the rest is in sea.css.
+ * The S11 footer is F1 "Waterline" (chosen 4 Dec): links and the live "Low tide now" line, then the word cut by the water.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -13,8 +14,9 @@ import { Credit, SourceLine } from "./CreditLine";
 import { utcDay, utcTime } from "./format-time";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine } from "./NoScript";
+import { wholePct } from "./pct";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "./research";
-import { ArcGauge, ArrowIcon, Cents, CheckIcon, Count, Kicker, PillIcon, SeaLockup, SeaMark, SeaPill, money, pctRealWords } from "./SeaParts";
+import { ArcGauge, ArrowIcon, Cents, CheckIcon, Count, Kicker, PillIcon, SeaMark, SeaPill, money, pctRealWords } from "./SeaParts";
 import { settle, useArmed } from "./sea-motion";
 import { ShareCard, sharePct } from "./ShareCard";
 import { exitDoorRows, quotedAt, stepRows } from "./sea-view";
@@ -753,59 +755,82 @@ export function SeaQuestions() {
   );
 }
 
-// ---------------------------------------------------------------- S11 footer
+// ---------------------------------------------------------------- S11 footer: F1 "Waterline"
 
+/**
+ * "Low tide now: the example basket is 81% real · 16:37 UTC": the hero's snapshot (no call of its own), the % rounded
+ * down. Shown once every quote is in. While it loads, or if it fails or has no %, the line keeps its height at opacity 0
+ * and says nothing (never a 0). Without JavaScript it is not shown at all (NoScript.tsx).
+ */
+function TideNow() {
+  const { report } = useLive();
+  const r = report.state === "ready" && report.data.progress.complete ? report.data : null;
+  const p = r?.totals.pctReal;
+  if (!r || p?.value == null) return <p className="sg-wl-now" data-state="wait" data-testid="tide-now" aria-hidden="true" />;
+  const about = "priceLag" in p ? p.priceLag : false;
+  return (
+    <p className="sg-wl-now" data-state="ready" data-testid="tide-now">
+      <i className="sg-wl-dot" aria-hidden="true" />
+      <span>
+        Low tide now: the example basket is {about ? "≈" : ""}
+        {wholePct(p.value)}% real · {utcTime(quotedAt(r))} UTC
+      </span>
+    </p>
+  );
+}
+
+/**
+ * One big "lowtide" cut by a waterline. Above the line it is text, read once; the copy below it, in the water, is decor
+ * drawn by CSS (its letters at 22% are not text to read, so no contrast check counts them). Both copies rise into their
+ * clips together as the footer comes in (data-reveal="word", sea-motion.ts and sea.css).
+ */
 export function SeaFooter() {
   return (
     <footer className="sg-foot" data-testid="s11" data-reveal="word">
-      <div className="sg-in">
-        <div className="sg-foot-top">
-          <div className="sg-foot-brand">
-            <SeaLockup width={91} />
-            <p>What’s your wallet really worth? Real sell quotes for any Solana wallet.</p>
-          </div>
-          <nav className="sg-foot-cols" aria-label="Footer">
-            <div>
-              <p className="sg-foot-h">Product</p>
-              <ul>
-                <li>
-                  <Link to="/w">Check a wallet</Link>
-                </li>
-                <li>
-                  <Link to="/check">Check before you buy</Link>
-                </li>
-                <li>
-                  <Link to="/watch">Watch</Link>
-                </li>
-                <li>
-                  <a href="#share">Share</a>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <p className="sg-foot-h">Learn</p>
-              <ul>
-                <li>
-                  <Link to="/how">How we calculate</Link>
-                </li>
-                <li>
-                  <a href="#research">What we found</a>
-                </li>
-                <li>
-                  <a href="#faq">Questions</a>
-                </li>
-              </ul>
-            </div>
-          </nav>
+      <div className="sg-foot-in sg-foot-top">
+        <nav className="sg-foot-nav" aria-label="Footer">
+          <ul>
+            <li>
+              <Link to="/w">Check a wallet</Link>
+            </li>
+            <li>
+              <Link to="/check">Check before you buy</Link>
+            </li>
+            <li>
+              <Link to="/watch">Watch</Link>
+            </li>
+            <li>
+              <a href="#share">Share</a>
+            </li>
+          </ul>
+          <ul className="sg-foot-learn">
+            <li>
+              <Link to="/how">How we calculate</Link>
+            </li>
+            <li>
+              <a href="#research">What we found</a>
+            </li>
+            <li>
+              <a href="#faq">Questions</a>
+            </li>
+          </ul>
+        </nav>
+        <TideNow />
+      </div>
+      <div className="sg-wl-clip" data-testid="wl-clip">
+        <p className="sg-wl-word sg-wl-ink">lowtide</p>
+      </div>
+      <div className="sg-wl-water" data-testid="wl-water">
+        <div className="sg-wl-strip" aria-hidden="true">
+          <span className="sg-wl-word sg-wl-glass" />
         </div>
-        <div className="sg-foot-bottom">
+        <div className="sg-foot-in sg-wl-credits">
           <p>
             <Credit balances />
           </p>
           <p>Estimates only. Not advice.</p>
         </div>
       </div>
-      <div className="sg-foot-word" aria-hidden="true" />
     </footer>
   );
 }

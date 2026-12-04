@@ -79,7 +79,10 @@ html:has(.sg) {
   --g-track: #ededE8;
   --g-value: #101114;
   --s6: #f6f6f2;
-  --word: #ededE8;
+  --wl-band: #ddf3ec;
+  --wl-line: #0f766e;
+  --wl-glass: #0f766e;
+  --wl-credit: #0b5e57;
   --band: #101114;
   --band-bd: #101114;
   --band-in: #1a1c21;
@@ -169,7 +172,10 @@ html:has(.sg) {
     --g-track: #2a2e35;
     --g-value: #f3f4f1;
     --s6: #1d2025;
-    --word: #1d2025;
+    --wl-band: #0f2722;
+    --wl-line: #3bc4a0;
+    --wl-glass: #5fd3bd;
+    --wl-credit: #7fe0c4;
     --band: #15171b;
     --band-bd: #2a2e35;
     --band-in: #1d2025;
@@ -2739,96 +2745,225 @@ html:has(.sg) {
   transition: opacity 200ms var(--glide) 60ms;
 }
 
-/* ---------------------------------------------------------------- S11 footer */
+/* ---------------------------------------------------------------- S11 footer: F1 "Waterline" (chosen 4 Dec)
+   One big "lowtide" cut by a teal waterline: above the line the word in text-1, below it the same letters in teal at
+   22% inside the water band, where the credits sit. The two copies share one font size, line height and top, so their
+   baselines meet at the line; the copy in the water sits a little to the right, like light bending in water.
+   Sizes by width (font / clip above the line / water strip / text top / shift): 280/200/64/24/5 from 1280,
+   200/143/46/17/4 from 1024, 160/114/37/14/3 from 768, 112/96/28/26/2 below (28.7vw below 390, the rest in step). */
 
 .sg-foot {
+  --wl-f: 280px;
+  --wl-clip: 200px;
+  --wl-strip: 64px;
+  --wl-top: 24px;
+  --wl-shift: 5px;
+  --wl-rule: 1.5px;
   border-top: 1px solid var(--div2);
-  padding-top: 64px;
   overflow: clip;
+}
+.sg-foot-in {
+  width: min(var(--maxw), calc(100% - 2 * var(--gut)));
+  margin-inline: auto;
 }
 .sg-foot-top {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 48px;
+  gap: 16px 32px;
+  padding-top: 56px;
 }
-.sg-foot-brand {
+.sg-foot-nav,
+.sg-foot-nav ul {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 380px;
+  gap: 28px;
 }
-.sg-foot-brand p {
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--t2);
-}
-.sg-foot-cols {
-  display: flex;
-  gap: 80px;
-}
-.sg-foot-cols > div {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.sg-foot-h {
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--t3);
-}
-.sg-foot-cols ul {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.sg-foot-cols li {
-  line-height: 20px;
-}
-.sg-foot-cols a {
+.sg-foot-nav a {
+  display: block;
   font-size: 15px;
   line-height: 20px;
-}
-.sg-foot-cols a {
+  white-space: nowrap;
   transition: color 160ms var(--glide);
 }
+.sg-foot-learn a {
+  color: var(--t3);
+}
 @media (hover: hover) {
-  .sg-foot-cols a:hover {
+  .sg-foot-nav a:hover {
     color: var(--acc);
   }
 }
-.sg-foot-bottom {
+/* "Low tide now: the example basket is 81% real · 16:37 UTC", from the hero's snapshot. Its height is kept while the
+   snapshot loads (or if it fails), drawn at opacity 0; without JavaScript it is not shown (NoScript.tsx). */
+.sg-wl-now {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 48px;
-  padding-top: 20px;
-  border-top: 1px solid var(--div2);
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 18px;
   font-size: 13px;
   line-height: 18px;
-  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+  color: var(--acc);
+  white-space: nowrap;
 }
-.sg-foot-word {
+.sg-wl-now[data-state="wait"] {
+  opacity: 0;
+  visibility: hidden;
+}
+.sg-wl-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.sg-wl-clip,
+.sg-wl-strip {
   position: relative;
-  height: 210px;
-  margin-top: 56px;
-  overflow: hidden;
+  overflow: clip;
 }
-.sg-foot-word::after {
-  content: "lowtide";
+.sg-wl-clip {
+  height: var(--wl-clip);
+}
+.sg-wl-strip {
+  height: var(--wl-strip);
+}
+.sg-wl-word {
   position: absolute;
   left: 0;
   right: 0;
-  top: 0;
-  text-align: center;
-  font-size: 300px;
-  line-height: 300px;
+  top: var(--wl-top);
+  font-size: var(--wl-f);
+  line-height: var(--wl-f);
   font-weight: 600;
   letter-spacing: -0.06em;
-  color: var(--word);
+  text-align: center;
   white-space: nowrap;
+  color: var(--t1);
+}
+/* The same line box as above the water, moved up by the clip and the waterline: the letters carry on under it. The
+   word here is drawn by CSS: decor, not text. */
+.sg-wl-glass {
+  top: calc(var(--wl-top) - var(--wl-clip) - var(--wl-rule));
+  left: var(--wl-shift);
+  right: calc(-1 * var(--wl-shift));
+  color: var(--wl-glass);
+  opacity: 0.22;
+}
+.sg-wl-glass::before {
+  content: "lowtide" / "";
+}
+.sg-wl-water {
+  background: var(--wl-band);
+}
+/* The waterline: a box of its own, not a border, so its 1.5 px is never rounded and the two copies stay joined. */
+.sg-wl-water::before {
+  content: "";
+  display: block;
+  height: var(--wl-rule);
+  background: var(--wl-line);
+}
+.sg-wl-credits {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding-block: 20px 36px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--wl-credit);
+}
+.sg-wl-credits a {
+  text-decoration: underline 1px;
+  text-underline-position: from-font;
+}
+
+/* 1024 to 1279: the live line goes under the links, as on tablets. */
+@media (max-width: 1279.98px) {
+  .sg-foot {
+    --wl-f: 200px;
+    --wl-clip: 143px;
+    --wl-strip: 46px;
+    --wl-top: 17px;
+    --wl-shift: 4px;
+  }
+  .sg-foot-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+/* 768 to 1023: side padding 48; the Product and Learn links wrap as two groups when one line is too narrow. */
+@media (max-width: 1023.98px) {
+  .sg-foot {
+    --wl-f: 160px;
+    --wl-clip: 114px;
+    --wl-strip: 37px;
+    --wl-top: 14px;
+    --wl-shift: 3px;
+  }
+  .sg-foot-in {
+    width: calc(100% - 96px);
+  }
+  .sg-foot-nav {
+    flex-wrap: wrap;
+    row-gap: 16px;
+  }
+}
+/* Phones: the links in two columns of 44 px tap rows, the live line under them, the credits stacked. */
+@media (max-width: 767.98px) {
+  .sg-foot {
+    --wl-f: 112px;
+    --wl-clip: 96px;
+    --wl-strip: 28px;
+    --wl-top: 26px;
+    --wl-shift: 2px;
+  }
+  .sg-foot-in {
+    width: calc(100% - 2 * var(--gut));
+  }
+  .sg-foot-top {
+    align-items: stretch;
+    gap: 28px;
+    padding-top: 40px;
+  }
+  .sg-foot-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    /* The tap rows reach 12 px past the first and last words, so the words sit where the design puts them. */
+    margin-block: -12px;
+  }
+  .sg-foot-nav ul {
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+  }
+  .sg-foot-nav a {
+    padding-block: 12px;
+    white-space: normal;
+  }
+  .sg-wl-now {
+    white-space: normal;
+  }
+  .sg-wl-credits {
+    flex-direction: column;
+    padding-block: 16px 32px;
+  }
+}
+/* Below 390 the word scales with the screen (28.7vw), and the clip, strip, top and shift with it. The live line takes
+   two lines there, so two are kept for it while the snapshot loads. */
+@media (max-width: 389.98px) {
+  .sg-foot {
+    --wl-f: 28.7vw;
+    --wl-clip: calc(var(--wl-f) * 96 / 112);
+    --wl-strip: calc(var(--wl-f) * 28 / 112);
+    --wl-top: calc(var(--wl-f) * 26 / 112);
+    --wl-shift: calc(var(--wl-f) * 2 / 112);
+  }
+  .sg-wl-now {
+    min-height: 36px;
+  }
 }
 
 /* the iOS add-to-home-screen hint, in Sea glass colours */
@@ -3676,63 +3811,6 @@ html:has(.sg) {
   .sg-qa-in > p {
     padding: 8px 18px 20px;
   }
-
-  /* S11: 36 top, 16 between rows, the wordmark 220 inside a 150 clip */
-  .sg-foot {
-    padding-top: 36px;
-  }
-  .sg-foot-top {
-    flex-direction: column;
-    gap: 16px;
-  }
-  .sg-foot-brand {
-    width: auto;
-    gap: 16px;
-  }
-  .sg-foot-brand p {
-    font-size: 15px;
-    line-height: 22px;
-  }
-  .sg-foot .sg-lockup {
-    width: 112px;
-    height: auto;
-  }
-  .sg-foot-cols {
-    gap: 24px;
-    padding: 8px 0 4px;
-  }
-  .sg-foot-cols > div {
-    flex: 0 1 150px;
-    min-width: 0;
-    gap: 4px;
-  }
-  .sg-foot-cols > div:first-child {
-    flex-basis: 159px;
-  }
-  .sg-foot-cols ul {
-    gap: 0;
-  }
-  .sg-foot-cols a {
-    display: block;
-    font-size: 15px;
-    line-height: 44px;
-  }
-  .sg-foot-bottom {
-    flex-direction: column;
-    gap: 16px;
-    margin-top: 16px;
-    border-top: 0;
-    padding-top: 0;
-    font-size: 12px;
-  }
-  .sg-foot-word {
-    height: 150px;
-    margin-top: 24px;
-  }
-  .sg-foot-word::after {
-    font-size: 220px;
-    line-height: 220px;
-  }
 }
 
 /* Tablet only (768 to 1023): the hero and app glows sit where the mock-up tablet artboards put them. */
@@ -3952,15 +4030,6 @@ html:has(.sg) {
   /* S9 */
   .sg-qs-in {
     gap: 20px;
-  }
-
-  /* S11: the wordmark 120 inside an 84 clip */
-  .sg-foot-word {
-    height: 84px;
-  }
-  .sg-foot-word::after {
-    font-size: 120px;
-    line-height: 120px;
   }
 }
 
@@ -4595,13 +4664,14 @@ html.lt-motion .sg-receipt[data-rvg="in"] .sg-rc-rule::before {
   animation: sg-grow-x 400ms var(--settle) 280ms backwards;
 }
 
-/* S11: the wordmark rises into its clip from 40% down (30% on phones) over 1000 ms, when the footer's top passes 90%. */
+/* S11: both copies of the word (above and below the waterline) rise into their clips together, from 40% down (30% on
+   phones) over 1000 ms, when the footer's top passes 90%, so the letters stay joined. The water band does not move. */
 @media screen {
-  html.lt-motion .sg-foot[data-rw="wait"] .sg-foot-word::after {
+  html.lt-motion .sg-foot[data-rw="wait"] .sg-wl-word {
     translate: 0 var(--word-from);
   }
 }
-html.lt-motion .sg-foot[data-rw="in"] .sg-foot-word::after {
+html.lt-motion .sg-foot[data-rw="in"] .sg-wl-word {
   animation: sg-word 1000ms var(--settle) backwards;
 }
 

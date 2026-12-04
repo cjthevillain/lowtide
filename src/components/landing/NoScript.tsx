@@ -1,7 +1,8 @@
 /**
  * Without JavaScript the live example never loads, so the landing's live slots (the hero peek, the S4 window's body,
  * the S7 share cards' middle and the S8 receipt) would keep their placeholders for ever. Instead each slot shows one
- * still line, the hero's Example chip is not shown, and the S4 source line says the quotes load with JavaScript.
+ * still line, the hero's Example chip is not shown, the S4 source line says the quotes load with JavaScript, and the
+ * footer's "Low tide now" line is not shown.
  *
  * All of it sits in <noscript>, so with JavaScript on the browser never draws it or reads it out: nothing changes.
  *  - NoScriptStyle: inside each slot (`.sg-live`), hides what is there but keeps its space, so the window keeps its
@@ -23,6 +24,8 @@ const CSS = [
   ".sg-hchip,.sg-js{display:none}",
   // On phones the receipt's "Asking for live sell quotes…" takes a second line where the loaded time takes one.
   ".sg-rc-wait{display:none}",
+  // The footer's "Low tide now" line needs the live example: not shown at all, and its space goes too.
+  ".sg-wl-now{display:none}",
 ].join("");
 
 /** Rendered once, inside the landing's root. */

@@ -380,8 +380,9 @@ test.describe('landing (Sea glass)', () => {
         expect(Math.round(text.width)).toBe(290);
         expect(ui.x).toBeGreaterThanOrEqual(text.x + text.width - 1);
       }
-      // The footer wordmark is cut off by a 150 px box.
-      expect(Math.round((await box('.sg-foot-word')).height)).toBe(150);
+      // The footer word (F1 Waterline) is 160 px, cut by the waterline 114 px down its clip.
+      await expect(page.locator('.sg-wl-ink')).toHaveCSS('font-size', '160px');
+      expect(Math.round((await box('.sg-wl-clip')).height)).toBe(114);
     }
   });
 
