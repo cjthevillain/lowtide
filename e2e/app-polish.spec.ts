@@ -53,6 +53,29 @@ test.describe('watch with no wallet in view', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the loading state holds the cards’ shape: the credit starts where it ends up, below the fold on phones and tablets', async ({ page, browser, baseURL }, info) => {
+    test.skip(info.project.name === 'mobile', 'one window, resized through every size');
+    // The server renders the loading state (the watches live on the device). Without JavaScript it stays on screen.
+    const ssr = await browser.newContext({ baseURL, javaScriptEnabled: false, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const first = await ssr.newPage();
+    await mockWatchApi(page, { config: watchConfig() });
+    const creditTop = (p: Page) => p.evaluate(() => Math.round([...document.querySelectorAll('#main footer')].at(-1)!.getBoundingClientRect().top + window.scrollY));
+    for (const [width, height] of [[320, 568], [375, 667], [390, 844], [768, 1024], [1024, 768], [1280, 800], [1440, 900]] as const) {
+      const at = `${width}×${height}`;
+      for (const p of [first, page]) {
+        await p.setViewportSize({ width, height });
+        await p.goto('/watch');
+      }
+      await expect(first.getByTestId('watch-loading'), at).toBeVisible();
+      await expect(page.getByTestId('watch-pick'), at).toBeVisible();
+      const [loading, loaded] = [await creditTop(first), await creditTop(page)];
+      if (loaded > height) expect(loading, `${at}: the credit starts below the fold, as it ends up`).toBeGreaterThan(height);
+      // Where the cards and the skeleton share their heights, the credit does not move at all.
+      if (width !== 320) expect(Math.abs(loaded - loading), `${at}: the credit at ${loading} while loading, ${loaded} loaded`).toBeLessThanOrEqual(2);
+    }
+    await ssr.close();
+  });
+
   test('the example rows say they are examples; the starting rules are off and only their switches dim', async ({ page }) => {
     const api = await mockWatchApi(page, { config: watchConfig() });
     await page.goto('/watch');

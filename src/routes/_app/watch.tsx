@@ -156,14 +156,19 @@ function WatchPage() {
     </header>
   );
 
-  // Until the browser has read this device's watches, the page holds its shape.
+  // Until the browser has read this device's watches, the page holds its shape: the same grid and card heights as
+  // Watch with no wallet in view (what a fresh tab shows), so the credit under it starts where it ends up (below the
+  // fold on phones and tablets) and nothing moves when the cards land.
   if (ids === null || (statesKey && states.status === "loading" && !states.data && !inView)) {
     return (
       <>
         {header}
-        <div className="flex flex-col gap-6" aria-busy="true" data-testid="watch-loading">
-          <Skeleton className="h-48 w-full rounded-card" />
-          <Skeleton className="h-32 w-full rounded-card" />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]" aria-busy="true" data-testid="watch-loading">
+          <div className="flex flex-col gap-6">
+            <Skeleton className="h-[276px] w-full rounded-card sm:h-[200px] lg:h-[248px] xl:h-[200px]" />
+            <Skeleton className="h-[486px] w-full rounded-card sm:h-[320px] lg:h-[546px] xl:h-[320px]" />
+          </div>
+          <Skeleton className="h-[440px] w-full rounded-card sm:h-[424px] lg:h-[440px]" />
         </div>
         {/* The server renders this state (the watches live on the device), so the credit is in the first HTML. */}
         <footer className="mt-auto pt-6">{credit}</footer>
