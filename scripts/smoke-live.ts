@@ -209,7 +209,11 @@ try {
     const p = await get(path, 'text/html');
     const text = visibleText(p.text);
     check(`page ${path}: 200 HTML`, p.status === 200 && /<html/i.test(p.text), `status ${p.status} ${p.error ?? ''}`);
-    check(`page ${path}: "${COINGECKO_ATTRIBUTION_TEXT}" credit, linked`, text.includes(COINGECKO_ATTRIBUTION_TEXT) && p.text.includes(`href="${COINGECKO_API_URL}"`));
+    // A wallet page arrives as its loading skeleton (no figures yet): its credit comes with the report or its error, so
+    // nothing moves when the data lands. Every page that arrives with CoinGecko figures carries the linked credit.
+    const credited = text.includes(COINGECKO_ATTRIBUTION_TEXT) && p.text.includes(`href="${COINGECKO_API_URL}"`);
+    const skeletonOnly = path.startsWith('/w/') && /aria-busy="true"/.test(p.text) && !/\$\d/.test(text);
+    check(`page ${path}: "${COINGECKO_ATTRIBUTION_TEXT}" credit, linked${!credited && skeletonOnly ? ' (arrives with the data: the page is a loading skeleton with no figures)' : ''}`, credited || skeletonOnly);
     check(`page ${path}: security headers`, !!p.headers.get('content-security-policy') && p.headers.get('x-content-type-options') === 'nosniff');
     noBannedWords(`page ${path}`, [text]);
     if (path.includes(TEST_WALLET)) check(`page ${path}: no recorded example data`, !/real quotes recorded/i.test(text));
