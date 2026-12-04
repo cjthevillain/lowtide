@@ -242,17 +242,18 @@ function ConnectSheet() {
 
 /**
  * A wallet's 32 px tile: the icon the wallet gives itself when it has one, else our copy of a known wallet's logo, else
- * the wallet's first letter (a wallet we do not know that gives no icon).
+ * the wallet's first letter (a wallet we do not know that gives no icon). The tile is behind every icon in both
+ * themes, so detected icons and our copies look like one set; in light it has the logo ring.
  */
 function WalletLogo({ name, icon }: { name: string; icon?: string }) {
   const src = icon || KNOWN.find((k) => k.name === name)?.logo;
   if (!src) return <WalletInitial name={name} />;
-  return <img src={src} alt="" width={32} height={32} decoding="async" className="size-8 shrink-0 rounded-tile bg-surface-1" />;
+  return <img src={src} alt="" width={32} height={32} decoding="async" className="lt-logo-ring size-8 shrink-0 rounded-tile bg-surface-1" />;
 }
 
 function WalletInitial({ name }: { name: string }) {
   return (
-    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-tile bg-surface-1 text-callout font-semibold text-fg-1">
+    <span aria-hidden className="lt-logo-ring flex size-8 shrink-0 items-center justify-center rounded-tile bg-surface-1 text-callout font-semibold text-fg-1">
       {name.charAt(0)}
     </span>
   );

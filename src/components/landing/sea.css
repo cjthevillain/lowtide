@@ -1,6 +1,8 @@
 /*
  * Sea glass landing styles (route "/" only, linked from its head). Every colour is a variable on the .sg root: light
- * by default, dark under prefers-color-scheme: dark. Nothing here reaches the app screens, which keep Midnight.
+ * by default, dark under :root[data-theme="dark"], which the head script sets before the first paint from the
+ * visitor's pick or, on Auto, the device (src/lib/theme.ts). Without JavaScript there is no data-theme and a copy of
+ * the dark block under prefers-color-scheme: dark follows the device. Nothing here reaches the app screens.
  * Layout: desktop from 1024 px (1200 content, 120 px section padding), the phone layout below 768 and the phone
  * layout widened from 768 to 1023 (content up to 704). The aurora is radial gradients, not blur filters.
  * Motion: the last part of this file (with sea-motion.ts); hover, press and focus sit with each part.
@@ -28,8 +30,12 @@ html:has(.sg) {
   background: #fafaf7;
   color-scheme: light;
 }
+:root[data-theme="dark"]:has(.sg) {
+  background: #0c0d10;
+  color-scheme: dark;
+}
 @media (prefers-color-scheme: dark) {
-  html:has(.sg) {
+  :root:not([data-theme]):has(.sg) {
     background: #0c0d10;
     color-scheme: dark;
   }
@@ -132,8 +138,87 @@ html:has(.sg) {
   color-scheme: light;
 }
 
+/* Dark: the theme the head script set (a pick, or the device on Auto). */
+:root[data-theme="dark"] .sg {
+  --page: #0c0d10;
+  --card: #15171b;
+  --chip: #1d2025;
+  --div: #2a2e35;
+  --div2: #2a2e35;
+  --ctl: #33373f;
+  --strong: #4a505a;
+  --t1: #f3f4f1;
+  --t2: #c9cdd4;
+  --t3: #a4aab5;
+  --nl: #c4c8d0;
+  --acc: #5fd3bd;
+  --water: #5fd3bd;
+  --btn-bg: #f3f4f1;
+  --btn-t: #0c0d10;
+  --btn-hover: #ffffff;
+  /* The mock-up's dark boards show the cents at full strength. */
+  --cents: #f3f4f1;
+  --up-bg: #0f2722;
+  --up-bd: #1e4a40;
+  --up-t: #7fe0c4;
+  --up-r: #3bc4a0;
+  --warn-bg: #2b2111;
+  --warn-bd: #4e3a17;
+  --warn-t: #f4be5e;
+  --warn-r: #e0a23a;
+  --down-bg: #2e1614;
+  --down-bd: #5a2722;
+  --down-t: #ff9b8f;
+  --down-r: #f0705f;
+  --n-bg: #1d2025;
+  --n-bd: #33373f;
+  --n-t: #c4c8d0;
+  --n-r: #a4aab5;
+  --n-track: #33373f;
+  --bar-k: #f3f4f1;
+  --bar-s: #e0a23a;
+  --bar-n: #f0705f;
+  --a1: 30, 107, 95;
+  --a2: 54, 67, 143;
+  --a3: 122, 78, 42;
+  --g-track: #2a2e35;
+  --g-value: #f3f4f1;
+  --s6: #1d2025;
+  --wl-band: #0f2722;
+  --wl-line: #3bc4a0;
+  --wl-glass: #5fd3bd;
+  --wl-credit: #7fe0c4;
+  --band: #15171b;
+  --band-bd: #2a2e35;
+  --band-bw: 1px;
+  --band-t: #f3f4f1;
+  --band-in: #1d2025;
+  --band-line: #2a2e35;
+  --ch1: linear-gradient(135deg, #11332c 0%, #121f1c 55%, #121619 100%);
+  --ch1-bd: #1e4a40;
+  --ch1-l: #5fd3bd;
+  --ch2: linear-gradient(135deg, #1b2147 0%, #161a2e 55%, #13151c 100%);
+  --ch2-bd: #2c3566;
+  --ch2-l: #aeb8ff;
+  --ch3: linear-gradient(135deg, #36250f 0%, #221b14 55%, #16151a 100%);
+  --ch3-bd: #4e3a17;
+  --ch3-l: #f4be5e;
+  --st1: linear-gradient(160deg, #11302a, #141c1b);
+  --st2: linear-gradient(160deg, #1b2045, #16182a);
+  --st3: linear-gradient(160deg, #34240f, #1d1915);
+  --push-bg: #1d2025e6;
+  --push-bd: #4e3a17;
+  --tog-off: #3b3f46;
+  --knob: #0c0d10;
+  --knob-off: #c5c8cf;
+  --pic-bg: #f3f4f1;
+  --pic-ring: #0c0d10;
+  --pic-water: #7ed0be;
+  color-scheme: dark;
+}
+/* Without JavaScript nothing sets data-theme: the device decides. The same values as the block above. */
 @media (prefers-color-scheme: dark) {
-  .sg {
+  :root:not([data-theme]) .sg {
     --page: #0c0d10;
     --card: #15171b;
     --chip: #1d2025;
@@ -736,6 +821,81 @@ html:has(.sg) {
 @media (hover: hover) {
   .sg-nav-links a:hover {
     color: var(--t1);
+  }
+}
+
+/* The theme switch (K1 A, ThemeButton.tsx): 8 px left of Connect wallet at every width. It hangs off Connect wallet's
+   box and takes no room in the nav, so the links stay where the mock-up's boards put them, with or without JavaScript. */
+.sg-nav-end {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sg-theme {
+  position: absolute;
+  inset-block: 0;
+  right: calc(100% + 8px);
+  margin-block: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ctl);
+  border-radius: 999px;
+  color: var(--t1);
+  transition:
+    background-color 160ms var(--glide),
+    border-color 160ms var(--glide),
+    scale 100ms var(--glide);
+}
+.sg-theme svg {
+  grid-area: 1 / 1;
+}
+/* A moon on a light page, a sun on a dark one: from the first paint, before the page's code runs. */
+.sg-theme-sun,
+:root[data-theme="dark"] .sg-theme-moon {
+  display: none;
+}
+:root[data-theme="dark"] .sg-theme-sun {
+  display: block;
+}
+/* Focus: a 2 px accent ring with a 2 px gap in the page colour (the outline stays for forced colours). */
+.sg-theme:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 2px var(--page),
+    0 0 0 4px var(--acc);
+}
+/* The tip, centred 8 px under the button on hover (desktop only). It repeats the button's name, so screen readers
+   skip it. */
+.sg-tip {
+  position: absolute;
+  top: calc(50% + 30px);
+  right: calc(100% + 30px);
+  translate: 50% 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #101114;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .sg-theme:hover {
+    background: var(--chip);
+    border-color: var(--strong);
+  }
+  .sg-theme:hover + .sg-tip {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 120ms var(--glide) 400ms,
+      visibility 0s 400ms;
   }
 }
 
@@ -4301,6 +4461,14 @@ html:has(.sg) {
   .sg-tab {
     padding: 0 6px;
   }
+  /* The nav: logo, theme switch and Connect wallet fit side by side down to 320 (logo 92 wide, the button 12 px in). */
+  .sg-nav .sg-lockup {
+    width: 92px;
+    height: auto;
+  }
+  .sg-nav .sg-btn {
+    padding: 0 12px;
+  }
 }
 
 /* Narrow desktop (1024 to 1279): the share card has room for the wide card only. */
@@ -4911,7 +5079,8 @@ html.lt-motion .sg-foot[data-rw="in"] .sg-wl-word {
 .sg-btn:active,
 .sg-chip:active,
 .sg-go:active,
-.sg-hchip:active {
+.sg-hchip:active,
+.sg-theme:active {
   scale: 0.98;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -4919,6 +5088,7 @@ html.lt-motion .sg-foot[data-rw="in"] .sg-wl-word {
   .sg-chip:active,
   .sg-go:active,
   .sg-hchip:active,
+  .sg-theme:active,
   .sg-link:hover svg,
   .sg-go:hover svg {
     scale: none;

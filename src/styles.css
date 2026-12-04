@@ -53,6 +53,11 @@
   --color-pressed: #c9c9ce; /* primary button, pressed */
   --color-on-light: #000000; /* text on primary button, accent chip, toast */
   --color-transparent: transparent;
+  --color-scrim: rgb(0 0 0 / 0.72); /* .lt-sheet::backdrop */
+  --color-accent-line: rgb(98 224 255 / 0.6); /* exit door line */
+  --color-accent-glow: rgb(98 224 255 / 0.16); /* curve glow, gauge glow */
+  --color-scrub: rgb(244 244 246 / 0.7); /* chart scrub line */
+  --color-logo-ring: transparent; /* token logos, wallet logo tiles */
 
   /* ---- type ---- */
   --font-*: initial;
@@ -119,8 +124,21 @@
   --breakpoint-lg: 64rem;
 }
 
-/* The same tokens as plain CSS variables, for inline SVG, canvas code and third-party widgets. */
+/*
+ * Light and dark (4 Dec 2026; behaviour in src/lib/theme.ts). The values above are Midnight, the dark theme
+ * and the look without JavaScript. The head script puts data-theme="light" or "dark" on <html> before the first
+ * paint; light is one block of overrides (b). A nested data-theme="dark" (the Share sheet's card preview) re-declares
+ * every Midnight value (c), and the --lt-* aliases sit on every theme root so a nested one re-resolves them (d).
+ */
 :root {
+  --lt-dot-glow: drop-shadow(0 0 6px rgb(98 224 255 / 0.6));
+  --lt-live-glow: 0 0 6px rgb(91 227 154 / 0.6);
+  color-scheme: dark;
+}
+
+/* d. The same tokens as plain CSS variables, for inline SVG, canvas code and third-party widgets. */
+:root,
+[data-theme] {
   --lt-bg: var(--color-bg);
   --lt-surface-1: var(--color-surface-1);
   --lt-surface-2: var(--color-surface-2);
@@ -136,7 +154,112 @@
   --lt-down: var(--color-down);
   --lt-warn: var(--color-warn);
   --lt-icon-stroke: 1.75;
+}
+
+/* b. Light. Contrast is the worst case across the page and the three surfaces. */
+:root[data-theme="light"],
+[data-theme="light"] {
+  --color-bg: #fafaf7;
+  --color-surface-1: #f2f2ee;
+  --color-surface-2: #eaeae5;
+  --color-surface-3: #e1e1dc;
+  --color-hairline: #dcdcd6;
+  --color-control: #767b86; /* 3.23:1 */
+  --color-fg-1: #101114; /* 14.39:1 */
+  --color-fg-2: #3b3f49; /* 8.03:1 */
+  --color-fg-3: #5b606c; /* 4.80:1 */
+  --color-fg-dim: #80858f; /* 3.54:1 on page; dim cents only, as in dark */
+  --color-accent: #086a86; /* 4.69:1; white on it 6.15:1 */
+  --color-up: #13713f; /* 4.62:1 */
+  --color-down: #b42318; /* 5.01:1 */
+  --color-warn: #8a4b00; /* 5.18:1 */
+  --color-up-tint: #e6f6f1; /* up on it 5.44:1 */
+  --color-warn-tint: #fff4e0; /* warn on it 6.24:1 */
+  --color-down-tint: #fdecea; /* down on it 5.75:1 */
+  --color-accent-tint: #e1f1f6; /* accent on it 5.30:1 */
+  --color-pressed: #2b2e35;
+  --color-on-light: #ffffff; /* the name stays: text on a filled button */
+  --color-scrim: rgb(16 17 20 / 0.32);
+  --color-accent-line: rgb(8 106 134 / 0.55);
+  --color-accent-glow: rgb(8 106 134 / 0.12);
+  --color-scrub: rgb(16 17 20 / 0.55);
+  --color-logo-ring: rgb(16 17 20 / 0.08);
+  --lt-dot-glow: none;
+  --lt-live-glow: 0 0 6px rgb(19 113 63 / 0.35);
+  color-scheme: light;
+}
+[data-theme="light"] .lt-live-dot {
+  animation: none;
+}
+
+/* c. A dark scope inside a light page (the Share sheet's card preview shows what will be posted): every Midnight value
+   again. Keep it equal to @theme and the :root block above (the token test checks). */
+[data-theme="dark"] {
+  --color-bg: #000000;
+  --color-surface-1: #0e0e10;
+  --color-surface-2: #17171a;
+  --color-surface-3: #222226;
+  --color-hairline: #26262b;
+  --color-control: #6a6a73;
+  --color-fg-1: #f4f4f6;
+  --color-fg-2: #a6a6ae;
+  --color-fg-3: #8e8e97;
+  --color-fg-dim: #6e6e78;
+  --color-accent: #62e0ff;
+  --color-up: #5be39a;
+  --color-down: #ff8585;
+  --color-warn: #ffc55c;
+  --color-up-tint: #0f2118;
+  --color-warn-tint: #241c0c;
+  --color-down-tint: #2a1213;
+  --color-accent-tint: #0b2129;
+  --color-pressed: #c9c9ce;
+  --color-on-light: #000000;
+  --color-scrim: rgb(0 0 0 / 0.72);
+  --color-accent-line: rgb(98 224 255 / 0.6);
+  --color-accent-glow: rgb(98 224 255 / 0.16);
+  --color-scrub: rgb(244 244 246 / 0.7);
+  --color-logo-ring: transparent;
+  --lt-dot-glow: drop-shadow(0 0 6px rgb(98 224 255 / 0.6));
+  --lt-live-glow: 0 0 6px rgb(91 227 154 / 0.6);
   color-scheme: dark;
+}
+
+/* While the theme swaps, nothing transitions (applyTheme puts this class on <html> for that one style update). */
+.lt-theme-swap,
+.lt-theme-swap *,
+.lt-theme-swap *::before,
+.lt-theme-swap *::after {
+  transition-property: none !important;
+}
+
+/* A pick swaps the theme at once, with a 160 ms cross-fade where the browser has view transitions (never under
+   reduced motion: setThemePick skips it). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+/* The lockup: the lit one on dark, the ink one on light. Both are in the page; CSS shows one, so it never flashes. */
+[data-theme="light"] .lt-logo-lit,
+:root:not([data-theme="light"]) .lt-logo-ink,
+[data-theme="dark"] .lt-logo-ink {
+  display: none;
+}
+
+/* A hairline edge on token logos and wallet logo tiles: invisible in dark; in light, white logos keep an edge. */
+.lt-logo-ring {
+  outline: 1px solid var(--color-logo-ring);
+  outline-offset: -1px;
+}
+
+/* The Appearance control before the app's code runs: it shows the pick the head script found (data-pick). */
+html[data-pick="auto"] [data-appearance]:not([data-ready]) [data-value="auto"],
+html[data-pick="light"] [data-appearance]:not([data-ready]) [data-value="light"],
+html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
+  background: var(--color-surface-3);
+  color: var(--color-fg-1);
+  font-weight: 600;
 }
 
 @layer base {
@@ -176,15 +299,40 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* App shell: room for the mobile tab bar plus the device's bottom inset. Desktop has no tab bar. */
+/*
+ * App shell below 1024 px: room for the tab bar plus the device's bottom inset (the clearance), under the Appearance
+ * row, the last thing on every page. Inside <main> nothing moves: on a short page its content still ends a clearance
+ * above the screen's foot, so the credit sits just above the tab bar. The row comes after <main> and never starts
+ * above the fold: 16 px under the credit on a long page, at the fold on a short one (the page scrolls to it). So when a
+ * page's content settles to a new height after loading, the row is never on screen to be pushed (no layout shift).
+ * Desktop (1024 px and up) has no tab bar and no row.
+ */
+:root {
+  --app-clearance: calc(var(--spacing-tabbar) + 48px + env(safe-area-inset-bottom));
+}
 .tabbar-pos {
   bottom: max(16px, env(safe-area-inset-bottom));
 }
+.app-page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh + 44px + var(--app-clearance));
+}
 .app-main {
-  padding-bottom: calc(var(--spacing-tabbar) + 48px + env(safe-area-inset-bottom));
+  min-height: calc(100dvh - var(--app-clearance) + 16px);
+  padding-bottom: 16px;
+}
+.app-foot {
+  margin-top: auto;
+  padding-bottom: var(--app-clearance);
 }
 @media (min-width: 64rem) {
+  .app-page {
+    display: block;
+    min-height: 0;
+  }
   .app-main {
+    min-height: 100dvh;
     padding-bottom: 48px;
   }
 }
@@ -229,7 +377,7 @@
 }
 @keyframes lt-glow {
   50% {
-    box-shadow: 0 0 0 4px rgb(91 227 154 / 0.12), 0 0 8px rgb(91 227 154 / 0.6);
+    box-shadow: 0 0 0 4px rgb(91 227 154 / 0.12), var(--lt-live-glow);
   }
 }
 
@@ -254,7 +402,7 @@
 }
 /* The live dot breathes gently. */
 .lt-live-dot {
-  box-shadow: 0 0 8px rgb(91 227 154 / 0.6);
+  box-shadow: var(--lt-live-glow);
   animation: lt-glow 2.4s ease-in-out infinite;
 }
 
@@ -308,7 +456,8 @@
   justify-content: center;
 }
 .lt-sheet::backdrop {
-  background: rgb(0 0 0 / 0.72);
+  /* The fallback for browsers where the backdrop does not inherit from its dialog. */
+  background: var(--color-scrim, rgb(0 0 0 / 0.72));
   animation: lt-fade 240ms ease-out;
 }
 .lt-sheet-panel {

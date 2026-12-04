@@ -309,7 +309,7 @@ export function ExitDoorChart({
           {doorX !== null ? (
             <>
               <rect x={padL} y={TOP} width={Math.max(0, doorX - padL)} height={BOTTOM - TOP} fill="url(#door-shade)" />
-              {door.kind === "part_of_bag" ? <line x1={doorX} x2={doorX} y1={TOP} y2={BOTTOM} stroke="rgb(98 224 255 / 0.6)" /> : null}
+              {door.kind === "part_of_bag" ? <line x1={doorX} x2={doorX} y1={TOP} y2={BOTTOM} stroke="var(--color-accent-line)" /> : null}
             </>
           ) : null}
           {doorText ? (
@@ -324,7 +324,7 @@ export function ExitDoorChart({
           ) : null}
           {segments.map((s, i) => (
             <g key={i}>
-              <path d={smooth(s)} fill="none" stroke="rgb(98 224 255 / 0.16)" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={smooth(s)} fill="none" stroke="var(--color-accent-glow)" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
               <path d={smooth(s)} fill="none" stroke="var(--color-accent)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
             </g>
           ))}
@@ -344,7 +344,7 @@ export function ExitDoorChart({
           </text>
           {sel ? (
             <g>
-              {selected !== sorted.length - 1 ? <line x1={x(sel.sizeUsd)} x2={x(sel.sizeUsd)} y1={TOP} y2={BOTTOM} stroke="rgb(244 244 246 / 0.7)" /> : null}
+              {selected !== sorted.length - 1 ? <line x1={x(sel.sizeUsd)} x2={x(sel.sizeUsd)} y1={TOP} y2={BOTTOM} stroke="var(--color-scrub)" /> : null}
               <circle
                 cx={x(sel.sizeUsd)}
                 cy={sel.pctReceived === null ? BOTTOM : y(sel.pctReceived)}
@@ -352,7 +352,7 @@ export function ExitDoorChart({
                 fill="var(--color-fg-1)"
                 stroke="var(--color-accent)"
                 strokeWidth={selected === sorted.length - 1 ? 0 : 3}
-                style={{ filter: "drop-shadow(0 0 6px rgb(98 224 255 / 0.6))" }}
+                style={{ filter: "var(--lt-dot-glow)" }}
               />
             </g>
           ) : null}

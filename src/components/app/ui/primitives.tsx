@@ -2,7 +2,7 @@
  * Small parts from the A · Midnight v2 system sheet: buttons, status pills, token logos, the wallet avatar, toggles,
  * the segmented control, skeletons and the spinner. Every size and colour comes from the design tokens.
  */
-import { useState, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { STATUS_LABEL, type StatusPill as Status, type TokenRef } from "@/contracts/client";
 import { toneOf, type Tone } from "../data/report";
 
@@ -109,7 +109,7 @@ export function TokenLogo({ token, size = 40, className = "" }: { token: Pick<To
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`shrink-0 rounded-pill bg-surface-3 object-cover ${className}`}
+      className={`lt-logo-ring shrink-0 rounded-pill bg-surface-3 object-cover ${className}`}
     />
   );
 }
@@ -166,7 +166,11 @@ export function Toggle({
   );
 }
 
-/** Segmented control: one choice from a few (radio group semantics). */
+/**
+ * Segmented control: one choice from a few (radio group semantics). Tab reaches the chosen option (the first one when
+ * none is chosen); the arrow keys move and pick, Home and End go to the ends, skipping disabled options. An option can
+ * carry a 16 px icon before its label.
+ */
 export function Segmented<T extends string>({
   options,
   value,
@@ -174,17 +178,38 @@ export function Segmented<T extends string>({
   label,
   className = "",
   track = "bg-surface-1",
+  "data-testid": testId,
+  ...data
 }: {
-  options: { value: T; label: string; disabled?: boolean }[];
+  options: { value: T; label: string; disabled?: boolean; icon?: ReactNode }[];
   value: T | null;
   onChange: (v: T) => void;
   label: string;
   className?: string;
   /** The track's colour class (one step lighter than the card it sits on). */
   track?: string;
+  "data-testid"?: string;
+  [data: `data-${string}`]: string | undefined;
 }) {
+  const enabled = options.filter((o) => !o.disabled);
+  const tabStop = options.some((o) => o.value === value && !o.disabled) ? value : (enabled[0]?.value ?? null);
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>, v: T) => {
+    const at = enabled.findIndex((o) => o.value === v);
+    const n = enabled.length;
+    let to: number;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") to = (at + 1) % n;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") to = (at - 1 + n) % n;
+    else if (e.key === "Home") to = 0;
+    else if (e.key === "End") to = n - 1;
+    else return;
+    e.preventDefault();
+    const next = enabled[to];
+    if (!next) return;
+    onChange(next.value);
+    e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
+  };
   return (
-    <div role="radiogroup" aria-label={label} className={`flex h-11 rounded-pill p-1 ${track} ${className}`}>
+    <div role="radiogroup" aria-label={label} data-testid={testId} {...data} className={`flex h-11 rounded-pill p-1 ${track} ${className}`}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -194,9 +219,13 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={on}
             disabled={o.disabled}
+            tabIndex={o.value === tabStop ? 0 : -1}
+            data-value={o.value}
             onClick={() => onChange(o.value)}
-            className={`flex flex-1 items-center justify-center rounded-pill text-callout transition-colors duration-200 disabled:text-fg-3 ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
+            onKeyDown={(e) => onKey(e, o.value)}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 disabled:text-fg-3 ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
           >
+            {o.icon}
             {o.label}
           </button>
         );

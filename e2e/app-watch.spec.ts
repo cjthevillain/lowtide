@@ -296,7 +296,8 @@ test.describe('watch', () => {
 
     test('tokens left the wallet: a Left wallet row and one Wallet empty row, in the accent colour; the rule switches off and on', async ({ page, errors }) => {
       // TEST DATA: the wallet as it reads after the test alerts (no tokens left), and the two alerts the watcher's rules
-      // would send for it (replayed in src/server/watch/test-alerts.test.ts).
+      // would send for it (replayed in src/server/watch/test-alerts.test.ts). A dark device, so the theme is Midnight.
+      await page.emulateMedia({ colorScheme: 'dark' });
       await mockWallet(page, TEST_WALLET, emptyReport());
       const api = await mockWatchApi(page, { config: watchConfig(), watches: [watchLeftState()] });
       await fakePush(page, { installed: true, permission: 'granted' });

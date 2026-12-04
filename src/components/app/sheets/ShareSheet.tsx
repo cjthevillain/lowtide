@@ -1,7 +1,8 @@
 /**
  * Share: the percentage-only card (square 1080 and wide 1200 x 630), drawn in HTML and CSS from the server's share
  * payload (`WalletReport.share`), scaled to fit the sheet. Sharing sends the sentence and the link to its share page
- * ("/s/72"), whose social image is the same card: no amounts, no address.
+ * ("/s/72"), whose social image is the same card: no amounts, no address. The card preview is a dark scope
+ * (data-theme="dark"), so in the light theme it still shows the card as posted; the rest of the sheet follows the theme.
  */
 import { useState } from "react";
 import type { SharePayload } from "@/contracts/client";
@@ -64,7 +65,9 @@ export function ShareSheet({ open, onClose, payload }: { open: boolean; onClose:
         ]}
       />
       <div ref={ref} className="w-full">
-        <div className="relative overflow-hidden rounded-tile" style={{ height: Math.round(size.h * scale) }}>
+        {/* The card stays dark in either theme: the preview shows what will be posted (the share page and link
+            previews are dark too). */}
+        <div data-theme="dark" data-testid="share-preview" className="relative overflow-hidden rounded-tile" style={{ height: Math.round(size.h * scale) }}>
           <div className="absolute left-0 top-0 origin-top-left" style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}>
             <ShareCard payload={payload} shape={shape} />
           </div>

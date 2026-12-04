@@ -399,31 +399,38 @@ test.describe('landing (Sea glass)', () => {
     }
   });
 
-  test('the app screens keep their Midnight black in both schemes, also after leaving the landing', async ({ page }) => {
+  test('the app screens follow the device on Auto, also after leaving the landing; one bar colour, set by the theme', async ({ page }) => {
     await mockLanding(page);
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    const APP_BG = { light: 'rgb(250, 250, 247)', dark: 'rgb(0, 0, 0)' } as const;
+    const bar = () => page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => `${m.getAttribute('content')}${m.hasAttribute('media') ? ' (media)' : ''}`));
+    const scheme = () => page.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.style.colorScheme]);
+    for (const device of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: device, reducedMotion: 'reduce' });
       await page.goto(`/w/${EXAMPLE_ADDRESS}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example basket');
-      expect(await canvas(page), scheme).toBe('rgb(0, 0, 0)');
-      await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
+      expect(await canvas(page), device).toBe(APP_BG[device]);
+      expect(await scheme()).toEqual([device, device]);
+      expect(await bar()).toEqual([device === 'light' ? '#FAFAF7' : '#000000']);
       // From the landing, by the router (no page load): the landing's colours and schemes go with it.
       await page.goto('/');
-      expect(await canvas(page), scheme).toBe(PAGE_BG[scheme]);
+      expect(await canvas(page), device).toBe(PAGE_BG[device]);
+      expect(await bar()).toEqual([device === 'light' ? '#FAFAF7' : '#0C0D10']);
       await page.getByTestId('s4').getByRole('link', { name: 'Open the example basket' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example basket');
       await expect(page.locator('.sg')).toHaveCount(0);
-      expect(await canvas(page), `${scheme}, after the landing`).toBe('rgb(0, 0, 0)');
-      await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
-      await expect(page.locator('meta[name="theme-color"][media]')).toHaveCount(0);
+      expect(await canvas(page), `${device}, after the landing`).toBe(APP_BG[device]);
+      expect(await scheme()).toEqual([device, device]);
+      expect(await bar()).toEqual([device === 'light' ? '#FAFAF7' : '#000000']);
     }
   });
 
-  test('the first HTML: both schemes, their bar colours, no video, Geist Mono not preloaded, no test data', async ({ request }) => {
+  test('the first HTML: the theme script sets the scheme and bar colour, no video, Geist Mono not preloaded, no test data', async ({ request }) => {
     const html = await (await request.get('/')).text();
-    expect(html).toMatch(/<meta name="color-scheme" content="light dark"/);
-    expect(html).toMatch(/<meta name="theme-color" content="#FAFAF7" media="\(prefers-color-scheme: light\)"/);
-    expect(html).toMatch(/<meta name="theme-color" content="#0C0D10" media="\(prefers-color-scheme: dark\)"/);
+    // No fixed colour-scheme or bar colour: the head script sets both for the theme (src/lib/theme.ts).
+    expect(html).not.toMatch(/<meta name="(color-scheme|theme-color)"/);
+    expect(html).toMatch(/<script nonce="[^"]+">\(function\(\)\{[^<]*lowtide-theme[^<]*#0C0D10/);
+    // The theme switch is in the first HTML, marked to hide without JavaScript, with no state until the page's code runs.
+    expect(html).toMatch(/<button type="button" class="sg-theme sg-js" aria-label="Dark mode" data-testid="theme-button">/);
     expect(html).toMatch(/<link[^>]+rel="stylesheet"[^>]+sea-[\w-]+\.css/);
     // Geist Mono (labels and kickers) swaps in when it arrives; only the app-wide Geist subset is preloaded.
     expect(html).not.toMatch(/<link[^>]+rel="preload"[^>]+geist-mono/i);

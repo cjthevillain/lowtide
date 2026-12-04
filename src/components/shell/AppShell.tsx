@@ -1,7 +1,9 @@
 /**
  * App chrome for every app page: desktop sidebar from 1024 px, mobile bottom tab bar below that. The source-health
  * banner context lives here; each page places <SourceHealthSlot /> where its design puts the banner (under the page
- * header). The landing page does not use this shell.
+ * header). The landing page does not use this shell. Appearance (Auto, Light, Dark) sits in the sidebar foot above
+ * the wallet from 1024 px, and below that in a row after <main>, at the foot of every page (spacing: .app-page in
+ * styles.css).
  */
 import type { ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
@@ -9,6 +11,7 @@ import { isWalletAddress } from "@/contracts/client";
 import { SourceHealthProvider } from "../SourceHealthBanner";
 import { SidebarWallet } from "../app/WalletMenu";
 import { useSession } from "../app/data/session";
+import { AppearanceControl, AppearanceRow } from "./Appearance";
 import { Logo } from "./Logo";
 import { SidebarLinks, TabLinks } from "./NavLinks";
 
@@ -29,14 +32,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav aria-label="Main">
           <SidebarLinks />
         </nav>
-        <div className="mt-auto" data-slot="sidebar-footer">
+        <div className="mt-auto flex flex-col gap-3" data-slot="sidebar-footer">
+          <AppearanceControl className="w-full" testId="appearance-sidebar" />
           <SidebarWallet address={address} />
         </div>
       </aside>
-      <div className="lg:pl-sidebar">
-        <main id="main" className="app-main mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 lg:px-8 lg:pt-6">
+      <div className="app-page lg:pl-sidebar">
+        <main id="main" className="app-main mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 lg:px-8 lg:pt-6">
           {children}
         </main>
+        <AppearanceRow />
       </div>
       <nav aria-label="Tabs" className="tabbar-pos fixed inset-x-4 z-20 lg:hidden">
         <TabLinks />

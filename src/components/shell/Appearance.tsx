@@ -1,0 +1,59 @@
+/**
+ * Appearance: Auto, Light or Dark, the app's one theme control (K1 B). From 1024 px it sits in the sidebar foot above
+ * the wallet; below that it is a row at the foot of every app page. Auto goes back to the device's setting.
+ *
+ * The server cannot know the pick (it lives in this device's storage), so the first HTML has no option checked; the
+ * head script's data-pick on <html> styles the right one until the app's code runs (styles.css), then React takes it.
+ */
+import { useSyncExternalStore, type ReactNode } from "react";
+import { Icon } from "@/components/Icon";
+import { currentPick, setThemePick, subscribePick, type ThemePick } from "@/lib/theme";
+import { Segmented } from "../app/ui/primitives";
+
+const OPTIONS: { value: ThemePick; label: string; icon: ReactNode }[] = [
+  { value: "auto", label: "Auto", icon: <Icon name="auto" size={16} /> },
+  { value: "light", label: "Light", icon: <Icon name="sun" size={16} /> },
+  { value: "dark", label: "Dark", icon: <Icon name="moon" size={16} /> },
+];
+
+function usePick(): ThemePick | null {
+  return useSyncExternalStore(
+    subscribePick,
+    () => currentPick() ?? "auto",
+    () => null,
+  );
+}
+
+export function AppearanceControl({ className = "", testId }: { className?: string; testId?: string }) {
+  const pick = usePick();
+  return (
+    <Segmented
+      label="Appearance"
+      value={pick}
+      onChange={setThemePick}
+      options={OPTIONS}
+      className={className}
+      data-testid={testId}
+      data-appearance=""
+      data-ready={pick === null ? undefined : ""}
+    />
+  );
+}
+
+/**
+ * Below 1024 px: the row at the foot of every app page, after <main> and over the tab bar's clearance. It never starts
+ * above the fold, so a page settling after it loads never pushes it on screen (see .app-page in styles.css).
+ */
+export function AppearanceRow() {
+  return (
+    <div className="app-foot mx-auto w-full max-w-[1200px] px-4 lg:hidden">
+      <div className="flex items-center justify-between gap-4" data-testid="appearance-row">
+        <span className="shrink-0 text-[14px] leading-5 text-fg-3" aria-hidden>
+          Appearance
+        </span>
+        {/* 240 px, narrower only on the smallest phones so the row never scrolls sideways. */}
+        <AppearanceControl className="min-w-0 max-w-60 flex-1" testId="appearance-foot" />
+      </div>
+    </div>
+  );
+}

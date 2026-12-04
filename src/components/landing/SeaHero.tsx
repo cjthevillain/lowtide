@@ -20,6 +20,7 @@ import { utcTime } from "./format-time";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NavConnect } from "./NavConnect";
 import { NoScriptLine } from "./NoScript";
+import { ThemeButton } from "./ThemeButton";
 import { wholePct } from "./pct";
 import { ArcGauge, Cents, GapBar, Logo, SeaLockup, SeaPill, money, pctRealWords } from "./SeaParts";
 import { barWeights, peekRows, quotedAt, type PeekRow } from "./sea-view";
@@ -39,7 +40,10 @@ export function SeaNav() {
           <Link to="/how">How we calculate</Link>
           <a href="#faq">Questions</a>
         </div>
-        <NavConnect className="sg-btn sg-btn-ink sg-nav-cta" srClass="sg-sr" />
+        <div className="sg-nav-end">
+          <ThemeButton />
+          <NavConnect className="sg-btn sg-btn-ink sg-nav-cta" srClass="sg-sr" />
+        </div>
       </nav>
     </header>
   );

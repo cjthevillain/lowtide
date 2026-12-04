@@ -27,6 +27,33 @@ export const colors = {
 } as const;
 export type ColorToken = keyof typeof colors;
 
+/**
+ * The light theme (4 Dec 2026): the same names with light values, block b in styles.css. On light, `on-light`
+ * keeps its name and means "text on a filled button" (white on the ink fill). Worst-case contrast is on surface-3.
+ */
+export const lightColors: Record<ColorToken, string> = {
+  bg: '#FAFAF7',
+  'surface-1': '#F2F2EE',
+  'surface-2': '#EAEAE5',
+  'surface-3': '#E1E1DC',
+  hairline: '#DCDCD6',
+  control: '#767B86',
+  'fg-1': '#101114',
+  'fg-2': '#3B3F49',
+  'fg-3': '#5B606C',
+  'fg-dim': '#80858F',
+  accent: '#086A86',
+  up: '#13713F',
+  down: '#B42318',
+  warn: '#8A4B00',
+  'up-tint': '#E6F6F1',
+  'warn-tint': '#FFF4E0',
+  'down-tint': '#FDECEA',
+  'accent-tint': '#E1F1F6',
+  pressed: '#2B2E35',
+  'on-light': '#FFFFFF',
+};
+
 /** What each colour is for, as shown on /lab/tokens. */
 export const colorRoles: Record<ColorToken, string> = {
   bg: 'Page background',

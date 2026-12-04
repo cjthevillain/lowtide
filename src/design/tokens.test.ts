@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { colors, contrast, contrastRules, radii, type } from './tokens';
+import { colors, contrast, contrastRules, lightColors, radii, type } from './tokens';
 
 const css = fs.readFileSync(path.join(import.meta.dirname, '../styles.css'), 'utf8');
 
@@ -48,5 +48,72 @@ describe('design tokens', () => {
   it('matches the ratios measured on the design system sheet', () => {
     expect(contrast(colors['fg-1'], colors.bg)).toBeCloseTo(19.12, 1);
     expect(contrast(colors['fg-dim'], colors['surface-3'])).toBeCloseTo(3.14, 1);
+  });
+});
+
+/** The declarations of the first rule whose selector list starts with `selector` (a plain block, no nesting). */
+function block(selector: string): string {
+  const at = css.indexOf(`\n${selector}`);
+  expect(at, selector).toBeGreaterThanOrEqual(0);
+  const open = css.indexOf('{', at);
+  return css.slice(open + 1, css.indexOf('}', open));
+}
+const hexIn = (body: string, name: string) => body.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1]?.toUpperCase();
+
+describe('light and dark themes', () => {
+  const light = block(':root[data-theme="light"],');
+  const dark = block('[data-theme="dark"] {');
+
+  it('block b (light) carries every light colour from tokens.ts, and color-scheme light', () => {
+    for (const [name, hex] of Object.entries(lightColors)) expect(hexIn(light, name), `--color-${name}`).toBe(hex.toUpperCase());
+    expect(light).toContain('color-scheme: light;');
+  });
+
+  it('block c (a nested dark scope) re-declares every Midnight colour and the new tokens', () => {
+    for (const [name, hex] of Object.entries(colors)) expect(hexIn(dark, name), `--color-${name}`).toBe(hex.toUpperCase());
+    for (const name of ['scrim', 'accent-line', 'accent-glow', 'scrub', 'logo-ring']) {
+      const inTheme = css.match(new RegExp(`--color-${name}:\\s*([^;]+);`))?.[1];
+      expect(dark, name).toContain(`--color-${name}: ${inTheme};`);
+      expect(light, name).toMatch(new RegExp(`--color-${name}:`));
+    }
+    for (const name of ['--lt-dot-glow', '--lt-live-glow']) {
+      const inRoot = block(':root {').match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
+      expect(dark).toContain(`${name}: ${inRoot};`);
+      expect(light).toMatch(new RegExp(`${name}:`));
+    }
+    expect(dark).toContain('color-scheme: dark;');
+  });
+
+  it('the --lt-* aliases re-resolve in every theme scope', () => {
+    expect(css).toMatch(/\n:root,\n\[data-theme\] \{\n {2}--lt-bg: var\(--color-bg\);/);
+  });
+
+  it('light: every text colour reaches 4.5:1 on the page and all three surfaces', () => {
+    const c = lightColors;
+    for (const fg of [c['fg-1'], c['fg-2'], c['fg-3'], c.accent, c.up, c.down, c.warn]) {
+      for (const bg of [c.bg, c['surface-1'], c['surface-2'], c['surface-3']]) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(contrastRules.text);
+    }
+  });
+
+  it('light: pills on their tints, text on filled buttons, control edges and dim cents', () => {
+    const c = lightColors;
+    expect(contrast(c.up, c['up-tint'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.warn, c['warn-tint'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.down, c['down-tint'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.accent, c['accent-tint'])).toBeGreaterThanOrEqual(4.5);
+    for (const fill of [c['fg-1'], c.pressed, c.accent]) expect(contrast(c['on-light'], fill)).toBeGreaterThanOrEqual(4.5);
+    for (const bg of [c.bg, c['surface-1'], c['surface-2'], c['surface-3']]) expect(contrast(c.control, bg)).toBeGreaterThanOrEqual(contrastRules.controlEdge);
+    // Dim cents sit on the page (Display size only), as in dark.
+    for (const bg of [c.bg, c['surface-1'], c['surface-2']]) expect(contrast(c['fg-dim'], bg)).toBeGreaterThanOrEqual(contrastRules.dimDecimalsAtDisplay);
+  });
+
+  it('light: matches the ratios on the token board (T1)', () => {
+    const c = lightColors;
+    expect(contrast(c['fg-1'], c['surface-3'])).toBeCloseTo(14.39, 1);
+    expect(contrast(c['fg-3'], c['surface-3'])).toBeCloseTo(4.8, 1);
+    expect(contrast(c.accent, c['surface-3'])).toBeCloseTo(4.69, 1);
+    expect(contrast(c['on-light'], c.accent)).toBeCloseTo(6.15, 1);
+    expect(contrast(c.control, c['surface-3'])).toBeCloseTo(3.23, 1);
+    expect(contrast(c['fg-dim'], c.bg)).toBeCloseTo(3.54, 1);
   });
 });

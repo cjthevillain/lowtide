@@ -1,12 +1,19 @@
 /**
  * The HTML document: head tags, the stylesheet, the preloaded font. No page chrome here: app pages get theirs from
  * the `_app` layout, the landing page draws its own.
+ *
+ * Light and dark (src/lib/theme.ts): the theme script is the first thing in the head, with the response's CSP nonce,
+ * so the first paint is already in the right theme. It sets data-theme and color-scheme on <html> (hence
+ * suppressHydrationWarning there) and owns the theme-color tag, so no route sets one. It runs once, on the server's
+ * page only, and then removes itself; useThemeSync keeps the theme right after that.
  */
 import type { ReactNode } from "react";
-import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { HeadContent, Outlet, ScriptOnce, Scripts, createRootRoute } from "@tanstack/react-router";
 import appCss from "@/styles.css?url";
 import geist from "@/assets/fonts-web/geist-subset.woff2?url";
 import { ServiceWorker } from "@/components/pwa/ServiceWorker";
+import { useThemeSync } from "@/components/shell/useThemeSync";
+import { THEME_HEAD_SCRIPT } from "@/lib/theme";
 
 const SITE_TITLE = "Lowtide: what is your wallet really worth?";
 const DESCRIPTION = "Paste any Solana address and see what your tokens would really pay out if sold now: the screen price next to live sell quotes, in plain English.";
@@ -16,8 +23,6 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#000000" },
-      { name: "color-scheme", content: "dark" },
       { name: "application-name", content: "Lowtide" },
       { name: "apple-mobile-web-app-title", content: "Lowtide" },
       { name: "mobile-web-app-capable", content: "yes" },
@@ -51,9 +56,11 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+  useThemeSync();
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <ScriptOnce>{THEME_HEAD_SCRIPT}</ScriptOnce>
         <HeadContent />
       </head>
       <body>
