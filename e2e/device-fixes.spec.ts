@@ -170,8 +170,8 @@ test.describe('device QA fixes, wide screens', () => {
       expect(m.cells).toBe(15);
       expect(m.over, `${width}: nothing runs past the card`).toBe(0);
       expect(m.narrowest, `${width}: the meanings have room`).toBeGreaterThanOrEqual(160);
-      // The three-column head shows from 1280, where the table has room.
-      await expect(card.getByText('Where it comes from')).toBeVisible({ visible: width >= 1280 });
+      // The three-column head shows from 1024: one column of cards up to 1279 gives the table its room (15 in qa-calls.spec.ts).
+      await expect(card.getByText('Where it comes from')).toBeVisible();
     }
   });
 });

@@ -826,16 +826,17 @@ html:has(.sg) {
 
 /* The theme switch (K1 A, ThemeButton.tsx): 8 px left of Connect wallet at every width. It hangs off Connect wallet's
    box and takes no room in the nav, so the links stay where the mock-up's boards put them, with or without JavaScript. */
+/* The theme button sits in the row, 8 left of Connect wallet, as on the mock-up navs (4 Dec): on desktop the links
+   between the logo and this group centre in the space left, as the mock-up's do. */
 .sg-nav-end {
   position: relative;
   display: flex;
   align-items: center;
+  gap: 8px;
 }
 .sg-theme {
-  position: absolute;
-  inset-block: 0;
-  right: calc(100% + 8px);
-  margin-block: auto;
+  position: relative;
+  flex: none;
   display: grid;
   place-items: center;
   width: 44px;
@@ -872,7 +873,7 @@ html:has(.sg) {
 .sg-tip {
   position: absolute;
   top: calc(50% + 30px);
-  right: calc(100% + 30px);
+  right: calc(100% - 22px);
   translate: 50% 0;
   padding: 4px 8px;
   border-radius: 8px;
@@ -3285,6 +3286,9 @@ html:has(.sg) {
   position: fixed;
   left: 12px;
   right: 12px;
+  /* At most 420 wide, centred at the bottom (iPads and phones held sideways); phones upright look the same. */
+  max-width: 420px;
+  margin-inline: auto;
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 60;
   display: flex;

@@ -97,22 +97,23 @@ function HowPage() {
   return (
     <>
       <PageHeader title="How we calculate" trailing={<Attribution className="hidden lg:block" />} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+      {/* Two columns from 1280 only. From 1024 to 1279 the cards take one 720 wide column, in this order, so the
+          three-column table and the side-by-side status rows keep their columns from 1024 (a narrower left column
+          squeezed the meanings to a word a line). */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="grid gap-6">
-          {/* The three-column table and the side-by-side status rows need the left column's width from 1280; from 1024 to
-              1279 that column is under 460 wide, so they stack as on a phone. */}
           <Card id="numbers" title="What each number means">
             <dl className="mt-4">
-              <div className="hidden border-b border-hairline pb-2 text-footnote text-fg-2 xl:grid xl:grid-cols-[120px_1fr_168px] xl:gap-6" aria-hidden>
+              <div className="hidden border-b border-hairline pb-2 text-footnote text-fg-2 lg:grid lg:grid-cols-[120px_1fr_168px] lg:gap-6" aria-hidden>
                 <span>Number</span>
                 <span>What it means</span>
                 <span className="text-right">Where it comes from</span>
               </div>
               {NUMBERS.map(([term, text, source]) => (
-                <div key={term} className="grid gap-1 border-b border-hairline py-4 last:border-b-0 xl:grid-cols-[120px_1fr_168px] xl:gap-6">
+                <div key={term} className="grid gap-1 border-b border-hairline py-4 last:border-b-0 lg:grid-cols-[120px_1fr_168px] lg:gap-6">
                   <dt className="text-callout font-semibold">{term}</dt>
                   <dd className="text-callout text-fg-2">{text}</dd>
-                  <dd className="text-footnote text-fg-2 xl:text-right">{source}</dd>
+                  <dd className="text-footnote text-fg-2 lg:text-right">{source}</dd>
                 </div>
               ))}
             </dl>
@@ -120,8 +121,8 @@ function HowPage() {
           <Card id="status-words" title="Status words">
             <ul className="mt-4 divide-y divide-hairline">
               {(Object.keys(STATUS_LABEL) as StatusPill[]).map((s) => (
-                <li key={s} className="flex flex-col gap-2 py-3 xl:flex-row xl:items-center xl:gap-6">
-                  <span className="shrink-0 xl:w-36">
+                <li key={s} className="flex flex-col gap-2 py-3 lg:flex-row lg:items-center lg:gap-6">
+                  <span className="shrink-0 lg:w-36">
                     <span className={`inline-flex h-6 items-center gap-1.5 rounded-pill px-2 text-footnote font-medium ${PILL[STATUS_TONE[s]]}`}>
                       <span aria-hidden className="size-1.5 rounded-pill bg-current" />
                       {STATUS_LABEL[s]}

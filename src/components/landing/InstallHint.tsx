@@ -3,7 +3,9 @@
  *  - Android and desktop Chrome or Edge: an "Install the app" button appears once the browser says the app can be
  *    installed (beforeinstallprompt). Other browsers keep their own menu entry.
  *  - iPhone and iPad: there is no install prompt, so a small, dismissible hint explains Share, then Add to Home
- *    Screen. It waits until the visitor scrolls past the hero, shows once, and never inside the installed app.
+ *    Screen. It waits until the visitor scrolls past the hero, then stays, and never shows inside the installed app.
+ *    A phone held sideways has too little height for it over the page: there it shows only while the footer is in
+ *    view, and goes again when the footer leaves, so it never covers the hero. At most 420 wide, centred (CSS).
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icon";
@@ -57,6 +59,7 @@ export function InstallButton() {
 }
 
 const DISMISSED = "lowtide:ios-install-hint";
+const PHONE_LANDSCAPE = "(orientation: landscape) and (max-height: 500px)";
 
 function isIos(): boolean {
   const ua = navigator.userAgent;
@@ -84,23 +87,43 @@ export function IosInstallHint() {
       window.removeEventListener("resize", measure);
     };
   }, [show]);
+  const dismissed = useRef(false);
   useEffect(() => {
     try {
       if (!isIos() || isStandalone() || localStorage.getItem(DISMISSED)) return;
     } catch {
       return;
     }
+    const sideways = matchMedia(PHONE_LANDSCAPE);
+    let pastHero = false;
+    let footerInView = false;
+    const update = () => setShow(!dismissed.current && (sideways.matches ? footerInView : pastHero));
     const onScroll = () => {
       if (window.scrollY > window.innerHeight * 0.9) {
-        setShow(true);
+        pastHero = true;
         window.removeEventListener("scroll", onScroll);
+        update();
       }
     };
+    const footer = document.querySelector("footer");
+    const io = footer
+      ? new IntersectionObserver(([e]) => {
+          footerInView = e?.isIntersecting ?? false;
+          update();
+        })
+      : null;
+    if (footer) io?.observe(footer);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    sideways.addEventListener("change", update);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      io?.disconnect();
+      sideways.removeEventListener("change", update);
+    };
   }, []);
   if (!show) return null;
   const dismiss = () => {
+    dismissed.current = true;
     setShow(false);
     try {
       localStorage.setItem(DISMISSED, "1");

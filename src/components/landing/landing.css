@@ -2074,6 +2074,9 @@
   position: fixed;
   left: 12px;
   right: 12px;
+  /* At most 420 wide, centred at the bottom (iPads and phones held sideways); phones upright look the same. */
+  max-width: 420px;
+  margin-inline: auto;
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 60;
   display: flex;

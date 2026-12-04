@@ -65,10 +65,11 @@ export function Summary({
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-2 px-2 pb-8 pt-2 lg:p-0">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="sold-now" className="text-callout text-fg-2">
+            {/* The label never wraps (seen on an iPhone SE); the status beside it gives way first. */}
+            <h2 id="sold-now" className="shrink-0 whitespace-nowrap text-callout text-fg-2">
               If sold now
             </h2>
-            <span className="lg:hidden">{freshness}</span>
+            <span className="min-w-0 lg:hidden">{freshness}</span>
           </div>
           {isPendingValue(t.ifSoldNowUsd) ? (
             <div className="flex flex-col gap-2" data-testid="hero-pending">
@@ -106,16 +107,18 @@ export function Summary({
       </div>
 
       <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-6">
-        <div className="flex items-center gap-3 lg:hidden">
+        {/* Under 390 (the landing's small-phone rule) Share takes its own full row, 16 under the gauge, so the words
+            beside the gauge keep two lines instead of five. */}
+        <div className="flex items-center gap-3 lg:hidden max-[389.98px]:flex-wrap max-[389.98px]:gap-y-4" data-testid="score-row">
           {gauge(64, 5, "text-body font-semibold")}
           <div className="min-w-0 flex-1">
-            <p className="text-body font-medium text-fg-1">
+            <p className="whitespace-nowrap text-body font-medium text-fg-1">
               {word ? `${word} real` : isPendingValue(pct) ? "Still checking" : NOT_AVAILABLE}
             </p>
             <p className="text-callout text-fg-2">{partial ? "of the screen price, so far" : "of the screen price"}</p>
           </div>
           {onShare && report.share ? (
-            <button type="button" onClick={onShare} className={buttonClass("secondary", "chip", "shrink-0")}>
+            <button type="button" onClick={onShare} className={buttonClass("secondary", "chip", "shrink-0 max-[389.98px]:basis-full")}>
               Share {sharePct(report.share)}
             </button>
           ) : null}

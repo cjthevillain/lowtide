@@ -137,8 +137,8 @@ test.describe('landing light and dark', () => {
         expect(n.button.top + n.button.height / 2, `${at}: centred on Connect wallet`).toBeCloseTo(n.connect.top + n.connect.height / 2, 0);
         expect(n.button.left - n.logo.right, `${at}: clear of the logo`).toBeGreaterThanOrEqual(12);
         if (width >= 1024) expect(n.button.left - n.links.right, `${at}: clear of the links`).toBeGreaterThanOrEqual(48);
-        // The mock-up's spacing: the links sit midway between the logo and Connect wallet, as if the button were not there.
-        if (width >= 1024) expect(n.links.left - n.logo.right, `${at}: the links where the mock-up has them`).toBeCloseTo(n.connect.left - n.links.right, 0);
+        // The mock-up's spacing (the navs with the button, 4 Dec): the links sit midway between the logo and the button.
+        if (width >= 1024) expect(n.links.left - n.logo.right, `${at}: the links where the mock-up has them`).toBeCloseTo(n.button.left - n.links.right, 0);
       }
     }
   });
