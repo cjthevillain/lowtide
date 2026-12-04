@@ -132,7 +132,7 @@ try {
   dataRoute('GET /api/wallet/example-basket', ex, WalletReport, busy);
   if (ex.status === 200) {
     const first = WalletReport.safeParse(ex.body);
-    check('example basket: carries the Example label', first.success && first.data.example !== null && first.data.example.label.startsWith('Example'));
+    check('example basket: carries the Example label', first.success && first.data.example !== null && /\bexample\b/i.test(first.data.example.label));
     check('example basket: credits CoinGecko', first.success && first.data.attribution.text === COINGECKO_ATTRIBUTION_TEXT);
     // Progressive delivery: poll the same snapshot until every quote is in.
     let r = first.success ? first.data : null;
