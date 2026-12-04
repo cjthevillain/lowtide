@@ -12,7 +12,7 @@
  * opens one token page in the same snapshot and runs one round trip. Token info is asked for JUP. A video under /media/ is
  * asked for its first 100 bytes (a 206 shows the server answers byte ranges). The Blink: actions.json, one shared result's
  * action and its square icon (GETs only: its checks are POSTs). The landing page is checked for the Sea glass page (its
- * heading, both colour schemes allowed, the example basket link). About 36 GETs in all.
+ * heading, the theme script that sets light or dark before the first paint, the example basket link). About 36 GETs in all.
  */
 import { ACTION_VERSION, ActionGetResponse, ActionsJson, API_ERROR_STATUS, ApiErrorBody, Health, RoundTripCheck, SharePayload, SOLANA_MAINNET_CAIP2, TokenDetail, TokenInfo, WalletReport } from '../src/contracts';
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from '../src/contracts/constants';
@@ -215,8 +215,8 @@ try {
     if (path.includes(TEST_WALLET)) check(`page ${path}: no recorded example data`, !/real quotes recorded/i.test(text));
     if (path === '/') {
       check(
-        'landing: the Sea glass page (heading, light and dark schemes, a link to the example basket)',
-        /<div class="sg"/.test(p.text) && text.includes('What’s your wallet really worth?') && /<meta name="color-scheme" content="light dark"/.test(p.text) && p.text.includes(`href="/w/${EXAMPLE_ADDRESS}"`),
+        'landing: the Sea glass page (heading, the theme script that picks light or dark before the first paint, a link to the example basket)',
+        /<div class="sg"/.test(p.text) && text.includes('What’s your wallet really worth?') && /<script nonce="[^"]+">[^<]*localStorage\.getItem\("lowtide-theme"\)/.test(p.text) && p.text.includes(`href="/w/${EXAMPLE_ADDRESS}"`),
       );
     }
   }
