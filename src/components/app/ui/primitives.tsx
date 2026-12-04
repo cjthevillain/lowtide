@@ -17,10 +17,20 @@ const BTN: Record<ButtonVariant, string> = {
   quiet: "bg-surface-2 text-fg-1 hover:bg-surface-3 disabled:text-fg-3",
   ghost: "text-accent hover:bg-surface-2 disabled:text-fg-3",
 };
-const SIZE = { control: "min-h-control px-6 text-body", chip: "min-h-chip px-4 text-callout" } as const;
+/**
+ * control: 56 high. chip: 44 high. Watch's "Pick a wallet" card: field, 52 high beside its 52 px text field, and pair,
+ * a chip with less side room on phones, where two share a row.
+ */
+const SIZE = {
+  control: "min-h-control px-6 text-body",
+  field: "h-13 px-7 text-callout",
+  chip: "min-h-chip px-4 text-callout",
+  pair: "min-h-chip whitespace-nowrap px-3 text-callout sm:px-4",
+} as const;
+export type ButtonSize = keyof typeof SIZE;
 
 /** Class names for a button, or for a link that looks like one. */
-export function buttonClass(variant: ButtonVariant = "primary", size: keyof typeof SIZE = "control", extra = ""): string {
+export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "control", extra = ""): string {
   return `${BTN_BASE} ${BTN[variant]} ${SIZE[size]} ${extra}`;
 }
 
@@ -155,7 +165,7 @@ export function Toggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-60 ${checked ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
+        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-55 ${checked ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
       >
         <span
           aria-hidden

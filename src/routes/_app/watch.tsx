@@ -9,13 +9,13 @@
  * switched on (no button), or Watch full.
  *
  * The wallet shown is the one picked here, else the wallet in view, else the first one this device watches (an alert
- * opens /watch in a fresh tab, where no wallet is in view).
+ * opens /watch in a fresh tab, where no wallet is in view). With none of those, the page keeps the same grid: pick a
+ * wallet (in view for this tab only, nothing stored), what alerts look like, and the starting rules, switched off.
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, NOT_AVAILABLE, type WatchRules } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
-import { EmptyState } from "@/components/EmptyState";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { formatAgo, shortAddress } from "@/lib/format";
 import { useSession } from "@/components/app/data/session";
@@ -27,10 +27,11 @@ import { ProgressLabel, pctWord } from "@/components/app/report/Summary";
 import {
   AlertRow,
   DeviceBlocked,
-  ExampleAlertRow,
+  ExampleAlertRows,
   GONE_TEXT,
   NotConfigured,
   NoteLine,
+  PickWallet,
   RulesList,
   TurnOn,
   WatchFull,
@@ -176,28 +177,37 @@ function WatchPage() {
         {header}
         {states.status === "error" && states.error ? (
           <LoadErrorState error={states.error} what="your watch" onRetry={states.reload} offerExample={false} />
-        ) : gone ? (
-          <EmptyState
-            icon="watch"
-            title="Alerts stopped on this device"
-            body={`${GONE_TEXT} Open a wallet to watch it.`}
-            action={
-              <Link to="/w" className={buttonClass("secondary")}>
-                Check a wallet
-              </Link>
-            }
-          />
         ) : (
-          <EmptyState
-            icon="watch"
-            title="No wallet watched yet"
-            body="Open a wallet first. Then you can watch it from here."
-            action={
-              <Link to="/w" className={buttonClass("secondary")}>
-                Check a wallet
-              </Link>
-            }
-          />
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]" data-testid="watch-none">
+            <div className="flex flex-col gap-6">
+              {/* A watch the server deleted, with no wallet to show: its line sits in the pick card. */}
+              <PickWallet note={gone ? { tone: "neutral", text: GONE_TEXT } : null} />
+              <section aria-labelledby="alerts-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4" data-testid="alerts">
+                <div className="flex min-h-chip flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-hairline pb-3">
+                  <h2 id="alerts-h" className="text-headline text-fg-1">
+                    Recent alerts
+                  </h2>
+                  <span className="text-footnote text-fg-2" data-testid="last-checked">
+                    None yet
+                  </span>
+                </div>
+                <p className="pt-4 text-callout text-fg-2">Changes we see while you watch show here. This is what they look like:</p>
+                <ul>
+                  <ExampleAlertRows />
+                </ul>
+              </section>
+            </div>
+            <section aria-labelledby="rules-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-4 pt-4" data-testid="rules">
+              <div className="flex min-h-chip items-center">
+                <h2 id="rules-h" className="text-headline text-fg-1">
+                  Alert me when
+                </h2>
+              </div>
+              {/* The starting rules, switched off until there is a wallet: only the switches dim. */}
+              <RulesList rules={DEFAULT_RULES} onChange={() => {}} disabled />
+              <p className="pt-2 text-footnote text-fg-2">These are the starting rules. You can change them once you pick a wallet.</p>
+            </section>
+          </div>
         )}
         <footer className="mt-auto pt-6">{credit}</footer>
       </>
@@ -419,10 +429,10 @@ function WatchPage() {
             ) : (
               <>
                 <p className="pt-4 text-callout text-fg-2">
-                  {watch ? "Nothing yet. Changes we see show here." : "Changes we see while you watch show here."} This is what one looks like:
+                  {watch ? "Nothing yet. Changes we see show here." : "Changes we see while you watch show here."} This is what they look like:
                 </p>
                 <ul>
-                  <ExampleAlertRow />
+                  <ExampleAlertRows />
                 </ul>
               </>
             )}

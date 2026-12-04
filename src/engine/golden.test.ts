@@ -15,7 +15,8 @@ import { sharePayloadOf } from './report';
 import { parseMint } from './sources/rpc';
 import { replayFetch, requestKey, type Exchange } from './transport';
 import { pctRealText, whatWeSee } from '@/components/app/data/insights';
-import { pctRealWhole } from '@/lib/format';
+import { formatHours, pctRealWhole } from '@/lib/format';
+import { usdWords } from './words';
 
 const dir = newestEngineRecording();
 const { manifest, exchanges, expected } = loadEngineRecording(dir);
@@ -54,7 +55,7 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     expect(w.progress).toEqual({ complete: true, rowsDone: 6, rowsToQuote: 6, pollAfterMs: null, lastQuoteAt: w.quotedTo });
     // The recording keeps the blockhash, so the replay prices the network fee like the live run did.
     expect(w.totals.fees.networkFeeLamports.value).toBeGreaterThan(0);
-    expect(w.example?.label).toMatch(/^Example/);
+    expect(w.example?.label).toBe('Real tokens, live quotes, example amounts.');
     expect(w.attribution.text).toBe('Powered by CoinGecko API');
     // The share payload comes with the complete report: % real only.
     expect(w.share).toMatchObject({ kind: 'share', pctReal: Math.floor(w.totals.pctReal.value!), example: true, tokenCount: 6 });
@@ -118,6 +119,29 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
       const named = run.wallet.holdings.find((h) => gap.text.startsWith(`${h.token.name} is `))!;
       expect(gap.text).toContain(`gets ${pctRealWhole(named.pctReal.value!)}% of the screen price`);
     }
+  });
+
+  it('the pool facts said twice agree: the Pool age tile and its line, all the money in the pools and the biggest pool', () => {
+    let ages = 0;
+    for (const t of run.tokens) {
+      const tile = t.tiles.find((x) => x.id === 'pool_age')!;
+      const line = t.reasons.find((r) => r.code === 'pool_age');
+      if (!line || tile.value.value === null) continue;
+      expect(line.text).toBe(`The pool opened ${formatHours(tile.value.value)} ago.`);
+      ages++;
+    }
+    expect(ages).toBeGreaterThan(0);
+    const usdIn = (text: string) => Number(/\(\$([\d.,]+)\)/.exec(text)![1]!.replace(/,/g, ''));
+    let compared = 0;
+    for (const h of [...run.wallet.holdings, ...run.tokens.map((t) => t.holding)]) {
+      const all = h.reasons.find((r) => r.code === 'screen_above_pools');
+      const pool = h.biggestPoolReserveUsd?.value ?? null;
+      if (!all || pool === null) continue;
+      // Both are worded to two significant figures; the total is never the smaller one.
+      expect(usdIn(all.text)).toBeGreaterThanOrEqual(Number(usdWords(pool).slice(1).replace(/,/g, '')));
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(0);
   });
 
   it('each quoted curve point carries Jupiter’s minimum out and its route; the token page carries its fees', () => {

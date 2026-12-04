@@ -108,7 +108,7 @@ e2e/                Playwright specs and fixtures. watch-real.spec.ts drives Wat
 | Route | Answers | Errors |
 | --- | --- | --- |
 | `GET /api/health` | `Health` (always 200 while the process runs). Source health from the calls the engine made; `?probe=1` first makes one light call to each source (cached, per-IP limited) | None |
-| `GET /api/wallet/$address[?snapshot=]` | `WalletReport` for a wallet or `example-basket` (live prices and quotes, labelled "Example basket, live prices and quotes"). May be partial: see Progressive reports | 400 `invalid_address` / `invalid_request`, 429, 503 |
+| `GET /api/wallet/$address[?snapshot=]` | `WalletReport` for a wallet or `example-basket` (live prices and quotes, labelled "Real tokens, live quotes, example amounts."). May be partial: see Progressive reports | 400 `invalid_address` / `invalid_request`, 429, 503 |
 | `GET /api/token/$mint?address=[&snapshot=]` | `TokenDetail`. `address` (a wallet or `example-basket`) is required. With `snapshot` (the report's `snapshotId`) the page comes from that same snapshot while it is kept (10 min): same balances, prices and quotes as the report; an expired id gets a fresh snapshot | 400, 404 `not_found` (not held, or no price), 429, 503 |
 | `GET /api/check?mint=&usd=` | `RoundTripCheck`. `usd` from 1 to 1,000,000 | 400, 404 (not a token, or no price), 429, 503 |
 | `GET /actions.json`, `GET /api/actions/share/$pct`, `GET`/`POST /api/actions/check`, `POST /api/actions/report` | The Blink (Solana Actions, since 3 Dec): `ActionsJson`, `ActionGetResponse`, `ActionPostResponse`. `OPTIONS` on each (CORS preflight). See The Blink | `ActionErrorBody` (`{ message, error }`): 400 `invalid_address` / `invalid_request`, 429, 503, 500 |

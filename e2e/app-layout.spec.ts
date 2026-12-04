@@ -65,7 +65,7 @@ const PAGES: [string, string, (page: Page) => Promise<void>, string][] = [
       await mockWallet(p, TEST_WALLET, walletReport());
       await mockWatchApi(p, { config: watchConfig('not_configured') });
     },
-    'empty-state',
+    'watch-pick',
   ],
 ];
 

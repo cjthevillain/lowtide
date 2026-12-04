@@ -1,4 +1,5 @@
 /** Small number formats for the plain-English "What we see" lines the engine writes. */
+import { formatHours } from '@/lib/format';
 
 const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const usd2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -48,12 +49,22 @@ export function moreWords(abovePct: number): string {
   return ratio >= 10 ? `${Math.round(ratio).toLocaleString('en-US')} times` : `${pctWords(abovePct)} more than`;
 }
 
-/** 16 hours ago · 3 days ago */
+/**
+ * 16 hours ago · 3 days ago. The same rounding as the Pool age tile (formatHours), so a sentence and its tile read the
+ * same when they are given the same hours (the token page gives both poolAgeHours).
+ */
 export function ageWords(hours: number): string {
-  if (hours < 1) return 'less than an hour ago';
-  if (hours < 48) return `${Math.round(hours)} hour${Math.round(hours) === 1 ? '' : 's'} ago`;
-  const d = Math.round(hours / 24);
-  return d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`;
+  return `${formatHours(hours)} ago`;
+}
+
+/**
+ * A pool's age in hours, unrounded: the one value the Pool age tile, its flag and its sentence all use. Only
+ * formatHours rounds it, once, so 39.46 hours reads "39 hours" in both places (rounding to the tenth first gave 40).
+ */
+export function poolAgeHours(createdAt: string | null | undefined, now: number): number | null {
+  if (!createdAt) return null;
+  const hours = (now - Date.parse(createdAt)) / 3_600_000;
+  return Number.isFinite(hours) && hours >= 0 ? hours : null;
 }
 
 /** One-line, trimmed, at most `max` characters: for token names and symbols that reach the UI. */

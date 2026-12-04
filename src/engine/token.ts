@@ -7,7 +7,7 @@
  * The door measured on the curve is written back to the snapshot row, so the wallet report shows the same door.
  */
 import { ATTRIBUTION, PoolActivity, type CurvePoint, type MinReceived, type Reason, type RouteStep, type SourceHealth, type Tile, type TokenDetail, type Unknown } from '@/contracts';
-import { SELLS_IN_FULL_LINE } from '@/contracts/rules';
+import { SELLS_IN_FULL_LINE, creatorIsHigh, poolIsNew, top10IsHigh } from '@/contracts/rules';
 import { usdOf } from './amounts';
 import { bestPool, curvePlan, exitDoorOf, probeRaw, type DoorSample } from './classify';
 import { EXAMPLE_LABEL } from './example-basket';
@@ -16,7 +16,7 @@ import type { CgInfo, CgPoolMeta, CoinGecko } from './sources/coingecko';
 import type { Jupiter, QuoteResult } from './sources/jupiter';
 import { WSOL_MINT } from './sources/rpc';
 import { USDC_MINT, type Row, type WalletSnapshot } from './snapshot';
-import { ageWords, cleanLabel, pctRealWords, pctWords, usdWords } from './words';
+import { ageWords, cleanLabel, pctRealWords, pctWords, poolAgeHours, usdWords } from './words';
 
 /** Token-page quotes go ahead of wallet rows in the queue. */
 export const TOKEN_PAGE_PRIORITY = 1e15;
@@ -122,14 +122,13 @@ export async function tokenDetailOf(
       say('exit_door', 'neutral', `Up to ${usdWords(door.measured.usd)} sells while keeping ${SELLS_IN_FULL_LINE}% of the screen price.`, 'jupiter', Date.parse(door.at));
     }
   }
-  if (routePool?.createdAt) {
-    const hours = (now - Date.parse(routePool.createdAt)) / 3_600_000;
-    if (Number.isFinite(hours) && hours >= 0) say('pool_age', hours < 48 ? 'warn' : 'neutral', `The pool opened ${ageWords(hours)}.`, 'coingecko', routePool.at);
-  }
+  // The same hours as the Pool age tile, so the line and the tile say the same age.
+  const ageHours = poolAgeHours(routePool?.createdAt, now);
+  if (routePool && ageHours !== null) say('pool_age', poolIsNew(ageHours) ? 'warn' : 'neutral', `The pool opened ${ageWords(ageHours)}.`, 'coingecko', routePool.at);
   if (info.ok && info.value) {
     const i = info.value;
-    if (i.top10Pct !== null) say('top10', i.top10Pct >= 50 ? 'warn' : 'neutral', `The top 10 wallets hold ${pctWords(i.top10Pct)} of the supply.`, 'coingecko', i.at);
-    if (i.creatorPct !== null && i.creatorPct > 0) say('creator_share', i.creatorPct >= 10 ? 'warn' : 'neutral', `The creator holds ${pctWords(i.creatorPct)} of the supply.`, 'coingecko', i.at);
+    if (i.top10Pct !== null) say('top10', top10IsHigh(i.top10Pct) ? 'warn' : 'neutral', `The top 10 wallets hold ${pctWords(i.top10Pct)} of the supply.`, 'coingecko', i.at);
+    if (i.creatorPct !== null && i.creatorPct > 0) say('creator_share', creatorIsHigh(i.creatorPct) ? 'warn' : 'neutral', `The creator holds ${pctWords(i.creatorPct)} of the supply.`, 'coingecko', i.at);
   }
   if (r.facts.mintAuthority) say('mint_authority', 'warn', 'Someone can still mint more of this token.', 'solana_rpc', r.factsAt);
   if (r.facts.freezeAuthority) say('freeze_authority', 'warn', 'The token issuer can freeze accounts that hold it.', 'solana_rpc', r.factsAt);
@@ -193,14 +192,15 @@ function curveUnknown(r: Row): Unknown {
   return { value: null, reason: 'pending', note: 'Sell quotes are still coming in.' };
 }
 
-/** The pool the full sale goes into first (its first route leg), else CoinGecko's biggest pool for the token. */
+/** The pool the full sale goes into first (its first route leg), else the biggest pool CoinGecko names for the token. */
 async function poolForPage(cg: CoinGecko, r: Row, deadline: number): Promise<CgPoolMeta | null> {
   const first = r.full?.kind === 'route' ? r.full.legs[0]?.ammKey : null;
   if (first) {
     const got = (await cg.poolData([first], deadline)).get(first);
     if (got?.kind === 'ok') return got.value;
   }
-  const best = bestPool(r.topPools);
+  // The same pool the row's status line names ("The biggest pool holds…"): the top pools plus the pool list when read.
+  const best = bestPool([...r.topPools, ...(r.poolList ?? [])]);
   return (best as CgPoolMeta | null) ?? null;
 }
 
@@ -229,11 +229,11 @@ function tilesOf(info: CgInfo | null, infoError: Unknown['reason'] | null, pool:
   const cg = (value: number | null, at: number | undefined, missing: Unknown['reason'] = 'not_listed'): Tile['value'] =>
     value !== null && at !== undefined && Number.isFinite(value) ? { value, source: 'coingecko', at: iso(at) } : { value: null, reason: infoError ?? missing, source: 'coingecko' };
   const poolValue = (v: number | null): Tile['value'] => (pool && v !== null ? { value: v, source: 'coingecko', at: iso(pool.at) } : { value: null, reason: 'not_listed', source: 'coingecko' });
-  const ageHours = pool?.createdAt ? (now - Date.parse(pool.createdAt)) / 3_600_000 : null;
+  const ageHours = poolAgeHours(pool?.createdAt, now);
   return [
     { id: 'pool_size', label: 'Pool size', value: poolValue(pool?.reserveUsd ?? null), unit: 'usd' },
     { id: 'volume_24h', label: '24h volume', value: poolValue(pool?.volume24hUsd ?? null), unit: 'usd' },
-    { id: 'pool_age', label: 'Pool age', value: poolValue(ageHours !== null && Number.isFinite(ageHours) && ageHours >= 0 ? Math.round(ageHours * 10) / 10 : null), unit: 'hours' },
+    { id: 'pool_age', label: 'Pool age', value: poolValue(ageHours), unit: 'hours' },
     { id: 'holders', label: 'Holders', value: cg(info?.holders ?? null, info?.at), unit: 'count' },
     { id: 'top10_holders', label: 'Top 10 holders', value: cg(info?.top10Pct ?? null, info?.at), unit: 'pct' },
     { id: 'creator_share', label: 'Creator share', value: cg(info?.creatorPct ?? null, info?.at), unit: 'pct' },

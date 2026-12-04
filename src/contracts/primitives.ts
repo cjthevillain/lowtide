@@ -219,7 +219,7 @@ export type Attribution = z.infer<typeof Attribution>;
 
 /** Set on payloads built from the labelled example basket. The UI shows `label` next to the numbers. */
 export const ExampleInfo = z.object({
-  label: Label.refine((s) => s.startsWith('Example'), 'example label starts with "Example"'),
+  label: Label.refine((s) => /\bexample\b/i.test(s), 'example label says it is an example'),
   recordedAt: IsoUtc.nullable(),
 });
 export type ExampleInfo = z.infer<typeof ExampleInfo>;

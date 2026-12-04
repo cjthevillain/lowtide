@@ -40,12 +40,12 @@ const rulesOff = async (page: Page) => {
 };
 
 test.describe('watch', () => {
-  test('with no wallet in view and nothing watched on this device it says so and links to the start', async ({ page }) => {
+  test('with no wallet in view and nothing watched on this device it offers to pick one, and asks the server nothing', async ({ page }) => {
     const api = await mockWatchApi(page, { config: watchConfig() });
     await page.goto('/watch');
-    await expect(page.getByTestId('empty-state')).toContainText('No wallet watched yet');
-    await page.getByTestId('empty-state').getByRole('link', { name: 'Check a wallet' }).click();
-    await expect(page).toHaveURL(/\/w$/);
+    await expect(page.getByTestId('watch-pick')).toContainText('Pick a wallet to watch');
+    await expect(page.getByTestId('example-alert')).toHaveCount(3);
+    await rulesOff(page);
     expect(api.calls).toEqual([]);
   });
 
@@ -77,8 +77,9 @@ test.describe('watch', () => {
     await expect(page.getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
     await rulesOff(page);
     const example = page.getByTestId('example-alert');
-    await expect(example).toContainText('Example alert');
-    await expect(example).not.toContainText(/\d/);
+    await expect(example).toHaveCount(3);
+    await expect(example.first()).toContainText('Example · Pool down');
+    for (const row of await example.all()) await expect(row).not.toContainText(/\d/);
     await expect(page.getByTestId('alert-row')).toHaveCount(0);
     await expect(page.getByTestId('watched-tokens').getByRole('listitem')).toHaveCount(r.holdings.length);
     await expect(page.getByTestId('attribution').locator('visible=true').first()).toContainText('Powered by CoinGecko API');
@@ -124,7 +125,7 @@ test.describe('watch', () => {
     });
     expect(await storedWatchIds(page)).toEqual([TEST_WATCH_ID]);
     await expect(page.getByTestId('last-checked')).toHaveText('Not checked yet');
-    await expect(page.getByTestId('example-alert')).toContainText('Example alert');
+    await expect(page.getByTestId('example-alert').first()).toContainText('Example · Pool down');
     await expect(page.getByTestId('watch-note')).toContainText('Alerts are on for this wallet.');
     await expectNoSeriousA11y(page);
     expect(errors).toEqual([]);
@@ -349,10 +350,12 @@ test.describe('watch', () => {
       await fakePush(page, { installed: true, permission: 'granted' });
       await storeWatchIds(page, [TEST_WATCH_ID]);
       await page.goto('/watch');
-      const empty = page.getByTestId('empty-state');
-      await expect(empty).toContainText('Alerts stopped on this device');
-      await expect(empty).toContainText('You can start watching again any time.');
-      await expect(empty).not.toContainText(/404|not_found|error/i);
+      // No wallet to show: the pick card says why alerts stopped, in its note line.
+      const pick = page.getByTestId('watch-pick');
+      await expect(pick.getByTestId('watch-note')).toHaveText(
+        'Alerts stopped on this device: its notifications were switched off or expired, so the watch and its alerts were deleted. You can start watching again any time.',
+      );
+      await expect(pick).not.toContainText(/404|not_found|error/i);
       expect(await storedWatchIds(page)).toEqual([]);
       await expectNoSeriousA11y(page);
       expect(errors).toEqual([]);

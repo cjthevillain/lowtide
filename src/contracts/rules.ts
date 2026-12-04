@@ -82,6 +82,18 @@ export const DUST_LINE_USD = 0.01;
 export const DEAD_RESERVE_USD = 100;
 export const DEAD_VOLUME_24H_USD = 1;
 
+/**
+ * Flags on the token page and in "What we see": a pool younger than NEW_POOL_HOURS, the top 10 wallets holding
+ * TOP10_FLAG_PCT or more of the supply, and the creator holding CREATOR_FLAG_PCT or more. The engine words its lines
+ * with these, and the token page's tiles show their captions with the same checks, so the two never disagree.
+ */
+export const NEW_POOL_HOURS = 48;
+export const TOP10_FLAG_PCT = 50;
+export const CREATOR_FLAG_PCT = 10;
+export const poolIsNew = (hours: number) => hours < NEW_POOL_HOURS;
+export const top10IsHigh = (pct: number) => pct >= TOP10_FLAG_PCT;
+export const creatorIsHigh = (pct: number) => pct >= CREATOR_FLAG_PCT;
+
 /** Slippage sent with every quote. It sets the minimum the swap would accept; it does not change the quoted amount. */
 export const QUOTE_SLIPPAGE_BPS = 50;
 

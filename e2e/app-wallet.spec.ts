@@ -153,11 +153,11 @@ test.describe('wallet report', () => {
     // Shaped like the engine's live example run: example amounts, live sources, no recordedAt. Test data.
     const r = walletReport();
     r.address = 'example-basket';
-    r.example = { label: 'Example basket, live prices and quotes', recordedAt: null };
+    r.example = { label: 'Real tokens, live quotes, example amounts.', recordedAt: null };
     for (const h of r.holdings) h.amount.source = 'example';
     await mockWallet(page, 'example-basket', r);
     await page.goto('/w/example-basket');
-    await expect(page.getByTestId('example-label')).toContainText('Example basket, live prices and quotes');
+    await expect(page.getByTestId('example-label')).toContainText('Real tokens, live quotes, example amounts.');
     await expect(visible(page, 'freshness')).toContainText('Live · updated');
     if (info.project.name !== 'mobile') {
       await showHistory(page);

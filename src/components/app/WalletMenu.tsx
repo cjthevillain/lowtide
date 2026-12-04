@@ -87,7 +87,7 @@ export function SidebarWallet({ address }: { address: string | null }) {
         {mode === "example" ? <ExampleMark /> : <WalletAvatar />}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-callout font-medium text-fg-1">{mode === "example" ? "Example basket" : shortAddress(address)}</span>
-          <span className="text-footnote text-fg-2">{mode === "example" ? "Labelled example" : MODE_WORD[mode]}</span>
+          <span className="text-footnote text-fg-2">{mode === "example" ? "Example amounts" : MODE_WORD[mode]}</span>
         </span>
         <span className="sr-only">, wallet menu</span>
         <Icon name="down" size={16} className="shrink-0 text-fg-2" strokeWidth={2} />

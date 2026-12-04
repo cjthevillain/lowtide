@@ -9,7 +9,8 @@ import { errorReason, freshnessOf, iso, lookalikeRefOf, lookalikeWords } from '.
 import type { CgPoolMeta, CgPrice, CgToken, Lookup } from './sources/coingecko';
 import type { MintFacts } from './sources/rpc';
 import type { CallResult } from './upstream';
-import { ageWords, cleanLabel, pctWords } from './words';
+import { poolIsNew } from '@/contracts/rules';
+import { ageWords, cleanLabel, pctWords, poolAgeHours } from './words';
 
 export type TokenInfoInput = {
   token: TokenRef;
@@ -96,10 +97,8 @@ export function tokenInfoOf(inp: TokenInfoInput, sourceHealth: SourceHealth[], n
   else if (p?.kind === 'ok' && p.value.priceUsd === null) say('no_price', 'neutral', 'CoinGecko lists this token but has no price for it right now.', 'coingecko', p.value.at);
   if (countFromList === 0) say('no_pools', 'bad', 'CoinGecko lists no pool for this token.', 'coingecko', inp.pools.ok ? inp.pools.at : now);
   const biggest = unique[0];
-  if (biggest?.createdAt) {
-    const hours = (now - Date.parse(biggest.createdAt)) / 3_600_000;
-    if (Number.isFinite(hours) && hours >= 0) say('pool_age', hours < 48 ? 'warn' : 'neutral', `The largest pool opened ${ageWords(hours)}.`, 'coingecko', biggest.at);
-  }
+  const hours = poolAgeHours(biggest?.createdAt, now);
+  if (biggest && hours !== null) say('pool_age', poolIsNew(hours) ? 'warn' : 'neutral', `The largest pool opened ${ageWords(hours)}.`, 'coingecko', biggest.at);
   if (inp.transferBps && inp.transferBps > 0) {
     say('transfer_fee', 'warn', `This token charges a ${pctWords(inp.transferBps / 100)} fee on every transfer, so it is paid on the way in and again on the way out.`, 'solana_rpc', inp.factsAt);
   }

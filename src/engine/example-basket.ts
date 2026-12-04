@@ -13,7 +13,7 @@
  */
 import type { MintFacts } from './sources/rpc';
 
-export const EXAMPLE_LABEL = 'Example basket, live prices and quotes';
+export const EXAMPLE_LABEL = 'Real tokens, live quotes, example amounts.';
 
 export type ExampleToken = { symbol: string; mint: string; raw: string; decimals: number; program: 'spl_token' | 'token_2022' };
 

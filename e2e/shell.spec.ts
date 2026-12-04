@@ -31,6 +31,9 @@ test.describe('shell routes', () => {
         // Check's starting screen: the ask card, and lists that say they are not available (live data off).
         await expect(page.getByTestId('ask-card')).toBeVisible();
         await expect(page.getByTestId('market-unavailable').locator('visible=true').first()).toHaveText('Not available right now');
+      } else if (path === '/watch') {
+        // No wallet in view: pick one, what alerts look like, and the starting rules.
+        await expect(page.getByTestId('watch-pick')).toBeVisible();
       } else if (path !== '/how' && path !== '/') await expect(page.getByTestId('empty-state')).toBeVisible();
       if (down) {
         // The API's 503 is its own state with Try again: never a 0, never "No buyers".

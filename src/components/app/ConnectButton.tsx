@@ -6,7 +6,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Icon } from "@/components/Icon";
 import { openConnect, useConnectState } from "./wallet/connect";
-import { Spinner, buttonClass, type ButtonVariant } from "./ui/primitives";
+import { Spinner, buttonClass, type ButtonSize, type ButtonVariant } from "./ui/primitives";
 
 export function ConnectWalletButton({
   label = "Connect wallet",
@@ -14,13 +14,17 @@ export function ConnectWalletButton({
   size = "control",
   className = "",
   icon = true,
+  iconSize = 20,
+  iconClassName = "",
   onConnected,
 }: {
   label?: string;
   variant?: ButtonVariant;
-  size?: "control" | "chip";
+  size?: ButtonSize;
   className?: string;
   icon?: boolean;
+  iconSize?: number;
+  iconClassName?: string;
   /** Override what happens after connecting (default: open the wallet report). */
   onConnected?: (address: string) => void;
 }) {
@@ -39,7 +43,7 @@ export function ConnectWalletButton({
           })
         }
       >
-        {loading ? <Spinner size={20} /> : icon ? <Icon name="wallet" size={20} /> : null}
+        {loading ? <Spinner size={iconSize} /> : icon ? <Icon name="wallet" size={iconSize} className={iconClassName} /> : null}
         {label}
       </button>
       {failed ? (

@@ -2,14 +2,17 @@
  * Watch: the alerts of a watched wallet, the switch that turns them on for this device, and the rules. Built to the
  * Watch API contracts (src/contracts/watch.ts): nothing here pretends to be live. A server with alerts off says so and offers no button; a
  * device that cannot get alerts says why (on iPhone and iPad: iOS 16.4+ and Lowtide on the Home Screen). The
- * illustrative alert shows only where no real alert exists, and says "Example alert".
+ * example alerts show only where no real alert exists, and each pill says "Example".
  */
-import { type ReactNode } from "react";
-import { type WatchAlert, type WatchAlertKind, type WatchRules } from "@/contracts/client";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { EXAMPLE_ADDRESS, isWalletAddress, type WatchAlert, type WatchAlertKind, type WatchRules } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatClockUtc } from "@/lib/format";
+import { ConnectWalletButton } from "../ConnectButton";
 import type { LoadError } from "../data/api";
+import { setWalletInView } from "../data/session";
 import { featureOffWords } from "../report/States";
+import { BAD_ADDRESS } from "../start/AddressForm";
 import { Pill, Spinner, TokenLogo, Toggle, buttonClass, type PillTone } from "../ui/primitives";
 import { DEFAULT_PCT_REAL_BELOW, DEFAULT_QUIET_LOCAL, localToUtc, utcToLocal, type DevicePush } from "./watch-api";
 
@@ -57,7 +60,8 @@ export function AlertRow({ alert, first }: { alert: WatchAlert; first: boolean }
         <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex min-w-0 items-center justify-between gap-2">
+        {/* The pill sits in the title row and drops under the title when the row is too narrow (phones). */}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <span className="truncate text-body font-medium text-fg-1">{alert.token?.name ?? "Your wallet"}</span>
           <Pill tone={KIND_TONE[alert.kind]}>
             {alert.example ? "Example · " : ""}
@@ -74,19 +78,132 @@ export function AlertRow({ alert, first }: { alert: WatchAlert; first: boolean }
   );
 }
 
-/** What an alert looks like, with no numbers and no token: clearly an example, never mistaken for a live alert. */
-export function ExampleAlertRow() {
+const TINT: Record<PillTone, string> = {
+  up: "bg-up-tint text-up",
+  warn: "bg-warn-tint text-warn",
+  down: "bg-down-tint text-down",
+  neutral: "bg-surface-3 text-fg-2",
+  accent: "bg-accent-tint text-accent",
+};
+const EXAMPLES: { kind: WatchAlertKind; text: string }[] = [
+  { kind: "pool_down", text: "The money in its pools fell by half or more within the hour." },
+  { kind: "buyers_returned", text: "Buyers are back. A sale of your whole bag finds a route again." },
+  { kind: "token_left", text: "It left this wallet. We show what the last check saw." },
+];
+
+/**
+ * What alerts look like, in the AlertRow layout, with no numbers, no token and no time: each pill says "Example" in
+ * the neutral tone, so none is ever mistaken for a live alert. Shown only while there is no real alert.
+ */
+export function ExampleAlertRows() {
   return (
-    <li className="flex min-h-row items-center gap-3 py-3" data-testid="example-alert">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-down-tint text-down" aria-hidden>
-        <Icon name="watch" size={20} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body font-medium text-fg-1">A token you hold</span>
-        <span className="text-callout text-fg-2">The money in its pools fell by half or more within the hour.</span>
+    <>
+      {EXAMPLES.map((e, i) => (
+        <li key={e.kind} className={`flex min-h-row items-start gap-3 py-3 ${i ? "border-t border-hairline" : ""}`} data-testid="example-alert" data-kind={e.kind}>
+          <span className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${TINT[KIND_TONE[e.kind]]}`} aria-hidden>
+            <Icon name="watch" size={20} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+              <span className="text-body font-medium text-fg-1">A token you hold</span>
+              <Pill tone="neutral">Example · {KIND_WORDS[e.kind]}</Pill>
+            </div>
+            <span className="text-callout text-fg-2">{e.text}</span>
+          </div>
+        </li>
+      ))}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Watch with no wallet in view
+
+const KEPT = "Nothing is kept until you turn on alerts.";
+
+/**
+ * "Pick a wallet to watch": paste an address (checked like the wallet field, with the same words), connect a wallet,
+ * or use the example basket. Each one only puts the wallet in view for this tab (session memory, nothing stored) and
+ * the page shows it, still on /watch. Nothing is kept until "Turn on alerts".
+ */
+export function PickWallet({ note }: { note: Note | null }) {
+  const id = useId();
+  const [value, setValue] = useState("");
+  const [touched, setTouched] = useState(false);
+  const trimmed = value.trim();
+  const valid = isWalletAddress(trimmed);
+  const showError = touched && trimmed.length > 0 && !valid;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (valid) setWalletInView(trimmed);
+    else document.getElementById(`${id}-input`)?.focus();
+  };
+  return (
+    <section aria-labelledby={`${id}-h`} className="flex flex-col gap-3 rounded-card bg-surface-1 p-5 sm:gap-4 sm:p-6" data-testid="watch-pick">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id={`${id}-h`} className="text-body font-semibold text-fg-1 sm:text-headline">
+          Pick a wallet to watch
+        </h2>
+        <p className="hidden text-right text-footnote text-fg-2 sm:block">{KEPT}</p>
       </div>
-      <Pill tone="neutral">Example alert</Pill>
-    </li>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-3 sm:flex-row" aria-label="Watch a wallet">
+        <div
+          className={`flex h-13 min-w-0 shrink-0 items-center gap-3 rounded-tile border bg-surface-2 px-4 transition-colors focus-within:border-fg-2 sm:flex-1 ${showError ? "border-down" : "border-control"}`}
+        >
+          <Icon name="check" size={16} className="shrink-0 text-fg-3" />
+          <input
+            id={`${id}-input`}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              if (e.target.value.trim().length >= 32) setTouched(true);
+            }}
+            onBlur={() => setTouched(true)}
+            placeholder="Paste a Solana wallet address"
+            aria-label="Solana wallet address"
+            aria-invalid={showError || undefined}
+            aria-describedby={showError ? `${id}-error` : undefined}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            className="min-w-0 flex-1 bg-transparent text-callout text-fg-1 outline-none placeholder:text-fg-3"
+          />
+        </div>
+        <button type="submit" className={buttonClass("primary", "field", "w-full shrink-0 sm:w-auto")}>
+          Watch
+        </button>
+      </form>
+      {showError ? (
+        <p id={`${id}-error`} role="alert" className="flex items-start gap-2 px-1 text-footnote text-down">
+          <Icon name="warning" size={16} className="mt-px shrink-0" />
+          {BAD_ADDRESS}
+        </p>
+      ) : null}
+      {/* Phones: the two pills share one row, 50/50, with no icons so the words fit (one pill a row below 360 px). From
+          640 px: "Or" and the two pills with their icons. */}
+      <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:items-center">
+        <span className="hidden pr-1 text-footnote text-fg-3 sm:inline">Or</span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <ConnectWalletButton
+            variant="quiet"
+            size="pair"
+            iconSize={16}
+            iconClassName="hidden sm:block"
+            className="w-full sm:w-auto"
+            onConnected={(a) => setWalletInView(a)}
+          />
+        </div>
+        <button type="button" onClick={() => setWalletInView(EXAMPLE_ADDRESS)} className={buttonClass("quiet", "pair", "w-full sm:w-auto")}>
+          <Icon name="wallet" size={16} className="hidden shrink-0 text-accent sm:block" />
+          <span className="sm:hidden">Example basket</span>
+          <span className="hidden sm:inline">Use the example basket</span>
+        </button>
+      </div>
+      <p className="text-center text-footnote text-fg-2 sm:hidden">{KEPT}</p>
+      {note ? <NoteLine note={note} /> : null}
+    </section>
   );
 }
 

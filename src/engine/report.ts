@@ -55,6 +55,33 @@ export function quoteOutUsd(snap: Pick<WalletSnapshot, 'quoteCurrency'>, q: Extr
   return c ? usdOf(q.outAmount, c.decimals, c.usd) : null;
 }
 
+/**
+ * "All the money in this token's pools", for the line that says a screen value is bigger than it. CoinGecko has two
+ * measures: the token's `total_reserve_in_usd` counts only this token's side of its pools, while a pool's
+ * `reserve_in_usd` counts both of its tokens. So the token total can read below a single pool (Ted Crypto: $0.00000037
+ * against a $0.0000008 pool), and the line would contradict "The biggest pool holds …". This takes the larger of the
+ * token total and the sum of the pools CoinGecko names for the token (top pools and the pool list when read, each pool
+ * once): both are CoinGecko's own numbers, and the result is never below the biggest of those pools. Null when neither
+ * is known. (The Watch alerts keep comparing the token total with itself, unchanged.)
+ */
+export function poolMoneyOf(r: Pick<Row, 'totalReserve' | 'topPools' | 'poolList'>): { usd: number; at: number } | null {
+  const seen = new Set<string>();
+  let sum = 0;
+  let at = 0;
+  let counted = 0;
+  for (const p of [...r.topPools, ...(r.poolList ?? [])]) {
+    if (seen.has(p.address)) continue;
+    seen.add(p.address);
+    if (p.reserveUsd === null || !Number.isFinite(p.reserveUsd) || p.reserveUsd < 0) continue;
+    sum += p.reserveUsd;
+    at = Math.max(at, p.at);
+    counted++;
+  }
+  const total = r.totalReserve && Number.isFinite(r.totalReserve.usd) && r.totalReserve.usd >= 0 ? r.totalReserve : null;
+  if (!counted) return total;
+  return total && total.usd >= sum ? total : { usd: sum, at };
+}
+
 /** One row of the report, as the contract wants it, from the snapshot's current state. */
 export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
   const amountSrc: Src = r.amountSource;
@@ -71,8 +98,9 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
   const lookalikeOf = r.lookalike ? lookalikeRefOf(r.lookalike) : null;
   if (r.lookalike) say('lookalike', 'bad', lookalikeWords(r.lookalike), 'coingecko', r.price.at);
   // A screen value no sale could ever reach: more than every pool of the token holds (it stays "On screen").
-  if (r.onScreenCg !== null && r.onScreenCg >= DUST_LINE_USD && r.totalReserve && r.onScreenCg > r.totalReserve.usd) {
-    say('screen_above_pools', 'warn', `Your screen value is bigger than all the money in this token's pools (${usdWords(r.totalReserve.usd)}).`, 'coingecko', r.totalReserve.at);
+  const poolMoney = poolMoneyOf(r);
+  if (r.onScreenCg !== null && r.onScreenCg >= DUST_LINE_USD && poolMoney && r.onScreenCg > poolMoney.usd) {
+    say('screen_above_pools', 'warn', `Your screen value is bigger than all the money in this token's pools (${usdWords(poolMoney.usd)}).`, 'coingecko', poolMoney.at);
   }
   if (r.transfer && r.transfer.bps > 0) {
     say('transfer_fee', 'warn', `This token charges a ${pctWords(r.transfer.bps / 100)} fee on every transfer. Sell quotes already include it.`, 'solana_rpc', r.factsAt);

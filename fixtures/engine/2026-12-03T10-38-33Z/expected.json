@@ -58,7 +58,7 @@
     "transferFeeBps": 0,
     "inTotals": true,
     "reasons": [
-     "Your screen value is bigger than all the money in this token's pools ($0.00000037).",
+     "Your screen value is bigger than all the money in this token's pools ($0.0000008).",
      "No route came back for a sale of this size right now.",
      "The biggest pool still holds $0.0000008."
     ]

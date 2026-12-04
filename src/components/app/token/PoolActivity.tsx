@@ -1,7 +1,8 @@
 /**
  * "Pool activity": the trades of the token's biggest pool (TokenDetail.poolActivity, from the CoinGecko pool answer
  * the engine already reads): buys and sells in the last 24 hours with the wallets behind them, then 5 minutes, 1 hour
- * and 6 hours with the price change. Left out when the page has no pool activity; never placeholder numbers.
+ * and 6 hours with the price change. With no trades in 24 hours, one block says so instead of a table of zeros. Left
+ * out when the page has no pool activity; never placeholder numbers.
  */
 import { COINGECKO_API_URL, NOT_AVAILABLE, type PoolActivity, type PoolTradeWindow } from "@/contracts/client";
 import { formatClockUtc, formatPctChange } from "@/lib/format";
@@ -58,9 +59,36 @@ export function PoolActivityCard({ activity, name, card = "bg-surface-1" }: { ac
             Its biggest pool, {activity.pool.name} · {formatClockUtc(activity.at)} UTC
           </p>
         </div>
-        <span className={`inline-flex h-7 shrink-0 items-center rounded-pill px-3 text-footnote text-fg-2 ${chip}`}>Last 24 hours</span>
+        <span className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-pill px-3 text-footnote text-fg-2 ${chip}`} data-testid="pool-chip">
+          Last 24 hours
+        </span>
       </div>
 
+      {day.buys + day.sells === 0 ? (
+        // No trades in 24 hours: the 5 min, 1 hour and 6 hours windows sit inside it, so they are 0 too. One block.
+        <div className={`flex flex-col gap-1 rounded-tile p-4 ${chip}`} data-testid="pool-no-trades">
+          <p className="text-body font-medium text-fg-1">No trades in the last 24 hours</p>
+          <p className="text-callout text-fg-2">0 buys and 0 sells, so there is nothing to split by hour.</p>
+        </div>
+      ) : (
+        <PoolTrades activity={activity} />
+      )}
+
+      <p className="text-footnote text-fg-2" data-testid="pool-credit">
+        Pool data:{" "}
+        <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
+          CoinGecko API
+        </a>
+      </p>
+    </section>
+  );
+}
+
+/** The totals, the split bar, the sentence and the windows table, for a pool that traded in the last 24 hours. */
+function PoolTrades({ activity }: { activity: PoolActivity }) {
+  const day = activity.trades.h24;
+  return (
+    <>
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-4" data-testid="pool-totals">
           <div className="flex flex-col">
@@ -118,13 +146,6 @@ export function PoolActivityCard({ activity, name, card = "bg-surface-1" }: { ac
           );
         })}
       </div>
-
-      <p className="text-footnote text-fg-2" data-testid="pool-credit">
-        Pool data:{" "}
-        <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
-          CoinGecko API
-        </a>
-      </p>
-    </section>
+    </>
   );
 }

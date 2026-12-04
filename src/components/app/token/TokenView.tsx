@@ -7,8 +7,11 @@
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  CREATOR_FLAG_PCT,
+  NEW_POOL_HOURS,
   NOT_AVAILABLE,
   SCREEN_ABOVE_SMALL_SALE_LABEL,
+  TOP10_FLAG_PCT,
   STATUS_MEANING,
   UNKNOWN_NOTE,
   type CurvePoint,
@@ -17,6 +20,9 @@ import {
   type Tile,
   type TokenDetail,
   type WalletReport,
+  creatorIsHigh,
+  poolIsNew,
+  top10IsHigh,
 } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { PoolActivityCard } from "./PoolActivity";
@@ -69,6 +75,26 @@ export function tileValue(t: Tile): string | null {
       return formatHours(v);
   }
 }
+
+/**
+ * A tile's caption when its number crosses the engine's flag line (contracts/rules.ts, the same check the engine words
+ * its "What we see" line with). Null for a tile with no flag, an unknown value, or a value on the calm side.
+ */
+const TILE_FLAG: Partial<Record<Tile["id"], { is: (v: number) => boolean; caption: string }>> = {
+  pool_age: { is: poolIsNew, caption: `Opened in the last ${NEW_POOL_HOURS / 24} days` },
+  top10_holders: { is: top10IsHigh, caption: `${TOP10_FLAG_PCT === 50 ? "Half" : `${TOP10_FLAG_PCT}%`} or more of the supply` },
+  creator_share: { is: creatorIsHigh, caption: `${CREATOR_FLAG_PCT}% or more of the supply` },
+};
+export function tileFlag(t: Tile): string | null {
+  const f = TILE_FLAG[t.id];
+  const v = t.value.value;
+  return f && v !== null && f.is(v) ? f.caption : null;
+}
+
+/** "What we see" lines the token page shows elsewhere: in a tile (pool age, top 10, creator share). */
+const IN_A_TILE = new Set(["pool_age", "top10", "creator_share"]);
+/** The row's own pool line for a sale with no route ("The biggest pool holds …"): the status card says it. */
+const POOL_LINES = ["no_pool", "pool_empty", "pool_size"];
 
 /** The engine's reason code for the cross-check flag ("The screen price is 45% higher than what even a $1 sale gets"). */
 const FLAG_REASON = "screen_above_sale";
@@ -149,7 +175,12 @@ export function TokenView({
   // "What we see": the row's own lines first, then the token page's (the engine already starts with the row's).
   // The cross-check flag shows its label and its line under the hero, so "What we see" leaves that line out.
   const flag = h.screenAboveSmallSale ? { text: h.reasons.find((r) => r.code === FLAG_REASON)?.text ?? null } : null;
-  const reasons = mergeReasons(h.reasons, detail.reasons).filter((r) => !flag?.text || r.code !== FLAG_REASON);
+  // With no route, the row's pool line moves into the status card ("No sell route came back. {line} …"), and the
+  // row's "No route came back…" line goes with it. Pool age, top 10 and creator share are in the tiles.
+  const poolLine = noRoute ? (h.reasons.find((r) => POOL_LINES.includes(r.code)) ?? null) : null;
+  const reasons = mergeReasons(h.reasons, detail.reasons).filter(
+    (r) => (!flag?.text || r.code !== FLAG_REASON) && !IN_A_TILE.has(r.code) && !(poolLine && (r.code === poolLine.code || r.code === "no_route")),
+  );
   const atLeast = salePoint ? atLeastWords(salePoint.minReceived) : null;
 
   const quoteNote = curve
@@ -239,7 +270,7 @@ export function TokenView({
         ) : null}
       </section>
 
-      <StatusCard detail={detail} onRetry={onRetry} card={card} />
+      <StatusCard detail={detail} onRetry={onRetry} card={card} poolLine={poolLine?.text ?? null} />
       {!curve && !noRoute && (h.status === "sells_in_full" || h.status === "price_slips" || h.status === "lookalike") ? (
         <CurveUnavailable curve={detail.curve} card={card} />
       ) : null}
@@ -344,7 +375,7 @@ function BottomAction({
 }
 
 /** The card that replaces the chart when a sale would not work, or flags a lookalike. */
-function StatusCard({ detail, onRetry, card }: { detail: TokenDetail; onRetry: () => void; card: string }) {
+function StatusCard({ detail, onRetry, card, poolLine }: { detail: TokenDetail; onRetry: () => void; card: string; poolLine: string | null }) {
   const h = detail.holding;
   let icon: IconName = "info";
   let tone = "bg-surface-2 text-fg-2";
@@ -356,12 +387,12 @@ function StatusCard({ detail, onRetry, card }: { detail: TokenDetail; onRetry: (
       icon = "close";
       tone = "bg-down-tint text-down";
       title = "No buyers right now";
-      body = `${STATUS_MEANING.no_buyers} The price on screen is the last trade, not an offer.`;
+      body = `${poolLine ? `No sell route came back. ${poolLine}` : STATUS_MEANING.no_buyers} The price on screen is the last trade, not an offer.`;
       break;
     case "dead":
       icon = "warning";
       title = "The pool is empty";
-      body = `${STATUS_MEANING.dead} The price on screen is the last trade, not an offer.`;
+      body = `${poolLine ? `No sell route came back. ${poolLine}` : STATUS_MEANING.dead} The price on screen is the last trade, not an offer.`;
       break;
     case "lookalike":
       icon = "warning";
@@ -396,7 +427,9 @@ function StatusCard({ detail, onRetry, card }: { detail: TokenDetail; onRetry: (
       </span>
       <div className="flex flex-col gap-1">
         <h2 className="text-body font-medium text-fg-1">{title}</h2>
-        <p className="text-callout text-fg-2">{body}</p>
+        <p className="text-callout text-fg-2" data-testid="status-body">
+          {body}
+        </p>
         {action}
       </div>
     </div>
@@ -446,10 +479,18 @@ function Tiles({ tiles, layout, card }: { tiles: Tile[]; layout: "page" | "colum
     >
       {tiles.map((t) => {
         const v = tileValue(t);
+        const caption = tileFlag(t);
         return (
-          <div key={t.id} className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-[16px] px-4 py-3.5" : "rounded-tile p-4"} ${card}`}>
+          <div key={t.id} className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-[16px] px-4 py-3.5" : "rounded-tile p-4"} ${card}`} data-tile={t.id}>
             <dt className="text-footnote text-fg-2">{t.label}</dt>
             <dd className={v === null ? "text-callout text-fg-2" : "text-[20px] font-semibold leading-6 text-fg-1"}>{v ?? NOT_AVAILABLE}</dd>
+            {caption ? (
+              // The engine's flag for this number: a warn dot and its words, under the value.
+              <dd className="flex items-start gap-1.5 pt-1 text-footnote text-warn" data-testid="tile-flag">
+                <span aria-hidden className="mt-[5px] size-1.5 shrink-0 rounded-pill bg-warn" />
+                {caption}
+              </dd>
+            ) : null}
           </div>
         );
       })}

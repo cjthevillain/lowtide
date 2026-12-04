@@ -215,7 +215,7 @@ test.describe('Watch against the real API (mock push service)', () => {
 
     // A fresh tab: nothing stored, so nothing is asked of the server about the old watch.
     await page.goto('/watch');
-    await expect(page.getByTestId('empty-state')).toContainText('No wallet watched yet');
+    await expect(page.getByTestId('watch-pick')).toContainText('Pick a wallet to watch');
     expect(errors).toEqual([]);
   });
 });

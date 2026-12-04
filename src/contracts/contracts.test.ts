@@ -181,6 +181,9 @@ describe('WalletReport', () => {
     ok.example = { label: 'Example basket, real quotes recorded 2 Dec 2026 14:01 UTC', recordedAt: T1 };
     ok.holdings.forEach((h) => (h.amount.source = 'example'));
     expect(issues(WalletReport.safeParse(ok))).toEqual([]);
+    // The live basket's label says "example" without starting with it.
+    ok.example = { label: 'Real tokens, live quotes, example amounts.', recordedAt: null };
+    expect(issues(WalletReport.safeParse(ok))).toEqual([]);
     ok.example = { label: 'Basket', recordedAt: T1 };
     expect(WalletReport.safeParse(ok).success).toBe(false);
   });
