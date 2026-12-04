@@ -85,6 +85,9 @@ html:has(.sg) {
   --wl-credit: #0b5e57;
   --band: #101114;
   --band-bd: #101114;
+  /* the band has no edge in light, a 1 px one in dark, and white text in light (the mock-up) */
+  --band-bw: 0px;
+  --band-t: #ffffff;
   --band-in: #1a1c21;
   --band-line: #2a2e35;
   --ch1: linear-gradient(135deg, #ddf5ee 0%, #eef9f5 55%, #f7fbf9 100%);
@@ -120,6 +123,8 @@ html:has(.sg) {
   position: relative;
   background: var(--page);
   color: var(--t1);
+  /* Proportional figures in running text, as in the mock-up; the money and % figures set tabular ones themselves. */
+  font-variant-numeric: normal;
   font-family: "Geist", "Geist Sea", "Geist Fallback", system-ui, sans-serif;
   font-size: 16px;
   line-height: 24px;
@@ -145,7 +150,8 @@ html:has(.sg) {
     --btn-bg: #f3f4f1;
     --btn-t: #0c0d10;
     --btn-hover: #ffffff;
-    --cents: #6e7480;
+    /* The mock-up's dark boards show the cents at full strength. */
+    --cents: #f3f4f1;
     --up-bg: #0f2722;
     --up-bd: #1e4a40;
     --up-t: #7fe0c4;
@@ -178,6 +184,8 @@ html:has(.sg) {
     --wl-credit: #7fe0c4;
     --band: #15171b;
     --band-bd: #2a2e35;
+    --band-bw: 1px;
+    --band-t: #f3f4f1;
     --band-in: #1d2025;
     --band-line: #2a2e35;
     --ch1: linear-gradient(135deg, #11332c 0%, #121f1c 55%, #121619 100%);
@@ -417,7 +425,9 @@ html:has(.sg) {
   color: var(--acc);
   transition: color 160ms var(--glide);
 }
+/* Text-link arrows are 1.6 in the mock-up (button arrows stay 1.8). */
 .sg-link svg {
+  stroke-width: 1.6;
   transition: translate 200ms var(--settle);
 }
 @media (hover: hover) {
@@ -505,7 +515,7 @@ html:has(.sg) {
   color: var(--t1);
 }
 .sg-gauge-72 .sg-gauge-n {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 26px;
 }
 
@@ -617,44 +627,70 @@ html:has(.sg) {
   top: 0;
   height: 980px;
 }
-/* The hero's three blobs (b1 on top): each a radial gradient that fills its own box, centred at (--bx, --by) with
-   radii --brx and --bry, so each can drift on its own. */
+/* The hero's three blobs (b3 on top, as in the mock-up): each a radial gradient that fills its own box, centred at
+   (--bx, --by) with radii --brx and --bry, so each can drift on its own. The mock-up draws them as round-ended blobs under a
+   Gaussian blur (desktop 520 x 420, 520 x 420 and 520 x 340 with blur 110; tablet and phone 280 x 260, 280 x 260 and
+   300 x 200 with blur 56). Each gradient follows that blurred blob along its axes: radii of half the blob plus three
+   times the blur, and the blob's strength at every tenth of the way out (--bs, worked out from the blob and the blur). */
 .sg-blob {
   position: absolute;
   left: calc(var(--bx) - var(--brx));
   top: calc(var(--by) - var(--bry));
   width: calc(2 * var(--brx));
   height: calc(2 * var(--bry));
-  background: radial-gradient(closest-side, rgba(var(--bc), 0.95), rgba(var(--bc), 0.5) 45%, rgba(var(--bc), 0) 100%);
+  background: radial-gradient(closest-side, var(--bs));
+}
+.sg-b1,
+.sg-b2 {
+  --bs: rgba(var(--bc), 0.907), rgba(var(--bc), 0.877) 10%, rgba(var(--bc), 0.787) 20%, rgba(var(--bc), 0.635) 30%,
+    rgba(var(--bc), 0.451) 40%, rgba(var(--bc), 0.269) 50%, rgba(var(--bc), 0.134) 60%, rgba(var(--bc), 0.053) 70%,
+    rgba(var(--bc), 0.016) 80%, rgba(var(--bc), 0) 100%;
+}
+.sg-b3 {
+  --bs: rgba(var(--bc), 0.847), rgba(var(--bc), 0.815) 10%, rgba(var(--bc), 0.723) 20%, rgba(var(--bc), 0.575) 30%,
+    rgba(var(--bc), 0.403) 40%, rgba(var(--bc), 0.239) 50%, rgba(var(--bc), 0.119) 60%, rgba(var(--bc), 0.047) 70%,
+    rgba(var(--bc), 0.015) 80%, rgba(var(--bc), 0) 100%;
 }
 .sg-b1 {
   --bc: var(--a1);
-  --bx: 640px;
-  --by: 480px;
-  --brx: 400px;
-  --bry: 350px;
+  --bx: 590px;
+  --by: 510px;
+  --brx: 590px;
+  --bry: 540px;
 }
 .sg-b2 {
   --bc: var(--a2);
   --bx: 900px;
-  --by: 450px;
-  --brx: 400px;
-  --bry: 360px;
+  --by: 460px;
+  --brx: 590px;
+  --bry: 540px;
 }
 .sg-b3 {
   --bc: var(--a3);
   --bx: 740px;
   --by: 690px;
-  --brx: 400px;
-  --bry: 300px;
+  --brx: 590px;
+  --bry: 500px;
 }
 .sg-aurora-app {
   top: 300px;
   height: 700px;
-  opacity: 0.85;
+  /* The mock-up: two blobs (520 x 420, blur 120, 70%) centred at (520, 570) and (940, 630); each gradient follows its
+     blurred blob along its axes, as the hero's do. */
+  opacity: 0.7;
   background:
-    radial-gradient(ellipse 420px 360px at 520px 270px, rgba(var(--a1), 0.9), rgba(var(--a1), 0) 100%),
-    radial-gradient(ellipse 420px 360px at 940px 330px, rgba(var(--a2), 0.9), rgba(var(--a2), 0) 100%);
+    radial-gradient(
+      620px 570px at 520px 270px,
+      rgba(var(--a1), 0.863), rgba(var(--a1), 0.83) 10%, rgba(var(--a1), 0.733) 20%, rgba(var(--a1), 0.579) 30%,
+      rgba(var(--a1), 0.401) 40%, rgba(var(--a1), 0.235) 50%, rgba(var(--a1), 0.116) 60%, rgba(var(--a1), 0.046) 70%,
+      rgba(var(--a1), 0.014) 80%, rgba(var(--a1), 0) 100%
+    ),
+    radial-gradient(
+      620px 570px at 940px 330px,
+      rgba(var(--a2), 0.863), rgba(var(--a2), 0.83) 10%, rgba(var(--a2), 0.733) 20%, rgba(var(--a2), 0.579) 30%,
+      rgba(var(--a2), 0.401) 40%, rgba(var(--a2), 0.235) 50%, rgba(var(--a2), 0.116) 60%, rgba(var(--a2), 0.046) 70%,
+      rgba(var(--a2), 0.014) 80%, rgba(var(--a2), 0) 100%
+    );
 }
 
 /* ---------------------------------------------------------------- S1 nav and hero */
@@ -686,6 +722,10 @@ html:has(.sg) {
   font-size: 15px;
   line-height: 18px;
   color: var(--t2);
+}
+.sg-nav-cta {
+  /* The mock-up's nav button has a 1 px border in its own fill: 1 px more on each side */
+  padding: 0 21px;
 }
 .sg-nav-links a {
   display: inline-flex;
@@ -719,7 +759,7 @@ html:has(.sg) {
   align-items: center;
   gap: 8px;
   height: 34px;
-  padding: 0 12px 0 5px;
+  padding: 0 14px 0 6px;
   border-radius: 999px;
   border: 1px solid var(--ctl);
   background: var(--card);
@@ -759,6 +799,7 @@ html:has(.sg) {
 /* ask box */
 .sg-ask-wrap {
   width: 100%;
+  margin-top: 6px;
 }
 .sg-ask {
   display: flex;
@@ -872,7 +913,7 @@ html:has(.sg) {
   display: flex;
   gap: 40px;
   width: min(960px, calc(100% - 2 * var(--gut)));
-  margin: 86px auto 0;
+  margin: 80px auto 0;
   padding: 28px 32px;
   border-radius: 28px;
   border: 1px solid var(--ctl);
@@ -910,7 +951,6 @@ html:has(.sg) {
   line-height: 18px;
   color: var(--t3);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .sg-sum-meta i {
   width: 8px;
@@ -974,7 +1014,6 @@ html:has(.sg) {
   font-size: 17px;
   line-height: 22px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 .sg-gcard-t span {
   font-size: 13px;
@@ -986,7 +1025,8 @@ html:has(.sg) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* The mock-up's right column is 500 wide where the padding leaves 498: it runs 2 px into the right padding. */
+  margin-right: -2px;
 }
 .sg-prow {
   display: flex;
@@ -1079,7 +1119,7 @@ html:has(.sg) {
 }
 .sg-rcard-top {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
 }
@@ -1097,19 +1137,21 @@ html:has(.sg) {
   font-weight: 600;
   letter-spacing: -0.04em;
   color: var(--t1);
+  font-variant-numeric: tabular-nums;
 }
 .sg-rpill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 10px 0 6px;
+  padding: 0 12px 0 6px;
   border-radius: 999px;
   border: 1px solid var(--ctl);
   background: var(--chip);
   font-size: 14px;
   line-height: 18px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex: none;
 }
@@ -1137,8 +1179,10 @@ html:has(.sg) {
   flex: 1 1 0;
   min-width: 0;
 }
-.sg-rlegend > div + div {
-  padding-left: 16px;
+/* The 16 px indent sits inside each column, so the columns share the width as the bar's parts do (the mock-up: each
+   column is as wide as its part of the bar). */
+.sg-rlegend > div + div > * {
+  margin-left: 16px;
 }
 .sg-rlegend dt {
   display: flex;
@@ -1164,7 +1208,7 @@ html:has(.sg) {
   font-variant-numeric: tabular-nums;
 }
 .sg-rsub {
-  margin-top: 4px !important;
+  margin-top: 6px !important;
   font-size: 14px;
   line-height: 20px;
   color: var(--t3);
@@ -1179,6 +1223,9 @@ html:has(.sg) {
 }
 .sg-stats > div:first-child {
   padding-left: 0;
+}
+.sg-stats > div:last-child {
+  padding-right: 0;
 }
 .sg-stats > div + div {
   border-left: 1px solid var(--div2);
@@ -1244,8 +1291,8 @@ html:has(.sg) {
 .sg-mini-ask {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 16px 12px 12px 16px;
+  gap: 14px;
+  padding: 16px;
 }
 .sg-mini-ph {
   font-size: 15px;
@@ -1280,7 +1327,7 @@ html:has(.sg) {
   color: var(--btn-t);
 }
 .sg-steprows {
-  padding: 0 16px;
+  padding: 6px 14px;
 }
 .sg-steprow {
   display: flex;
@@ -1301,7 +1348,7 @@ html:has(.sg) {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 20px;
+  padding: 18px;
 }
 .sg-stepg-t {
   display: flex;
@@ -1320,7 +1367,8 @@ html:has(.sg) {
 .sg-stepg-t > span {
   font-size: 13px;
   line-height: 18px;
-  color: var(--t3);
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
 }
 .sg-step-t {
   display: flex;
@@ -1346,7 +1394,7 @@ html:has(.sg) {
   color: var(--t2);
 }
 .sg-how .sg-src {
-  margin-top: 48px;
+  margin-top: 56px;
 }
 
 /* ---------------------------------------------------------------- S4 the app */
@@ -1407,7 +1455,7 @@ html:has(.sg) {
   gap: 16px;
   height: 52px;
   padding: 0 20px;
-  border-bottom: 1px solid var(--div2);
+  border-bottom: 1px solid var(--div);
   background: var(--page);
 }
 .sg-win-dots {
@@ -1452,7 +1500,7 @@ html:has(.sg) {
   width: 400px;
   flex: none;
   padding: 32px;
-  border-right: 1px solid var(--div2);
+  border-right: 1px solid var(--div);
 }
 .sg-wv-card {
   display: flex;
@@ -1512,9 +1560,12 @@ html:has(.sg) {
   min-width: 0;
   padding: 24px 32px 28px;
 }
+/* Separate borders on the cells, so each row is 64 px and the head 36 px with their lines inside, as in the mock-up
+   (collapsed borders add half a line to each row). */
 .sg-tbl {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
 }
 .sg-tbl th,
@@ -1525,7 +1576,7 @@ html:has(.sg) {
 }
 .sg-tbl thead th {
   height: 36px;
-  border-bottom: 1px solid var(--div2);
+  border-bottom: 1px solid var(--div);
   font-family: "Geist Mono", ui-monospace, monospace;
   font-size: 11px;
   line-height: 14px;
@@ -1544,9 +1595,11 @@ html:has(.sg) {
 }
 .sg-tbl tbody tr {
   height: 64px;
-  border-bottom: 1px solid var(--div2);
 }
-.sg-tbl tbody tr:last-child {
+.sg-tbl tbody tr > * {
+  border-bottom: 1px solid var(--div);
+}
+.sg-tbl tbody tr:last-child > * {
   border-bottom: 0;
 }
 .sg-tbl tbody th {
@@ -1665,13 +1718,12 @@ html:has(.sg) {
 }
 .sg-bullets li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   font-size: 16px;
   line-height: 24px;
 }
 .sg-bullets .sg-check {
-  margin-top: 3px;
   color: var(--lab, var(--acc));
 }
 .sg-bullets-acc .sg-check {
@@ -1748,7 +1800,7 @@ html:has(.sg) {
 .sg-reasons li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   font-size: 15px;
   line-height: 22px;
 }
@@ -1810,7 +1862,8 @@ html:has(.sg) {
   border-radius: 999px;
   font-size: 14px;
   line-height: 18px;
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--t2);
 }
 .sg-seg .is-on {
   background: var(--btn-bg);
@@ -1825,21 +1878,25 @@ html:has(.sg) {
 }
 .sg-chk-big {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
+}
+.sg-chk-big .sg-pill {
+  margin-bottom: 8px;
 }
 .sg-chk-big b {
   font-size: 44px;
   line-height: 48px;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
 .sg-chk-rows {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-top: 4px;
 }
 .sg-chk-rows li {
   display: flex;
@@ -1885,7 +1942,7 @@ html:has(.sg) {
 .sg-watch {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
 }
 .sg-push {
@@ -1948,12 +2005,17 @@ html:has(.sg) {
   font-weight: 500;
   color: var(--nl);
 }
+.sg-tell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .sg-tell li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 52px;
+  height: 48px;
   border-top: 1px solid var(--div);
   font-size: 15px;
   line-height: 20px;
@@ -1983,7 +2045,7 @@ html:has(.sg) {
   background: var(--knob);
 }
 .sg-feat-src {
-  margin-top: 40px;
+  margin-top: 56px;
 }
 
 /* ---------------------------------------------------------------- S6 a few more things */
@@ -2065,15 +2127,21 @@ html:has(.sg) {
   color: var(--down-t);
 }
 .sg-clean {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   width: 100%;
 }
 .sg-clean p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 15px;
   line-height: 20px;
   color: var(--t3);
+  font-variant-numeric: tabular-nums;
 }
 .sg-clean b {
-  margin-right: 4px;
   font-size: 40px;
   line-height: 44px;
   font-weight: 600;
@@ -2083,7 +2151,6 @@ html:has(.sg) {
 .sg-clean-bar {
   display: block;
   height: 8px;
-  margin: 14px 0 12px;
   border-radius: 999px;
   background: var(--div2);
 }
@@ -2122,8 +2189,8 @@ html:has(.sg) {
   color: var(--t3);
 }
 .sg-timed-t i {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   background: var(--up-r);
 }
@@ -2136,7 +2203,7 @@ html:has(.sg) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 13px;
   line-height: 16px;
   font-weight: 500;
@@ -2148,6 +2215,7 @@ html:has(.sg) {
   height: 64px;
   border-radius: 16px;
   background: var(--pic-bg);
+  box-shadow: 0 8px 20px #1011141f;
 }
 .sg-home-add {
   display: inline-flex;
@@ -2181,50 +2249,56 @@ html:has(.sg) {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 54px;
+  width: 56px;
+  flex: none;
   padding: 10px 8px;
-  border-right: 1px solid var(--div2);
+  border-right: 1px solid var(--div);
 }
 .sg-desk-side i {
-  height: 4px;
+  height: 6px;
 }
 .sg-desk-side i:first-child {
-  width: 26px;
+  width: 28px;
   background: var(--t1);
 }
+/* the title bar, then four rows: a name and a status pill */
 .sg-desk-main {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   flex: 1 1 0;
-  padding: 12px 10px;
+  padding: 12px;
 }
-.sg-desk-main i {
-  width: 62%;
-  height: 4px;
-}
-.sg-desk-main i:first-child {
-  width: 70%;
-  height: 7px;
+.sg-desk-main > i {
+  width: 70px;
+  height: 10px;
   background: var(--t1);
 }
-.sg-desk-pills {
-  position: absolute;
-  right: 12px;
-  top: 25px;
+.sg-desk-main > span {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  justify-content: space-between;
 }
-.sg-desk-pills i {
-  width: 22px;
-  height: 4px;
+.sg-desk-main > span i {
+  width: 60px;
+  height: 6px;
+}
+.sg-desk-main > span:nth-child(3) i:first-child {
+  width: 52px;
+}
+.sg-desk-main > span:nth-child(4) i:first-child {
+  width: 64px;
+}
+.sg-desk-main > span:nth-child(5) i:first-child {
+  width: 48px;
+}
+.sg-desk-main [data-tone] {
+  width: 28px;
   background: var(--up-bd);
 }
-.sg-desk-pills [data-tone="warn"] {
+.sg-desk-main [data-tone="warn"] {
   background: var(--warn-bd);
 }
-.sg-desk-pills [data-tone="down"] {
+.sg-desk-main [data-tone="down"] {
   background: var(--down-bd);
 }
 
@@ -2249,9 +2323,20 @@ html:has(.sg) {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* The mock-up's two blurred blobs (lilac 520x420, peach 420x360 on top, blur 110), drawn as fitted gradients */
   background:
-    radial-gradient(ellipse 420px 360px at 900px 130px, rgba(var(--a2), 0.5), rgba(var(--a2), 0) 100%),
-    radial-gradient(ellipse 360px 320px at 1030px 440px, rgba(var(--a3), 0.55), rgba(var(--a3), 0) 100%);
+    radial-gradient(
+      540px 510px at 1030px 440px,
+      rgba(var(--a3), 0.443), rgba(var(--a3), 0.422) 10%, rgba(var(--a3), 0.366) 20%, rgba(var(--a3), 0.282) 30%,
+      rgba(var(--a3), 0.191) 40%, rgba(var(--a3), 0.11) 50%, rgba(var(--a3), 0.054) 60%, rgba(var(--a3), 0.021) 70%,
+      rgba(var(--a3), 0.007) 80%, rgba(var(--a3), 0.002) 90%, rgba(var(--a3), 0) 100%
+    ),
+    radial-gradient(
+      590px 540px at 900px 130px,
+      rgba(var(--a2), 0.454), rgba(var(--a2), 0.439) 10%, rgba(var(--a2), 0.394) 20%, rgba(var(--a2), 0.318) 30%,
+      rgba(var(--a2), 0.226) 40%, rgba(var(--a2), 0.135) 50%, rgba(var(--a2), 0.067) 60%, rgba(var(--a2), 0.026) 70%,
+      rgba(var(--a2), 0.008) 80%, rgba(var(--a2), 0.002) 90%, rgba(var(--a2), 0) 100%
+    );
 }
 .sg-share-text {
   position: relative;
@@ -2265,9 +2350,6 @@ html:has(.sg) {
   font-size: 40px;
   line-height: 44px;
   letter-spacing: -0.035em;
-}
-.sg-share-text .sg-bullets {
-  padding-top: 4px !important;
 }
 .sg-share-cards {
   position: relative;
@@ -2314,17 +2396,35 @@ html:has(.sg) {
   width: 220px;
   height: 220px;
   padding: 18px;
+  box-shadow: 0 24px 56px #10111426;
 }
 .sg-card-glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* The mock-up's blurred blobs (teal and peach 300x260, blur 70; lilac 200x180, blur 50 on the square card) */
   background:
-    radial-gradient(ellipse 300px 240px at 120px 60px, rgba(var(--a1), 0.75), rgba(var(--a1), 0) 100%),
-    radial-gradient(ellipse 280px 220px at 520px 260px, rgba(var(--a3), 0.75), rgba(var(--a3), 0) 100%);
+    radial-gradient(
+      360px 340px at 510px 250px,
+      rgba(var(--a3), 0.7), rgba(var(--a3), 0.674) 10%, rgba(var(--a3), 0.596) 20%, rgba(var(--a3), 0.473) 30%,
+      rgba(var(--a3), 0.328) 40%, rgba(var(--a3), 0.194) 50%, rgba(var(--a3), 0.094) 60%, rgba(var(--a3), 0.038) 70%,
+      rgba(var(--a3), 0.012) 80%, rgba(var(--a3), 0.002) 90%, rgba(var(--a3), 0) 100%
+    ),
+    radial-gradient(
+      360px 340px at 90px 40px,
+      rgba(var(--a1), 0.787), rgba(var(--a1), 0.759) 10%, rgba(var(--a1), 0.67) 20%, rgba(var(--a1), 0.532) 30%,
+      rgba(var(--a1), 0.369) 40%, rgba(var(--a1), 0.218) 50%, rgba(var(--a1), 0.106) 60%, rgba(var(--a1), 0.042) 70%,
+      rgba(var(--a1), 0.013) 80%, rgba(var(--a1), 0.003) 90%, rgba(var(--a1), 0) 100%
+    );
 }
 .sg-card-square .sg-card-glow {
-  background: radial-gradient(ellipse 200px 170px at 150px 40px, rgba(var(--a2), 0.7), rgba(var(--a2), 0) 100%);
+  background:
+    radial-gradient(
+      250px 240px at 50px 30px,
+      rgba(var(--a2), 0.677), rgba(var(--a2), 0.648) 10%, rgba(var(--a2), 0.568) 20%, rgba(var(--a2), 0.442) 30%,
+      rgba(var(--a2), 0.304) 40%, rgba(var(--a2), 0.174) 50%, rgba(var(--a2), 0.086) 60%, rgba(var(--a2), 0.034) 70%,
+      rgba(var(--a2), 0.01) 80%, rgba(var(--a2), 0.002) 90%, rgba(var(--a2), 0) 100%
+    );
 }
 .sg-card-brand {
   position: relative;
@@ -2351,6 +2451,7 @@ html:has(.sg) {
 }
 .sg-card-gauge {
   position: relative;
+  display: flex;
   flex: none;
 }
 .sg-card-wide .sg-gauge-n {
@@ -2359,6 +2460,7 @@ html:has(.sg) {
   text-align: center;
   font-size: 44px;
   line-height: 48px;
+  letter-spacing: -0.04em;
 }
 .sg-card-gauge small {
   position: absolute;
@@ -2368,7 +2470,7 @@ html:has(.sg) {
   text-align: center;
   font-size: 13px;
   line-height: 16px;
-  color: var(--t3);
+  color: var(--t2);
 }
 .sg-card-square .sg-gauge-n {
   font-size: 22px;
@@ -2392,7 +2494,7 @@ html:has(.sg) {
 .sg-card-square .sg-card-text b {
   font-size: 15px;
   line-height: 19px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 .sg-card-text span {
   font-size: 16px;
@@ -2447,9 +2549,9 @@ html:has(.sg) {
   gap: 40px;
   padding: 56px;
   border-radius: 28px;
-  border: 1px solid var(--band-bd);
+  border: var(--band-bw) solid var(--band-bd);
   background: var(--band);
-  color: #ffffff;
+  color: var(--band-t);
 }
 .sg-band-top {
   display: flex;
@@ -2469,7 +2571,7 @@ html:has(.sg) {
 .sg-h2-band {
   font-size: 44px;
   line-height: 48px;
-  color: #f3f4f1;
+  color: var(--band-t);
 }
 .sg-band .sg-lead {
   color: #c9cdd4;
@@ -2477,8 +2579,13 @@ html:has(.sg) {
 .sg-link-band {
   color: #5fd3bd;
 }
+.sg-band-text > .sg-only-d,
+.sg-band > .sg-only-m {
+  display: flex;
+}
+/* 4 px above the 24 px line, as in the mock-up; the link keeps its 44 px target */
 .sg-band .sg-link-band {
-  margin-top: -4px;
+  margin: -6px 0 -10px;
 }
 .sg-receipt {
   display: flex;
@@ -2502,6 +2609,21 @@ html:has(.sg) {
   text-transform: uppercase;
   color: #a4aab5;
 }
+.sg-rc-head > span + span {
+  min-width: 0;
+  letter-spacing: 0;
+}
+/* The head stays one line while the example loads, so the receipt keeps its loaded height: "Example basket" never
+   wraps, and where the waiting words do not fit (phones, 1024) they end in an ellipsis. */
+.sg-rc-head > span:first-child {
+  flex: none;
+}
+.sg-rc-wait {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .sg-rc {
   display: flex;
   flex-direction: column;
@@ -2509,17 +2631,21 @@ html:has(.sg) {
 }
 .sg-rc > div {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+}
+.sg-rc > div:first-child {
+  padding-top: 4px;
 }
 .sg-rc dt {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   font-size: 16px;
   line-height: 22px;
   font-weight: 500;
-  color: #f3f4f1;
+  color: var(--band-t);
 }
 .sg-rc dt small {
   font-size: 13px;
@@ -2532,14 +2658,14 @@ html:has(.sg) {
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
-  color: #f3f4f1;
+  color: var(--band-t);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .sg-rc .sg-rc-gap dt {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   font-weight: 400;
   color: #c9cdd4;
 }
@@ -2574,7 +2700,7 @@ html:has(.sg) {
 }
 .sg-dodont {
   display: flex;
-  gap: 16px;
+  gap: 24px;
 }
 .sg-do,
 .sg-dont {
@@ -2601,16 +2727,16 @@ html:has(.sg) {
 .sg-dont ul {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 .sg-do li,
 .sg-dont li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   font-size: 15px;
   line-height: 20px;
-  color: #f3f4f1;
+  color: var(--band-t);
 }
 .sg-do svg {
   flex: none;
@@ -2621,7 +2747,6 @@ html:has(.sg) {
   color: #ff9b8f;
 }
 .sg-src-band {
-  margin-top: -16px;
   font-size: 13px;
   line-height: 18px;
   color: #a4aab5;
@@ -2644,8 +2769,9 @@ html:has(.sg) {
   width: 400px;
   flex: none;
 }
+/* The mock-up: 4 px above a 24 px row; the 44 px touch box reaches 10 px above and below the text. */
 .sg-qs-head .sg-link {
-  margin-top: 0;
+  margin: -6px 0 0;
 }
 .sg-faq {
   display: flex;
@@ -3064,15 +3190,36 @@ html:has(.sg) {
   .sg-nav-links {
     display: none;
   }
+  .sg-nav .sg-btn {
+    padding: 0 19px;
+  }
 
   /* S1: the copy (600 wide) at 128 with 22 gaps, the peek card (560 wide) 44 below it */
   .sg-hero {
     height: 1220px;
     padding-top: 128px;
   }
+  .sg-b1,
+  .sg-b2 {
+    --brx: 308px;
+    --bry: 298px;
+    --bs: rgba(var(--bc), 0.953), rgba(var(--bc), 0.93) 10%, rgba(var(--bc), 0.85) 20%, rgba(var(--bc), 0.709) 30%,
+      rgba(var(--bc), 0.512) 40%, rgba(var(--bc), 0.314) 50%, rgba(var(--bc), 0.162) 60%, rgba(var(--bc), 0.063) 70%,
+      rgba(var(--bc), 0.019) 80%, rgba(var(--bc), 0) 100%;
+  }
+  .sg-b3 {
+    --brx: 318px;
+    --bry: 268px;
+    --bs: rgba(var(--bc), 0.912), rgba(var(--bc), 0.887) 10%, rgba(var(--bc), 0.803) 20%, rgba(var(--bc), 0.663) 30%,
+      rgba(var(--bc), 0.475) 40%, rgba(var(--bc), 0.291) 50%, rgba(var(--bc), 0.151) 60%, rgba(var(--bc), 0.059) 70%,
+      rgba(var(--bc), 0.019) 80%, rgba(var(--bc), 0) 100%;
+  }
   .sg-hero-copy {
     width: min(600px, calc(100% - 2 * var(--gut)));
     gap: 22px;
+  }
+  .sg-ask-wrap {
+    margin-top: 0;
   }
   .sg-hchip {
     height: 32px;
@@ -3095,6 +3242,7 @@ html:has(.sg) {
   }
   .sg-ask {
     padding: 18px 14px 14px 18px;
+    box-shadow: 0 12px 32px #10111414, 0 1px 2px #1011140f;
   }
   .sg-ask input {
     font-size: 17px;
@@ -3125,6 +3273,12 @@ html:has(.sg) {
     border-radius: 24px;
     box-shadow: 0 20px 48px #1011141a, 0 1px 2px #1011140f;
   }
+  /* The mock-up's columns are 2 px wider than the card's padding leaves (516 in 514 on tablet, 322 in 320 on phone): they
+     run 2 px into the right padding. */
+  .sg-peek-l,
+  .sg-prows {
+    margin-right: -2px;
+  }
   .sg-peek-l {
     width: auto;
   }
@@ -3140,6 +3294,7 @@ html:has(.sg) {
     flex: none;
   }
   .sg-prow {
+    gap: 10px;
     height: 56px;
     border-bottom: 0;
     border-top: 1px solid var(--div);
@@ -3147,7 +3302,11 @@ html:has(.sg) {
   .sg-prow-main {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0;
+    gap: 1px;
+  }
+  /* The grouped last row is the names only here (mock-up T1, M1) */
+  .sg-stack + .sg-prow-main .sg-prow-vals {
+    display: none;
   }
   .sg-prow-name {
     flex: none;
@@ -3196,6 +3355,7 @@ html:has(.sg) {
     gap: 20px;
     padding: 22px;
     border-radius: 24px;
+    box-shadow: none;
   }
   .sg-rcard-top {
     align-items: center;
@@ -3219,6 +3379,7 @@ html:has(.sg) {
     padding: 0 10px 0 5px;
     font-size: 12px;
     line-height: 16px;
+    font-variant-numeric: normal;
   }
   .sg-rpill svg {
     width: 16px;
@@ -3249,8 +3410,10 @@ html:has(.sg) {
     flex: none;
   }
   .sg-rlegend > div + div {
-    padding-left: 0;
     border-top: 1px solid var(--div);
+  }
+  .sg-rlegend > div + div > * {
+    margin-left: 0;
   }
   .sg-rlegend dt {
     gap: 8px;
@@ -3267,12 +3430,14 @@ html:has(.sg) {
   .sg-stats {
     margin-top: 28px;
   }
-  .sg-stats > div {
+  .sg-stats > div,
+  .sg-stats > div:last-child {
     padding: 6px 20px;
   }
   .sg-stats dt {
     font-size: 44px;
     line-height: 48px;
+    letter-spacing: -0.04em;
   }
   .sg-stats dd {
     font-size: 14px;
@@ -3310,9 +3475,17 @@ html:has(.sg) {
   }
   .sg-mini-ask {
     gap: 12px;
+    padding: 14px;
+  }
+  .sg-mini-ph {
+    font-size: 14px;
+    line-height: 18px;
   }
   .sg-steprows {
     padding: 4px 14px;
+  }
+  .sg-steprow .sg-pill {
+    font-variant-numeric: normal;
   }
   .sg-stepg {
     gap: 14px;
@@ -3322,6 +3495,18 @@ html:has(.sg) {
   .sg-stepg .sg-gauge svg {
     width: 64px !important;
     height: 64px !important;
+  }
+  .sg-stepg .sg-gauge-n {
+    font-size: 18px;
+    line-height: 24px;
+    font-variant-numeric: normal;
+  }
+  .sg-stepg-t b {
+    font-size: 26px;
+    line-height: 30px;
+  }
+  .sg-stepg-t > span {
+    font-variant-numeric: normal;
   }
   .sg-step-t {
     justify-content: center;
@@ -3426,12 +3611,23 @@ html:has(.sg) {
     font-size: 12px;
     line-height: 18px;
   }
+  /* Mock-up T1 and M1: two blobs (300 x 300, blur 80, 70%) centred at (90, 370) and (310, 450) on the page */
   .sg-aurora-app {
     top: 0;
     height: 1000px;
     background:
-      radial-gradient(ellipse 420px 360px at 520px 460px, rgba(var(--a1), 0.9), rgba(var(--a1), 0) 100%),
-      radial-gradient(ellipse 420px 360px at 940px 520px, rgba(var(--a2), 0.9), rgba(var(--a2), 0) 100%);
+    radial-gradient(
+      390px 390px at 426px 370px,
+      rgba(var(--a1), 0.832), rgba(var(--a1), 0.794) 10%, rgba(var(--a1), 0.692) 20%, rgba(var(--a1), 0.533) 30%,
+      rgba(var(--a1), 0.363) 40%, rgba(var(--a1), 0.207) 50%, rgba(var(--a1), 0.101) 60%, rgba(var(--a1), 0.039) 70%,
+      rgba(var(--a1), 0.012) 80%, rgba(var(--a1), 0) 100%
+    ),
+    radial-gradient(
+      390px 390px at 646px 450px,
+      rgba(var(--a2), 0.832), rgba(var(--a2), 0.794) 10%, rgba(var(--a2), 0.692) 20%, rgba(var(--a2), 0.533) 30%,
+      rgba(var(--a2), 0.363) 40%, rgba(var(--a2), 0.207) 50%, rgba(var(--a2), 0.101) 60%, rgba(var(--a2), 0.039) 70%,
+      rgba(var(--a2), 0.012) 80%, rgba(var(--a2), 0) 100%
+    );
   }
 
   /* S5: each chapter has the text on the left (290) and the UI card on the right, bleeding off the bottom */
@@ -3473,7 +3669,7 @@ html:has(.sg) {
     border-radius: 24px 24px 0 0;
   }
   .sg-tok-pill-m {
-    margin-bottom: -4px;
+    display: flex;
   }
   .sg-tok-head {
     padding-bottom: 16px;
@@ -3487,23 +3683,16 @@ html:has(.sg) {
     font-size: 40px;
     line-height: 44px;
   }
-  .sg-chk-rows {
-    padding-top: 4px;
+  .sg-chk-k {
+    margin-bottom: -12px !important;
+    font-size: 13px;
   }
-  .sg-chk-v {
-    width: auto;
+  .sg-watch {
+    gap: 12px;
   }
   .sg-tellcard {
     gap: 4px;
     padding: 16px 18px 24px;
-  }
-  .sg-tell {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .sg-tell li {
-    height: 48px;
   }
   .sg-feat-src {
     margin-top: 28px;
@@ -3584,9 +3773,20 @@ html:has(.sg) {
     border-radius: 24px;
   }
   .sg-share-glow {
+    /* lilac 300x280 and peach 260x240 on top, blur 80 */
     background:
-      radial-gradient(ellipse 280px 270px at 270px 440px, rgba(var(--a2), 0.5), rgba(var(--a2), 0) 100%),
-      radial-gradient(ellipse 260px 250px at 90px 540px, rgba(var(--a3), 0.55), rgba(var(--a3), 0) 100%);
+      radial-gradient(
+        370px 360px at 90px 540px,
+        rgba(var(--a3), 0.393), rgba(var(--a3), 0.372) 10%, rgba(var(--a3), 0.317) 20%, rgba(var(--a3), 0.238) 30%,
+        rgba(var(--a3), 0.158) 40%, rgba(var(--a3), 0.089) 50%, rgba(var(--a3), 0.043) 60%, rgba(var(--a3), 0.017) 70%,
+        rgba(var(--a3), 0.006) 80%, rgba(var(--a3), 0.001) 90%, rgba(var(--a3), 0.0) 100%
+      ),
+      radial-gradient(
+        390px 380px at 270px 440px,
+        rgba(var(--a2), 0.407), rgba(var(--a2), 0.389) 10%, rgba(var(--a2), 0.338) 20%, rgba(var(--a2), 0.26) 30%,
+        rgba(var(--a2), 0.176) 40%, rgba(var(--a2), 0.101) 50%, rgba(var(--a2), 0.05) 60%, rgba(var(--a2), 0.019) 70%,
+        rgba(var(--a2), 0.006) 80%, rgba(var(--a2), 0.002) 90%, rgba(var(--a2), 0.0) 100%
+      );
   }
   .sg-share-text {
     width: auto;
@@ -3624,15 +3824,32 @@ html:has(.sg) {
     padding: 14px 16px;
     gap: 0;
     border-radius: 16px;
+    box-shadow: 0 16px 40px #1011141a;
   }
   .sg-card-wide .sg-card-brand {
-    font-size: 12px;
-    line-height: 16px;
+    gap: 6px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .sg-card-wide .sg-card-brand svg {
+    width: 14px;
+    height: 14px;
   }
   .sg-card-wide .sg-card-glow {
+    /* teal and peach 180x160, blur 45 */
     background:
-      radial-gradient(ellipse 160px 150px at 50px 20px, rgba(var(--a1), 0.8), rgba(var(--a1), 0) 100%),
-      radial-gradient(ellipse 160px 150px at 270px 150px, rgba(var(--a3), 0.7), rgba(var(--a3), 0) 100%);
+      radial-gradient(
+        225px 215px at 270px 150px,
+        rgba(var(--a3), 0.674), rgba(var(--a3), 0.643) 10%, rgba(var(--a3), 0.555) 20%, rgba(var(--a3), 0.435) 30%,
+        rgba(var(--a3), 0.295) 40%, rgba(var(--a3), 0.17) 50%, rgba(var(--a3), 0.079) 60%, rgba(var(--a3), 0.033) 70%,
+        rgba(var(--a3), 0.01) 80%, rgba(var(--a3), 0.002) 90%, rgba(var(--a3), 0.0) 100%
+      ),
+      radial-gradient(
+        225px 215px at 50px 20px,
+        rgba(var(--a1), 0.758), rgba(var(--a1), 0.724) 10%, rgba(var(--a1), 0.625) 20%, rgba(var(--a1), 0.49) 30%,
+        rgba(var(--a1), 0.332) 40%, rgba(var(--a1), 0.192) 50%, rgba(var(--a1), 0.089) 60%, rgba(var(--a1), 0.037) 70%,
+        rgba(var(--a1), 0.012) 80%, rgba(var(--a1), 0.003) 90%, rgba(var(--a1), 0.0) 100%
+      );
   }
   .sg-card-wide .sg-card-mid {
     gap: 14px;
@@ -3642,11 +3859,16 @@ html:has(.sg) {
     width: 68px !important;
     height: 68px !important;
   }
+  .sg-card-wide .sg-gauge circle {
+    stroke-width: 5;
+  }
   .sg-card-wide .sg-gauge-n {
     inset: 0;
     display: grid;
-    font-size: 22px;
+    font-size: 21px;
     line-height: 26px;
+    letter-spacing: 0;
+    font-variant-numeric: normal;
   }
   .sg-card-wide .sg-card-gauge small {
     display: none;
@@ -3660,12 +3882,12 @@ html:has(.sg) {
     letter-spacing: -0.02em;
   }
   .sg-card-wide .sg-card-text span {
-    font-size: 12px;
-    line-height: 16px;
+    font-size: 11px;
+    line-height: 14px;
   }
   .sg-card-wide .sg-card-foot {
     font-size: 10px;
-    line-height: 14px;
+    line-height: 12px;
   }
   .sg-share-cap {
     position: static;
@@ -3705,9 +3927,16 @@ html:has(.sg) {
   .sg-rc-head {
     font-size: 11px;
     line-height: 14px;
+    letter-spacing: 0;
   }
   .sg-rc {
     gap: 14px;
+  }
+  .sg-rc > div {
+    align-items: center;
+  }
+  .sg-rc > div:first-child {
+    padding-top: 0;
   }
   .sg-rc dt,
   .sg-rc dd {
@@ -3759,6 +3988,9 @@ html:has(.sg) {
     font-size: 14px;
     line-height: 20px;
   }
+  .sg-dont li:last-child {
+    align-items: flex-start;
+  }
   .sg-band .sg-link-band {
     margin-block: -11px;
     font-size: 15px;
@@ -3793,6 +4025,11 @@ html:has(.sg) {
     width: 28px;
     height: 28px;
   }
+  .sg-qa-ic svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2;
+  }
   .sg-qa button {
     gap: 12px;
     min-height: 58px;
@@ -3818,25 +4055,14 @@ html:has(.sg) {
   .sg-b1 {
     --bx: 675px;
     --by: 440px;
-    --brx: 230px;
-    --bry: 220px;
   }
   .sg-b2 {
     --bx: 835px;
     --by: 420px;
-    --brx: 230px;
-    --bry: 220px;
   }
   .sg-b3 {
     --bx: 765px;
     --by: 550px;
-    --brx: 240px;
-    --bry: 190px;
-  }
-  .sg-aurora-app {
-    background:
-      radial-gradient(ellipse 280px 280px at 426px 370px, rgba(var(--a1), 0.8), rgba(var(--a1), 0) 100%),
-      radial-gradient(ellipse 280px 280px at 646px 450px, rgba(var(--a2), 0.8), rgba(var(--a2), 0) 100%);
   }
 }
 
@@ -3875,14 +4101,28 @@ html:has(.sg) {
   .sg-nav {
     height: 68px;
   }
-  .sg-nav .sg-btn {
-    padding: 0 18px;
-  }
 
   /* S1: the copy at 92 with 18 gaps, the peek card 42 below it with 18 padding */
   .sg-hero {
     height: 1000px;
     padding-top: 92px;
+  }
+  /* S4's glow sits at the same place from the left as on the tablet (mock-up M1, T1): 189 px further right in its box */
+  .sg-aurora-app {
+    margin-left: -531px;
+  }
+  /* The tablet's blobs, 40 px higher (mock-up M1: the glow box at -160, 160) */
+  .sg-b1 {
+    --bx: 675px;
+    --by: 400px;
+  }
+  .sg-b2 {
+    --bx: 835px;
+    --by: 380px;
+  }
+  .sg-b3 {
+    --bx: 765px;
+    --by: 510px;
   }
   .sg-hero-copy {
     gap: 18px;
@@ -3892,19 +4132,10 @@ html:has(.sg) {
     font-size: 16px;
     line-height: 24px;
   }
-  .sg-hchip {
-    padding: 0 12px 0 4px;
-  }
-  .sg-ask {
-    border-radius: 22px;
-  }
   .sg-peek {
     width: calc(100% - 32px);
     margin-top: 42px;
     padding: 18px;
-  }
-  .sg-sum-meta {
-    font-size: 12px;
   }
 
   /* S2: 72 top, 24 between blocks, the stats stacked */
@@ -3919,7 +4150,8 @@ html:has(.sg) {
     margin-top: 24px;
   }
   .sg-stats > div,
-  .sg-stats > div:first-child {
+  .sg-stats > div:first-child,
+  .sg-stats > div:last-child {
     display: flex;
     align-items: baseline;
     gap: 14px;

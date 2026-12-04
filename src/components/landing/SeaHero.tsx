@@ -75,10 +75,10 @@ export function SeaHero() {
   return (
     <section className="sg-hero" aria-labelledby="sg-title" data-testid="s1">
       <div className="sg-aurora sg-aurora-hero" aria-hidden="true">
-        {/* Three blobs, bottom to top, so each can drift on its own. */}
-        <i className="sg-blob sg-b3" />
-        <i className="sg-blob sg-b2" />
+        {/* Three blobs, bottom to top as in the mock-up (teal, lilac, peach), so each can drift on its own. */}
         <i className="sg-blob sg-b1" />
+        <i className="sg-blob sg-b2" />
+        <i className="sg-blob sg-b3" />
       </div>
       <div className="sg-hero-copy">
         <ExampleChip report={report} />

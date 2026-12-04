@@ -158,7 +158,7 @@ function MiniAsk() {
         <span className="sg-mini-chip">Try the example</span>
         <span className="sg-mini-chip">Paste</span>
         <span className="sg-mini-go">
-          <ArrowIcon size={16} />
+          <ArrowIcon size={14} />
         </span>
       </span>
     </div>
@@ -211,7 +211,8 @@ function StepGauge({ report }: { report: Live<WalletReport> }) {
   const drawn = pct === null || phase === "rest" ? pct : shown;
   return (
     <div className="sg-art-card sg-stepg" ref={ref}>
-      <ArcGauge pct={drawn} about={about} size={72} stroke={6} className="sg-gauge-72" />
+      {/* stroke 5 in the 56 viewBox, as in the mock-up */}
+      <ArcGauge pct={drawn} about={about} size={72} stroke={(5 * 72) / 56} className="sg-gauge-72" />
       <span className="sg-stepg-t">
         <b>{report.state === "loading" ? <span className="sg-skel" style={{ width: 110 }} /> : <Cents usd={r?.totals.ifSoldNowUsd.value ?? null} />}</b>
         <span>if sold now · {report.state === "loading" ? "…" : pctRealWords(pct, about)}</span>
@@ -279,34 +280,42 @@ function ExitDoorArt() {
   );
 }
 
+/** The list icons on tablet and phone, drawn as in the mock-up (20 px, stroke 1.6). */
 function Icon({ kind }: { kind: "door" | "look" | "trash" | "clock" | "home" | "desk" }) {
-  const p = { width: 18, height: 18, viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  const p = { width: 20, height: 20, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, "aria-hidden": true };
   if (kind === "door")
     return (
       <svg {...p}>
-        <path d="M4 15.5V3.5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v12M2.5 15.5h13" />
-        <circle cx="11" cy="9.5" r="0.8" fill="currentColor" stroke="none" />
+        <path d="M5 17V4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V17M3 17h14" />
+        <circle cx="12" cy="10.5" r="1" fill="currentColor" stroke="none" />
       </svg>
     );
-  if (kind === "look") return <PillIcon facts={{ status: "lookalike", pct: null }} size={20} />;
+  if (kind === "look")
+    return (
+      <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="6" fill="none" stroke="var(--ring)" strokeWidth="1.6" />
+        <line x1="8" y1="4.8" x2="8" y2="8.8" stroke="var(--ring)" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="8" cy="11.2" r="0.9" fill="var(--ring)" />
+      </svg>
+    );
   if (kind === "trash")
     return (
-      <svg {...p}>
-        <path d="M3 5h12M7 5V3.5h4V5M4.5 5l.8 10h7.4l.8-10" />
+      <svg {...p} strokeLinejoin="round">
+        <path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10" />
       </svg>
     );
   if (kind === "clock")
     return (
       <svg {...p}>
-        <circle cx="9" cy="9" r="6.5" />
-        <path d="M9 5.5V9l2.3 1.6" />
+        <circle cx="10" cy="10" r="6.5" />
+        <path d="M10 6.5V10l2.5 1.5" />
       </svg>
     );
-  if (kind === "home") return <SeaMark size={22} className="sg-mark-inv" />;
+  if (kind === "home") return <SeaMark size={24} className="sg-mark-inv" />;
   return (
     <svg {...p}>
-      <rect x="2.5" y="3.5" width="13" height="9" rx="1.5" />
-      <path d="M6.5 15h5" />
+      <rect x="2.5" y="4" width="15" height="10" rx="2" />
+      <path d="M7 17h6" />
     </svg>
   );
 }
@@ -395,16 +404,22 @@ const MORE: { kind: Parameters<typeof Icon>[0]["kind"]; title: string; titleM?: 
         </span>
         <span className="sg-desk-main">
           <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="sg-desk-pills">
-          <i data-tone="up" />
-          <i data-tone="warn" />
-          <i data-tone="down" />
-          <i data-tone="up" />
+          <span>
+            <i />
+            <i data-tone="up" />
+          </span>
+          <span>
+            <i />
+            <i data-tone="warn" />
+          </span>
+          <span>
+            <i />
+            <i data-tone="down" />
+          </span>
+          <span>
+            <i />
+            <i data-tone="up" />
+          </span>
         </span>
       </div>
     ),
@@ -713,7 +728,7 @@ function Faq() {
               >
                 <span>{q}</span>
                 <span className="sg-qa-ic" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                     <path d="M3.5 8h9" />
                     {/* The "+" bar folds away (scaleY 1 → 0) into the "−" when the answer opens. */}
                     <path className="sg-qa-v" d="M8 3.5v9" />

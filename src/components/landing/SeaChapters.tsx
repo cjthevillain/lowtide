@@ -197,7 +197,8 @@ function WatchCard({ alert }: { alert: string }) {
 export function SeaChapters() {
   const { report } = useLive();
   const alert = chapterAlert(report.state === "ready" ? report.data : null);
-  const alertAt = alert.live ? `${utcDay(alert.at)}, ${utcTime(alert.at)} UTC` : `${utcTime(alert.at)} UTC`;
+  // The line already names 3 Dec 2026 for the other two quotes, so a snapshot from that day shows its time only (as in the mock-up).
+  const alertAt = alert.live && utcDay(alert.at) !== "3 Dec 2026" ? `${utcDay(alert.at)}, ${utcTime(alert.at)} UTC` : `${utcTime(alert.at)} UTC`;
   return (
     <section id="features" className="sg-sec sg-feat" aria-labelledby="sg-feat-title" data-testid="s5">
       <div className="sg-in">

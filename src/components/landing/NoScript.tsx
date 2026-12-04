@@ -18,11 +18,12 @@ const CSS = [
   ".sg-live{position:relative}",
   ".sg-live>:not(noscript){visibility:hidden}",
   ".sg-live>noscript{display:contents}",
-  // On desktop the loaded Wallet view is as tall as its table with the example basket's six tokens (24 + 425.5 + 28).
-  "@media (min-width:1024px){.sg-win .sg-live{min-height:477.5px}}",
+  // On desktop the loaded Wallet view is as tall as its table with the example basket's six tokens: 24 + a 36 px head
+  // and six 64 px rows + 28.
+  "@media (min-width:1024px){.sg-win .sg-live{min-height:472px}}",
   // The hero's Example chip, and words that only hold with JavaScript.
   ".sg-hchip,.sg-js{display:none}",
-  // On phones the receipt's "Asking for live sell quotes…" takes a second line where the loaded time takes one.
+  // The receipt's "Asking for live sell quotes…" never comes true without JavaScript.
   ".sg-rc-wait{display:none}",
   // The footer's "Low tide now" line needs the live example: not shown at all, and its space goes too.
   ".sg-wl-now{display:none}",

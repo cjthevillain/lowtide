@@ -34,7 +34,8 @@ export function ShareCard({ pct, variant, ri, live, busy }: { pct: SharePct | nu
       </span>
       <span className={live ? "sg-card-mid sg-live" : "sg-card-mid"} aria-busy={live ? busy : undefined}>
         <span className="sg-card-gauge">
-          <ArcGauge pct={pct?.pct ?? null} about={pct?.about} size={wide ? 128 : 72} stroke={wide ? 9 : 6} />
+          {/* strokes 4.5 and 5 in the 56 viewBox, as in the mock-up */}
+          <ArcGauge pct={pct?.pct ?? null} about={pct?.about} size={wide ? 128 : 72} stroke={wide ? (4.5 * 128) / 56 : (5 * 72) / 56} />
           {wide ? <small aria-hidden="true">% real</small> : null}
         </span>
         <span className="sg-card-text">
