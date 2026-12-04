@@ -63,27 +63,50 @@ Real data from a local production build on 3 Dec 2026 (the labelled example bask
 ## How CoinGecko API is used
 
 CoinGecko is the **"on screen"** number: the price most wallet apps show. Every row's on-screen value is the CoinGecko
-price x the amount, always. The server calls the Pro API (`https://pro-api.coingecko.com/api/v3`) with the key in the
-`x-cg-pro-api-key` header. The key lives in the server's environment only: it is never sent to the browser, logged or
-put in a payload. Calls, from `src/engine/sources/coingecko.ts`:
+price x the amount, always. The server calls CoinGecko with either key: a **Pro** key goes to the Pro API
+(`https://pro-api.coingecko.com/api/v3`, key in the `x-cg-pro-api-key` header; the hosted app uses one), a free
+**Demo** key to the Demo API (`https://api.coingecko.com/api/v3`, key in the `x-cg-demo-api-key` header). The key
+lives in the server's environment only: it is never sent to the browser, logged or put in a payload; `/api/health`
+says which plan is in use (`"coingeckoPlan": "pro" | "demo" | "none"`), never the key. Calls, from
+`src/engine/sources/coingecko.ts`. Batch is addresses per call on Pro; the Demo column is from CoinGecko's Demo API
+reference (4 Dec 2026), one doc link per row:
 
-| Endpoint | Batch | What Lowtide takes from it | Cached |
-| --- | --- | --- | --- |
-| `/onchain/simple/networks/solana/token_price/{addresses}?include_24hr_price_change=true` | 100 | Price and 24 h change of every token held (the on-screen value) | 60 s |
-| `/onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` | 50 | Name, symbol, logo, total reserve, 24 h volume and top pool: the Dead rule, the "screen value is bigger than all the money in its pools" line, Watch's pool alerts | 5 min |
-| `/onchain/networks/solana/tokens/{address}/pools?page=1` | 1 | The token's first 20 pools: pool count and the 3 largest for Check before you buy, and the Dead rule when the top pool looks empty | 5 min |
-| `/onchain/networks/solana/pools/multi/{addresses}` | 30 | Pool fee %, size, age and volume of the pools a sell route goes through: fee estimates and token page tiles | 1 h |
-| `/onchain/networks/solana/tokens/{address}/info` | 1 | Holders, top-10 share and creator share (token page tiles) | 15 min |
-| `/coins/list?include_platform=true` | | Every coin's Solana mint: a mint CoinGecko lists as a coin's own is never a lookalike | 24 h |
-| `/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1..2` | | The 500 biggest coins: a token with the same symbol or name but another mint is a Lookalike | 24 h |
+| Endpoint | Batch | What Lowtide takes from it | Cached | Demo |
+| --- | --- | --- | --- | --- |
+| `/onchain/simple/networks/solana/token_price/{addresses}?include_24hr_price_change=true` | 100 | Price and 24 h change of every token held (the on-screen value) | 60 s | Yes, 30 addresses a call ([doc](https://docs.coingecko.com/demo/reference/onchain-simple-price)) |
+| `/onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` | 50 | Name, symbol, logo, total reserve, 24 h volume and top pool: the Dead rule, the "screen value is bigger than all the money in its pools" line, Watch's pool alerts | 5 min | Yes, with `include=top_pools`; 30 addresses a call ([doc](https://docs.coingecko.com/demo/reference/tokens-data-contract-addresses)) |
+| `/onchain/networks/solana/tokens/{address}/pools?page=1` | 1 | The token's first 20 pools: pool count and the 3 largest for Check before you buy, and the Dead rule when the top pool looks empty | 5 min | Yes; pages past 10 are paid-only, Lowtide reads page 1 ([doc](https://docs.coingecko.com/demo/reference/top-pools-contract-address)) |
+| `/onchain/networks/solana/pools/multi/{addresses}` | 30 | Pool fee %, size, age and volume of the pools a sell route goes through: fee estimates and token page tiles | 1 h | Yes, with `pool_fee_percentage`; 30 addresses a call ([doc](https://docs.coingecko.com/demo/reference/pools-addresses)) |
+| `/onchain/networks/solana/tokens/{address}/info` | 1 | Holders, top-10 share and creator share (token page tiles) | 15 min | Yes, `holders` included (in beta on every plan) ([doc](https://docs.coingecko.com/demo/reference/token-info-contract-address)) |
+| `/onchain/networks/solana/trending_pools?include=base_token,quote_token` and `/new_pools` (same `include`) | 1 | Check's Trending and New lists, first page | 60 s | Yes; pages past 10 are paid-only, Lowtide reads page 1 ([trending](https://docs.coingecko.com/demo/reference/trending-pools-network), [new](https://docs.coingecko.com/demo/reference/latest-pools-network)) |
+| `/coins/list?include_platform=true` | | Every coin's Solana mint: a mint CoinGecko lists as a coin's own is never a lookalike | 24 h | Yes; only `status=inactive` is paid-only, Lowtide does not use it ([doc](https://docs.coingecko.com/demo/reference/coins-list)) |
+| `/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1..2` | | The 500 biggest coins: a token with the same symbol or name but another mint is a Lookalike | 24 h | Yes, 250 a page ([doc](https://docs.coingecko.com/demo/reference/coins-markets)) |
+
+**On a Demo key** every screen works and shows the same things: no endpoint, parameter or field above is paid-only.
+What differs, from CoinGecko's docs ([rate limits](https://docs.coingecko.com/docs/errors-and-rate-limits),
+[authentication](https://docs.coingecko.com/demo/reference/authentication), [plans](https://www.coingecko.com/en/api/pricing)):
+
+- **100 calls a minute** (every answer counts, errors too) and **10,000 calls a month**. The engine lets 90 calls start
+  in any 60 s and queues the rest, so a big wallet or a busy minute waits for its turn instead of meeting a 429 (a
+  call still waiting at its deadline says "Not available", as on Pro).
+- **30 addresses a call** for prices, token data and pools (Pro: 100, 50 and 30), so a wallet of 90 tokens takes 4
+  price calls (its tokens plus USDC and SOL) and 3 token-data calls instead of 1 and 2.
+- **CoinGecko's own cache is longer**: Demo answers can be up to 60 s old when they arrive (Pro: prices uncached, token
+  and pool data 10 s, lists 30 s), and the coin list 30 min (Pro: 5 min).
+- **Watch spends the month fast**: each check of a watched wallet takes at least two calls (prices and token data), so
+  one wallet checked every 5 minutes uses at least 576 calls a day. Use a Pro key for Watch, or a longer
+  `LOWTIDE_WATCH_EVERY_MINUTES`.
+
+The Demo path is tested with mocks built from these docs (`src/engine/coingecko-plan.test.ts`), not with a live Demo
+key: this build was made with a Pro (Analyst plan) key.
 
 - **The USDC price** values every sell quote: a quote pays USDC, and "if sold now" is that USDC x CoinGecko's USDC
   price.
 - **Caching and coalescing.** Each answer is cached per token, so a token read for one wallet is free for the next.
   Concurrent requests for the same URL share one call, and a wallet's mints go in as few batched calls as the limits
-  above allow. A built report is reused for 30 s. The engine stays under 80 calls per 10 s, 6 at a time. On a 429 it
-  waits (`Retry-After`, else 1, 2, then 4 s), then serves a value up to 10x its cache time old, marked with its age, or
-  says "Not available".
+  above allow. A built report is reused for 30 s. The engine stays under 80 calls per 10 s on Pro (90 a minute on
+  Demo), 6 at a time. On a 429 it waits (`Retry-After`, else 1, 2, then 4 s), then serves a value up to 10x its cache
+  time old, marked with its age, or says "Not available".
 - **Cross-check with a $1 probe.** Next to the whole-bag quote, Jupiter is asked for a $1 sale. If the CoinGecko price
   is more than 10% above what even $1 gets, the row says so ("The screen price is 45% higher than what even a $1 sale
   gets right now."). If the $1 sale gets more than 10% above the CoinGecko price, the screen price is behind: % real is
@@ -127,15 +150,23 @@ put in a payload. Calls, from `src/engine/sources/coingecko.ts`:
 
 ## Run it locally
 
-You need **Node.js 20.19 or newer** (`engines` in `package.json`; the Docker image uses Node 20), npm and git. Without
-a CoinGecko key every page loads, but there is no wallet data (see below).
+You need **Node.js 20.19 or newer** (`engines` in `package.json`; the Docker image uses Node 20), npm and git, and a
+**CoinGecko API key: either a Pro key or a free Demo key works** (Pro preferred). Without a key every page loads, but
+there is no wallet data (see below).
+
+**A free Demo key:** sign up on CoinGecko's [API pricing page](https://www.coingecko.com/en/api/pricing) (the free Demo
+plan), then make a key in the [Developer Dashboard](https://www.coingecko.com/en/developers/dashboard) ("+ Add New
+Key"). Put it after `COINGECKO_DEMO_API_KEY=`. What changes on Demo is listed under
+[How CoinGecko API is used](#how-coingecko-api-is-used): the same screens, a slower pace for big wallets.
 
 ```bash
 git clone <repo-url> lowtide && cd lowtide
 npm ci
-cp .env.example .env.local     # then put your key after COINGECKO_PRO_API_KEY= ; every other line may stay empty
+cp .env.example .env.local     # then put your key after COINGECKO_PRO_API_KEY= or COINGECKO_DEMO_API_KEY= ; every other line may stay empty
 npm run dev                    # http://localhost:4310  (another port: npm run dev -- --port 4330)
 ```
+
+`curl localhost:4310/api/health` says `"coingeckoPlan": "demo"` (or `"pro"`) once the key is read.
 
 Open <http://localhost:4310> and press "Open the example basket", or go straight to
 <http://localhost:4310/w/example-basket>.
@@ -144,7 +175,8 @@ Open <http://localhost:4310> and press "Open the example basket", or go straight
 
 | Name | For | Needed? |
 | --- | --- | --- |
-| `COINGECKO_PRO_API_KEY` | CoinGecko Pro API (server only). This build was made with an Analyst plan key | Yes, for any wallet, token or Check data |
+| `COINGECKO_PRO_API_KEY` | CoinGecko Pro API (server only). This build was made with an Analyst plan key. Used when set, even with a Demo key | One of the two, for any wallet, token or Check data |
+| `COINGECKO_DEMO_API_KEY` | CoinGecko Demo API, the free plan (server only). Used when there is no Pro key | One of the two |
 | `SOLANA_RPC_URL` | Solana RPC. Empty: the public mainnet-beta endpoint (rate-limited) | No |
 | `JUPITER_BASE_URL` | Jupiter swap API. Empty: keyless `https://lite-api.jup.ag` | No |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Watch alerts by web push. Make a pair once with `npx web-push generate-vapid-keys`; the subject is a `mailto:` or `https://` contact | Only for Watch |
@@ -174,9 +206,9 @@ PORT=4310 npm start            # node --env-file-if-exists=.env.local .output/se
 
 ```bash
 docker build -t lowtide .              # optional: --build-arg VITE_SITE_URL=https://your.domain
-export COINGECKO_PRO_API_KEY=...       # and VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT for Watch
+export COINGECKO_PRO_API_KEY=...       # or COINGECKO_DEMO_API_KEY; and VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT for Watch
 docker run --rm -p 3000:3000 -v lowtide-data:/data \
-  -e COINGECKO_PRO_API_KEY -e VAPID_PUBLIC_KEY -e VAPID_PRIVATE_KEY -e VAPID_SUBJECT lowtide
+  -e COINGECKO_PRO_API_KEY -e COINGECKO_DEMO_API_KEY -e VAPID_PUBLIC_KEY -e VAPID_PRIVATE_KEY -e VAPID_SUBJECT lowtide
 ```
 
 The `/data` volume keeps the watches across restarts. Run one instance: the Watch loop lives in the server process.

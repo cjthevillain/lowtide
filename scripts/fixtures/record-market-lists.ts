@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COINGECKO_BASE } from '../../src/engine/context';
+import { COINGECKO_PRO_BASE } from '../../src/engine/context';
 import { MARKET_LIST_PATHS } from '../../src/engine/sources/coingecko';
 import { scrubBody, type Removed } from './scrub';
 
@@ -28,7 +28,7 @@ fs.mkdirSync(dir, { recursive: true });
 
 const removed: Removed[] = [];
 for (const [list, p] of Object.entries(MARKET_LIST_PATHS)) {
-  const url = COINGECKO_BASE + p;
+  const url = COINGECKO_PRO_BASE + p;
   const at = new Date().toISOString();
   const res = await fetch(url, { headers: { accept: 'application/json', 'x-cg-pro-api-key': KEY } });
   const headers = Object.fromEntries(['date', 'content-type'].filter((h) => res.headers.has(h)).map((h) => [h, res.headers.get(h)]));

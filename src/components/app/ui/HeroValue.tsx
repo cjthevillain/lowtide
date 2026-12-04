@@ -5,7 +5,7 @@
  * `countKey` names the number (see useCountUp): shown again with the same value, it does not count up again.
  */
 import { NOT_AVAILABLE } from "@/contracts/client";
-import { splitUsd } from "@/lib/format";
+import { splitUsd, toCents } from "@/lib/format";
 import { useCountUp } from "./motion";
 
 export function HeroValue({ value, countKey, className = "" }: { value: number | null; countKey?: string; className?: string }) {
@@ -14,7 +14,8 @@ export function HeroValue({ value, countKey, className = "" }: { value: number |
     return <p className={`text-title text-fg-2 ${className}`}>{NOT_AVAILABLE}</p>;
   }
   const exact = splitUsd(value);
-  const moving = splitUsd(Math.round(shown * 100) / 100);
+  // Whole cents by the same rule as every other figure (toCents), so at rest it prints what formatUsd prints.
+  const moving = splitUsd(toCents(shown) / 100);
   const chars = exact.whole.length + exact.decimals.length;
   const fontSize = chars <= 13 ? undefined : chars <= 15 ? 44 : 36;
   return (

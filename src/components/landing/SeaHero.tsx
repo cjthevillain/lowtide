@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Link } from "@tanstack/react-router";
 import { useCountUp } from "@/components/app/ui/motion";
 import { EXAMPLE_ADDRESS, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatLoss } from "@/lib/format";
+import { formatLoss, moneyShown } from "@/lib/format";
 import { AskBox } from "./AskBox";
 import { Credit } from "./CreditLine";
 import { utcTime } from "./format-time";
@@ -128,6 +128,8 @@ export function quoteMeta(report: Live<WalletReport>): string {
 export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletReport>; idPrefix: string; drain?: number }) {
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
+  // On screen − If sold now = the gap, to the cent as shown.
+  const shown = t ? moneyShown(t) : null;
   const loading = report.state === "loading";
   return (
     <div className="sg-sum-head">
@@ -169,8 +171,8 @@ export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletRe
           <span className="sg-skel" style={{ width: 200 }} />
         ) : (
           <>
-            On screen {money(t?.onScreenUsd.value ?? null)} ·{" "}
-            <b className="sg-gap">{t?.gap.totalUsd.value == null ? NOT_AVAILABLE : formatLoss(t.gap.totalUsd.value)}</b>
+            On screen {money(shown?.onScreen ?? null)} ·{" "}
+            <b className="sg-gap">{shown?.gap == null ? NOT_AVAILABLE : formatLoss(shown.gap)}</b>
           </>
         )}
       </p>

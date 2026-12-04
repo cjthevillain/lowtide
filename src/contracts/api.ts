@@ -72,6 +72,8 @@ export const Health = z.object({
   version: z.string().min(1),
   commit: z.string().nullable(),
   uptimeSec: z.number().int().nonnegative(),
+  /** Which CoinGecko plan the server's key is for: "pro", "demo", or "none" (no key). Never the key itself. */
+  coingeckoPlan: z.enum(['pro', 'demo', 'none']),
   sources: SourceHealthList,
 });
 export type Health = z.infer<typeof Health>;

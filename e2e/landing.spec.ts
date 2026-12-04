@@ -181,8 +181,8 @@ test.describe('landing (Sea glass)', () => {
     const share = wallet.getByRole('link', { name: /^Share/ });
     await expect(share).toHaveAttribute('href', `/s/${PCT}?example=1`);
     await share.click();
-    // The share route writes its mark back as example=%221%22 once it loads (its search serialiser); either reads the same.
-    await expect(page).toHaveURL(new RegExp(`/s/${PCT}\\?example=`));
+    // The mark stays as it was written: example=1 (no longer example=%221%22 once the page loads).
+    await expect(page).toHaveURL(new RegExp(`/s/${PCT}\\?example=1$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`This example basket is ${PCT}% real.`);
     expect(unexpected(errors)).toEqual([]);
   });

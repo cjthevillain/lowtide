@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useCountUp } from "@/components/app/ui/motion";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatLoss } from "@/lib/format";
+import { formatLoss, moneyShown } from "@/lib/format";
 import { Credit, SourceLine } from "./CreditLine";
 import { utcDay, utcTime } from "./format-time";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
@@ -534,6 +534,8 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
   const busy = useLiveBusy();
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
+  // On screen − Price slips − No buyers = If sold now, to the cent as shown.
+  const shown = t ? moneyShown(t) : null;
   const loading = report.state === "loading";
   // The placeholders: 80 wide; below 390 the three money rows take 64, close to the loaded values, so the labels
   // wrap the same way loading and loaded.
@@ -568,21 +570,21 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           <dt>
             On screen<small className="sg-only-d">Your balance × the CoinGecko price</small>
           </dt>
-          <dd>{v(money(t?.onScreenUsd.value ?? null), true)}</dd>
+          <dd>{v(money(shown?.onScreen ?? null), true)}</dd>
         </div>
         <div className="sg-rc-gap" data-ri="2">
           <dt>
             <i className="sg-dot-s" aria-hidden="true" />
             Price slips as you sell
           </dt>
-          <dd className="sg-rc-slip">{v(loss(t?.gap.priceSlipsUsd.value), true)}</dd>
+          <dd className="sg-rc-slip">{v(loss(shown?.priceSlips), true)}</dd>
         </div>
         <div className="sg-rc-gap" data-ri="3">
           <dt>
             <i className="sg-dot-n" aria-hidden="true" />
             No buyers right now
           </dt>
-          <dd className="sg-rc-none">{v(loss(t?.gap.noBuyersUsd.value), true)}</dd>
+          <dd className="sg-rc-none">{v(loss(shown?.noBuyers), true)}</dd>
         </div>
         {/* The dashed line draws first (sea.css), then If sold now and % real print under it. */}
         <div className="sg-rc-big sg-rc-rule">
@@ -590,7 +592,7 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
             If sold now<small className="sg-only-d">Live Jupiter sell quotes for each whole bag</small>
           </dt>
           <dd data-ri="0" className="sg-rc-after">
-            {v(money(t?.ifSoldNowUsd.value ?? null))}
+            {v(money(shown?.ifSoldNow ?? null))}
           </dd>
         </div>
         <div className="sg-rc-big sg-rc-after" data-ri="1">

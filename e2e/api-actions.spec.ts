@@ -123,8 +123,8 @@ test.describe('The Blink', () => {
     expect(hop.status()).toBe(302);
     expect(hop.headers()['location']).toBe('/s/100?about=1');
     await page.goto('/api/actions/share/100?about=1');
-    // (The share page then writes its search back in the router's own form, "about=%221%22".)
-    await expect(page).toHaveURL(/\/s\/100\?about=/);
+    // The share page keeps the mark as it was written.
+    await expect(page).toHaveURL(/\/s\/100\?about=1$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('My wallet is ≈100% real.');
     await page.goto('/api/actions/check');
     await expect(page).toHaveURL(/\/$/);

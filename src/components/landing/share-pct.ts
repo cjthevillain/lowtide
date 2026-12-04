@@ -13,8 +13,8 @@ export function parseSharePct(raw: string | undefined): number | null {
 
 /**
  * The two marks from a query: only the exact value "1" (or true) counts; "about" only goes with 100. A raw query may
- * also carry the router's own form of "1", `%221%22` (`"1"` with its quotes): the share page writes its search back
- * that way, so a link copied from the address bar has it.
+ * also carry `%221%22` (`"1"` with its quotes): the share page wrote its search back that way until 4 Dec 2026, so a
+ * link copied from the address bar before then has it.
  */
 export function parseShareMarks(pct: number, q: Record<string, unknown>): { example: boolean; about: boolean } {
   const on = (v: unknown) => v === "1" || v === '"1"' || v === 1 || v === true;

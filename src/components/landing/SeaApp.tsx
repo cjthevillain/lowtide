@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { networkFeePerSale } from "@/components/app/data/report";
-import { formatLoss, formatSol } from "@/lib/format";
+import { formatLoss, formatSol, moneyShown } from "@/lib/format";
 import { SourceLine } from "./CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine, NoScriptSwap } from "./NoScript";
@@ -70,7 +70,8 @@ function FeeLine({ report }: { report: Live<WalletReport> }) {
 }
 
 function Breakdown({ report }: { report: Live<WalletReport> }) {
-  const g = report.state === "ready" ? report.data.totals.gap : null;
+  // Price slips + No buyers = the gap in the summary above, to the cent as shown.
+  const shown = report.state === "ready" ? moneyShown(report.data.totals) : null;
   const loss = (v: number | null | undefined) => (v == null ? NOT_AVAILABLE : formatLoss(v));
   return (
     <dl className="sg-brk">
@@ -79,14 +80,14 @@ function Breakdown({ report }: { report: Live<WalletReport> }) {
           <i className="sg-dot-s" aria-hidden="true" />
           {GAP_LABEL.priceSlips}
         </dt>
-        <dd>{report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(g?.priceSlipsUsd.value)}</dd>
+        <dd>{report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(shown?.priceSlips)}</dd>
       </div>
       <div>
         <dt>
           <i className="sg-dot-n" aria-hidden="true" />
           {GAP_LABEL.noBuyers}
         </dt>
-        <dd>{report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(g?.noBuyersUsd.value)}</dd>
+        <dd>{report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(shown?.noBuyers)}</dd>
       </div>
     </dl>
   );

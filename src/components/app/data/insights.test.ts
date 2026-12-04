@@ -7,8 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WalletReport, type Holding } from '@/contracts';
-import { centsAddingUpTo, change24h, countPills, gapRows, lossOf, pctRealText, wholeShares, whatWeSee } from './insights';
-import { formatLoss } from '@/lib/format';
+import { centsAddingUpTo, formatLoss, moneyShown } from '@/lib/format';
+import { change24h, countPills, gapRows, lossOf, pctRealText, wholeShares, whatWeSee } from './insights';
+
 
 const FIXTURE = path.resolve(import.meta.dirname, '../../../../fixtures/example-basket.json');
 const example = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE, 'utf8')));
@@ -49,7 +50,7 @@ describe('% real as shown: rounded down, ≈100 kept', () => {
   });
 });
 
-/** The totals as the engine sums them, after a test changed some rows (the summary gap is on screen minus if sold now). */
+/** The totals as the engine sums them, after a test changed some rows (the gap is on screen minus if sold now). */
 function retotal(r: WalletReport) {
   const inT = r.holdings.filter((h) => h.inTotals);
   const on = inT.reduce((a, h) => a + h.onScreenUsd.value!, 0);
@@ -57,9 +58,13 @@ function retotal(r: WalletReport) {
   r.totals.onScreenUsd = { ...r.totals.onScreenUsd, value: on } as typeof r.totals.onScreenUsd;
   r.totals.ifSoldNowUsd = { ...r.totals.ifSoldNowUsd, value: sell } as typeof r.totals.ifSoldNowUsd;
   r.totals.gap.totalUsd = { ...r.totals.gap.totalUsd, value: on - sell } as typeof r.totals.gap.totalUsd;
+  const slips = inT.filter((h) => h.quote.kind === 'quoted').reduce((a, h) => a + (h.onScreenUsd.value! - h.sellNowUsd.value!), 0);
+  const noBuyers = inT.filter((h) => h.quote.kind === 'no_route').reduce((a, h) => a + h.onScreenUsd.value!, 0);
+  r.totals.gap.priceSlipsUsd = { ...r.totals.gap.priceSlipsUsd, value: slips } as typeof r.totals.gap.priceSlipsUsd;
+  r.totals.gap.noBuyersUsd = { ...r.totals.gap.noBuyersUsd, value: noBuyers } as typeof r.totals.gap.noBuyersUsd;
 }
 /** The summary card's gap figure and the rows' amounts, both in whole cents as printed. */
-const summaryCents = (r: WalletReport) => Number(formatLoss(r.totals.gap.totalUsd.value!).replace(/[$,+]/g, '').replace('−', '-')) * -100;
+const summaryCents = (r: WalletReport) => Number(formatLoss(moneyShown(r.totals).gap!).replace(/[$,+]/g, '').replace('−', '-')) * -100;
 const rowCents = (r: WalletReport) => gapRows(r).rows.map((x) => Number(formatLoss(x.lossUsd).replace(/[$,+]/g, '').replace('−', '-')) * -100);
 const sum = (xs: number[]) => Math.round(xs.reduce((a, x) => a + x, 0));
 /**
@@ -123,7 +128,10 @@ describe('where the gap comes from', () => {
     const { rows } = gapRows(r);
     expect(rows.map((x) => x.name)).toEqual(['Ted Crypto', 'Delia', 'FORTNITE INFINITE', 'Wrapped SOL']);
     expect(rows.map((x) => x.kind)).toEqual(['loss', 'loss', 'zero', 'gain']);
-    expect(rows.map((x) => formatLoss(x.lossUsd))).toEqual(['−$401.74', '−$91.70', '$0.00', '+$4.04']);
+    // The summary shows $3,123.68 on screen and $2,634.27 if sold now, so its gap is $489.41 (the exact $489.402 alone
+    // would print $489.40): the rows add up to that, the extra cent going to the largest remainder after Delia's.
+    expect(formatLoss(moneyShown(r.totals).gap!)).toBe('−$489.41');
+    expect(rows.map((x) => formatLoss(x.lossUsd))).toEqual(['−$401.75', '−$91.70', '$0.00', '+$4.04']);
     expect(rows.map((x) => x.sharePct)).toEqual([81, 19, null, null]);
     expect(rows.map((x) => x.fillPct > 0)).toEqual([true, true, false, false]);
     expect(sum(rowCents(r))).toBe(summaryCents(r));

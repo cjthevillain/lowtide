@@ -140,7 +140,7 @@ export function startWatcher(engine: Engine = getEngine()): Watcher | null {
     log('push is not configured: the watcher is off');
     return null;
   }
-  const budget = createBudget('watch', WATCH_SHARE_PCT, engine.ctx.clock, { publicRpc: engine.ctx.config.rpcUrl === PUBLIC_RPC_URL });
+  const budget = createBudget('watch', WATCH_SHARE_PCT, engine.ctx.clock, { publicRpc: engine.ctx.config.rpcUrl === PUBLIC_RPC_URL, coingeckoPlan: engine.ctx.config.coingeckoPlan });
   svc.watcher = new Watcher({ store: svc.deps.store, view: (a) => engine.watchView(a, budget), send: svc.deps.send, now: svc.deps.now, everyMinutes: svc.deps.everyMinutes, log });
   svc.watcher.start();
   log(`checking each watched wallet every ${svc.deps.everyMinutes} min (up to ${svc.deps.maxAddresses} wallets)`);

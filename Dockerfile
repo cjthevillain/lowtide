@@ -1,6 +1,6 @@
 # Lowtide production image (TanStack Start + Nitro node-server).
 # Build: docker build -t lowtide .
-# Run:   docker run -p 3000:3000 -v lowtide-data:/data -e COINGECKO_PRO_API_KEY=... \
+# Run:   docker run -p 3000:3000 -v lowtide-data:/data -e COINGECKO_PRO_API_KEY=... (or COINGECKO_DEMO_API_KEY=...) \
 #          -e VAPID_PUBLIC_KEY=... -e VAPID_PRIVATE_KEY=... -e VAPID_SUBJECT=... lowtide
 # Keys are runtime env only. Nothing secret is baked into the image.
 # Watch keeps its watches in LOWTIDE_DATA_DIR (/data here): mount a persistent volume there, or every deploy starts

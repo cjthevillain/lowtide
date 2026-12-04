@@ -27,7 +27,7 @@ import {
 import { Attribution } from "@/components/Attribution";
 import { PoolActivityCard } from "./PoolActivity";
 import { Icon, type IconName } from "@/components/Icon";
-import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd, formatUsdCompact, formatHours, formatUtc } from "@/lib/format";
+import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd, formatUsdCompact, formatHours, formatUtc, shownGap } from "@/lib/format";
 import { AI_LINE_ENABLED } from "../flags";
 import { useWalletMode } from "../WalletMenu";
 import { HeroValue } from "../ui/HeroValue";
@@ -142,7 +142,8 @@ export function TokenView({
   // The hero follows the chosen size: the whole bag (the wallet row) or one measured point.
   const received = point && !whole ? point.receivedUsd : point && point.receivedUsd !== null ? point.receivedUsd : h.sellNowUsd.value;
   const onScreen = point && !whole ? point.sizeUsd : (h.onScreenUsd.value ?? point?.sizeUsd ?? null);
-  const gap = received !== null && onScreen !== null ? onScreen - received : null;
+  // On screen − the hero = the gap, to the cent as shown (the same rule as the wallet summary).
+  const gap = shownGap(onScreen, received);
   const segValue: SizeOption | null = shown === null ? "all" : (OPTIONS.find((o) => point && near(point, o.pct))?.value ?? null);
   const options = OPTIONS.filter((o) => o.value === "all" || points.some((p) => near(p, o.pct)));
   const pick = (v: SizeOption) => {

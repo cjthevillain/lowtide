@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiErrorBody, Health, MarketLists } from '@/contracts';
 import { TEST_WALLET } from '@/contracts/test-factory';
 import { createEngine } from '@/engine/engine';
@@ -131,6 +131,33 @@ describe('health', () => {
     const h = Health.parse(JSON.parse(text));
     expect(h.sources.map((s) => s.source).sort()).toEqual(['coingecko', 'jupiter', 'solana_rpc']);
     expect(text).not.toMatch(/CG-|api[_-]?key/i);
+  });
+
+  describe('the CoinGecko plan in use', () => {
+    // Made-up keys, built here so no key-shaped text sits in the repository.
+    const PRO = ['CG', 'Pk3yQz7Wx2Lm9Ty4Rv8Nb1Hs'].join('-');
+    const DEMO = ['CG', 'Dk3yJq5Zc8Uw2Ep6Ma9Xf3Gt'].join('-');
+    const freshEngine = () => delete (globalThis as Record<symbol, unknown>)[Symbol.for('lowtide.engine')];
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      freshEngine();
+    });
+
+    it.each([
+      ['Pro only', PRO, '', 'pro'],
+      ['Demo only', '', DEMO, 'demo'],
+      ['both (Pro wins)', PRO, DEMO, 'pro'],
+      ['neither', '', '', 'none'],
+    ])('%s: says "%s", never the key or any part of it', async (_, pro, demo, plan) => {
+      vi.stubEnv('COINGECKO_PRO_API_KEY', pro);
+      vi.stubEnv('COINGECKO_DEMO_API_KEY', demo);
+      freshEngine();
+      const text = await (await health(req('/api/health'))).text();
+      expect(Health.parse(JSON.parse(text)).coingeckoPlan).toBe(plan);
+      // Not the key, and not any 6 characters of it in a row.
+      for (const key of [PRO, DEMO]) for (let i = 0; i + 6 <= key.length; i++) expect(text).not.toContain(key.slice(i, i + 6));
+      expect(text).not.toMatch(/CG-|api[_-]?key/i);
+    });
   });
 });
 

@@ -5,7 +5,7 @@
  * of them gives advice.
  */
 import { CROSS_CHECK_PROBE_USD, GAP_LABEL, STATUS_LABEL, type Holding, type StatusPill, type WalletReport } from "@/contracts/client";
-import { formatUsd, formatUsdCompact, pctRealWhole } from "@/lib/format";
+import { centsAddingUpTo, formatUsd, formatUsdCompact, moneyShown, pctRealWhole, toCents } from "@/lib/format";
 import { listRows, toneOf, type Tone } from "./report";
 
 // ---------------------------------------------------------------- shared rounding
@@ -44,24 +44,6 @@ export function lossOf(h: Holding): number {
   const on = h.onScreenUsd.value;
   const sell = h.sellNowUsd.value;
   return on === null || sell === null ? 0 : on - sell;
-}
-
-/**
- * Amounts in whole cents that add up to `targetCents` exactly: each is rounded down, then the cents still missing go
- * to the amounts with the largest remainders (so every amount is within a cent of its exact value).
- */
-export function centsAddingUpTo(values: number[], targetCents: number): number[] {
-  const scaled = values.map((v) => v * 100);
-  const cents = scaled.map((v) => Math.floor(v + 1e-9));
-  if (!values.length) return cents;
-  const order = scaled.map((v, i) => ({ i, rem: v - cents[i]! })).sort((a, b) => b.rem - a.rem || a.i - b.i);
-  let missing = targetCents - cents.reduce((a, c) => a + c, 0);
-  // Up: largest remainders first; down (only if the target is below the sum): smallest remainders first.
-  for (let k = 0; missing !== 0; k++, missing -= Math.sign(missing)) {
-    const i = missing > 0 ? order[k % order.length]!.i : order[order.length - 1 - (k % order.length)]!.i;
-    cents[i] = cents[i]! + Math.sign(missing);
-  }
-  return cents;
 }
 
 /** The status in words for the gap rows. */
@@ -104,9 +86,6 @@ export type GapRow = {
 /** At most this many tokens get a row of their own; the rest share one row ("+3 SOL, Bonk, Jupiter"). */
 export const GAP_OWN_ROWS = 3;
 
-/** Whole cents of a dollar amount, rounded as the money formatters print it. */
-const centsOf = (n: number) => Math.sign(n) * Math.round(Number(Math.abs(n).toFixed(2)) * 100);
-
 /**
  * The gap by token: the rows in the totals, biggest loss first (to the cent; equal amounts: bigger on screen first);
  * the top three get their own rows and the rest share one (a single leftover token keeps its own row). Each row shows its net amount, and the rows add up to the summary's
@@ -115,13 +94,15 @@ const centsOf = (n: number) => Math.sign(n) * Math.round(Number(Math.abs(n).toFi
 export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number; anyLoss: boolean } {
   const held = report.holdings
     .filter((h) => h.inTotals && h.onScreenUsd.value !== null && h.sellNowUsd.value !== null)
-    .map((h, i) => ({ h, i, loss: centsOf(lossOf(h)) }))
+    .map((h, i) => ({ h, i, loss: toCents(lossOf(h)) }))
     .sort((a, b) => b.loss - a.loss || (b.h.onScreenUsd.value ?? 0) - (a.h.onScreenUsd.value ?? 0) || a.i - b.i)
     .map((x) => x.h);
   const exact = held.reduce((a, h) => a + lossOf(h), 0);
-  // The summary card prints the report's gap; the rows add up to that figure (it is the same sum, give or take float noise).
+  // The rows add up to the gap the summary shows (moneyShown: on screen minus if sold now, as both print). The report's
+  // gap is these rows' own sum, give or take float noise; were it not, the rows add up to their own sum.
   const summary = report.totals.gap.totalUsd.value;
-  const target = centsOf(summary !== null && Math.abs(summary - exact) < 0.01 ? summary : exact);
+  const shown = moneyShown(report.totals).gap;
+  const target = summary !== null && shown !== null && Math.abs(summary - exact) < 0.01 ? toCents(shown) : toCents(exact);
   const own = held.length <= GAP_OWN_ROWS + 1 ? held : held.slice(0, GAP_OWN_ROWS);
   const rest = held.slice(own.length);
   const groups: Holding[][] = [...own.map((h) => [h]), ...(rest.length ? [rest] : [])];

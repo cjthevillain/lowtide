@@ -1,19 +1,22 @@
 /**
- * CoinGecko Pro API (server only; the key goes in the x-cg-pro-api-key header and nowhere else).
- *  - simple/networks/solana/token_price: price and 24h change, up to 100 tokens per call (60 s)
- *  - networks/solana/tokens/multi?include=top_pools: name, symbol, logo, reserve, volume, top pools, 50 per call (5 min)
- *  - networks/solana/pools/multi: pool reserve, volume, age and pool_fee_percentage, 30 per call (1 h)
+ * CoinGecko API (server only; the key goes in the plan's key header and nowhere else). A Pro key uses the Pro API
+ * (pro-api.coingecko.com, x-cg-pro-api-key); a Demo key the Demo API (api.coingecko.com, x-cg-demo-api-key). Addresses
+ * per call are the plan's (COINGECKO_PLANS in ../context; Pro first, Demo second):
+ *  - simple/networks/solana/token_price: price and 24h change, 100 / 30 tokens per call (60 s)
+ *  - networks/solana/tokens/multi?include=top_pools: name, symbol, logo, reserve, volume, top pools, 50 / 30 per call (5 min)
+ *  - networks/solana/pools/multi: pool reserve, volume, age and pool_fee_percentage, 30 per call on both (1 h)
  *  - networks/solana/tokens/{mint}/info: holders, top-10 share, creator share (15 min)
  *  - networks/solana/tokens/{mint}/pools: the token's pools, first page (up to 20), for token info (5 min)
  *  - coins/list?include_platform=true and coins/markets: the lookalike reference (24 h)
  *  - networks/solana/trending_pools and new_pools (include=base_token, first page): Check's market lists (60 s)
+ * Every endpoint, parameter and field used here is on the Demo plan too (CoinGecko's Demo API reference, 4 Dec 2026).
  * Every batch is cached per token, so a token read for one wallet is free for the next. When a call fails, a value up
  * to 10x its refresh target old is served instead and the source health says so.
  */
 import type { z } from 'zod';
 import { FRESHNESS_TTL_SEC } from '@/contracts/rules';
 import { TtlCache } from '../cache';
-import { COINGECKO_BASE, type Budget, type EngineContext } from '../context';
+import { COINGECKO_PLANS, type Budget, type EngineContext } from '../context';
 import type { PoolFacts } from '../classify';
 import { callUpstream, type CallErr, type CallResult } from '../upstream';
 import { WSOL_MINT } from './rpc';
@@ -128,16 +131,21 @@ export class CoinGecko {
     this.lists = new TtlCache(MARKET_LIST_TTL, ctx.now, 2);
   }
 
+  /** The key's plan: root URL, key header, addresses per call (the limiter in ctx.limiters follows it too). */
+  get plan() {
+    return COINGECKO_PLANS[this.ctx.config.coingeckoPlan];
+  }
+
   private get<S extends z.ZodType>(path: string, schema: S, opts: { deadline?: number; notFoundOk?: boolean; timeoutMs?: number; budget?: Budget | null } = {}): Promise<CallResult<z.infer<S> | null>> {
-    const { ctx } = this;
+    const { ctx, plan } = this;
     if (!ctx.config.coingeckoKey && !ctx.offline) {
       ctx.health.coingecko.record(false, 0);
       return Promise.resolve({ ok: false, error: 'http_error', message: 'No CoinGecko key is set on this server.', at: ctx.now(), status: null, retryAfterMs: null });
     }
     return callUpstream(ctx, {
       source: 'coingecko',
-      url: COINGECKO_BASE + path,
-      init: { headers: { accept: 'application/json', 'x-cg-pro-api-key': ctx.config.coingeckoKey ?? '' } },
+      url: plan.base + path,
+      init: { headers: { accept: 'application/json', [plan.header]: ctx.config.coingeckoKey ?? '' } },
       // A budget (the watcher's share) goes first, then the shared limit, at the budget's lower priority.
       limiters: opts.budget ? [opts.budget.coingecko, ctx.limiters.coingecko] : [ctx.limiters.coingecko],
       priority: opts.budget?.priority,
@@ -197,9 +205,9 @@ export class CoinGecko {
     return out;
   }
 
-  /** Price and 24h change per mint (simple token price, 100 per call). */
+  /** Price and 24h change per mint (simple token price, the plan's batch: 100 on Pro, 30 on Demo). */
   tokenPrices(mints: string[], deadline?: number, budget?: Budget | null): Promise<Map<string, Lookup<CgPrice>>> {
-    return this.batched(this.prices, PRICE_TTL, mints, 100, async (batch) => {
+    return this.batched(this.prices, PRICE_TTL, mints, this.plan.batch.tokenPrice, async (batch) => {
       const r = await this.get(`/onchain/simple/networks/solana/token_price/${batch.join(',')}?include_24hr_price_change=true`, CgSimpleTokenPrice, { deadline, budget });
       if (!r.ok) return r;
       const a = r.value!.data.attributes;
@@ -219,18 +227,18 @@ export class CoinGecko {
     });
   }
 
-  /** Name, symbol, logo, reserve, volume and top pools per mint (tokens/multi, 50 per call). */
+  /** Name, symbol, logo, reserve, volume and top pools per mint (tokens/multi, 50 per call on Pro, 30 on Demo). */
   tokenData(mints: string[], deadline?: number, budget?: Budget | null): Promise<Map<string, Lookup<CgToken>>> {
-    return this.batched(this.tokens, TOKEN_TTL, mints, 50, async (batch) => {
+    return this.batched(this.tokens, TOKEN_TTL, mints, this.plan.batch.tokensMulti, async (batch) => {
       const r = await this.get(`/onchain/networks/solana/tokens/multi/${batch.join(',')}?include=top_pools`, CgTokensMulti, { deadline, budget });
       if (!r.ok) return r;
       return { ...r, value: tokensMultiOf(r.value!, r.at) };
     });
   }
 
-  /** Pools by address (pools/multi, 30 per call): reserve, volume, age and the listed pool fee. */
+  /** Pools by address (pools/multi, 30 per call on both plans): reserve, volume, age and the listed pool fee. */
   poolData(addresses: string[], deadline?: number): Promise<Map<string, Lookup<CgPoolMeta>>> {
-    return this.batched(this.pools, POOL_TTL, addresses, 30, async (batch) => {
+    return this.batched(this.pools, POOL_TTL, addresses, this.plan.batch.poolsMulti, async (batch) => {
       const r = await this.get(`/onchain/networks/solana/pools/multi/${batch.join(',')}`, CgPoolsMulti, { deadline });
       if (!r.ok) return r;
       const m = new Map<string, CgPoolMeta>();

@@ -519,7 +519,10 @@ describe('SourceHealth, WatchAlert, API errors and health', () => {
     expect(Object.keys(API_ERROR_STATUS).sort()).toEqual(
       ['internal', 'invalid_address', 'invalid_request', 'method_not_allowed', 'not_found', 'not_implemented', 'rate_limited', 'service_unavailable', 'upstream_unavailable'].sort(),
     );
-    expect(Health.safeParse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 3, sources: [] }).success).toBe(true);
+    for (const coingeckoPlan of ['pro', 'demo', 'none']) {
+      expect(Health.safeParse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 3, coingeckoPlan, sources: [] }).success).toBe(true);
+    }
+    expect(Health.safeParse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 3, coingeckoPlan: 'analyst', sources: [] }).success).toBe(false);
   });
 
   it('a method an API route does not answer is a 405 method_not_allowed that lists the methods it does answer', () => {

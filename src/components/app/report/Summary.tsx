@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, type WalletReport } from "@/contracts/client";
 import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
-import { formatLoss, formatSol, formatUsd, pctRealWhole } from "@/lib/format";
+import { formatLoss, formatSol, formatUsd, moneyShown, pctRealWhole } from "@/lib/format";
 import { barShares, isPendingValue, listRows, networkFeePerSale } from "../data/report";
 import { sharePct } from "../data/share";
 import { Gauge } from "../ui/Gauge";
@@ -44,6 +44,8 @@ export function Summary({
   onShare: (() => void) | null;
 }) {
   const t = report.totals;
+  // The figures as shown: they add up to the cent (On screen − If sold now = the gap).
+  const shown = moneyShown(t);
   const pct = t.pctReal;
   const partial = !report.progress.complete;
   const word = pctWord(report);
@@ -81,11 +83,11 @@ export function Summary({
             <>
               <HeroValue value={t.ifSoldNowUsd.value} countKey={`wallet:${report.address}:sold-now`} />
               <p className="text-callout text-fg-2" data-testid="on-screen-line">
-                On screen {t.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(t.onScreenUsd.value)}
-                {t.gap.totalUsd.value !== null ? (
+                On screen {shown.onScreen === null ? NOT_AVAILABLE : formatUsd(shown.onScreen)}
+                {shown.gap !== null ? (
                   <>
                     {" · "}
-                    <span className={`font-medium ${t.gap.totalUsd.value >= 0 ? "text-down" : "text-up"}`}>{formatLoss(t.gap.totalUsd.value)}</span>
+                    <span className={`font-medium ${shown.gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(shown.gap)}</span>
                   </>
                 ) : null}
               </p>
@@ -138,6 +140,8 @@ export function Summary({
 
 function Breakdown({ report }: { report: WalletReport }) {
   const t = report.totals;
+  // Price slips + No buyers = the gap shown above, to the cent.
+  const shown = moneyShown(t);
   const shares = barShares(t);
   // The bar grows once per wallet in this tab, like the numbers above it (not again on a resize or a page shown again).
   const barKey = `wallet:${report.address}:bar`;
@@ -150,8 +154,8 @@ function Breakdown({ report }: { report: WalletReport }) {
     return () => cancelAnimationFrame(id);
   }, [barKey]);
   const rows: [string, string, number | null][] = [
-    [GAP_LABEL.priceSlips, "bg-warn", t.gap.priceSlipsUsd.value],
-    [GAP_LABEL.noBuyers, "bg-down", t.gap.noBuyersUsd.value],
+    [GAP_LABEL.priceSlips, "bg-warn", shown.priceSlips],
+    [GAP_LABEL.noBuyers, "bg-down", shown.noBuyers],
   ];
   return (
     <>

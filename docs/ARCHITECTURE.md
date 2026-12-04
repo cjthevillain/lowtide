@@ -354,6 +354,7 @@ The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts
 | Jupiter `lite-api` | 100 quotes per 10 s per IP (`x-ratelimit-remaining`, `x-ratelimit-reset`); about 60 ms a quote from the server | 90 per 10 s, 8 at a time, one queue for the whole process, biggest holding first; pauses when the header says 3 or fewer are left |
 | Public Solana RPC | Per method, per 10 s, sliding: `getTokenAccountsByOwner` 10, `getMultipleAccounts` 50, `getRecentPrioritizationFees` 20, `getLatestBlockhash` 100, `getBalance` and `getEpochInfo` 150; 429s carry `Retry-After: 10`; `getTokenLargestAccounts` refused | 9 / 45 / 18 / 90 / 130 per 10 s (4x on a custom `SOLANA_RPC_URL`, steered by its 429s) |
 | CoinGecko Pro | About 500 calls a minute on the current plan | 80 per 10 s, 6 at a time |
+| CoinGecko Demo (free key) | Not measured (no Demo key was used): CoinGecko's docs say 100 calls a minute, every answer counted, 10,000 a month, 30 addresses a call | 90 per 60 s, 6 at a time; the rest queue |
 
 - `getTokenAccountsByOwner` is the binding limit: two calls per wallet means about 0.5 new wallets a second for the
   whole server on the public RPC. Jupiter allows about 4 wallets of 10 tokens every 10 s.

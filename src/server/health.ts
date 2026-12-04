@@ -19,7 +19,8 @@ export function currentSourceHealth(): SourceHealth[] {
 const probes = new IpRateLimiter(API_LIMITS.work);
 
 /**
- * GET /api/health: 200 while the process runs (container healthcheck). No keys, no paths, no upstream calls.
+ * GET /api/health: 200 while the process runs (container healthcheck). No keys, no paths, no upstream calls. It says
+ * which CoinGecko plan is in use ("pro", "demo" or "none"), never the key or any part of it.
  * GET /api/health?probe=1 first makes one light call to each source (cached, and limited per IP).
  */
 export async function GET(request?: Request): Promise<Response> {
@@ -33,6 +34,7 @@ export async function GET(request?: Request): Promise<Response> {
     version: pkg.version,
     commit: commit(),
     uptimeSec: Math.round(process.uptime()),
+    coingeckoPlan: getEngine().coingeckoPlan(),
     sources,
   });
   return json(body);

@@ -11,13 +11,18 @@ import { siteOrigin } from "@/components/landing/site-origin";
 
 const DESCRIPTION = "What’s yours? See what your Solana wallet would really pay out if sold now, token by token. Read-only.";
 
-type Marks = { example?: "1"; about?: "1" };
+/**
+ * The two marks as the router keeps them: the number 1. The router writes a number back as it is ("example=1"), where
+ * the string "1" would go back JSON-quoted ("example=%221%22"), so the address bar keeps the link as it was shared.
+ */
+type Marks = { example?: 1; about?: 1 };
 
 export const Route = createFileRoute("/s/$pct")({
-  // Only the two marks survive, and only as "1"; anything else in the query is dropped.
+  // Only the two marks survive, and only as 1; anything else in the query is dropped. Both "example=1" and the older
+  // "example=%221%22" read the same (parseShareMarks), and both are written back as "example=1".
   validateSearch: (q: Record<string, unknown>): Marks => {
     const m = parseShareMarks(100, q);
-    return { ...(m.example ? { example: "1" as const } : {}), ...(m.about ? { about: "1" as const } : {}) };
+    return { ...(m.example ? { example: 1 as const } : {}), ...(m.about ? { about: 1 as const } : {}) };
   },
   beforeLoad: ({ params }) => {
     if (parseSharePct(params.pct) === null) throw redirect({ to: "/" });

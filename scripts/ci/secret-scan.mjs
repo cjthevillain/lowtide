@@ -6,6 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { root } from './lib.mjs';
+import { SECRET_RULES } from './secret-rules.mjs';
 
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
 const files = [...new Set([...git('ls-files').split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter(Boolean);
@@ -26,18 +27,7 @@ if (fs.existsSync(path.join(root, '.env.example'))) {
   });
 }
 
-// 3. content patterns
-const B58 = '[1-9A-HJ-NP-Za-km-z]';
-const rules = [
-  ['CoinGecko API key', /\bCG-[A-Za-z0-9]{20,}\b/],
-  ['CoinGecko key header with a value', /x-cg-(?:pro|demo)-api-key['"]?\s*[:=]\s*['"][A-Za-z0-9-]{10,}['"]/i],
-  ['private key block', /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/],
-  ['base58 64-byte keypair (87-88 chars)', new RegExp(`(?<![1-9A-HJ-NP-Za-km-z])${B58}{86,88}(?![1-9A-HJ-NP-Za-km-z])`)],
-  ['Solana keypair JSON (array of 64 bytes)', /\[\s*(?:\d{1,3}\s*,\s*){63}\d{1,3}\s*\]/],
-  ['GitHub token', /\bgh[pousr]_[A-Za-z0-9]{36,}\b/],
-  ['RPC URL with an api key', /https?:\/\/[^\s'"]*[?&](?:api[-_]?key|apikey|key)=[A-Za-z0-9-]{12,}/i],
-  ['generic secret assignment', /(?:api[_-]?key|secret|token|passwd|password)\s*[:=]\s*['"][A-Za-z0-9_-]{24,}['"]/i],
-];
+// 3. content patterns (secret-rules.mjs)
 const SKIP = /(^|\/)(package-lock\.json|.*\.(png|jpg|jpeg|gif|ico|webp|woff2?))$/;
 for (const f of files) {
   if (SKIP.test(f) || !fs.existsSync(path.join(root, f))) continue;
@@ -46,7 +36,7 @@ for (const f of files) {
   if (text.includes('\0')) continue;
   // A line can opt out with the marker `secret-scan: allow` on the same line, for PUBLIC values only. Never for real secrets.
   const lines = text.split('\n');
-  for (const [name, re] of rules) {
+  for (const [name, re] of SECRET_RULES) {
     for (const line of lines) {
       if (line.includes('secret-scan: allow')) continue;
       const m = line.match(re);

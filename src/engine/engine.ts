@@ -18,7 +18,7 @@ import { MarketLists, RoundTripCheck, TokenDetail, TokenInfo, WalletReport, type
 import { TtlCache } from './cache';
 import { roundTripOf } from './check';
 import { bestPool, noRouteStatus } from './classify';
-import { createContext, type Budget, type ContextOverrides, type EngineContext } from './context';
+import { coingeckoPlanOf, createContext, type Budget, type CoinGeckoPlan, type ContextOverrides, type EngineContext } from './context';
 import { healthList } from './health';
 import { walletReportOf } from './report';
 import { CoinGecko } from './sources/coingecko';
@@ -87,6 +87,11 @@ export class Engine {
 
   health(): SourceHealth[] {
     return healthList(this.ctx.health);
+  }
+
+  /** The CoinGecko plan in use ("pro", "demo", or "none" without a key), for /api/health. Never the key. */
+  coingeckoPlan(): CoinGeckoPlan | 'none' {
+    return coingeckoPlanOf(this.ctx.config);
   }
 
   private upstream(source: 'solana_rpc' | 'coingecko' | 'jupiter', retryAfterSec: number | null): EngineResult<never> {
