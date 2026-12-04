@@ -602,9 +602,9 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           <dd className="sg-rc-pct">{v(p?.value == null ? NOT_AVAILABLE : `${about ? "≈" : ""}${Math.floor(p.value + 1e-9)}%`)}</dd>
         </div>
       </dl>
+      {/* The parts are rounded so they add up to the total (largest remainder), so one line says both, at every width. */}
       <p className="sg-rc-note sg-rc-after" data-ri="2">
-        <span className="sg-only-d">Each part is rounded to the cent, so they can differ from the total by 1¢.</span>
-        <span className="sg-only-m">Parts are rounded to the cent, so they can differ from the total by 1¢.</span>
+        Rounded to the cent. The parts add up to the total.
       </p>
       <NoScriptLine />
     </div>

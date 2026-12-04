@@ -16,7 +16,7 @@
   src: url("../../assets/fonts-web/geist-mono-subset.woff2") format("woff2");
   unicode-range: U+0020-007E, U+00A0, U+00B7, U+2013-2014, U+2019, U+2212;
 }
-/* Two more Geist glyphs the landing prints: "¢" (the receipt's 1¢ note) and "÷" (If sold now ÷ on screen). */
+/* Two more Geist glyphs: "÷" (If sold now ÷ on screen) and "¢" (loaded only if a line prints it). */
 @font-face {
   font-family: "Geist Sea";
   font-style: normal;
@@ -4117,6 +4117,11 @@ html:has(.sg) {
     gap: 14px;
     padding: 20px 18px;
     border-radius: 18px;
+  }
+  /* The mock-up sets this Geist line about 3% narrower than a browser does (276 against 284 px): a hair of tracking keeps
+     "Rounded to the cent. The parts add up to the total." on one line at 390, as on the M1 and M2 boards. */
+  .sg-rc-note {
+    letter-spacing: -0.01em;
   }
   .sg-rc-head {
     font-size: 11px;
