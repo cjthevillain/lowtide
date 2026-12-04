@@ -14,6 +14,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { WalletProvider, useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState, type Adapter, type WalletName } from "@solana/wallet-adapter-base";
 import { Icon } from "@/components/Icon";
+// Each wallet's own logo, as files from this origin (sources: src/assets/wallets/README.txt).
+import phantomLogo from "@/assets/wallets/phantom.svg?url&no-inline";
+import solflareLogo from "@/assets/wallets/solflare.svg?url&no-inline";
+import backpackLogo from "@/assets/wallets/backpack.png?url&no-inline";
 import { setConnected } from "../data/session";
 import { Sheet } from "../ui/Sheet";
 import { Spinner } from "../ui/primitives";
@@ -65,20 +69,23 @@ function platform(): Platform {
   return "desktop";
 }
 
-/** The three wallets we name, with the links that open this page inside each wallet's browser (iOS). */
+/** The three wallets we name, with their logos and the links that open this page inside each wallet's browser (iOS). */
 const KNOWN = [
   {
     name: "Phantom",
+    logo: phantomLogo,
     site: "https://phantom.app/",
     browse: (url: string, ref: string) => `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
   },
   {
     name: "Solflare",
+    logo: solflareLogo,
     site: "https://solflare.com/",
     browse: (url: string, ref: string) => `https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
   },
   {
     name: "Backpack",
+    logo: backpackLogo,
     site: "https://backpack.app/",
     browse: (url: string, ref: string) => `https://backpack.app/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
   },
@@ -163,11 +170,7 @@ function ConnectSheet() {
               disabled={!!pending}
               className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 text-left hover:brightness-125 disabled:opacity-70"
             >
-              {w.adapter.icon ? (
-                <img src={w.adapter.icon} alt="" width={32} height={32} className="size-8 shrink-0 rounded-tile" />
-              ) : (
-                <WalletInitial name={w.adapter.name} />
-              )}
+              <WalletLogo name={w.adapter.name} icon={w.adapter.icon} />
               <span className="flex-1 text-body font-medium text-fg-1">{w.adapter.name === MWA_NAME ? "Wallet app on this phone" : w.adapter.name}</span>
               <span className="flex items-center gap-2 text-footnote text-fg-2">
                 {pending === w.adapter.name ? (
@@ -187,7 +190,7 @@ function ConnectSheet() {
           where === "ios" ? (
             <li key={k.name}>
               <a href={k.browse(pageUrl, origin)} className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 hover:brightness-125">
-                <WalletInitial name={k.name} />
+                <WalletLogo name={k.name} />
                 <span className="flex-1 text-body font-medium text-fg-1">{k.name}</span>
                 <span className="flex items-center gap-1 text-footnote text-fg-2">
                   Open in app <Icon name="forward" size={16} />
@@ -202,7 +205,7 @@ function ConnectSheet() {
                 rel="noopener noreferrer"
                 className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 hover:brightness-125"
               >
-                <WalletInitial name={k.name} />
+                <WalletLogo name={k.name} />
                 <span className="flex-1 text-body font-medium text-fg-1">{k.name}</span>
                 <span className="text-footnote text-fg-2">Not installed</span>
               </a>
@@ -235,6 +238,16 @@ function ConnectSheet() {
       <p className="text-center text-footnote text-fg-2">Read-only until you sign. Nothing moves without your signature.</p>
     </Sheet>
   );
+}
+
+/**
+ * A wallet's 32 px tile: the icon the wallet gives itself when it has one, else our copy of a known wallet's logo, else
+ * the wallet's first letter (a wallet we do not know that gives no icon).
+ */
+function WalletLogo({ name, icon }: { name: string; icon?: string }) {
+  const src = icon || KNOWN.find((k) => k.name === name)?.logo;
+  if (!src) return <WalletInitial name={name} />;
+  return <img src={src} alt="" width={32} height={32} decoding="async" className="size-8 shrink-0 rounded-tile bg-surface-1" />;
 }
 
 function WalletInitial({ name }: { name: string }) {
