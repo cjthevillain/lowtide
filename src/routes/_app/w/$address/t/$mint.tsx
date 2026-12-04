@@ -80,18 +80,20 @@ function TokenPage() {
   const body: ReactNode = !valid ? (
     <>
       <EmptyState tone="error" icon="warning" title="That is not a token address" body="Check the link and try again." />
-      <Attribution className="text-center" />
+      {/* On a phone the credit sits at the foot of this short page (the wrapper below fills the screen). */}
+      <Attribution className="mt-auto text-center" />
     </>
   ) : detail ? null : res.status === "error" && res.error ? (
     <>
       <LoadErrorState error={res.error} what="this token" onRetry={res.reload} offerExample={address !== EXAMPLE_ADDRESS} />
-      <Attribution className="text-center" />
+      <Attribution className="mt-auto text-center" />
     </>
   ) : (
     <>
       <TokenSkeleton />
-      {/* The credit is in the server HTML too: the token's numbers are CoinGecko's from the first paint on. */}
-      <Attribution className="text-center" />
+      {/* The credit is in the server HTML too: the token's numbers are CoinGecko's from the first paint on. At the foot,
+          as in the settled states, so it stays put when an error or an empty state replaces the skeleton. */}
+      <Attribution className="mt-auto text-center" />
     </>
   );
 
@@ -99,7 +101,7 @@ function TokenPage() {
     detail ? (
       <TokenView key={detail.token.mint} detail={detail} report={wallet.data} address={address} layout={layout} header={header} onRetry={res.reload} />
     ) : (
-      <div className="flex flex-col gap-6">
+      <div className={`flex flex-col gap-6 ${layout === "page" ? "flex-1" : ""}`}>
         {header}
         {body}
       </div>

@@ -37,7 +37,7 @@ export function Footer() {
         </p>
         <nav className="lt-foot-links" aria-label="Footer">
           <Link to="/how">How we calculate</Link>
-          <a href="#faq">Questions</a>
+          <a href="/#faq">Questions</a>
           <span>Estimates only. Not advice.</span>
         </nav>
       </div>

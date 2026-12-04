@@ -109,6 +109,9 @@ export function SeaHero() {
 
 // ---------------------------------------------------------------- the peek card
 
+/** The loading words under 390, where the long ones would push "If sold now" onto two lines. */
+const META_LOADING_SHORT = "Example · Getting quotes…";
+
 /** "Example · quoted 16:37 UTC", "Example · 4 of 6 quotes in", or what is going on. */
 export function quoteMeta(report: Live<WalletReport>): string {
   if (report.state === "loading") return "Example · Asking for live sell quotes…";
@@ -134,7 +137,15 @@ export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletRe
         </span>
         <span className="sg-sum-meta" data-state={report.state === "ready" ? (r?.progress.complete ? "live" : "filling") : report.state}>
           <i aria-hidden="true" />
-          {quoteMeta(report)}
+          {/* One line: below 390 it ends in an ellipsis where it does not fit, and the loading words are shorter. */}
+          {loading ? (
+            <>
+              <span className="sg-sum-meta-t sg-meta-long">{quoteMeta(report)}</span>
+              <span className="sg-sum-meta-t sg-meta-short">{META_LOADING_SHORT}</span>
+            </>
+          ) : (
+            <span className="sg-sum-meta-t">{quoteMeta(report)}</span>
+          )}
         </span>
       </div>
       <p className={`sg-sum-big${t && t.ifSoldNowUsd.value !== null ? "" : " is-na"}`} data-testid={`${idPrefix}-value`}>

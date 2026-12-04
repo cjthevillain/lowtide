@@ -257,7 +257,7 @@ function MarketRow({ row, at, status, onCheck }: { row: MarketListRow; at: strin
 
 function SkeletonRows() {
   return (
-    <ul aria-hidden className="flex flex-col" data-testid="market-loading">
+    <ul aria-hidden aria-busy="true" className="flex flex-col" data-testid="market-loading">
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <li key={i} className="flex h-[60px] items-center gap-3 px-3">
           <Skeleton className="size-7 shrink-0 rounded-pill" />
@@ -377,7 +377,8 @@ function MarketSwitch({ lists, onCheck }: { lists: ResourceState<MarketLists>; o
               tabIndex={on ? 0 : -1}
               onClick={() => setKind(k)}
               onKeyDown={(e) => onKey(e, i)}
-              className={`h-10 flex-1 rounded-pill text-callout transition-colors ${on ? "bg-surface-3 font-semibold text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
+              // 40 tall in a 48 track: the hit area takes in 2 px above and below, so a finger gets 44.
+              className={`relative h-10 flex-1 rounded-pill text-callout transition-colors after:absolute after:inset-x-0 after:-inset-y-0.5 ${on ? "bg-surface-3 font-semibold text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
             >
               {label}
             </button>

@@ -65,7 +65,8 @@ function HoldingsPage() {
       ) : (
         <ReportSkeleton />
       )}
-      <ReportFooter report={report} />
+      {/* The credit comes with the report (or its error), not under the skeleton, where the report would push it. */}
+      {report || res.status === "error" ? <ReportFooter report={report} /> : null}
     </>
   );
 }

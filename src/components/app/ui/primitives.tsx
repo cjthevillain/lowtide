@@ -233,7 +233,8 @@ export function Segmented<T extends string>({
             data-value={o.value}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, o.value)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 disabled:text-fg-3 ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
+            // 36 tall in a 44 track: the hit area takes in the track's 4 px above and below, so a finger gets 44.
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1 disabled:text-fg-3 ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
           >
             {o.icon}
             {o.label}

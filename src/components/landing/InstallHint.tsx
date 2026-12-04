@@ -5,7 +5,7 @@
  *  - iPhone and iPad: there is no install prompt, so a small, dismissible hint explains Share, then Add to Home
  *    Screen. It waits until the visitor scrolls past the hero, shows once, and never inside the installed app.
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icon";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -68,6 +68,22 @@ function isStandalone(): boolean {
 
 export function IosInstallHint() {
   const [show, setShow] = useState(false);
+  // While it shows, the page keeps room for it at the end, so the footer's last line can scroll clear of it.
+  const ref = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!show || !el) return;
+    const measure = () => setRoom(Math.ceil(window.innerHeight - el.getBoundingClientRect().top) + 12);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [show]);
   useEffect(() => {
     try {
       if (!isIos() || isStandalone() || localStorage.getItem(DISMISSED)) return;
@@ -93,15 +109,19 @@ export function IosInstallHint() {
     }
   };
   return (
-    <div className="lt-hint" role="dialog" aria-label="Add Lowtide to your Home Screen">
-      <img src="/brand/icon-192.png" alt="" width={40} height={40} loading="lazy" decoding="async" />
-      <p>
-        <b>Add Lowtide to your Home Screen.</b> Tap <Icon name="share" size={16} style={{ display: "inline", verticalAlign: "-3px" }} title="Share" /> Share, then
-        Add to Home Screen.
-      </p>
-      <button type="button" onClick={dismiss} aria-label="Dismiss">
-        <Icon name="close" size={20} />
-      </button>
-    </div>
+    <>
+      {/* No transition: the room appears at once (reduced motion would otherwise give it a tiny one). */}
+      <div className="lt-hint-room" aria-hidden="true" style={{ height: room, transition: "none" }} />
+      <div className="lt-hint" role="dialog" aria-label="Add Lowtide to your Home Screen" ref={ref} data-testid="install-hint">
+        <img src="/brand/icon-192.png" alt="" width={40} height={40} loading="lazy" decoding="async" />
+        <p>
+          <b>Add Lowtide to your Home Screen.</b> Tap <Icon name="share" size={16} style={{ display: "inline", verticalAlign: "-3px" }} title="Share" /> Share,
+          then Add to Home Screen.
+        </p>
+        <button type="button" onClick={dismiss} aria-label="Dismiss">
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+    </>
   );
 }

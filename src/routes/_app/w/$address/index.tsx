@@ -82,15 +82,20 @@ function WalletReportPage() {
   ) : null;
 
   let body;
+  // The credit footer comes with what it credits: not under the loading skeleton, where the report landing would push
+  // it down the screen (a layout shift); with the report, or with the error that stands in for it.
   if (!report) {
     body =
       res.status === "error" && res.error ? (
-        <LoadErrorState
-          error={res.error}
-          what={address === EXAMPLE_ADDRESS ? "the example basket" : "this wallet"}
-          onRetry={res.reload}
-          offerExample={address !== EXAMPLE_ADDRESS}
-        />
+        <>
+          <LoadErrorState
+            error={res.error}
+            what={address === EXAMPLE_ADDRESS ? "the example basket" : "this wallet"}
+            onRetry={res.reload}
+            offerExample={address !== EXAMPLE_ADDRESS}
+          />
+          <ReportFooter report={null} />
+        </>
       ) : (
         <ReportSkeleton />
       );
@@ -108,6 +113,7 @@ function WalletReportPage() {
           onShare={report.share ? () => setSheet("share") : null}
           onCleanup={() => setSheet("cleanup")}
         />
+        <ReportFooter report={report} />
       </Suspense>
     );
   }
@@ -122,7 +128,6 @@ function WalletReportPage() {
       />
       <SourceHealthSlot />
       {body}
-      <ReportFooter report={report} />
       {report ? (
         <Suspense fallback={null}>
           {shareMounted ? <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} payload={report.share ?? null} /> : null}

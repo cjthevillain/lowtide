@@ -866,8 +866,9 @@ html:has(.sg) {
     0 0 0 2px var(--page),
     0 0 0 4px var(--acc);
 }
-/* The tip, centred 8 px under the button on hover (desktop only). It repeats the button's name, so screen readers
-   skip it. */
+/* The tip, centred 8 px under the button on hover (where the device can hover) and on keyboard focus, never after a
+   tap (ThemeButton.tsx). It repeats the button's name, so screen readers skip it. Inverted in either theme: the
+   text colour as its fill and the page colour as its text. */
 .sg-tip {
   position: absolute;
   top: calc(50% + 30px);
@@ -875,8 +876,8 @@ html:has(.sg) {
   translate: 50% 0;
   padding: 4px 8px;
   border-radius: 8px;
-  background: #101114;
-  color: #ffffff;
+  background: var(--t1);
+  color: var(--page);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -884,6 +885,13 @@ html:has(.sg) {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+}
+.sg-theme:focus-visible + .sg-tip {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 120ms var(--glide) 400ms,
+    visibility 0s 400ms;
 }
 @media (hover: hover) {
   .sg-theme:hover {
@@ -915,6 +923,7 @@ html:has(.sg) {
   margin-inline: auto;
 }
 .sg-hchip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -936,6 +945,12 @@ html:has(.sg) {
   .sg-hchip:hover {
     border-color: var(--strong);
   }
+}
+/* 32 to 34 tall as drawn; its hit area clears 44 (the 22 px gap under it and the room over it take the rest). */
+.sg-hchip::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 .sg-hchip-tag {
   display: inline-flex;
@@ -982,11 +997,13 @@ html:has(.sg) {
 .sg-ask[data-error] {
   border-color: var(--down-r);
 }
+/* The field is one 26 px line as drawn; its padding (taken back by the margin) makes it 44 tall for a finger. */
 .sg-ask input {
   width: 100%;
   border: 0;
   outline: 0;
-  padding: 0;
+  padding: 9px 0;
+  margin: -9px 0;
   background: transparent;
   font: inherit;
   font-size: 18px;
@@ -1125,6 +1142,10 @@ html:has(.sg) {
 }
 .sg-sum-meta[data-state="unavailable"] i {
   background: var(--down-r);
+}
+/* The short loading words are for small phones only (below 390). */
+.sg-meta-short {
+  display: none;
 }
 .sg-sum-big {
   height: 58px;
@@ -1714,6 +1735,10 @@ html:has(.sg) {
   font-size: 13px;
   line-height: 18px;
   color: var(--t3);
+}
+/* The Share button's placeholder holds its own row below 390 only. */
+.sg-share-skel {
+  display: none;
 }
 .sg-wv-r {
   flex: 1 1 0;
@@ -2853,6 +2878,9 @@ html:has(.sg) {
 .sg-rc .sg-rc-pct {
   color: #5fd3bd;
 }
+.sg-rc-sk {
+  width: 80px;
+}
 .sg-rc-note {
   font-size: 12px;
   line-height: 16px;
@@ -3407,6 +3435,8 @@ html:has(.sg) {
   .sg-ask input {
     font-size: 17px;
     line-height: 24px;
+    padding: 10px 0;
+    margin: -10px 0;
   }
   .sg-chip {
     padding: 0 12px;
@@ -4425,6 +4455,55 @@ html:has(.sg) {
   }
 }
 
+/* Small phones (320 to 389): the hero peek, the S4 window and the S8 receipt keep one height from loading to loaded.
+   The summary head stays one line ("If sold now" never wraps; the status ends in an ellipsis and its loading words
+   are shorter). In S4 the Share button has its own 44 px row under the gauge, 12 above and below, held by a
+   placeholder pill while the % is on its way, and the fee line keeps two lines. The receipt's three money
+   placeholders are 64 wide, close to the loaded values. */
+@media (max-width: 389.98px) {
+  .sg-sum-label {
+    white-space: nowrap;
+    flex: none;
+  }
+  .sg-sum-meta {
+    min-width: 0;
+  }
+  .sg-sum-meta-t {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .sg-meta-long {
+    display: none;
+  }
+  .sg-meta-short {
+    display: block;
+  }
+  .sg-wv-card .sg-gcard {
+    gap: 12px;
+  }
+  .sg-wv-card .sg-gcard-row {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .sg-wv-card .sg-share-btn,
+  .sg-wv-card .sg-share-skel {
+    flex: 1 0 100%;
+    height: 44px;
+  }
+  .sg-wv-card .sg-share-skel {
+    display: block;
+    border-radius: 999px;
+  }
+  .sg-fee {
+    min-height: 36px;
+  }
+  .sg-rc-sk-m {
+    width: 64px;
+  }
+}
+
 @media (max-width: 359.98px) {
   .sg-hero {
     height: 1060px;
@@ -4436,12 +4515,6 @@ html:has(.sg) {
   }
   .sg-sum-meta {
     font-size: 11px;
-  }
-  .sg-wv-card .sg-gcard-row {
-    flex-wrap: wrap;
-  }
-  .sg-wv-card .sg-share-btn {
-    flex: 1 0 100%;
   }
   .sg-chk-big {
     flex-wrap: wrap;

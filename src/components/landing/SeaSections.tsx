@@ -535,7 +535,9 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
   const loading = report.state === "loading";
-  const v = (node: ReactNode) => (loading ? <span className="sg-skel sg-skel-dk" style={{ width: 80 }} /> : node);
+  // The placeholders: 80 wide; below 390 the three money rows take 64, close to the loaded values, so the labels
+  // wrap the same way loading and loaded.
+  const v = (node: ReactNode, money = false) => (loading ? <span className={`sg-skel sg-skel-dk sg-rc-sk${money ? " sg-rc-sk-m" : ""}`} /> : node);
   const at = r ? quotedAt(r) : null;
   const p = t?.pctReal;
   const about = p && "priceLag" in p ? p.priceLag : false;
@@ -566,21 +568,21 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           <dt>
             On screen<small className="sg-only-d">Your balance × the CoinGecko price</small>
           </dt>
-          <dd>{v(money(t?.onScreenUsd.value ?? null))}</dd>
+          <dd>{v(money(t?.onScreenUsd.value ?? null), true)}</dd>
         </div>
         <div className="sg-rc-gap" data-ri="2">
           <dt>
             <i className="sg-dot-s" aria-hidden="true" />
             Price slips as you sell
           </dt>
-          <dd className="sg-rc-slip">{v(loss(t?.gap.priceSlipsUsd.value))}</dd>
+          <dd className="sg-rc-slip">{v(loss(t?.gap.priceSlipsUsd.value), true)}</dd>
         </div>
         <div className="sg-rc-gap" data-ri="3">
           <dt>
             <i className="sg-dot-n" aria-hidden="true" />
             No buyers right now
           </dt>
-          <dd className="sg-rc-none">{v(loss(t?.gap.noBuyersUsd.value))}</dd>
+          <dd className="sg-rc-none">{v(loss(t?.gap.noBuyersUsd.value), true)}</dd>
         </div>
         {/* The dashed line draws first (sea.css), then If sold now and % real print under it. */}
         <div className="sg-rc-big sg-rc-rule">

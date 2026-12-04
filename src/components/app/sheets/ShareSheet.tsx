@@ -148,8 +148,9 @@ function Logos({ payload, size }: { payload: SharePayload; size: number }) {
 
 function Cta({ scale }: { scale: number }) {
   return (
+    // One line, as drawn: in the square card the sentence beside it takes the rest of the row.
     <span
-      className="inline-flex items-center rounded-pill bg-accent font-semibold text-on-light"
+      className="inline-flex shrink-0 items-center whitespace-nowrap rounded-pill bg-accent font-semibold text-on-light"
       style={{ height: 96 * scale, paddingInline: 44 * scale, gap: 16 * scale, fontSize: 36 * scale }}
     >
       Check yours
@@ -161,7 +162,8 @@ function Cta({ scale }: { scale: number }) {
 function Sentence({ payload, size }: { payload: SharePayload; size: number }) {
   const [lead] = shareSentence(payload).split(` ${sharePct(payload)}`);
   return (
-    <p className="font-light tracking-[-0.03em] text-fg-1" style={{ fontSize: size, lineHeight: 1.1 }}>
+    // Balanced, so a narrow row never leaves one short word ("is") alone on a line.
+    <p className="font-light tracking-[-0.03em] text-balance text-fg-1" style={{ fontSize: size, lineHeight: 1.1 }}>
       {lead}
       <br />
       {sharePct(payload)} real.

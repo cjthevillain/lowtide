@@ -41,8 +41,10 @@ const WINDOWS: ["m5" | "h1" | "h6", string][] = [
   ["h6", "6 hours"],
 ];
 
-// Phones: narrower columns so the table fits a 320 px screen; from 640 px the designer's widths.
-const COLS = "grid grid-cols-[56px_48px_48px_minmax(0,1fr)_56px] items-center gap-x-2 sm:grid-cols-[88px_56px_56px_minmax(0,1fr)_72px] sm:gap-x-4";
+// Phones: narrower columns so the table fits a 320 px screen (below 360 a little narrower still, so the bars keep
+// room); from 640 px the design's widths.
+const COLS =
+  "grid grid-cols-[56px_48px_48px_minmax(0,1fr)_56px] items-center gap-x-2 max-[359px]:grid-cols-[52px_40px_40px_minmax(0,1fr)_52px] max-[359px]:gap-x-1.5 sm:grid-cols-[88px_56px_56px_minmax(0,1fr)_72px] sm:gap-x-4";
 
 export function PoolActivityCard({ activity, name, card = "bg-surface-1" }: { activity: PoolActivity; name: string; card?: string }) {
   const day = activity.trades.h24;
@@ -107,7 +109,8 @@ function PoolTrades({ activity }: { activity: PoolActivity }) {
       </div>
 
       <div role="table" aria-label={`Trades in ${activity.pool.name} by window`} className="flex flex-col">
-        <div role="row" className={`${COLS} h-8 border-b border-hairline text-footnote text-fg-2`}>
+        {/* The head is one line from 640; on a phone "Buys against sells" may take two or three, and the row grows. */}
+        <div role="row" className={`${COLS} min-h-8 border-b border-hairline py-1 text-footnote text-fg-2 sm:py-0`}>
           <span role="columnheader">Window</span>
           <span role="columnheader" className="text-right">
             Buys

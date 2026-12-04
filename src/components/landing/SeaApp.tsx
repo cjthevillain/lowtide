@@ -54,10 +54,19 @@ export function ShareIcon({ size = 15 }: { size?: number }) {
   );
 }
 
-/** The fee line under the phone summary: "Network fee on top: about 0.000005 SOL per sale." */
-function FeeLine({ r }: { r: WalletReport | null }) {
+/**
+ * The fee line under the phone summary: "Network fee on top: about 0.000005 SOL per sale." While the example loads the
+ * fee is not missing, only on its way, so a placeholder stands in for it.
+ */
+function FeeLine({ report }: { report: Live<WalletReport> }) {
+  const r = report.state === "ready" ? report.data : null;
   const fee = r ? networkFeePerSale(r) : null;
-  return <p className="sg-fee sg-only-m">Network fee on top: {fee === null ? NOT_AVAILABLE : `about ${formatSol(fee)} per sale`}.</p>;
+  return (
+    <p className="sg-fee sg-only-m" data-testid="s4-fee">
+      Network fee on top:{" "}
+      {report.state === "loading" ? <span className="sg-skel" style={{ width: 150 }} /> : <>{fee === null ? NOT_AVAILABLE : `about ${formatSol(fee)} per sale`}.</>}
+    </p>
+  );
 }
 
 function Breakdown({ report }: { report: Live<WalletReport> }) {
@@ -105,6 +114,9 @@ function WalletView({ report, onShare }: { report: Live<WalletReport>; onShare?:
     <a className="sg-btn sg-btn-ink sg-share-btn" href={shareHref({ pct: wholePct(pct.pct), example: true, about: pct.about })}>
       {shareLabel}
     </a>
+  ) : report.state === "loading" ? (
+    // Below 390 the Share button has its own row; while the % is on its way a placeholder holds that row.
+    <span className="sg-skel sg-share-skel" aria-hidden="true" />
   ) : null;
   return (
     <div className="sg-wv">
@@ -113,7 +125,7 @@ function WalletView({ report, onShare }: { report: Live<WalletReport>; onShare?:
         <div className="sg-wv-card">
           <GaugeCard report={report} share={shareBtn} />
           <Breakdown report={report} />
-          <FeeLine r={r} />
+          <FeeLine report={report} />
         </div>
       </div>
       <div className="sg-wv-r sg-only-d">

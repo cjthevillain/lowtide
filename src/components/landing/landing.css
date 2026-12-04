@@ -360,9 +360,16 @@
   color: var(--lt-fg-1);
 }
 .lt-logo {
+  position: relative;
   display: flex;
   align-items: center;
   border-radius: 8px;
+}
+/* 36 to 40 tall as drawn; its hit area reaches 44 or more. */
+.lt-logo::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .lt-logo svg {
   display: block;
@@ -2024,6 +2031,15 @@
   display: flex;
   gap: 20px;
   flex-wrap: wrap;
+}
+/* One 18 px line as drawn; each link's hit area reaches 44 tall. */
+.lt-foot-links a {
+  position: relative;
+}
+.lt-foot-links a::before {
+  content: "";
+  position: absolute;
+  inset: -13px -6px;
 }
 .lt-foot .lt-src {
   color: var(--lt-fg-1);

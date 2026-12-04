@@ -12,8 +12,10 @@ const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke
 
 export function ThemeButton() {
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => null);
-  // The tip goes away on Escape until the pointer leaves.
+  // The tip goes away on Escape until the pointer leaves or the focus moves on.
   const [tipOff, setTipOff] = useState(false);
+  // A tap never shows the tip (some phones keep a hover after a tap): it waits for a mouse or the keyboard again.
+  const [tapped, setTapped] = useState(false);
   const dark = theme === "dark";
   return (
     <>
@@ -24,7 +26,11 @@ export function ThemeButton() {
         aria-pressed={theme === null ? undefined : dark}
         onClick={toggleTheme}
         onKeyDown={(e) => e.key === "Escape" && setTipOff(true)}
+        onPointerDown={(e) => setTapped(e.pointerType !== "mouse")}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setTapped(false)}
         onPointerLeave={() => setTipOff(false)}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setTapped(false)}
+        onBlur={() => setTipOff(false)}
         data-testid="theme-button"
       >
         <svg className="sg-theme-moon" {...ICON}>
@@ -36,7 +42,7 @@ export function ThemeButton() {
         </svg>
       </button>
       {/* Beside the button, not in it: the button's name stays "Dark mode" alone. */}
-      {theme !== null && !tipOff && (
+      {theme !== null && !tipOff && !tapped && (
         <span className="sg-tip" aria-hidden data-testid="theme-tip">
           {dark ? "Switch to light" : "Switch to dark"}
         </span>

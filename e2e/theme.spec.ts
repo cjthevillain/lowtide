@@ -243,7 +243,7 @@ test.describe('light and dark', () => {
     await expect(group.getByRole('radio', { name: 'Light' })).toHaveAttribute('tabindex', '0');
   });
 
-  test('the foot row: the same box and page height at first paint and hydrated; never pushed on screen as a page settles', async ({ page }, info) => {
+  test('the foot row: the same box and page height at first paint and hydrated; on a short page it and the credit sit at the screen’s foot and never move as the page settles', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'the row is there below 1024 px');
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     const foot = () =>
@@ -263,35 +263,69 @@ test.describe('light and dark', () => {
       await page.waitForTimeout(300);
       expect(await foot(), path).toEqual(first);
     }
-    // A page whose content settles to a new height after it loads (offline here: the loading report, then the sources
-    // down state, the case the Lighthouse run sees): no layout shift moves the row, and it starts at the fold or below.
+    // Short pages that settle after they load (offline here: a skeleton, then a sources-down state, an error or an empty
+    // state; the wallet is the case the Lighthouse run sees). Every frame from the first paint, the credit and the row
+    // are either out of sight (the row while the page loads; the credit on pages that show it with their result) or in
+    // their one final place: nothing moves on screen and no layout shift involves them. Settled, they sit at the foot of the screen with no scrolling: the row ends a
+    // clearance above the screen's foot, clear of the tab bar, 16 px under the credit.
     await page.addInitScript(() => {
-      const w = window as unknown as { __shifts: { value: number; row: boolean }[] };
+      const w = window as unknown as { __shifts: { value: number; foot: boolean }[]; __frames: { row: number | null; credit: number | null }[] };
       w.__shifts = [];
+      w.__frames = [];
+      const inFoot = (el: Element | null) => !!el && (!!el.closest('.app-foot, [data-testid="attribution"]') || !!el.querySelector('[data-testid="appearance-row"], [data-testid="attribution"]'));
       new PerformanceObserver((list) => {
         for (const e of list.getEntries() as (PerformanceEntry & { value: number; sources: { node?: Node | null }[] })[]) {
-          const row = e.sources.some((s) => {
-            const el = s.node instanceof Element ? s.node : (s.node?.parentElement ?? null);
-            return !!el && (!!el.closest('.app-foot') || !!el.querySelector('[data-testid="appearance-row"]'));
-          });
-          w.__shifts.push({ value: e.value, row });
+          const foot = e.sources.some((s) => inFoot(s.node instanceof Element ? s.node : (s.node?.parentElement ?? null)));
+          w.__shifts.push({ value: e.value, foot });
         }
       }).observe({ type: 'layout-shift', buffered: true });
+      // The top of each, where it can be seen (null while out of sight).
+      const seen = (el: Element | null | undefined) => (el && getComputedStyle(el).visibility === 'visible' && el.getBoundingClientRect().height ? Math.round(el.getBoundingClientRect().top + window.scrollY) : null);
+      const frame = () => {
+        const credits = [...document.querySelectorAll('#main [data-testid="attribution"]')];
+        w.__frames.push({ row: seen(document.querySelector('[data-testid="appearance-row"]')), credit: seen(credits[credits.length - 1]) });
+        if (w.__frames.length < 600) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
     });
-    await page.goto(`/w/${TEST_WALLET}`);
-    await expect(page.getByTestId('empty-state')).toBeVisible();
-    await expect(page.getByTestId('appearance-foot')).toHaveAttribute('data-ready', '');
-    await page.waitForTimeout(300);
-    const shifts = await page.evaluate(() => (window as unknown as { __shifts: { value: number; row: boolean }[] }).__shifts);
-    expect(shifts.filter((s) => s.row)).toEqual([]);
-    const top = await page.getByTestId('appearance-row').evaluate((r) => r.getBoundingClientRect().top - window.innerHeight);
-    expect(top).toBeGreaterThanOrEqual(0);
-    // The credit keeps its place just above the tab bar, and the page scrolls to the row, which clears the tab bar.
-    const credit = (await page.getByTestId('attribution').locator('visible=true').last().boundingBox())!;
-    const bar = (await page.getByRole('navigation', { name: 'Tabs' }).boundingBox())!;
-    expect(credit.y + credit.height).toBeLessThanOrEqual(bar.y);
+    const DELIA = exampleReport().holdings.find((h) => h.token.symbol === 'DELIA')!.token.mint;
+    for (const [path, ready] of [
+      [`/w/${TEST_WALLET}`, 'empty-state'],
+      [`/w/${TEST_WALLET}/holdings`, 'empty-state'],
+      [`/w/${TEST_WALLET}/t/${DELIA}`, 'empty-state'],
+      // Watch with no wallet in view is no longer a short page: it shows the pick, example alerts and rules cards.
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByTestId(ready).first(), path).toBeVisible();
+      await expect(page.getByTestId('appearance-foot')).toHaveAttribute('data-ready', '');
+      await page.waitForTimeout(500);
+      const { shifts, frames } = await page.evaluate(() => {
+        const w = window as unknown as { __shifts: { value: number; foot: boolean }[]; __frames: { row: number | null; credit: number | null }[] };
+        return { shifts: w.__shifts, frames: w.__frames };
+      });
+      expect(shifts.filter((s) => s.foot), `${path}: no layout shift moves the credit or the row`).toEqual([]);
+      const places = (k: 'row' | 'credit') => [...new Set(frames.map((f) => f[k]).filter((v) => v !== null))];
+      expect(places('row'), `${path}: the row, one place from the first frame it shows`).toHaveLength(1);
+      expect(places('credit'), `${path}: the credit, one place from the first frame it shows`).toHaveLength(1);
+      const m = await page.evaluate(() => {
+        const credits = [...document.querySelectorAll('#main [data-testid="attribution"]')];
+        const credit = credits[credits.length - 1]!.getBoundingClientRect();
+        const row = document.querySelector('[data-testid="appearance-row"]')!.getBoundingClientRect();
+        const bar = document.querySelector('nav[aria-label="Tabs"]')!.getBoundingClientRect();
+        const clearance = parseFloat(getComputedStyle(document.querySelector('.app-foot')!).paddingBottom);
+        return { scroll: document.documentElement.scrollHeight - window.innerHeight, rowBottom: row.bottom, foot: window.innerHeight - clearance, rowTop: row.top, creditBottom: credit.bottom, barTop: bar.top };
+      });
+      expect(m.scroll, `${path}: no scrolling`).toBe(0);
+      expect(Math.round(m.rowBottom), `${path}: the row ends a clearance above the screen's foot`).toBe(Math.round(m.foot));
+      expect(m.rowBottom).toBeLessThanOrEqual(m.barTop);
+      expect(Math.round(m.creditBottom), `${path}: the credit just above the row`).toBeLessThanOrEqual(Math.round(m.rowTop) - 16);
+      expect(Math.round(m.rowTop - m.creditBottom), `${path}: the credit at the foot of the content`).toBeLessThanOrEqual(32);
+    }
+    // A long page keeps them after its content: the page scrolls to the row, which clears the tab bar.
+    await page.goto('/how');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const row = (await page.getByTestId('appearance-row').boundingBox())!;
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(0);
     expect(row.y + row.height).toBeLessThanOrEqual((await page.getByRole('navigation', { name: 'Tabs' }).boundingBox())!.y);
   });
 

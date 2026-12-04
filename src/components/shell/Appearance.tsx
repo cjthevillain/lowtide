@@ -41,8 +41,9 @@ export function AppearanceControl({ className = "", testId }: { className?: stri
 }
 
 /**
- * Below 1024 px: the row at the foot of every app page, after <main> and over the tab bar's clearance. It never starts
- * above the fold, so a page settling after it loads never pushes it on screen (see .app-page in styles.css).
+ * Below 1024 px: the row at the foot of every app page, after <main> and over the tab bar's clearance. On a short page
+ * it sits at the foot of the screen, 16 px under the credit; while the page loads it waits out of sight, so a page
+ * settling after it loads never moves it on screen (see .app-page in styles.css).
  */
 export function AppearanceRow() {
   return (

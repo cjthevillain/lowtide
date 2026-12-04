@@ -301,10 +301,9 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
 
 /*
  * App shell below 1024 px: room for the tab bar plus the device's bottom inset (the clearance), under the Appearance
- * row, the last thing on every page. Inside <main> nothing moves: on a short page its content still ends a clearance
- * above the screen's foot, so the credit sits just above the tab bar. The row comes after <main> and never starts
- * above the fold: 16 px under the credit on a long page, at the fold on a short one (the page scrolls to it). So when a
- * page's content settles to a new height after loading, the row is never on screen to be pushed (no layout shift).
+ * row, the last thing on every page. The page is at least one screen tall: <main> takes what its content leaves, and
+ * the credit (its last thing) sits at its foot, so on a short page (an error, an empty state) the credit and, 16 px
+ * under it, the row end just above the tab bar with no scrolling. On a long page they follow the content.
  * Desktop (1024 px and up) has no tab bar and no row.
  */
 :root {
@@ -316,14 +315,25 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
 .app-page {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh + 44px + var(--app-clearance));
+  min-height: 100dvh;
 }
 .app-main {
-  min-height: calc(100dvh - var(--app-clearance) + 16px);
+  flex: 1 0 auto;
   padding-bottom: 16px;
 }
+@media (max-width: 63.99rem) {
+  .app-main > footer:last-child,
+  .app-main > [data-testid="attribution"]:last-child {
+    margin-top: auto;
+  }
+  /* While anything on the page is still loading (a skeleton marked aria-busy), the row waits out of sight: a page
+     settling from a tall skeleton to a short error or empty state would otherwise pull it up the screen (a layout
+     shift). It shows where it settles. The credit stays wherever a page shows it while loading. */
+  .app-page:has(#main [aria-busy="true"]) .app-foot {
+    visibility: hidden;
+  }
+}
 .app-foot {
-  margin-top: auto;
   padding-bottom: var(--app-clearance);
 }
 @media (min-width: 64rem) {
