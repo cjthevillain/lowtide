@@ -2,6 +2,7 @@
  * Wallet report: "If sold now", % real, the gap, the holdings and clean-up. Data: GET /api/wallet/$address.
  * Phones: hero, gauge card, the first five rows ("See all"), clean-up. Desktop: hero and history cards, then the table.
  * Speed: the HTML asks for the report itself, the loading hero is in that HTML, and the sheets load when first opened.
+ * The first-visit guide (three tips over the report) shows once per device, and its code loads only then.
  */
 import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -14,6 +15,7 @@ import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
 import { ReportFooter, ReportHeader, ShareButton, reportTitle, useWalletReport } from "@/components/app/report/ReportParts";
 import { useIsDesktop } from "@/components/app/ui/motion";
 import { preloadable, useMountedOnce, whenIdle } from "@/components/app/ui/lazy";
+import { useGuide } from "@/components/app/guide/state";
 
 export const Route = createFileRoute("/_app/w/$address/")({
   head: ({ params }) => ({
@@ -36,6 +38,8 @@ const ShareSheet = lazy(() => loadShare().then((m) => ({ default: m.ShareSheet }
 const CleanupSheet = lazy(() => loadCleanup().then((m) => ({ default: m.CleanupSheet })));
 // "Where this data came from" loads only when it is first opened.
 const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
+// The first-visit guide loads only when it is about to show: a returning visitor never loads it.
+const FirstVisitGuide = lazy(() => import("@/components/app/guide/FirstVisitGuide").then((m) => ({ default: m.FirstVisitGuide })));
 
 function WalletReportPage() {
   const { address } = Route.useParams();
@@ -50,6 +54,7 @@ function WalletReportPage() {
   const sourcesMounted = useMountedOnce(sheet === "sources");
   const openSources = () => setSheet("sources");
   const hasReport = report !== null;
+  const guide = useGuide(address, report, res.error !== null);
   useEffect(() => {
     if (!hasReport) return;
     return whenIdle(() => {
@@ -154,6 +159,11 @@ function WalletReportPage() {
               onRetry={res.reload}
             />
           ) : null}
+        </Suspense>
+      ) : null}
+      {guide.open && report ? (
+        <Suspense fallback={null}>
+          <FirstVisitGuide key={guide.run} report={report} onClose={guide.close} />
         </Suspense>
       ) : null}
     </>

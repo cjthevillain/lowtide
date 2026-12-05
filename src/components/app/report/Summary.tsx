@@ -66,7 +66,7 @@ export function Summary({
     <section aria-labelledby="sold-now" className="flex flex-col lg:rounded-card lg:bg-surface-1 lg:p-6" data-testid="summary">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-2 px-2 pb-8 pt-2 lg:p-0">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3" data-guide="sold-now">
             {/* The label never wraps (seen on an iPhone SE); the status beside it gives way first. */}
             <h2 id="sold-now" className="shrink-0 whitespace-nowrap text-callout text-fg-2">
               If sold now
@@ -82,7 +82,7 @@ export function Summary({
           ) : (
             <>
               <HeroValue value={t.ifSoldNowUsd.value} countKey={`wallet:${report.address}:sold-now`} />
-              <p className="text-callout text-fg-2" data-testid="on-screen-line">
+              <p className="text-callout text-fg-2" data-testid="on-screen-line" data-guide="on-screen">
                 On screen {shown.onScreen === null ? NOT_AVAILABLE : formatUsd(shown.onScreen)}
                 {shown.gap !== null ? (
                   <>
@@ -102,7 +102,7 @@ export function Summary({
           ) : null}
           {report.example ? <ExampleLabel example={report.example} className="mt-2" /> : null}
         </div>
-        <div className="hidden shrink-0 flex-col items-center lg:flex">
+        <div className="hidden shrink-0 flex-col items-center lg:flex" data-guide="real">
           {gauge(96, 5, "text-title")}
           <span className="text-footnote text-fg-2">% real</span>
         </div>
@@ -111,7 +111,7 @@ export function Summary({
       <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-6">
         {/* Under 390 (the landing's small-phone rule) Share takes its own full row, 16 under the gauge, so the words
             beside the gauge keep two lines instead of five. */}
-        <div className="flex items-center gap-3 lg:hidden max-[389.98px]:flex-wrap max-[389.98px]:gap-y-4" data-testid="score-row">
+        <div className="flex items-center gap-3 lg:hidden max-[389.98px]:flex-wrap max-[389.98px]:gap-y-4" data-testid="score-row" data-guide="real">
           {gauge(64, 5, "text-body font-semibold")}
           <div className="min-w-0 flex-1">
             <p className="whitespace-nowrap text-body font-medium text-fg-1">

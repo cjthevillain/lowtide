@@ -1,5 +1,19 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = process.env.E2E_BASE_URL || 'http://127.0.0.1:4311';
+
+/**
+ * Every browser starts as a visitor who has already seen the wallet page's first-visit guide
+ * (localStorage["lowtide:guide"] = "done"), so it never covers a page another test is checking. This holds for the
+ * fixtures' pages and for contexts a test opens itself. e2e/guide.spec.ts starts without it.
+ */
+const guideSeen = {
+  cookies: [],
+  origins: [baseURL, process.env.E2E_WATCH_BASE_URL]
+    .filter((u): u is string => !!u)
+    .map((u) => ({ origin: new URL(u).origin, localStorage: [{ name: 'lowtide:guide', value: 'done' }] })),
+};
+
 /**
  * E2E runs against ONE production build (`npm run ci:build`, then the Nitro server), offline and without keys.
  * `scripts/ci/run-e2e.mjs` (npm run e2e) starts the server on a port from the project range (4310-4314), passes
@@ -16,7 +30,8 @@ export default defineConfig({
   outputDir: 'test-results',
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.E2E_BASE_URL || 'http://127.0.0.1:4311',
+    baseURL,
+    storageState: guideSeen,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // The app registers a service worker in production builds; block it so page.route mocks see every request.

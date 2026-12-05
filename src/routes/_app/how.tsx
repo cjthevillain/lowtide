@@ -2,9 +2,10 @@
  * How we calculate. Every rule number on this page is read from src/contracts/rules.ts
  * and the status words from the contract labels, so the page and the engine can never disagree.
  */
-import type { ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import type { MouseEvent, ReactNode } from "react";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import {
+  EXAMPLE_ADDRESS,
   CROSS_CHECK_PROBE_USD,
   CROSS_CHECK_RULE_TEXT,
   CURVE_POINTS_TARGET,
@@ -21,7 +22,10 @@ import {
   type StatusPill,
 } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
+import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/PageHeader";
+import { useSession } from "@/components/app/data/session";
+import { askForGuide } from "@/components/app/guide/state";
 
 const DESCRIPTION =
   "How Lowtide works out On screen, If sold now and % real: where each number comes from, what the status words mean, how fresh the numbers are and what we cannot know.";
@@ -69,14 +73,50 @@ const DEAD_RULE = `When no sale route comes back, we only say Dead if CoinGecko 
 
 const seconds = (n: number) => `${n} seconds`;
 
-function Card({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Card({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
+  const heading = (
+    <h2 id={id} className="text-headline">
+      {title}
+    </h2>
+  );
   return (
     <section className="rounded-card bg-surface-1 p-6" aria-labelledby={id}>
-      <h2 id={id} className="text-headline">
-        {title}
-      </h2>
+      {action ? (
+        // Phones: the action under the title. From 1024 px: at the right of the title row, centred on the title
+        // (it reaches 10 px above and below it, so the row stays the title's height).
+        <div className="flex flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          {heading}
+          <div className="lg:-my-2.5">{action}</div>
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
+  );
+}
+
+/**
+ * "Show me on a wallet": the wallet last in view in this tab (else the example basket), with the 3-step guide from
+ * step 1. The ask stays in this tab's memory; the address bar shows the plain wallet link.
+ */
+function GuideLink() {
+  const address = useSession((s) => s.walletInView) ?? EXAMPLE_ADDRESS;
+  const onClick = (e: MouseEvent) => {
+    // A new tab or window opens the plain wallet page.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    askForGuide(address);
+  };
+  return (
+    <Link
+      to="/w/$address"
+      params={{ address }}
+      onClick={onClick}
+      className="inline-flex min-h-chip items-center gap-1.5 whitespace-nowrap rounded-pill bg-accent-tint px-3 text-callout font-semibold text-accent"
+    >
+      Show me on a wallet
+      <Icon name="arrow" size={16} />
+    </Link>
   );
 }
 
@@ -102,7 +142,7 @@ function HowPage() {
           squeezed the meanings to a word a line). */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="grid gap-6">
-          <Card id="numbers" title="What each number means">
+          <Card id="numbers" title="What each number means" action={<GuideLink />}>
             <dl className="mt-4">
               <div className="hidden border-b border-hairline pb-2 text-footnote text-fg-2 lg:grid lg:grid-cols-[120px_1fr_168px] lg:gap-6" aria-hidden>
                 <span>Number</span>

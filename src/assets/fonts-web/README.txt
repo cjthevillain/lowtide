@@ -18,4 +18,6 @@ GeistMono-OFL.txt). From GeistMono-Regular.woff2 in the geist npm package 1.9.2,
 
 geist-landing-symbols.woff2: the two Geist glyphs "¢" (U+00A2) and "÷" (U+00F7) the shared subset lacks, variable
 wght 100-900, from Geist-Variable.woff2 in the same package, subset the same way. It is the "Geist Sea" @font-face in
-sea.css with unicode-range U+00A2, U+00F7; the build inlines it into the stylesheet.
+sea.css with unicode-range U+00A2, U+00F7; the build inlines it into the stylesheet. The wallet page's first-visit
+guide (src/components/app/guide/FirstVisitGuide.tsx, loaded only when it shows) adds the same file as a Geist face for
+U+00F7 only, through the FontFace API, for its "If sold now ÷ On screen".
