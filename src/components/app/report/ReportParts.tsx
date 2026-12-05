@@ -77,12 +77,12 @@ export function ShareButton({ report, onClick }: { report: WalletReport; onClick
   );
 }
 
-/** The credit and the quote window ("Quoted 2 Dec 2026, 14:01 to 14:04 UTC"). */
-export function ReportFooter({ report }: { report: WalletReport | null }) {
+/** The credit (with Sources, once there is a report) and the quote window ("Quoted 2 Dec 2026, 14:01 to 14:04 UTC"). */
+export function ReportFooter({ report, onSources }: { report: WalletReport | null; onSources?: () => void }) {
   const note = report?.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : undefined;
   return (
     <footer className="mt-auto flex flex-col items-center px-6 pt-8 text-center">
-      <Attribution note={note} className="text-center" />
+      <Attribution note={note} onSources={report ? onSources : undefined} className="text-center" />
     </footer>
   );
 }

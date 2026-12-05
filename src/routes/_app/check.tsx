@@ -8,10 +8,10 @@
  * lists to start from (the wallet in view, then GET /api/market-lists: CoinGecko's Solana trending and new pools).
  * A tap on a list runs Check at $100; no quote is asked for before.
  */
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { COINGECKO_API_URL, isSolanaAddress, type MarketLists, type RoundTripCheck, type SourceHealth, type TokenInfo } from "@/contracts/client";
-import { Attribution } from "@/components/Attribution";
+import { Attribution, SourcesLink } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHealthBanner";
 import { formatUtc } from "@/lib/format";
@@ -35,6 +35,7 @@ import { CheckStart, type StartProps } from "@/components/app/check/CheckStart";
 import { rememberCheck } from "@/components/app/check/recent";
 import { LoadErrorState } from "@/components/app/report/States";
 import { useIsDesktop, useIsTablet, useIsWide } from "@/components/app/ui/motion";
+import { useMountedOnce } from "@/components/app/ui/lazy";
 import { Skeleton, TokenLogo, buttonClass } from "@/components/app/ui/primitives";
 
 type Search = { mint?: string; usd?: number };
@@ -51,6 +52,9 @@ export const Route = createFileRoute("/_app/check")({
 
 const NO_SOURCES: SourceHealth[] = [];
 const TITLE = "Check before you buy";
+
+// "Where this data came from" loads only when it is first opened.
+const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
 
 function CheckPage() {
   const { mint, usd } = Route.useSearch();
@@ -74,10 +78,11 @@ function CheckPage() {
   // The starting screen: no token yet, or a token pasted on it that is still being looked up.
   const start = !mint || (checking === mint && !picker && !infoHere && info.status !== "error");
   const lists = useResource<MarketLists>(start ? keys.marketLists() : null, (s) => api.marketLists(s));
-  usePublishSourceHealth(
-    result.data?.sourceHealth ?? info.data?.sourceHealth ?? (start ? lists.data?.sourceHealth : undefined) ?? NO_SOURCES,
-    result.data ? result.reload : mint ? info.reload : lists.reload,
-  );
+  const retry = result.data ? result.reload : mint ? info.reload : lists.reload;
+  usePublishSourceHealth(result.data?.sourceHealth ?? info.data?.sourceHealth ?? (start ? lists.data?.sourceHealth : undefined) ?? NO_SOURCES, retry);
+  const [sources, setSources] = useState(false);
+  const sourcesMounted = useMountedOnce(sources);
+  const openSources = () => setSources(true);
 
   const check = result.data;
   // "Recently checked": each result that comes back is kept on this device (the last three).
@@ -150,7 +155,23 @@ function CheckPage() {
   };
 
   const note = `Buy and sell quotes: Jupiter${check ? ` · Quoted ${formatUtc(check.snapshotAt)}` : ""}`;
-  const credit = <Attribution quotes={false} note={note} className="text-center lg:text-right" />;
+  const credit = <Attribution quotes={false} note={note} onSources={openSources} className="text-center lg:text-right" />;
+  // What fed this screen: the market lists (starting screen), the token info and the round trip, as already loaded.
+  const sourcesSheet = sourcesMounted ? (
+    <Suspense fallback={null}>
+      <SourcesSheet
+        open={sources}
+        onClose={() => setSources(false)}
+        input={{
+          screen: "check",
+          lists: start ? lists.data : null,
+          info: start ? null : infoData,
+          check: check && mint && check.token.mint === mint ? check : null,
+        }}
+        onRetry={retry}
+      />
+    </Suspense>
+  ) : null;
 
   const resultBody =
     mint && usd ? (
@@ -211,6 +232,7 @@ function CheckPage() {
         <SourceHealthSlot />
         {resultBody}
         <footer className="mt-auto pt-6">{credit}</footer>
+        {sourcesSheet}
       </>
     );
   }
@@ -221,12 +243,15 @@ function CheckPage() {
         <h1 className="text-title text-fg-1">{TITLE}</h1>
         <div className="hidden lg:block">{credit}</div>
         {start ? (
-          <p className="w-full text-[12px] leading-4 text-fg-2 lg:hidden" data-testid="attribution">
-            Powered by{" "}
-            <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
-              CoinGecko API
-            </a>{" "}
-            · Buy and sell quotes: Jupiter
+          <p className="w-full text-balance text-[12px] leading-4 text-fg-2 lg:hidden" data-testid="attribution">
+            <span className="whitespace-nowrap">
+              Powered by{" "}
+              <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
+                CoinGecko API
+              </a>{" "}
+              ·
+            </span>{" "}
+            <span className="whitespace-nowrap">Buy and sell quotes: Jupiter ·</span> <SourcesLink onClick={openSources} />
           </p>
         ) : null}
       </header>
@@ -253,6 +278,7 @@ function CheckPage() {
       )}
       {start ? null : <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>}
       {pickerSheet}
+      {sourcesSheet}
     </>
   );
 }

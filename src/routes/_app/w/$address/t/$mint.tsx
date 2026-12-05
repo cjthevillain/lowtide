@@ -4,7 +4,7 @@
  * tokens in the holdings table's order, the token in one card. From 1280 px: the wallet's holdings on the left and this
  * token in a side panel.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, isSolanaAddress, type SourceHealth, type TokenDetail, type WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
@@ -24,6 +24,7 @@ import { ProgressLabel, pctWord } from "@/components/app/report/Summary";
 import { TokenSkeleton, TokenView } from "@/components/app/token/TokenView";
 import { PoolActivityCard } from "@/components/app/token/PoolActivity";
 import { useIsDesktop, useIsWide } from "@/components/app/ui/motion";
+import { useMountedOnce } from "@/components/app/ui/lazy";
 import { Skeleton, TokenLogo } from "@/components/app/ui/primitives";
 
 export const Route = createFileRoute("/_app/w/$address/t/$mint")({
@@ -32,6 +33,9 @@ export const Route = createFileRoute("/_app/w/$address/t/$mint")({
 });
 
 const NO_SOURCES: SourceHealth[] = [];
+
+// "Where this data came from" loads only when it is first opened.
+const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
 
 /** The server waits up to 20 s for a token's quote; if it is still on its way, ask again a few times. */
 const CHECKING_RETRY_MS = 3000;
@@ -68,6 +72,25 @@ function TokenPage() {
   useRefreshWhileChecking(res.data, res.reload);
   usePublishSourceHealth(res.data?.sourceHealth ?? NO_SOURCES, res.reload);
   const detail = res.data;
+  const [sources, setSources] = useState(false);
+  const sourcesMounted = useMountedOnce(sources);
+  const openSources = detail ? () => setSources(true) : undefined;
+  // The sheet tells this token's sources; its Refresh also refreshes the wallet when the header's label is the wallet's.
+  const sourcesSheet =
+    sourcesMounted && detail ? (
+      <Suspense fallback={null}>
+        <SourcesSheet
+          open={sources}
+          onClose={() => setSources(false)}
+          input={{ screen: "token", detail }}
+          onRefresh={() => {
+            if (desktop) wallet.reload();
+            res.reload();
+          }}
+          onRetry={res.reload}
+        />
+      </Suspense>
+    ) : null;
 
   const heading = (
     <h1 className="flex min-w-0 items-baseline gap-2">
@@ -99,7 +122,16 @@ function TokenPage() {
 
   const view = (layout: "page" | "column" | "panel", header: ReactNode) =>
     detail ? (
-      <TokenView key={detail.token.mint} detail={detail} report={wallet.data} address={address} layout={layout} header={header} onRetry={res.reload} />
+      <TokenView
+        key={detail.token.mint}
+        detail={detail}
+        report={wallet.data}
+        address={address}
+        layout={layout}
+        header={header}
+        onRetry={res.reload}
+        onSources={openSources}
+      />
     ) : (
       <div className={`flex flex-col gap-6 ${layout === "page" ? "flex-1" : ""}`}>
         {header}
@@ -137,6 +169,7 @@ function TokenPage() {
             <SourceHealthSlot />
           </>,
         )}
+        {sourcesSheet}
       </>
     );
   }
@@ -156,6 +189,7 @@ function TokenPage() {
               example={report.example}
               refreshing={wallet.refreshing}
               onRefresh={wallet.reload}
+              onSources={openSources}
             />
           ) : null}
         </div>
@@ -188,6 +222,7 @@ function TokenPage() {
             </header>,
           )}
         </section>
+        {sourcesSheet}
       </>
     );
   }
@@ -237,6 +272,7 @@ function TokenPage() {
           )}
         </aside>
       </div>
+      {sourcesSheet}
     </>
   );
 }

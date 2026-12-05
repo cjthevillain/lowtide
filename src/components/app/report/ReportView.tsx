@@ -24,9 +24,28 @@ import { useIsWide } from "../ui/motion";
 const PHONE_ROWS = 5;
 
 /** The freshness label, or the progress while quotes fill in (nothing while a poll has failed). */
-export function ReportFreshness({ report, refreshing, error, onRefresh }: { report: WalletReport; refreshing: boolean; error: LoadError | null; onRefresh: () => void }) {
+export function ReportFreshness({
+  report,
+  refreshing,
+  error,
+  onRefresh,
+  onSources,
+}: {
+  report: WalletReport;
+  refreshing: boolean;
+  error: LoadError | null;
+  onRefresh: () => void;
+  onSources?: () => void;
+}) {
   return report.progress.complete ? (
-    <FreshnessLabel at={report.snapshotAt} freshness={report.freshness} example={report.example} refreshing={refreshing} onRefresh={onRefresh} />
+    <FreshnessLabel
+      at={report.snapshotAt}
+      freshness={report.freshness}
+      example={report.example}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      onSources={onSources}
+    />
   ) : error ? null : (
     <ProgressLabel report={report} />
   );
@@ -42,6 +61,7 @@ export function ReportBody({
   onRetry,
   onShare,
   onCleanup,
+  onSources,
 }: {
   report: WalletReport;
   address: string;
@@ -52,6 +72,8 @@ export function ReportBody({
   onRetry: () => void;
   onShare: (() => void) | null;
   onCleanup: () => void;
+  /** Open "Where this data came from" (from the freshness label). */
+  onSources?: () => void;
 }) {
   const wide = useIsWide();
   // Back from a token page through "All holdings": the same place in the list as when the person left it.
@@ -59,7 +81,7 @@ export function ReportBody({
     const y = takeWalletScroll(address);
     if (y !== null) window.scrollTo(0, y);
   }, [address]);
-  const freshness = <ReportFreshness report={report} refreshing={refreshing} error={error} onRefresh={onRetry} />;
+  const freshness = <ReportFreshness report={report} refreshing={refreshing} error={error} onRefresh={onRetry} onSources={onSources} />;
   if (!report.holdings.length) {
     return (
       <>

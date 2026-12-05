@@ -1,7 +1,10 @@
 /**
  * "Live · updated 12s ago": how fresh the numbers on screen are, judged against each source's refresh target as time
  * passes. Recent turns the dot amber; stale adds a Refresh button. A recorded example says when it was recorded.
+ * With `onSources`, the label (not Refresh) is a button that opens "Where this data came from"; its padding is taken
+ * back by a negative margin, so the text stays where it was.
  */
+import type { ReactNode } from "react";
 import type { FreshnessBySource, ExampleInfo } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatAgo, formatUtc } from "@/lib/format";
@@ -15,6 +18,7 @@ export function FreshnessLabel({
   example,
   refreshing,
   onRefresh,
+  onSources,
   className = "",
 }: {
   /** When the snapshot was put together. */
@@ -23,6 +27,8 @@ export function FreshnessLabel({
   example?: ExampleInfo | null;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** Open "Where this data came from". */
+  onSources?: () => void;
   className?: string;
 }) {
   const now = useNow();
@@ -36,28 +42,29 @@ export function FreshnessLabel({
     );
   }
   if (example?.recordedAt) {
+    const text = `Recorded ${formatUtc(example.recordedAt)}`;
     return (
       <span className={`flex items-center gap-2 text-footnote text-fg-2 ${className}`} data-testid="freshness">
-        <span aria-hidden className="size-2 rounded-pill bg-fg-3" />
-        Recorded {formatUtc(example.recordedAt)}
+        <SourcesButton onSources={onSources} name={text}>
+          <span aria-hidden className="size-2 rounded-pill bg-fg-3" />
+          {text}
+        </SourcesButton>
       </span>
     );
   }
   const state = worstFreshness(freshness, now);
   const ago = formatAgo(at, now);
+  const text = state === "live" ? `Live · updated ${ago}` : `Updated ${ago}`;
   return (
     <span className={`flex items-center gap-2 text-footnote text-fg-2 ${className}`} data-testid="freshness" data-state={state}>
-      {state === "live" ? (
-        <>
+      <SourcesButton onSources={onSources} name={text.replace(" · ", ", ")}>
+        {state === "live" ? (
           <span aria-hidden className="lt-live-dot size-2 rounded-pill bg-up" />
-          Live · updated {ago}
-        </>
-      ) : (
-        <>
+        ) : (
           <span aria-hidden className={`size-2 rounded-pill ${state === "unknown" ? "bg-fg-3" : "bg-warn"}`} />
-          Updated {ago}
-        </>
-      )}
+        )}
+        {text}
+      </SourcesButton>
       {(state === "stale" || state === "recent") && onRefresh ? (
         <button
           type="button"
@@ -69,5 +76,23 @@ export function FreshnessLabel({
         </button>
       ) : null}
     </span>
+  );
+}
+
+/** The label's dot and words; with `onSources`, as the button that opens "Where this data came from". */
+function SourcesButton({ onSources, name, children }: { onSources?: () => void; name: string; children: ReactNode }) {
+  if (!onSources) return <>{children}</>;
+  return (
+    <button
+      type="button"
+      onClick={onSources}
+      aria-haspopup="dialog"
+      aria-label={`Where this data came from. ${name}.`}
+      data-testid="freshness-sources"
+      className="-my-3.5 -ml-2.5 inline-flex min-h-chip items-center gap-2 rounded-pill px-2.5 hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-0"
+    >
+      {children}
+      <Icon name="info" size={14} strokeWidth={2} className="shrink-0 text-fg-2" />
+    </button>
   );
 }

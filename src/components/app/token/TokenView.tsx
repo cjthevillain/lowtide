@@ -109,6 +109,7 @@ export function TokenView({
   header,
   onRetry,
   onSellConfirm,
+  onSources,
 }: {
   detail: TokenDetail;
   /** The wallet report, when cached (network fee estimate). */
@@ -120,6 +121,8 @@ export function TokenView({
   header: ReactNode;
   onRetry: () => void;
   onSellConfirm?: (sale: SellHandoff) => void;
+  /** Open "Where this data came from" (the credit's Sources link). */
+  onSources?: () => void;
 }) {
   const h = detail.holding;
   const curve = isCurve(detail.curve) ? detail.curve : null;
@@ -215,7 +218,7 @@ export function TokenView({
   const action = (
     <BottomAction status={h.status} sale={sale} mode={mode} onReview={() => setReview(true)} className={column ? "w-[280px] shrink-0" : "w-full"} />
   );
-  const credit = <Attribution note={quoteNote} className={column ? "" : "text-center"} />;
+  const credit = <Attribution note={quoteNote} onSources={onSources} className={column ? "" : "text-center"} />;
 
   return (
     <div className={`flex flex-col ${column ? "gap-6" : panel ? "gap-4" : "gap-6"}`} data-testid="token-view" data-status={h.status}>

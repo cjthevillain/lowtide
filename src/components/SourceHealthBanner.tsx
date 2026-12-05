@@ -38,6 +38,12 @@ function ago(iso: string, now = Date.now()): string {
   return s < 90 ? `${s}s ago` : `${Math.round(s / 60)} min ago`;
 }
 
+/** The banner's words for one source, as one line (the Sources sheet's problem line says the same). */
+export function healthWords(h: SourceHealth, now = Date.now()): string {
+  const said = h.message ?? `${SOURCE_NOUN[h.source]} are having trouble right now`;
+  return h.showingCachedFrom ? `${said} · showing the last value from ${ago(h.showingCachedFrom, now)}` : said;
+}
+
 export function SourceHealthBanner({ sources, onRetry }: { sources: SourceHealth[]; onRetry?: (() => void) | null }) {
   const worst = worstSource(sources);
   if (!worst || worst.status === "unknown") return null;

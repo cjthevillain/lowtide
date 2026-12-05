@@ -34,17 +34,21 @@ const loadShare = () => import("@/components/app/sheets/ShareSheet");
 const loadCleanup = () => import("@/components/app/sheets/CleanupSheet");
 const ShareSheet = lazy(() => loadShare().then((m) => ({ default: m.ShareSheet })));
 const CleanupSheet = lazy(() => loadCleanup().then((m) => ({ default: m.CleanupSheet })));
+// "Where this data came from" loads only when it is first opened.
+const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
 
 function WalletReportPage() {
   const { address } = Route.useParams();
   const res = useWalletReport(address);
   const history = useHistory(address);
   const desktop = useIsDesktop();
-  const [sheet, setSheet] = useState<"share" | "cleanup" | null>(null);
+  const [sheet, setSheet] = useState<"share" | "cleanup" | "sources" | null>(null);
   const report = res.data;
   const title = reportTitle(address);
   const shareMounted = useMountedOnce(sheet === "share");
   const cleanupMounted = useMountedOnce(sheet === "cleanup");
+  const sourcesMounted = useMountedOnce(sheet === "sources");
+  const openSources = () => setSheet("sources");
   const hasReport = report !== null;
   useEffect(() => {
     if (!hasReport) return;
@@ -77,7 +81,7 @@ function WalletReportPage() {
   // While quotes fill in, the progress takes the freshness label's place.
   const freshness = report ? (
     <Suspense fallback={null}>
-      <ReportFreshness report={report} refreshing={res.refreshing} error={res.error} onRefresh={res.reload} />
+      <ReportFreshness report={report} refreshing={res.refreshing} error={res.error} onRefresh={res.reload} onSources={openSources} />
     </Suspense>
   ) : null;
 
@@ -112,8 +116,9 @@ function WalletReportPage() {
           onRetry={res.reload}
           onShare={report.share ? () => setSheet("share") : null}
           onCleanup={() => setSheet("cleanup")}
+          onSources={openSources}
         />
-        <ReportFooter report={report} />
+        <ReportFooter report={report} onSources={openSources} />
       </Suspense>
     );
   }
@@ -138,6 +143,15 @@ function WalletReportPage() {
               cleanup={report.cleanup}
               address={address}
               noBuyerTokens={report.totals.counts.byStatus.no_buyers}
+            />
+          ) : null}
+          {sourcesMounted ? (
+            <SourcesSheet
+              open={sheet === "sources"}
+              onClose={() => setSheet(null)}
+              input={{ screen: "wallet", report }}
+              onRefresh={res.reload}
+              onRetry={res.reload}
             />
           ) : null}
         </Suspense>
