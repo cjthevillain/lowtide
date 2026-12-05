@@ -1,22 +1,33 @@
 # Lowtide
 
-**What is your Solana wallet really worth?** Lowtide puts the price your wallet app shows (CoinGecko) next to what a
-live Jupiter sell quote would actually pay for each token, and explains the difference in plain English.
+**What is your Solana wallet really worth?** Your wallet app shows one number: the price (from CoinGecko) x the amount.
+I built Lowtide to put that number next to what a live Jupiter sell quote would actually pay for each token, and to
+explain the difference in plain English.
 
-> **Live app:** _TODO (at launch): public link_
-> **Demo video:** _TODO (at launch): link (up to 3 minutes)_
+> **Live app:** _link added at submission_
+> **Demo video:** _link added at submission (up to 3 minutes)_
 
 Built for Long Tail (CoinGecko API x Superteam, Solana), Consumer Apps track, 1–15 Dec 2026.
 
+## Try it in 30 seconds
+
+1. Open the app and press **Open the example basket**: six real tokens from liquid to illiquid, with live prices and
+   live quotes.
+2. Read the top of the report: **If sold now** in dollars, the **% real** gauge, and the gap split into "Price slips as
+   you sell" and "No buyers right now".
+3. Open a token to see its **exit-door curve**: 17 real quotes, from a $1 sale up to the whole bag.
+4. Go to **Check** (`/check`), paste a token and see the round trip: put in $100, sell straight back, see what comes
+   out.
+5. Paste your own wallet address, or connect a wallet. Lowtide only ever reads the public address.
+
 ## Why it matters
 
-Wallet apps show one number: price x amount. For the tokens newcomers end up holding, much of that number is not
-there. **We checked 40 real wallets of recent memecoin buyers: the median wallet was 26.5% real.** Selling everything
-at once would have paid about a quarter of what the screen showed. All 40 together showed $9,901 on screen; live sell
-quotes for the same tokens added up to $3,321. Of the gap, 72% was the price slipping on tokens that have buyers and
-28% was tokens with no buyers at all.
+For the tokens newcomers end up holding, much of the number on screen is not there. **I checked 40 real wallets of
+recent memecoin buyers: the median wallet was 26.5% real.** Selling everything at once would have paid about a quarter
+of what the screen showed. All 40 together showed $9,901 on screen; live sell quotes for the same tokens added up to
+$3,321. Of the gap, 72% was the price slipping on tokens that have buyers and 28% was tokens with no buyers at all.
 
-Method: measured on 2 Dec 2026, read-only. Recent buyers in the 30 newest Solana pools (from CoinGecko's on-chain
+How I measured it, on 2 Dec 2026, read-only: recent buyers in the 30 newest Solana pools (from CoinGecko's on-chain
 trades), bot-like wallets dropped, balances from Solana RPC, on-screen value from CoinGecko prices, sale value from
 live Jupiter quotes for each whole balance. The method, numbers and limits are in [docs/RESEARCH.md](docs/RESEARCH.md)
 (no wallet addresses).
@@ -64,11 +75,11 @@ Real data from a local production build on 3 Dec 2026 (the labelled example bask
 
 CoinGecko is the **"on screen"** number: the price most wallet apps show. Every row's on-screen value is the CoinGecko
 price x the amount, always. The server calls CoinGecko with either key: a **Pro** key goes to the Pro API
-(`https://pro-api.coingecko.com/api/v3`, key in the `x-cg-pro-api-key` header; the hosted app uses one), a free
+(`https://pro-api.coingecko.com/api/v3`, key in the `x-cg-pro-api-key` header; my hosted app uses one), a free
 **Demo** key to the Demo API (`https://api.coingecko.com/api/v3`, key in the `x-cg-demo-api-key` header). The key
 lives in the server's environment only: it is never sent to the browser, logged or put in a payload; `/api/health`
-says which plan is in use (`"coingeckoPlan": "pro" | "demo" | "none"`), never the key. Calls, from
-`src/engine/sources/coingecko.ts`. Batch is addresses per call on Pro; the Demo column is from CoinGecko's Demo API
+says which plan is in use (`"coingeckoPlan": "pro" | "demo" | "none"`), never the key. The calls, from
+`src/engine/sources/coingecko.ts`. Batch is addresses per call on Pro; I took the Demo column from CoinGecko's Demo API
 reference (4 Dec 2026), one doc link per row:
 
 | Endpoint | Batch | What Lowtide takes from it | Cached | Demo |
@@ -94,11 +105,11 @@ What differs, from CoinGecko's docs ([rate limits](https://docs.coingecko.com/do
 - **CoinGecko's own cache is longer**: Demo answers can be up to 60 s old when they arrive (Pro: prices uncached, token
   and pool data 10 s, lists 30 s), and the coin list 30 min (Pro: 5 min).
 - **Watch spends the month fast**: each check of a watched wallet takes at least two calls (prices and token data), so
-  one wallet checked every 5 minutes uses at least 576 calls a day. Use a Pro key for Watch, or a longer
-  `LOWTIDE_WATCH_EVERY_MINUTES`.
+  one wallet checked every 5 minutes uses at least 576 calls a day. For Watch, a Pro key or a longer
+  `LOWTIDE_WATCH_EVERY_MINUTES` fits better.
 
-The Demo path is tested with mocks built from these docs (`src/engine/coingecko-plan.test.ts`), not with a live Demo
-key: this build was made with a Pro (Analyst plan) key.
+I test the Demo path with mocks built from these docs (`src/engine/coingecko-plan.test.ts`), not with a live Demo key:
+I built Lowtide with a Pro (Analyst plan) key.
 
 - **The USDC price** values every sell quote: a quote pays USDC, and "if sold now" is that USDC x CoinGecko's USDC
   price.
@@ -129,11 +140,12 @@ key: this build was made with a Pro (Analyst plan) key.
 
 - **Jupiter** answers "what would this sale pay right now": `GET /swap/v1/quote` (ExactIn, 50 bps) from each token to
   USDC for the whole amount, the $1 probe, the sizes of the exit-door curve (1% to 100% of the bag), and the round
-  trip (USDC to the token, then exactly what comes out back to USDC). Pool fees and Token-2022 transfer fees are already inside each
-  quote (checked by simulating real swaps; see [Token-2022 transfer fees](docs/ARCHITECTURE.md#token-2022-transfer-fees-checked-2-dec-2026)),
-  so they are shown, never taken off twice; the network fee is shown on top, in SOL. No route means "No buyers right
-  now" (or "Dead" when the pools are empty); a failed call means "Not available", never 0. Keyless `lite-api.jup.ag`
-  by default, 90 quotes per 10 s, biggest holding first.
+  trip (USDC to the token, then exactly what comes out back to USDC). Pool fees and Token-2022 transfer fees are
+  already inside each quote (I checked this by simulating real swaps; see
+  [Token-2022 transfer fees](docs/ARCHITECTURE.md#token-2022-transfer-fees-checked-2-dec-2026)), so they are shown,
+  never taken off twice; the network fee is shown on top, in SOL. No route means "No buyers right now" (or "Dead" when
+  the pools are empty); a failed call means "Not available", never 0. Keyless `lite-api.jup.ag` by default, 90 quotes
+  per 10 s, biggest holding first.
 - **Wallet connect** (loaded on the first tap only): Solana wallet-adapter with Wallet Standard wallets on desktop and
   Android browsers, Mobile Wallet Adapter on Android, and on iPhone links that open the page inside Phantom, Solflare
   or Backpack. Connecting reads the public address only.
@@ -147,6 +159,20 @@ key: this build was made with a Pro (Analyst plan) key.
   a transaction. See [The Blink](docs/ARCHITECTURE.md#the-blink-solana-actions).
 - **Clean-up**: the empty accounts and their rent come from the RPC reads above, measured per account (not a constant).
   Closing them is not built yet.
+
+## Where to look in the code
+
+| What | Where |
+| --- | --- |
+| CoinGecko calls, batching and the Pro or Demo key | `src/engine/sources/coingecko.ts`, `src/engine/context.ts` |
+| Solana RPC reads | `src/engine/sources/rpc.ts` |
+| Jupiter quotes | `src/engine/sources/jupiter.ts` |
+| Rate limits, caching and 429 backoff | `src/engine/limiter.ts`, `src/engine/cache.ts`, `src/engine/upstream.ts` |
+| Statuses, cross-checks and exit doors | `src/engine/classify.ts`, with every threshold in `src/contracts/rules.ts` |
+| Lookalikes | `src/engine/lookalike.ts` |
+| Payload contracts and cross-field checks (zod) | `src/contracts/`, `src/contracts/invariants.ts` |
+| The Blink | `src/routes/actions[.]json.ts`, `src/routes/api/actions/` |
+| Watch | `src/server/watch/` |
 
 ## Run it locally
 
@@ -175,7 +201,7 @@ Open <http://localhost:4310> and press "Open the example basket", or go straight
 
 | Name | For | Needed? |
 | --- | --- | --- |
-| `COINGECKO_PRO_API_KEY` | CoinGecko Pro API (server only). This build was made with an Analyst plan key. Used when set, even with a Demo key | One of the two, for any wallet, token or Check data |
+| `COINGECKO_PRO_API_KEY` | CoinGecko Pro API (server only). I built Lowtide with an Analyst plan key. Used when set, even with a Demo key | One of the two, for any wallet, token or Check data |
 | `COINGECKO_DEMO_API_KEY` | CoinGecko Demo API, the free plan (server only). Used when there is no Pro key | One of the two |
 | `SOLANA_RPC_URL` | Solana RPC. Empty: the public mainnet-beta endpoint (rate-limited) | No |
 | `JUPITER_BASE_URL` | Jupiter swap API. Empty: keyless `https://lite-api.jup.ag` | No |
@@ -185,8 +211,8 @@ Open <http://localhost:4310> and press "Open the example basket", or go straight
 | `PORT`, `HOST` | Production server address (default port 3000) | No |
 | `LOWTIDE_OFFLINE` | `1` makes no outside calls at all (CI) | No |
 
-The rest (the private preview password, the commit id for `/api/health`, test and CI tooling) is described line by line
-in `.env.example`.
+The rest (the optional preview password, the commit id for `/api/health`, test and CI tooling) is described line by
+line in `.env.example`.
 
 **Without a CoinGecko key** the app still runs: the landing page, wallet, token, Check, Watch and How pages, the share
 page and its cards, the Blink's GET answers and `/api/health` all load. Every data call (`/api/wallet`, `/api/token`,
@@ -237,7 +263,7 @@ their own PID.
 | `npm run fixture:record`, `npm run fixture:build` | Record real responses for the example basket (needs the key), then rebuild `fixtures/example-basket.json` |
 | `npx tsx scripts/canary-live.ts` | The real engine against the real sources (needs the key in that command's environment) |
 
-## How we calculate
+## How Lowtide calculates
 
 - **On screen** = CoinGecko price x amount. **If sold now** = a live Jupiter quote for the whole amount, in USDC.
   **% real** = if sold now / on screen x 100.
@@ -248,13 +274,15 @@ their own PID.
   under $0.01 and frozen accounts are not quoted.
 - **The gap** = price slips + no buyers. **The exit door** = the largest sampled size that keeps 95%.
 
-The `/how` page prints these rules from the same constants the engine uses. The full data flow, caching plan and
-rate limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The `/how` page ("How we calculate") prints these rules from the same constants the engine uses. The full data flow,
+caching plan and rate limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Accuracy controls
 
-- **Unknown is "Not available", never 0.** A failed quote is never "No buyers", and a row we could not quote stays out
-  of the totals.
+I care more about a number being right than about it always being there, so:
+
+- **Unknown is "Not available", never 0.** A failed quote is never "No buyers", and a row Lowtide could not quote
+  stays out of the totals.
 - **% real over 100 is shown as "≈100"** with a note: the screen price is behind the pools.
 - **Every number carries its source and time**, with a freshness state (live, recent, stale) and a source-health
   banner when CoinGecko, Jupiter or the RPC is slow or down.
@@ -274,8 +302,7 @@ rate limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Keyless Jupiter** (`lite-api.jup.ag`) allows about 100 quotes per 10 s per server and may change.
 - **Watch capacity:** 12 wallets at a 5-minute interval on the public endpoints (more with a dedicated RPC or a longer
   interval), on one server instance.
-- **CoinGecko key term:** the Analyst key this build uses ends on 31 Dec 2026; after that the hosted app needs a new
-  key.
+- **CoinGecko key term:** my Analyst key ends on 31 Dec 2026; after that the hosted app needs a new key.
 - **Few Blink clients**, as above: the share page is the main path, the Blink a bonus.
 - **Push on iPhone** needs iOS 16.4 or later and the app added to the Home Screen. CI tests push against a local mock
   push service.
@@ -296,4 +323,4 @@ More in [Known risks](docs/ARCHITECTURE.md#known-risks).
 - The landing hero loop (`media/shore-*`, its posters `public/landing/shore-*-poster.*`) is cut and graded from Pexels
   video 4441009, under the Pexels licence (free for commercial use, edits allowed, no credit required; the raw clip may
   not be resold).
-- Licence: _TODO: there is no LICENSE file yet and `package.json` has no licence field._
+- Licence: _added at submission._
