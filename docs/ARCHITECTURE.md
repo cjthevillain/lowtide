@@ -2,9 +2,8 @@
 
 Lowtide answers one question: if this Solana wallet sold everything now, what would it really get? For each token it
 puts the CoinGecko price ("on screen") next to a live Jupiter sell quote ("if sold now") and explains the gap in plain
-English. This document is the map of the code.
-
-Read it before you add a file.
+English. These are my notes on how it is built: the stack, the code, the routes and contracts, where each number
+comes from, and the checks I ran along the way.
 
 ## Stack
 
@@ -22,7 +21,7 @@ Read it before you add a file.
 
 ```
 src/
-  contracts/      Shared data contracts (zod) and the rules every payload keeps. THE interface between the engine and the screens.
+  contracts/      Shared data contracts (zod) and the rules every payload keeps. THE interface between engine and UI.
     index.ts        Server and engine entry: schemas plus types ("@/contracts").
     client.ts       Browser entry: constants, labels, rules and types, with no zod ("@/contracts/client").
     primitives.ts   Known/Unknown values, sources, timestamps, % real, freshness, attribution, example info.
@@ -59,8 +58,9 @@ src/
     engine.ts         Snapshot store, parse-before-serve, getEngine() (one per process, on globalThis), watchView()
                       for the watcher. transport.ts: record and replay (tests only).
   components/       Attribution, SourceHealthBanner, ExampleLabel, EmptyState, PageHeader, RouteStates, Icon,
-                    shell/ (AppShell, NavLinks, Logo, nav.ts). New: components/app/, components/landing/.
-  routes/           File routes (see the route map). routeTree.gen.ts is written by the router plugin.
+                    shell/ (AppShell, NavLinks, Logo, nav.ts), app/ (the app screens), landing/ (the landing page).
+  routes/           File routes (see the route map). routeTree.gen.ts is written by the router plugin (on a merge
+                    conflict take either side, then `npm run build` rewrites it).
   server-entry.ts   Makes each request's CSP nonce, answers /media/ (videos, with byte ranges) and /api
                     paths and methods with no route (404, 405), adds security headers and compression to every
                     response (not to video).
@@ -78,12 +78,27 @@ scripts/fixtures/   record-example-basket.mjs (calls the APIs), build-example-ba
                     record-engine.ts and engine-golden.ts (the engine golden run), record-round-trip.ts and
                     round-trip-fixture.ts (the recorded round trip), scrub.ts (the recorders' address rule).
 scripts/smoke-live.ts  Read-only checks against a running server.
-scripts/canary-live.ts The real engine against the real sources, run by hand.
-scripts/watch-live-run.ts The Watch loop against the real sources for a few checks, push mocked, run by hand.
+scripts/canary-live.ts The real engine against the real sources, run manually.
+scripts/watch-live-run.ts The Watch loop against the real sources for a few checks, push mocked, run manually.
 e2e/                Playwright specs and fixtures. watch-real.spec.ts drives Watch against the real API (see Watch, Tests);
                     push-kit.ts decrypts and checks web pushes (shared with the Watch unit tests); csp.spec.ts checks
                     the CSP on every kind of page; api-routes.spec.ts the API's 404 and 405; api-actions.spec.ts the Blink.
 ```
+
+**Conventions.**
+- UI code imports `@/contracts/client`, never `@/contracts` (zod stays out of the first load, budget 170 KB gzip).
+- A contract change updates its tests and this document in the same commit.
+- Show numbers through `src/lib/format.ts`. A minus sign is U+2212, there is no currency symbol on the gauge or icons,
+  and unknown values show "Not available".
+- Icons in `src/components/Icon.tsx` are added, not changed. Budgets (`scripts/ci/`, `lighthouserc.cjs`) are never
+  raised.
+- Copy rules: no "safe" (say "protect"), no advice ("buy now", "you should"), no promises. The checks
+  `hygiene:strings` and `smoke:live` enforce them.
+- No wallet addresses of real people anywhere. Tests use the generated key `US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx`.
+  Every address in source must be listed in `scripts/ci/public-addresses.json`.
+- Ports 4310 to 4314 only (the project range). Check that a port is free (`ss -ltn`) and stop servers by their own
+  PID. Never stop processes by name pattern.
+- Run `npm run ci` before every merge. Every step must pass.
 
 ## Route map
 
@@ -148,7 +163,7 @@ All in `src/contracts/`; each schema exports its inferred type.
 | Contract | For | Key rules |
 | --- | --- | --- |
 | `WalletReport` | Wallet screen, landing example, share | One `snapshotId` on every row. Rows in the totals sum to `onScreenUsd` and `ifSoldNowUsd`. `gap.priceSlipsUsd + gap.noBuyersUsd = gap.totalUsd`. Status counts match the rows. Every quote time sits inside `quotedFrom`..`quotedTo`. `progress` says whether every quote is in (see Progressive reports), and `progress.lastQuoteAt` when the newest quote that answered (a route or no route, probes included, failures not) landed: count "Updated Xs ago" from it (null before the first answer; optional, sent since 3 Dec) |
-| `Holding` (row) | Wallet rows, token page | `onScreenUsd = amount x price`, and the price is always CoinGecko's. `screenAboveSmallSale` is set exactly when `crossCheck.kind = 'screen_above'`, and never for a bag worth under $1 on screen (`CROSS_CHECK_MIN_BAG_USD`). A quoted row's `sellNowUsd` equals the quote's `outUsd`. `no_route` means a measured 0 and the status No buyers, Dead or Lookalike. A failed quote means the status `unavailable`, an unknown sell value and the row left out of the totals. A row still waiting for its quote says `checking`; a row we chose not to quote (dust, frozen) says `not_checked`; both stay out of the totals. `feesInQuote` is set exactly when the quote found a route |
+| `Holding` (row) | Wallet rows, token page | `onScreenUsd = amount x price`, and the price is always CoinGecko's. `screenAboveSmallSale` is set exactly when `crossCheck.kind = 'screen_above'`, and never for a bag worth under $1 on screen (`CROSS_CHECK_MIN_BAG_USD`). A quoted row's `sellNowUsd` equals the quote's `outUsd`. `no_route` means a measured 0 and the status No buyers, Dead or Lookalike. A failed quote means the status `unavailable`, an unknown sell value and the row left out of the totals. A row still waiting for its quote says `checking`; a row I chose not to quote (dust, frozen) says `not_checked`; both stay out of the totals. `feesInQuote` is set exactly when the quote found a route |
 | `QuoteOutcome` | Inside rows and curves | `quoted`, `no_route`, `error` and `not_quoted` are four different things and never mix |
 | `TokenDetail` | Token page | The row, the curve (2 to 24 points; errors are gaps, not zeros) and the tiles share the snapshot id. Each quoted curve point carries Jupiter's minimum out (`minReceived`, from `otherAmountThreshold` at 0.5% slippage) and its `route` (`RouteStep[]`: venue, pool, in and out mint and symbol, amounts, split share); other points carry null for both. `fees` is the row's own `FeeEstimates` (one sale when the whole bag has a route; `networkFeePerSale*` either way). One AI line at most: labelled "AI explanation" and based only on numbers on the page |
 | `RoundTripCheck` | Check before you buy | Amounts go up; a failed leg leaves the result unknown; no route back is a measured 0; always carries "if the price stays the same". `noRouteStatus` (Dead or No buyers, by the wallet rows' rule) only when the selected amount found no route; the starting lists show it in place of the volume once the token is checked |
@@ -158,17 +173,17 @@ All in `src/contracts/`; each schema exports its inferred type.
 | `Holding.biggestPoolReserveUsd` | "What we see" (since 4 Dec) | The reserve of the row's biggest CoinGecko pool (the one the Dead rule reads). Optional; a Dead row's is always under `DEAD_RESERVE_USD` |
 | `WatchAlert`, `WatchRules`, `WatchSubscription` | Watch | Example alerts carry `example: true`. Only wallet-wide alerts (`pct_real_below`) have no token. `from`/`to` are real readings with their source and time (see Watch, Alerts). Test and screenshot alerts (`e2e/app-data.ts`) must be ones the watcher could send: `src/server/watch/test-alerts.test.ts` replays each through the watcher's rules |
 | `WatchId`, `WatchPush`, `WatchCreateRequest`, `WatchUpdateRequest`, `WatchConfig`, `WatchState`, `WatchPushPayload` | Watch API (since 3 Dec) | A watch id is 22 to 64 URL-safe characters (`WATCH_ID_PATTERN` in `rules.ts`, which the browser uses too). Push keys are real key sizes (p256dh 65 bytes, auth 16, base64url) and the endpoint is https. An update sends `enabled`, `rules` or both. `WatchConfig.vapidPublicKey` is set exactly when `push` is `ready`. `WatchState.alerts` are the watch's own, newest first, at most 20, never examples. The push payload's `url` is a same-site path |
-| `WATCH_*` in `rules.ts` | Watch screen, How page, watcher | The numbers the watcher uses (browser-safe), and `WATCH_RULE_TEXT`, the rules in plain English |
+| `WATCH_*` in `rules.ts` | Watch screen, How page, watcher | The numbers the watcher uses (the browser can import them too), and `WATCH_RULE_TEXT`, the rules in plain English |
 | `SharePayload` | Share card, Blink | Strict: percentage, token count, up to three logos and the time. No amounts, no address. The engine builds it on the server and sends it as `WalletReport.share` (null while the report is partial or % real is unknown): `pctReal` is the report's % real rounded down by `sharePctOf` (100 with the price-lag flag), `tokenCount` is the report's rows, `logos` the biggest rows in the totals, `example` whether it is the example basket. The report check rejects a payload that does not match its report. The recorded `fixtures/example-basket.json` leaves it out (app and landing tests clone that file and change it); `sharePayloadOf(report)` builds it from any complete report |
-| `ActionsJson`, `ActionGetResponse` (`BlinkAction`), `LinkedAction`, `ActionParameter`, `ActionPostRequest`, `ActionPostResponse`, `ActionErrorBody` | The Blink (since 3 Dec; see The Blink) | Solana Actions spec v2.4 (`ACTION_VERSION`), stricter than the spec and checked against its own types (`@solana/actions-spec`, types only) by `actions.test.ts`. Read-only: a linked action is `post` or `external-link`, never `transaction` or `message`, and a POST answers either the next action inline (`post`) or a link (`external-link`). Icons and links are absolute http(s) URLs; labels at most five words; each `{name}` in a link has its parameter and back; a pattern has its `patternDescription`. Every action's description credits CoinGecko. Strict shapes (no extra field, so no amount can slip in). The POST body is read loosely (extra fields allowed, as the spec asks). An error body is `{ message, error }`: the spec's `ActionError` that clients show, and our `ApiError` with the same words (`ApiErrorBody` reads it too) |
+| `ActionsJson`, `ActionGetResponse` (`BlinkAction`), `LinkedAction`, `ActionParameter`, `ActionPostRequest`, `ActionPostResponse`, `ActionErrorBody` | The Blink (since 3 Dec; see The Blink) | Solana Actions spec v2.4 (`ACTION_VERSION`), stricter than the spec and checked against its own types (`@solana/actions-spec`, types only) by `actions.test.ts`. Read-only: a linked action is `post` or `external-link`, never `transaction` or `message`, and a POST answers either the next action inline (`post`) or a link (`external-link`). Icons and links are absolute http(s) URLs; labels at most five words; each `{name}` in a link has its parameter and back; a pattern has its `patternDescription`. Every action's description credits CoinGecko. Strict shapes (no extra field, so no amount can slip in). The POST body is read loosely (extra fields allowed, as the spec asks). An error body is `{ message, error }`: the spec's `ActionError` that clients show, and Lowtide's `ApiError` with the same words (`ApiErrorBody` reads it too) |
 | `SourceHealth` | Banner, health route | A source that is not `ok` explains why in one plain line |
-| `ApiError` | Every error | `invalid_address`, `invalid_request`, `not_found`, `rate_limited`, `upstream_unavailable`, `not_implemented`, `service_unavailable` (503, since 3 Dec: one of our own features cannot serve now, `feature: 'push' \| 'watch'`), `method_not_allowed` (405, since 3 Dec: an API route that does not answer this method; `allow` lists the methods it does, as the `Allow` header does), `internal` |
+| `ApiError` | Every error | `invalid_address`, `invalid_request`, `not_found`, `rate_limited`, `upstream_unavailable`, `not_implemented`, `service_unavailable` (503, since 3 Dec: one of Lowtide's own features cannot serve now, `feature: 'push' \| 'watch'`), `method_not_allowed` (405, since 3 Dec: an API route that does not answer this method; `allow` lists the methods it does, as the `Allow` header does), `internal` |
 
 The rules behind them:
 
-- **Source and time on every number.** A `Known` value is `{ value, source, at }`. A value we worked out
+- **Source and time on every number.** A `Known` value is `{ value, source, at }`. A value Lowtide works out
   (`source: 'lowtide'`) lists its inputs in `from`.
-- **Unknown is never 0.** A value we could not read is `{ value: null, reason }`, with an optional `source` and `note`.
+- **Unknown is never 0.** A value Lowtide could not read is `{ value: null, reason }`, with an optional `source` and `note`.
   The UI shows "Not available".
 - **Errors stay apart from "no buyers".** See `QuoteOutcome`.
 - **% real is capped.** `PctReal.value` is capped at 100. `raw` keeps the measured ratio, and `priceLag` is set
@@ -198,7 +213,7 @@ Each row gets one status. The thresholds live in `src/contracts/rules.ts`; the w
 | Lookalike | Same symbol or name (ignoring case and punctuation) as one of the 500 biggest coins on CoinGecko, with a different mint, or copying a coin that has no Solana mint at all (a Solana "BTC": `lookalikeOf.mint` is null and `coingeckoId` names the coin). The biggest matching coin wins. A mint CoinGecko lists as a coin's own Solana mint is never a lookalike. Native SOL counts as the wrapped SOL mint |
 | Not available (`unavailable`) | The quote call failed (rate limit, timeout, bad answer). Never 0, never No buyers |
 | Checking | The quote is still on its way (partial report) |
-| Not checked | We chose not to quote: worth under $0.01 on screen (`DUST_LINE_USD`), or the account is frozen |
+| Not checked | I chose not to quote it: worth under $0.01 on screen (`DUST_LINE_USD`), or the account is frozen |
 
 Precedence: a failed quote is always Not available; otherwise a lookalike is always Lookalike. Rows with no CoinGecko
 price are not rows at all (they are counted in `unpricedAccounts`), unless they are lookalikes.
@@ -221,7 +236,7 @@ report can arrive in steps (additive: a client that ignores `progress` still get
 
 Page loaders get the same through `fetchWalletReport({ data: { address, snapshot } })` (`src/server/fns.ts`).
 
-**Imports.** Browser code (app and landing components and routes) imports from `@/contracts/client`, which has no zod.
+**Imports.** Browser code (components and routes) imports from `@/contracts/client`, which has no zod.
 Server and engine code imports from `@/contracts`. A unit test fails if zod reaches the client entry.
 
 ## Data flow
@@ -262,7 +277,7 @@ address --> [1] Solana RPC ----> balances, mints, programs, fees, frozen and emp
    - The simple token price call takes 100 mints at once. A mint without a price is not a row (counted in
      `unpricedAccounts`) unless it is a lookalike, which is shown with its price unknown.
    - `tokens/multi?include=top_pools` (50 per call) gives the name, symbol, logo and the top pool (reserve, 24 h
-     volume) for the Dead rule. It names one top pool per token (checked 3 Dec 2026 on six tokens, JUP and SOL
+     volume) for the Dead rule. It names one top pool per token (I checked on 3 Dec 2026 with six tokens, JUP and SOL
      included).
    - Token info adds `tokens/{a}/pools` (first page, up to 20 pools) for its pool count and the three largest pools.
    - `pools/multi` (30 per call) gives `pool_fee_percentage` for the pools a route goes through (pool fee estimates).
@@ -306,7 +321,7 @@ address --> [1] Solana RPC ----> balances, mints, programs, fees, frozen and emp
   fixed facts (`src/engine/example-basket.ts`: decimals, program, no transfer-fee extension, mint and freeze authority
   revoked; facts that cannot change once set, read on chain at `EXAMPLE_FACTS_CHECKED_AT` and checked against the
   engine golden recording by a unit test). So with the RPC down it still answers; only the network fee is Not available.
-- The recorded `fixtures/example-basket.json` is for tests, e2e route mocks and design review. It must never be
+- The recorded `fixtures/example-basket.json` is for tests and e2e route mocks. It must never be
   imported from `src/`. The `hygiene:demo-data` step fails the build if its label, snapshot id or file name reaches
   `.output/`.
 - The same goes for `fixtures/round-trip-check.json`: a real round trip (DELIA at $100) recorded
@@ -347,14 +362,14 @@ The freshness targets used in payloads are `FRESHNESS_TTL_SEC` in `src/contracts
 - CoinGecko calls are batched: all mints of a wallet go in as few calls as the per-call address limit allows.
 - The report cache means a reload or a shared link inside 30 s costs no upstream calls.
 
-**Rate limits and 429 backoff.** Measured on 2 Dec 2026 from response headers and a short, paced ramp:
+**Rate limits and 429 backoff.** I measured these on 2 Dec 2026 from response headers and a short, paced ramp:
 
 | Source | Measured | Engine budget |
 | --- | --- | --- |
 | Jupiter `lite-api` | 100 quotes per 10 s per IP (`x-ratelimit-remaining`, `x-ratelimit-reset`); about 60 ms a quote from the server | 90 per 10 s, 8 at a time, one queue for the whole process, biggest holding first; pauses when the header says 3 or fewer are left |
 | Public Solana RPC | Per method, per 10 s, sliding: `getTokenAccountsByOwner` 10, `getMultipleAccounts` 50, `getRecentPrioritizationFees` 20, `getLatestBlockhash` 100, `getBalance` and `getEpochInfo` 150; 429s carry `Retry-After: 10`; `getTokenLargestAccounts` refused | 9 / 45 / 18 / 90 / 130 per 10 s (4x on a custom `SOLANA_RPC_URL`, steered by its 429s) |
 | CoinGecko Pro | About 500 calls a minute on the current plan | 80 per 10 s, 6 at a time |
-| CoinGecko Demo (free key) | Not measured (no Demo key was used): CoinGecko's docs say 100 calls a minute, every answer counted, 10,000 a month, 30 addresses a call | 90 per 60 s, 6 at a time; the rest queue |
+| CoinGecko Demo (free key) | Not measured (I used no Demo key): CoinGecko's docs say 100 calls a minute, every answer counted, 10,000 a month, 30 addresses a call | 90 per 60 s, 6 at a time; the rest queue |
 
 - `getTokenAccountsByOwner` is the binding limit: two calls per wallet means about 0.5 new wallets a second for the
   whole server on the public RPC. Jupiter allows about 4 wallets of 10 tokens every 10 s.
@@ -406,21 +421,20 @@ the share page `/s/$pct`, the social cards and the PWA manifest stay Midnight.
   labels were dropped on 3 Dec), `ShareCard.tsx`,
   `SeaParts.tsx` (pills, gauge, logo, lockup), `AskBox.tsx` (the ask box: `addressFrom`, then `/w/<address>`),
   `NavConnect.tsx`, and `sea-view.ts` (pure view model, unit tested in `sea-view.test.ts`).
-- **Switched off for now:** `landing-flags.ts`. `S4_TABS` (false since 3 Dec): S4 ships the Wallet
+- **Built but switched off for now:** `landing-flags.ts`. `S4_TABS` (false since 3 Dec): S4 ships the Wallet
   window only, with no tab row, and its Share button links to the example's share page. Set it to true for the Wallet
   and Share tabs; their code, styles, motion and keyboard test are kept (the test is skipped while the tabs are off).
 - **Styles:** `sea.css`, linked by the route head, every rule under the `.sg` root. Tokens sit on `.sg` (light) and
   in a `prefers-color-scheme: dark` block. `html:has(.sg)` takes the page colour, so other routes keep their own
   background. The route head sets `color-scheme: light dark` and the light `theme-color`; the dark `theme-color` is a
   `<meta media="(prefers-color-scheme: dark)">` rendered by `Landing`. Layouts: desktop from 1024; below 1024 one block
-  holds the tablet values (mock-up T1/T2, 768: padding 32, content up to 704, S2 stats in a row, S3 art and S5 text on
-  the left) and the inner spacing and type the phone shares; the phone block below 768 (mock-up M1/M2) changes only what
-  differs (padding 16, 24 between blocks, the stats, step art and chapter cards stacked). A small tablet-only block
+  holds the tablet values (the mock-up designs at 768: padding 32, content up to 704, S2 stats in a row, S3 art and S5
+  text on the left) and the inner spacing and type the phone shares; the phone block below 768 (the mock-up phone
+  designs) changes only what differs (padding 16, 24 between blocks, the stats, step art and chapter cards stacked). A small tablet-only block
   places the hero and app glows.
 - **Aurora:** CSS radial gradients (no blur filters, no images), three blobs in the hero. Their slow drift (24 px over
   24 s, out of phase; 16 px on phones) is the page's one loop.
-- **Motion (3 Dec):** `sea-motion.ts` and the motion block at the end of `sea.css`; spec in the shared design
-  folder (`landing-motion-spec.md`). Calm and fast, one move per element, only transform and opacity (plus one blur on
+- **Motion (since 3 Dec):** `sea-motion.ts` and the motion block at the end of `sea.css`. Calm and fast, one move per element, only transform and opacity (plus one blur on
   the H1), CSS keyframes and shared IntersectionObservers; no animation or scroll library.
   - *At rest first.* The server renders every element at rest; nothing is hidden without JavaScript. The route head
     runs `MOTION_HEAD_SCRIPT` (with the response's CSP nonce) before the first paint: it adds `lt-motion` to `<html>`
@@ -452,7 +466,7 @@ the share page `/s/$pct`, the social cards and the PWA manifest stay Midnight.
 - **Live data:** one example-basket snapshot (`live.tsx`) fills the hero chip and peek card, S3 steps 2 and 3, the S4
   window, the S6 exit door, the S7 card, the S8 receipt and the S5 push text (the app's `no_buyers` alert wording, live
   when TED has no route). Unknown values show "Not available", never 0. The S2 research numbers and the S5 Delia and
-  check cards are the dated examples, labelled as such. Every block with CoinGecko data carries the linked
+  check cards are dated examples, labelled as such. Every block with CoinGecko data carries the linked
   credit.
 - **Kept on purpose:** `media/`, `src/server/media.ts`, the `/media/` route and `public/landing/*`; the landing no
   longer plays the shore loop, the hero video, the tide pictures' parallax, the scroll scene, the app panel's tilt and
@@ -517,7 +531,7 @@ Referrer-Policy and a Permissions-Policy everywhere; HTML pages also get the Con
   inline script at all. A new inline script must go through the router (route `head().scripts`, `ScriptOnce`), never
   a raw `<script>` or `dangerouslySetInnerHTML`, or the CSP blocks it. A route `head().scripts` inline script runs
   twice with a nonce: after hydration the router adds it again because it looks for the server's copy by its nonce
-  attribute, which browsers blank once a script is parsed. Such a script must be safe to run twice;
+  attribute, which browsers blank once a script is parsed. Such a script must be harmless to run twice;
   `earlyWalletScript` does nothing when the same script is already in the document (`e2e/app-wallet.spec.ts`
   checks the page asks for the report once).
 - **CORS** is off everywhere (the browser's same-origin rule) except the Blink's routes, `/actions.json` and
@@ -531,8 +545,9 @@ Referrer-Policy and a Permissions-Policy everywhere; HTML pages also get the Con
 
 ## Private preview gate
 
-`src/server/preview-gate.ts`, run first by `src/server-entry.ts`. Off unless `PREVIEW_PASSWORD` is set (a private
-preview deployment only; never local dev, CI or the public launch).
+The app can sit behind a password: `src/server/preview-gate.ts`, run first by `src/server-entry.ts`. It is off
+unless `PREVIEW_PASSWORD` is set, which only a private preview deployment does (never local dev, CI or the public
+launch).
 
 - With it set, every request needs the password except `GET`/`HEAD /api/health` (the container healthcheck) and
   `/sw.js`, `/manifest.webmanifest`, `/favicon.ico` (nothing private; an installed home-screen app or a service worker
@@ -557,7 +572,7 @@ In a client that shows Blinks, a shared result ("My wallet is 72% real. What’s
 friend check their own wallet right inside the post and see their own % real. Read-only: no transaction, nothing to
 sign, no fee. Since 3 Dec.
 
-**A bonus, not the main path (3 Dec).** Few clients show Blinks now: Phantom's developer docs say it no longer
+**A bonus, not the main path (decided 3 Dec).** Few clients show Blinks now: Phantom's developer docs say it no longer
 supports them, and Dialect's sites and registry did not answer when I checked on 3 Dec. So the share page
 `/s/$pct` stays the loop: every client that does not show Blinks opens it (or the landing page), and nothing there
 depends on the Blink. The Blink is kept small and spec-correct. Code: `src/server/actions.ts` (the answers), `src/server/actions-http.ts` (CORS, version headers,
@@ -577,7 +592,7 @@ errors), the routes `src/routes/actions[.]json.ts` and `src/routes/api/actions/*
 - **Action types: `post` and `external-link` only.** A check's POST answers `{ type: 'post', links: { next: { type:
   'inline', action } } }`, so the result shows in place with no second request; the full report is an
   `external-link`. Where the spec leaves room (which clients render `post` linked actions and inline next actions,
-  added in v2.2 and v2.3), these are its own read-only way to answer without a transaction, so they were taken as the
+  added in v2.2 and v2.3), these are its own read-only way to answer without a transaction, so I took them as the
   most widely supported option. The contract rejects `transaction` and `message`.
 - **Square icons** (1080 x 1080), because Blink clients show the image square: `/api/og/share-square/$pct` (the share
   card's square twin, same facts and marks) for a number, `/api/og/site-square` otherwise. The wide cards stay the
@@ -605,8 +620,8 @@ wallet takes 0.6 to 1.3 s). Then:
 - **Complete, with a % real:** "This wallet is 54% real", the description "12 tokens, checked 3 Dec 2026, 14:05 UTC.
   How much of its value on screen would really pay out if sold now." plus the credit, the person's own square share
   card as the icon, and **Open the full report** (`external-link`) and **Check** (any address).
-- **Complete, % real unknown:** "This wallet’s % real: Not available", with the engine's reason. Never a number we do
-  not have.
+- **Complete, % real unknown:** "This wallet’s % real: Not available", with the engine's reason. Never a number the
+  engine does not have.
 - **Not complete by the deadline:** "Still checking. Open the full report." with **Open the full report** and **Check
   again**. The snapshot keeps going; the report page and Check again reuse it for 30 s.
 - **The engine cannot answer** (a source down, or `LOWTIDE_OFFLINE=1` in CI): its `ApiError` as the spec's error body,
@@ -641,22 +656,9 @@ Blink clients fetch public https URLs only, so this needs a deployment (or a tun
    a wallet and try both checks (nothing to sign).
 4. Open `https://<host>/s/72` in a plain browser: the share page, as every client without Blinks shows it.
 
-## Conventions
-
-- Ports 4310 to 4314 only. Check that a port is free (`ss -ltn`) and stop servers by their own PID. Never stop
-  processes by name pattern.
-- UI code imports `@/contracts/client`, never `@/contracts` (zod stays out of the first load, budget 170 KB gzip).
-- Show numbers through `src/lib/format.ts`. A minus sign is U+2212, there is no currency symbol on the gauge or icons,
-  and unknown values show "Not available".
-- Copy rules: no "safe" (say "protect"), no advice ("buy now", "you should"), no promises. The checks
-  `hygiene:strings` and `smoke:live` enforce them.
-- No wallet addresses of real people anywhere. Tests use the generated key `US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx`.
-  Every address in source must be listed in `scripts/ci/public-addresses.json`.
-- Run `npm run ci` before every merge. Every step must pass.
-
 ## Watch (alerts by web push)
 
-Built to the Watch API spec (3 Dec 2026). No accounts: creating a watch returns a `watchId`, the only
+I settled the Watch API on 3 Dec 2026. No accounts: creating a watch returns a `watchId`, the only
 key to it, which the device keeps. Code: `src/server/watch/`, the plugin `src/server/plugins/watcher.ts`, the routes
 under `src/routes/api/watch/`, and the push handlers in `public/sw.js`.
 
@@ -687,7 +689,7 @@ the id, the address, the rules, enabled, the push subscription (endpoint and key
 a route, pool totals of the last hour, the bag's screen value, the last check that had it as a row (token, balance,
 screen value) and how many complete checks in a row found none of it; the wallet's last screen value and whether it
 is empty; the % real line state; when each alert was last sent). Nothing else. Fields added later have defaults, so
-older files keep loading: a file without `rules.tokensLeave` reads as on (3 Dec). Node 20 has no SQLite without a flag, and a few hundred small records need no database: each write goes
+older files keep loading: a file without `rules.tokensLeave` reads as on (since 3 Dec). Node 20 has no SQLite without a flag, and a few hundred small records need no database: each write goes
 to a temporary file that is flushed and renamed over the old one (atomic), one write at a time per watch; the folder
 is 0700 and the files 0600, created on the first save. Every file is checked against the contract when the server
 starts; one that does not parse is skipped. Test-push times and failure backoffs are in memory only.
@@ -702,7 +704,7 @@ The rules are pure functions (`src/server/watch/rules.ts`) with their numbers in
 | `buyers_returned` | It finds a route again, 2 checks in a row | 0 -> what the full sale gets | "DELIA: buyers are back. A sale of your whole bag gets about $701.00 right now." |
 | `pool_down` | The money in the token's pools (CoinGecko total reserve) falls 50% or more from its high in the last 60 minutes | The high -> now (CoinGecko), `changePct` | "DELIA: the money in its pools fell 50%, from $18,078 to $9,000 in 10 minutes." |
 | `pool_emptied` | The same, ending under $100 (`WATCH_POOL_EMPTY_USD`, the Dead line) | The high -> now | "DELIA: its pools are almost empty, from $16,659 to $0.39 in 10 minutes." |
-| `pct_real_below` | The wallet's % real goes from at or above the line to below it, in a complete check where rows we could not quote hold under 5% of the screen value | The last reading -> now (worked out from CoinGecko and Jupiter) | "Your wallet is now 54% real, under your 60% line: selling everything now gets about $1,248 of the $2,286 on screen." |
+| `pct_real_below` | The wallet's % real goes from at or above the line to below it, in a complete check where rows Lowtide could not quote hold under 5% of the screen value | The last reading -> now (worked out from CoinGecko and Jupiter) | "Your wallet is now 54% real, under your 60% line: selling everything now gets about $1,248 of the $2,286 on screen." |
 | `token_left` | A token the last check that had it as a row showed with a bag of $1 or more on screen is no longer held at all (balance 0 or its account gone), in 2 complete checks in a row. Judged by the balances read (`WatchView.held`), so a row the report could not price or name is not taken for a token that left. A partial decrease is not this alert; native SOL counts when it was a row | The bag on screen at that check (CoinGecko) -> 0 (Solana RPC: none held) | "DELIA left this wallet. The last check that saw it found 13M DELIA, about $1,520 on screen; now there is none." |
 | `wallet_emptied` | The wallet's screen value (every token held at the CoinGecko price) goes from $10 or more (`WATCH_EMPTIED_FROM_USD`) at the check before to under $1 in all, in 2 complete checks in a row. Not judged while a token held that was worth $1 or more has no price, so a price outage never reads as empty. Replaces the `token_left` alerts of the same check (one alert, not one per token), also while its own cool-down holds it back | The reading before -> now (worked out from Solana RPC balances and CoinGecko prices) | "This wallet is now empty: it holds under $1 on screen. The check before it emptied found about $2,174 across 5 tokens." |
 
@@ -748,7 +750,7 @@ Every call of a watch snapshot passes the watcher's own limiters first (`createB
 One check of a wallet with n rows above the dust line: 1 `getBalance`, 2 `getTokenAccountsByOwner` (SPL Token and
 Token-2022), 1 `getMultipleAccounts` per 100 mints and the epoch (both cached), CoinGecko prices and token data (one
 call each per 30 mints; the coin index is cached for hours), n quotes, and a pool list only for a no-route row whose
-top pool looks empty. Measured on 3 Dec (`scripts/watch-live-run.ts`, live sources, push mocked): the example basket
+top pool looks empty. I measured on 3 Dec (`scripts/watch-live-run.ts`, live sources, push mocked): the example basket
 (6 rows) 13 calls in 1.0 to 1.3 s cold, 7 calls warm; a 12 to 13-row research wallet 14 to 17 calls in 10.4 to 10.6 s
 (the RPC share: two reads at one per 10 s).
 
@@ -764,7 +766,7 @@ quotes bind). Past that, `POST /api/watch` for a new wallet answers 503 `service
 Web Push with VAPID from the environment (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`: a mailto: address
 or an https URL). All three must be set and the public key must belong to the private one, or `config.push` is
 `not_configured` (the reason goes to the log once, never the keys). The `web-push` package (3.6.7, server only)
-encrypts the payload (aes128gcm, RFC 8291) and signs the VAPID header; the request goes through our own fetch with a
+encrypts the payload (aes128gcm, RFC 8291) and signs the VAPID header; the request goes through Lowtide's own fetch with a
 10 s timeout. Alerts live 6 hours at the push service (TTL), test pushes 5 minutes. With `LOWTIDE_OFFLINE=1` no push
 leaves the server. Payload: `{ title: "Lowtide", body: alert.text, url: "/watch", tag: alert.id }`
 (`WatchPushPayload`). The service worker shows it (icon `/brand/icon-192.png`) and on click focuses an open Lowtide
@@ -839,7 +841,7 @@ services allowlist is unchanged and still checked before any send. Unit tests: `
 
 - **Quote throughput.** A cold wallet needs two quotes per token above $1 (one under). Quotes go biggest first, dust
   is skipped, quotes are cached by mint and amount and shared, and a report that is not done in about 2 s arrives
-  partial and fills in (Progressive reports). Measured locally on 2 Dec 2026: a cold report for 5 real wallets of 10
+  partial and fills in (Progressive reports). I measured locally on 2 Dec 2026: a cold report for 5 real wallets of 10
   to 30 rows took 0.6 to 1.2 s each one after another (8.2 s for one that queued behind the Jupiter window), and
   0.01 to 0.03 s warm. Six cold reports at once: the first two in 1.9 s, the rest partial at 9.5 to 11.6 s and
   complete by 12.6 s. The example basket: 1.1 to 1.3 s cold, 0.01 s warm. A token page curve: 0.4 s. A round trip:
@@ -858,7 +860,7 @@ services allowlist is unchanged and still checked before any send. Unit tests: `
   wallets a second for everybody together; beyond that visitors wait in the queue (and see a partial report or a 503
   after 25 s). A free dedicated endpoint (`SOLANA_RPC_URL`) lifts that limit; the engine then starts at 4x the public
   budgets and lets the endpoint's 429s steer it. A free Jupiter key (`JUPITER_BASE_URL` pointing at the keyed API)
-  would move quotes off the shared per-IP `lite-api` window. Neither was signed up for.
+  would move quotes off the shared per-IP `lite-api` window. I signed up for neither.
 - **CoinGecko key term.** The current Pro key ends 31 Dec 2026, after the 15 Dec deadline. Judging that runs past
   31 Dec would see source errors.
 - **Price lag.** The CoinGecko price can trail the pools (the recording shows a small quote 6% above the screen price
@@ -893,8 +895,8 @@ services allowlist is unchanged and still checked before any send. Unit tests: `
 
 Question: does Jupiter's quoted `outAmount` already take off a Token-2022 transfer fee, or would the seller get less?
 
-How: read-only `simulateTransaction` (no signature, no funds moved) of real Jupiter swap transactions for BERN, a
-Token-2022 token with a 2.69% transfer fee, built for a holder's public address. Local only; no address was saved.
+How: I ran read-only `simulateTransaction` (no signature, no funds moved) on real Jupiter swap transactions for BERN,
+a Token-2022 token with a 2.69% transfer fee, built for a holder's public address. I ran it locally and saved no address.
 
 - **Sell (BERN to USDC):** the fee is withheld at the pool's vault (2.69% of the amount sent), and the USDC the seller
   receives equals the quote's `outAmount`. The quote already accounts for it.
@@ -911,10 +913,10 @@ the engine cannot read leaves the fee unknown, never 0.
 Question: does Jupiter's quote give a fee per route leg (`routePlan[].swapInfo.feeAmount` and `feeMint`), so pool
 fees could come from the quote, with CoinGecko as a cross-check?
 
-How: every quote in the 2 Dec recordings (76 calls, about 40 of them quotes), three new quotes on 3 Dec (SOL routed
+How: I read every quote in the 2 Dec recordings (76 calls, about 40 of them quotes), three new quotes on 3 Dec (SOL routed
 through PancakeSwap, JUP through Whirlpool, BONK through Bonkswap) and the 3 Dec golden recording (65 quotes, 95
 legs), all on the keyless `lite-api.jup.ag/swap/v1/quote`.
-One keyless `/ultra/v1/order` without a taker was also read for comparison.
+I also read one keyless `/ultra/v1/order` without a taker for comparison.
 
 - **`/swap/v1/quote`:** no leg carries `feeAmount` or `feeMint` (0 of all legs). `swapInfo` holds only `ammKey`,
   `label`, `inputMint`, `outputMint`, `inAmount`, `outAmount` (and `updateContextSlot`).
