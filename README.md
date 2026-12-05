@@ -323,4 +323,4 @@ More in [Known risks](docs/ARCHITECTURE.md#known-risks).
 - The landing hero loop (`media/shore-*`, its posters `public/landing/shore-*-poster.*`) is cut and graded from Pexels
   video 4441009, under the Pexels licence (free for commercial use, edits allowed, no credit required; the raw clip may
   not be resold).
-- Licence: _added at submission._
+- Licence: MIT, see [LICENSE](LICENSE).
