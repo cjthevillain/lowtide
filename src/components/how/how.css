@@ -7,8 +7,8 @@
  *  - 1024 to 1279: the same sections in one centred column (at most 936, 48 in), the contents as a sticky row of
  *    chips under the hero.
  *  - 768 to 1023: the phone layout in a centred column (at most 640, 32 in); below 768 the phone layout, 16 in.
- * Room for a floating nav at the top of the page: the contents column sticks at 88, the chip row at 76 from 768 (at
- * 0 on phones, which keep the chip row alone).
+ * Room for a floating nav at the top of the page: the contents column sticks at 88. From 768 to 1279 the chip row
+ * sticks at --hw-float, 0 until that nav ships, then 76; phones keep it at 0.
  */
 
 .hw {
@@ -206,11 +206,12 @@
 .hw-rc {
   grid-area: rc;
 }
+/* The label and the figure on a line; the note under the label (across the row below 1024). */
 .hw-rc-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 24px;
   padding: 16px 0;
   border-top: 1px solid var(--div);
 }
@@ -222,22 +223,23 @@
   padding-bottom: 0;
 }
 .hw-rc dt {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  grid-area: 1 / 1;
   min-width: 0;
   font-size: 17px;
   line-height: 24px;
   font-weight: 500;
 }
-.hw-rc dt small {
+.hw-rc dd {
+  margin: 0;
+}
+.hw-rc-note {
+  grid-area: 2 / 1;
   font-size: 13px;
   line-height: 18px;
-  font-weight: 400;
   color: var(--t3);
 }
-.hw-rc dd {
-  flex: none;
+.hw-rc-v {
+  grid-area: 1 / 2;
   font-size: 17px;
   line-height: 24px;
   font-weight: 500;
@@ -247,15 +249,19 @@
 .hw-rc-total dt {
   font-weight: 600;
 }
-.hw-rc-total dd {
+.hw-rc-total .hw-rc-v {
   font-size: 20px;
   font-weight: 600;
 }
-.hw-rc-slip dd {
+.hw-rc-slip .hw-rc-v {
   color: var(--warn-t);
 }
-.hw-rc-none dd {
+.hw-rc-none .hw-rc-v {
   color: var(--down-t);
+}
+/* A missing figure is not a loss: plain ink. */
+.hw-rc .hw-rc-v[data-missing] {
+  color: var(--t2);
 }
 
 .hw-ex-gauge {
@@ -745,6 +751,8 @@
   .hw {
     --hw-w: min(936px, calc(100% - 96px));
     --hw-row-pad: max(48px, calc((100% - 936px) / 2));
+    /* Room for a floating nav above the chip row: 0 until it ships, then 76 (12 + 52 + 12). */
+    --hw-float: 0px;
   }
   .hw-hero {
     width: var(--hw-w);
@@ -757,8 +765,7 @@
   }
 
   .hw-toc {
-    /* under a floating nav to come: 12 + 52 + 12 */
-    top: 76px;
+    top: var(--hw-float);
     z-index: 4;
     padding: 0;
     border-block: 1px solid var(--div);
@@ -823,8 +830,8 @@
     padding: 40px 0 96px;
   }
   .hw-sec {
-    /* the floating nav's 76, the chip row (58 high) and 18 */
-    scroll-margin-top: 152px;
+    /* the floating nav, the chip row (58 high) and 18 */
+    scroll-margin-top: calc(var(--hw-float) + 76px);
   }
 }
 
@@ -848,12 +855,6 @@
   .hw-hero-lead {
     font-size: 17px;
     line-height: 26px;
-  }
-  .hw-credit > span {
-    display: block;
-  }
-  .hw-credit > .hw-credit-dot {
-    display: none;
   }
 
   .hw-main {
@@ -932,11 +933,15 @@
   .hw-rc dt {
     font-size: 16px;
   }
-  .hw-rc dd {
+  .hw-rc-v {
     font-size: 16px;
   }
-  .hw-rc-total dd {
+  .hw-rc-total .hw-rc-v {
     font-size: 18px;
+  }
+  /* The note across the whole row, under the label and the figure. */
+  .hw-rc-note {
+    grid-column: 1 / -1;
   }
   .sg-bar.hw-bar {
     margin-top: -4px;
@@ -998,16 +1003,18 @@
     padding: 16px 0;
   }
 }
-/* Phones keep no floating nav: the chip row sticks at the very top. */
+/* Phones: the credit on two lines; no floating nav, so the chip row always sticks at the very top. */
 @media (max-width: 767.98px) {
+  .hw {
+    --hw-float: 0px;
+  }
   .hw-hero {
     padding-top: calc(68px + 28px);
   }
-  .hw-toc {
-    top: 0;
+  .hw-credit > span {
+    display: block;
   }
-  .hw-sec {
-    /* the sticky chip row (58 high) and 18 */
-    scroll-margin-top: 76px;
+  .hw-credit > .hw-credit-dot {
+    display: none;
   }
 }

@@ -26,6 +26,18 @@ const sideways = (page: Page) => page.evaluate(() => document.documentElement.sc
 const example = (page: Page) => page.getByTestId('how-example');
 const curly = (s: string) => s.replace(/"([^"]*)"/g, '“$1”');
 
+/** A colour token of the page, as the browser computes it. */
+const ink = (page: Page, token: string) =>
+  page.evaluate((t) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${t})`;
+    document.querySelector('.hw')!.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  }, token);
+const color = (page: Page, id: string) => page.getByTestId(id).evaluate((e) => getComputedStyle(e).color);
+
 /** The example's four figures. */
 const figures = (page: Page) => Promise.all(['how-on-screen', 'how-slips', 'how-no-buyers', 'how-if-sold'].map((id) => page.getByTestId(id).textContent()));
 
@@ -85,6 +97,68 @@ test.describe('How we calculate', () => {
     expect(legend).toEqual([`Kept if sold now ${pct}%`, 'Price slips 4%', 'No buyers 11%']);
     await expect(card.locator('.hw-bar i')).toHaveCount(3);
     await expect(card.getByRole('link', { name: 'Show me on a wallet' })).toHaveAttribute('href', '/w/example-basket');
+    // Known losses keep their warn and down ink.
+    expect(await color(page, 'how-slips')).toBe(await ink(page, '--warn-t'));
+    expect(await color(page, 'how-no-buyers')).toBe(await ink(page, '--down-t'));
+    // The recording has no network fee: no fee sentence, only the credit.
+    await expect(card.getByTestId('how-ex-credit')).toHaveText('Powered by CoinGecko API · Sell quotes: Jupiter');
+  });
+
+  test('a known network fee is said before the credit', async ({ page }) => {
+    // TEST DATA: the recording with a made-up network fee of 5,000 lamports ($0.034) a sale.
+    const r = structuredClone(fixture);
+    const at = r.snapshotAt;
+    r.totals.fees.networkFeePerSaleLamports = { value: 5000, source: 'solana_rpc', at } as never;
+    r.totals.fees.networkFeePerSaleUsd = { value: 0.034, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at } as never;
+    await page.route((u) => u.pathname === '/api/wallet/example-basket', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r) }));
+    await page.goto('/how');
+    await expect(page.getByTestId('how-ex-credit')).toHaveText('Network fee on top: about $0.03 per sale. Powered by CoinGecko API · Sell quotes: Jupiter');
+  });
+
+  test('the receipt notes: under the label at 1440; across the whole row below 1024, so none is squeezed by the figure', async ({ page }, info) => {
+    await mockLanding(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/how');
+    await expect(page.getByTestId('how-if-sold')).not.toHaveText('Not available');
+    const rows = page.locator('.hw-rc-row');
+    const phone = info.project.name === 'mobile';
+    for (const width of phone ? [390] : [768, 1023, 1024, 1440]) {
+      if (!phone) await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(60);
+      for (let i = 0; i < 4; i++) {
+        const row = rows.nth(i);
+        const [box, label, value, note] = [
+          (await row.boundingBox())!,
+          (await row.locator('dt').boundingBox())!,
+          (await row.locator('.hw-rc-v').boundingBox())!,
+          (await row.locator('.hw-rc-note').boundingBox())!,
+        ];
+        const at = `${width}, row ${i + 1}`;
+        expect(Math.abs(label.y - value.y), `${at}: label and figure on a line`).toBeLessThanOrEqual(2);
+        expect(note.y, `${at}: the note under them`).toBeGreaterThanOrEqual(Math.max(label.y + label.height, value.y + value.height) - 1);
+        if (width < 1024) expect(Math.round(note.width), `${at}: the note across the row`).toBe(Math.round(box.width));
+        else expect(note.x + note.width, `${at}: the note under the label`).toBeLessThan(value.x);
+      }
+      if (width < 1024) {
+        // "Live Jupiter sell quotes for each whole amount" on one line; the Delia note in three at most.
+        expect((await rows.nth(3).locator('.hw-rc-note').boundingBox())!.height, `${width}: one line`).toBeLessThanOrEqual(19);
+        expect((await rows.nth(1).locator('.hw-rc-note').boundingBox())!.height, `${width}: three lines at most`).toBeLessThanOrEqual(3 * 18 + 1);
+      }
+    }
+  });
+
+  test('the hero credit: one line from 768, the CoinGecko part on a line of its own below', async ({ page }, info) => {
+    await mockLanding(page);
+    await page.goto('/how');
+    const credit = page.getByTestId('attribution').first();
+    const phone = info.project.name === 'mobile';
+    for (const width of phone ? [390] : [767, 768, 1023, 1024, 1440]) {
+      if (!phone) await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(60);
+      const lines = Math.round((await credit.boundingBox())!.height / 16);
+      expect(lines, `${width}`).toBe(width < 768 ? 2 : 1);
+      await expect(credit).toHaveText('Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana');
+    }
   });
 
   test('while the example loads, and when it cannot load, each figure says Not available and the gauge is empty, never 0', async ({ page, errors }) => {
@@ -98,6 +172,12 @@ test.describe('How we calculate', () => {
     await expect(example(page).locator('.hw-bar')).toHaveClass(/sg-bar-empty/);
     await expect(example(page).locator('.hw-legend')).not.toContainText('%');
     expect(await example(page).textContent()).not.toMatch(/\$0(\.00)?\b|(^|\D)0%/);
+    // A missing figure is not a loss: the two deductions in plain ink (t2), not in warn or down ink.
+    const t2 = await ink(page, '--t2');
+    expect(await color(page, 'how-slips')).toBe(t2);
+    expect(await color(page, 'how-no-buyers')).toBe(t2);
+    // No fee known: no fee sentence, the credit stays.
+    await expect(page.getByTestId('how-ex-credit')).toHaveText('Powered by CoinGecko API · Sell quotes: Jupiter');
     await expect(page.getByTestId('tide-now')).toHaveAttribute('data-state', 'wait');
     // Down: the same, with what went wrong in the read line.
     await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -244,10 +324,10 @@ test.describe('How we calculate', () => {
         expect(row, `${at}: a row`).toBe('row');
         expect(Math.round((await toc.locator('a').first().boundingBox())!.x), `${at}: first chip`).toBe(Math.round(m.x));
         await expect(toc, `${at}: no fade`).not.toHaveAttribute('data-overflow');
-        // Once scrolled, the row sticks 76 from the top, room for a floating nav, and a section lands clear of it.
+        // Once scrolled, the row sticks at the top (until a floating nav ships), and a section lands clear of it.
         await toc.locator('a[href="#sources"]').click();
         const bar = (await toc.boundingBox())!;
-        expect(Math.round(bar.y), `${at}: the row 76 from the top`).toBe(76);
+        expect(Math.round(bar.y), `${at}: the row at the top`).toBe(0);
         const top = await page.locator('#sources').evaluate((e) => e.getBoundingClientRect().top);
         expect(top, `${at}: clear of the row`).toBeGreaterThanOrEqual(bar.y + bar.height);
       }

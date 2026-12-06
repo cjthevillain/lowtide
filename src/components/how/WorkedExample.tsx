@@ -62,6 +62,22 @@ function BigGauge({ pct, about }: { pct: number | null; about: boolean }) {
   );
 }
 
+/**
+ * One receipt line: the label and the figure on a line, the note under them (across the row below 1024). A missing
+ * figure reads "Not available" in plain ink, never in a loss colour.
+ */
+function Row(props: { kind: "total" | "slip" | "none"; label: string; note: string; testId: string; value: string; missing: boolean }) {
+  return (
+    <div className={`hw-rc-row hw-rc-${props.kind}`}>
+      <dt>{props.label}</dt>
+      <dd className="hw-rc-v" data-testid={props.testId} data-missing={props.missing ? "" : undefined}>
+        {props.value}
+      </dd>
+      <dd className="hw-rc-note">{props.note}</dd>
+    </div>
+  );
+}
+
 export function WorkedExample() {
   const { report } = useLive();
   const busy = useLiveBusy();
@@ -88,30 +104,10 @@ export function WorkedExample() {
       </div>
       <p className="hw-tag hw-ex-tag">{r ? `Example basket · ${listRows(r).length} tokens` : "Example basket"}</p>
       <dl className="hw-rc">
-        <div className="hw-rc-row hw-rc-total">
-          <dt>
-            On screen<small>Each amount × its CoinGecko price</small>
-          </dt>
-          <dd data-testid="how-on-screen">{money(shown?.onScreen ?? null)}</dd>
-        </div>
-        <div className="hw-rc-row hw-rc-slip">
-          <dt>
-            − Price slips as you sell<small>{slipsNote(r)}</small>
-          </dt>
-          <dd data-testid="how-slips">{loss(shown?.priceSlips)}</dd>
-        </div>
-        <div className="hw-rc-row hw-rc-none">
-          <dt>
-            − No buyers right now<small>{noBuyersNote(r)}</small>
-          </dt>
-          <dd data-testid="how-no-buyers">{loss(shown?.noBuyers)}</dd>
-        </div>
-        <div className="hw-rc-row hw-rc-total">
-          <dt>
-            = If sold now<small>Live Jupiter sell quotes for each whole amount</small>
-          </dt>
-          <dd data-testid="how-if-sold">{money(shown?.ifSoldNow ?? null)}</dd>
-        </div>
+        <Row kind="total" label="On screen" note="Each amount × its CoinGecko price" testId="how-on-screen" value={money(shown?.onScreen ?? null)} missing={shown?.onScreen == null} />
+        <Row kind="slip" label="− Price slips as you sell" note={slipsNote(r)} testId="how-slips" value={loss(shown?.priceSlips)} missing={shown?.priceSlips == null} />
+        <Row kind="none" label="− No buyers right now" note={noBuyersNote(r)} testId="how-no-buyers" value={loss(shown?.noBuyers)} missing={shown?.noBuyers == null} />
+        <Row kind="total" label="= If sold now" note="Live Jupiter sell quotes for each whole amount" testId="how-if-sold" value={money(shown?.ifSoldNow ?? null)} missing={shown?.ifSoldNow == null} />
       </dl>
       <div className="hw-ex-gauge" data-testid="how-gauge">
         <BigGauge pct={report.state === "ready" ? pct : null} about={about} />
@@ -136,8 +132,9 @@ export function WorkedExample() {
         </li>
       </ul>
       <div className="hw-ex-foot">
-        <p>
-          Network fee on top: {fee === null ? NOT_AVAILABLE : `${fee} per sale`}. <Credit />
+        <p data-testid="how-ex-credit">
+          {fee === null ? null : `Network fee on top: ${fee} per sale. `}
+          <Credit />
         </p>
         <GuideLink />
       </div>
