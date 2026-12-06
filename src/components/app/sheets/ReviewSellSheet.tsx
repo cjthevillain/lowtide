@@ -116,7 +116,9 @@ export function ReviewSellSheet({
         )}
         <Rows rows={below} />
       </div>
-      <p className="text-footnote text-fg-2">Plus any priority fee your wallet adds. Jupiter quote · {formatUtc(review.at)}</p>
+      <p className="text-footnote text-fg-2">
+        Plus any priority fee your wallet adds. <span className="whitespace-nowrap">Jupiter quote · {formatUtc(review.at)}</span>
+      </p>
       <ProtectList columns yes={["Show you this quote", "Open the same sale on Jupiter"]} no={["Ask you to sign", "Move your tokens"]} />
       {mode === "example" ? (
         <p className="rounded-tile bg-surface-1 p-4 text-center text-callout text-fg-2" data-testid="sell-example">

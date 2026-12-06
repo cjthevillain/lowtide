@@ -17,7 +17,7 @@
  * Layouts: from 1280 px a card beside the summary; from 1024 to 1279 px a full-width card under it (where the history
  * strip was); on phones a card after the summary with a link row at the bottom instead of the switch.
  */
-import { useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { WalletReport } from "@/contracts/client";
 import { formatLoss } from "@/lib/format";
 import type { GapRow } from "../data/insights";
@@ -251,11 +251,14 @@ function Fill({ row, p }: { row: TideRow; p: number }) {
   );
 }
 
-/** The row's amount: "−$401.74", "+$6.81" in the up colour for a gain, "$0.00"; a Checking chip while its quote is on its way. */
+/**
+ * The row's amount: "−$401.74", "+$6.81" in the up colour for a gain, "$0.00"; a Checking chip while its quote is on its
+ * way. The sign never wraps off its number.
+ */
 function Amount({ row, p }: { row: TideRow; p: number }) {
   if (row.checking) return <CheckingChip />;
   return (
-    <span className={`text-callout font-semibold ${row.kind === "gain" ? "text-up" : "text-fg-1"}`} style={amountStyle(p)} data-testid="gap-amount">
+    <span className={`whitespace-nowrap text-callout font-semibold ${row.kind === "gain" ? "text-up" : "text-fg-1"}`} style={amountStyle(p)} data-testid="gap-amount">
       {formatLoss(row.lossUsd)}
     </span>
   );
@@ -276,9 +279,23 @@ function Share({ row }: { row: GapRow & { checking?: boolean } }) {
 function Reason({ row, merged }: { row: TideRow; merged: boolean }) {
   return (
     <span className={`text-footnote text-fg-3 ${merged ? "" : "truncate"}`} data-testid="gap-reason">
-      {row.reason}
+      <ReasonParts reason={row.reason} />
     </span>
   );
+}
+
+/**
+ * The row's second line, one unbreakable part per count ("Mostly sell in full ·", "35 no buyers"), so a narrow row
+ * wraps only after a " · " and never inside "35 no buyers".
+ */
+function ReasonParts({ reason }: { reason: string }) {
+  const parts = reason.split(" · ");
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {i ? " " : null}
+      <span className="whitespace-nowrap">{i < parts.length - 1 ? `${part} ·` : part}</span>
+    </Fragment>
+  ));
 }
 
 function DeskRow({ row, last, p }: { row: TideRow; last: boolean; p: number }) {
@@ -296,7 +313,8 @@ function DeskRow({ row, last, p }: { row: TideRow; last: boolean; p: number }) {
       <span className="min-w-0 flex-1">
         <Bar row={row} track="bg-surface-2" height="h-1.5" p={p} />
       </span>
-      <span className="flex w-[84px] shrink-0 justify-end text-right">
+      {/* At least 84 px; a large amount widens its column and the bar gives way. */}
+      <span className="flex min-w-[84px] shrink-0 justify-end text-right">
         <Amount row={row} p={p} />
       </span>
       <span className="w-10 shrink-0 text-right text-footnote text-fg-3" style={shareStyle(p)} data-testid="gap-share">

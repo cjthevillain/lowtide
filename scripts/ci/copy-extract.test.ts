@@ -14,6 +14,11 @@ describe('copy extraction for the forbidden-strings check', () => {
     const all = texts(src).join(' | ');
     expect(all).not.toMatch(/safe/);
   });
+  it('keeps JSX text that runs over several lines or sits between expressions', () => {
+    const src = `const A = () => (\n  <p>\n    Tap {icon} then\n    Add to Home Screen\n  </p>\n);`;
+    const found = extractCopy(src) as { text: string; line: number }[];
+    expect(found).toEqual(expect.arrayContaining([{ text: 'Tap', line: 3 }, { text: 'then Add to Home Screen', line: 3 }]));
+  });
   it('handles apostrophes inside comments and escaped quotes', () => {
     const src = `// it's fine\nconst s = 'don\\'t sell';`;
     expect(texts(src)).toContain("don't sell");

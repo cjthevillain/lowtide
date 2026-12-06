@@ -7,9 +7,10 @@
  * quoted) + the same. Their difference is the gap so far. Rows left out of the totals for good never count.
  */
 import type { Holding, WalletReport } from "@/contracts/client";
-import { moneyShown, splitUsd, toCents } from "@/lib/format";
+import { moneyShown, toCents } from "@/lib/format";
 import { gapRows, gapTone, groupWords, lossOf, statusWords, wholeShares, type GapRow } from "../data/insights";
 import { isQuotePending, listRows } from "../data/report";
+import { heroChars, heroStep } from "../ui/hero-size";
 
 /** What the summary draws: on screen, the hero, the parts of the gap, and the Vessel's level. */
 export type Figures = { screen: number; sold: number; slips: number; noBuyers: number; pct: number };
@@ -86,11 +87,7 @@ export function onScreenStart(target: TideTarget): Figures {
  * fewer is Display, 14 to 15 is 44 px, more is 36 px. Undefined means Display.
  */
 export function heroSize(values: number[]): number | undefined {
-  const chars = Math.max(0, ...values.map((v) => {
-    const s = splitUsd(v);
-    return s.whole.length + s.decimals.length;
-  }));
-  return chars <= 13 ? undefined : chars <= 15 ? 44 : 36;
+  return heroStep(heroChars(values));
 }
 
 /** A row of "Where the gap comes from", or a slot whose quote is still on its way. */

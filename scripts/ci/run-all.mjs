@@ -7,6 +7,7 @@ import { root } from './lib.mjs';
 const env = { LOWTIDE_OFFLINE: '1', CI: '1' };
 const steps = [
   ['lint', 'npm run lint'],
+  ['format', 'npm run format:check'],
   ['typecheck', 'npm run typecheck'],
   ['unit', 'npm test'],
   ['hygiene:secrets', 'npm run hygiene:secrets'],

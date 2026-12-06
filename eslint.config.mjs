@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import prettier from "eslint-config-prettier/flat";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
@@ -15,4 +16,6 @@ export default defineConfig([
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
+  // Last: turns off every stylistic rule that Prettier owns, so lint and format never disagree.
+  prettier,
 ]);

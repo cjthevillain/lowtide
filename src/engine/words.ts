@@ -67,11 +67,14 @@ export function poolAgeHours(createdAt: string | null | undefined, now: number):
   return Number.isFinite(hours) && hours >= 0 ? hours : null;
 }
 
+// Control characters (C0 and DEL) in a token's name or symbol become spaces.
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]+/g;
+
 /** One-line, trimmed, at most `max` characters: for token names and symbols that reach the UI. */
 export function cleanLabel(s: string | null | undefined, max = 80): string | null {
   if (!s) return null;
-  // eslint-disable-next-line no-control-regex
-  const t = s.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const t = s.replace(CONTROL_CHARS, ' ').replace(/\s+/g, ' ').trim();
   if (!t) return null;
   return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
 }

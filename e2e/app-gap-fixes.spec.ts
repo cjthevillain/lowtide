@@ -6,10 +6,13 @@
  * TEST DATA from app-data.ts (the recorded example basket, with made-up sell ratios and check times).
  */
 import type { Locator, Page } from '@playwright/test';
+import bs58 from 'bs58';
+import type { Holding, WalletReport } from '../src/contracts';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { retotal, walletCheckAt, walletReport, walletWithGains, walletWithMixedGroup } from './app-data';
 import { mockWallet, mockWalletSequence } from './app-mock';
 import { formatLoss } from '../src/lib/format';
+import { pctRealOf } from '../src/contracts/invariants';
 import { gapRows } from '../src/components/app/data/insights';
 
 const WIDTHS = [390, 1024, 1440] as const;
@@ -57,6 +60,60 @@ test.describe('wallet: the merged row says its mix', () => {
     await expect(reason).toHaveText('Mostly sell in full · 1 no buyers');
     expect(await reason.evaluate((el) => Math.round(el.getBoundingClientRect().height / 16))).toBe(1);
   });
+});
+
+/**
+ * TEST DATA: the test wallet with a long tail of small tokens in its merged row, each worth a few cents: `sells` that
+ * sell in full, `noBuyers` with no buyers and `dead` dead ones, made from Bonk and Ted Crypto with generated mints.
+ */
+function walletWithLongTail(sells: number, noBuyers: number, dead: number): WalletReport {
+  const r = walletReport();
+  const bonk = r.holdings.find((h) => h.token.symbol === 'Bonk')!;
+  const ted = r.holdings.find((h) => h.token.symbol === 'TED')!;
+  let n = 0;
+  const small = (from: Holding, status: Holding['status'], pct: number): Holding => {
+    const h = structuredClone(from);
+    n++;
+    h.token = { ...h.token, mint: bs58.encode(new Uint8Array(32).fill(100 + n)) as Holding['token']['mint'], name: `Tail ${n}`, symbol: `TAIL${n}`, logoUrl: null };
+    h.onScreenUsd = { ...h.onScreenUsd, value: 0.05 } as Holding['onScreenUsd'];
+    h.sellNowUsd = { ...h.sellNowUsd, value: (0.05 * pct) / 100 } as Holding['sellNowUsd'];
+    h.pctReal = pctRealOf((0.05 * pct) / 100, 0.05, r.snapshotAt);
+    h.status = status;
+    return h;
+  };
+  for (let i = 0; i < sells; i++) r.holdings.push(small(bonk, 'sells_in_full', 99));
+  for (let i = 0; i < noBuyers; i++) r.holdings.push(small(ted, 'no_buyers', 0));
+  for (let i = 0; i < dead; i++) r.holdings.push(small(ted, 'dead', 0));
+  return retotal(r);
+}
+
+test.describe('wallet: the merged row breaks only between its parts', () => {
+  test.skip(({ isMobile }) => !isMobile, 'phone widths');
+
+  for (const [sells, noBuyers, dead, words] of [
+    [36, 35, 0, 'Mostly sell in full · 35 no buyers'],
+    [24, 12, 10, 'Mostly sell in full · 12 no buyers · 10 dead'],
+    [4, 1, 2, 'Mostly sell in full · 1 no buyers · 2 dead'],
+  ] as const) {
+    test(`"${words}" at 390 and 320 px: no part splits across lines`, async ({ page, errors }) => {
+      await mockWallet(page, TEST_WALLET, walletWithLongTail(sells, noBuyers, dead));
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/w/${TEST_WALLET}`);
+        const reason = page.getByTestId('gap-card').getByTestId('gap-row').last().getByTestId('gap-reason');
+        await expect(reason).toHaveText(words);
+        const parts = words.split(' · ');
+        const seen = await reason.evaluate((el) => ({
+          over: el.scrollWidth - el.clientWidth,
+          parts: [...el.querySelectorAll('span')].map((s) => ({ text: s.textContent!.trim(), lines: s.getClientRects().length })),
+        }));
+        expect(seen.over, `${width} px: nothing hidden sideways`).toBeLessThanOrEqual(0);
+        expect(seen.parts.map((p) => p.text), `${width} px`).toEqual(parts.map((p, i) => (i < parts.length - 1 ? `${p} ·` : p)));
+        for (const p of seen.parts) expect(p.lines, `${width} px: "${p.text}" on one line`).toBe(1);
+      }
+      expect(errors).toEqual([]);
+    });
+  }
 });
 
 test.describe('wallet: gap rows that gain or come to $0.00', () => {

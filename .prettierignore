@@ -1,0 +1,26 @@
+# Written by the router plugin on every build
+src/routeTree.gen.ts
+
+# Build output and reports
+.output/
+.nitro/
+.tanstack/
+dist/
+coverage/
+ci-reports/
+playwright-report/
+test-results/
+.lighthouseci/
+.e2e/
+.data/
+
+# Recorded data, research and media, served or kept as they are
+fixtures/
+research/
+media/
+public/
+package-lock.json
+
+# Prose kept exactly as written
+README.md
+docs/

@@ -76,7 +76,7 @@ function ExampleChip({ report }: { report: Live<WalletReport> }) {
           {wholePct(pct)}% real →
         </span>
       ) : report.state === "unavailable" && report.problem === "key" ? (
-        <span className="sg-hchip-t">Example basket: needs an API key →</span>
+        <span className="sg-hchip-t">Needs a CoinGecko API key →</span>
       ) : (
         <span className="sg-hchip-t">Example basket: {NOT_AVAILABLE} →</span>
       )}

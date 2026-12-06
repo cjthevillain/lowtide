@@ -64,5 +64,12 @@ export function extractCopy(src) {
   lines.forEach((l, idx) => {
     if (/^\s*[A-Za-z][A-Za-z ,.'’:-]*[.,!?:]?\s*$/.test(l) && /[a-z] [a-z]/i.test(l)) out.push({ text: l, line: idx + 1 });
   });
+  // JSX text wherever the lines break: after a closing ">" or an expression's "}", up to the next tag or expression
+  // ("Tap {icon} then", or a sentence wrapped over several lines inside its tag). Counted at its first word's line.
+  for (const m of code.matchAll(/[>}]([^<>{}=;()]*[A-Za-z][^<>{}=;()]*)(?=[<{])/g)) {
+    const lead = m[1].length - m[1].trimStart().length;
+    const line = code.slice(0, m.index + 1 + lead).split('\n').length;
+    out.push({ text: m[1].replace(/\s+/g, ' ').trim(), line });
+  }
   return out;
 }

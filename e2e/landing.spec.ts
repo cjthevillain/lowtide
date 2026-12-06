@@ -338,7 +338,7 @@ test.describe('landing (Sea glass)', () => {
       const peek = page.getByTestId('peek');
       await expect(peek).toContainText(line);
       await expect(peek.getByRole('button', { name: 'Try again' })).toHaveCount(0);
-      await expect(page.getByTestId('example-chip')).toHaveText('ExampleExample basket: needs an API key →');
+      await expect(page.getByTestId('example-chip')).toHaveText('ExampleNeeds a CoinGecko API key →');
       await expect(page.getByTestId('peek-value')).toHaveText('Not available');
       await expectNoSeriousA11y(page);
       expect(unexpected(errors)).toEqual([]);

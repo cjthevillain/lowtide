@@ -49,7 +49,7 @@ export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClos
       <div className="flex flex-col gap-1 rounded-card bg-surface-1 p-4" data-testid="light-cleanup">
         <h3 className="text-body font-medium text-fg-1">Empty accounts</h3>
         <p className="text-callout text-fg-1" data-testid="cleanup-back">
-          Close {accountsWord(n)} · {rentBackWords(cleanup, back, 6)} back
+          Close {accountsWord(n)} · <span className="whitespace-nowrap">{rentBackWords(cleanup, back, 6)} back</span>
         </p>
         {cleanup.frozenSkipped ? (
           <p className="text-callout text-fg-2">
@@ -96,7 +96,12 @@ function AccountList({ accounts, total, rent }: { accounts: CleanupAccount[]; to
               <span className="truncate text-callout font-medium text-fg-1">{a.symbol ?? `Token ${shortAddress(a.mint)}`}</span>
               <span className="text-footnote text-fg-2">
                 Account {shortAddress(a.account)}
-                {a.tokenProgram === "token_2022" ? " · Token-2022" : ""}
+                {a.tokenProgram === "token_2022" ? (
+                  <>
+                    {" "}
+                    <span className="whitespace-nowrap">· Token-2022</span>
+                  </>
+                ) : null}
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end gap-1">

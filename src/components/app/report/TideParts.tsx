@@ -7,9 +7,10 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { formatLoss, formatUsd, pctRealWhole, splitUsd, toCents } from "@/lib/format";
 import { glide, settle, unit } from "../ui/curves";
+import { heroChars, heroFontSize } from "../ui/hero-size";
 import { Vessel } from "../ui/Vessel";
 import { useReducedMotion } from "../ui/motion";
-import { heroSize, type TideTarget } from "./tide";
+import { type TideTarget } from "./tide";
 import { TIDE, useTideVessel, type Label, type SummaryFrame, type Tide } from "./useTide";
 
 const WORDS: Record<Label, string> = { screen: "On screen", sold: "If sold now" };
@@ -67,15 +68,15 @@ export function TideLabel({ frame }: { frame: SummaryFrame }) {
   );
 }
 
-/** The hero: its size is set by the widest number it will show, so it never changes mid-drain. */
+/** The hero: its size is set by the widest number it will show, so it never changes mid-drain, and fits a phone. */
 export function TideHero({ frame, exact }: { frame: SummaryFrame; exact: number }) {
   const t = frame.target.fig;
-  const size = heroSize([t.screen, t.sold]);
+  const size = heroFontSize(heroChars([t.screen, t.sold]));
   const sr = splitUsd(exact);
   const moving = splitUsd(toCents(frame.fig.sold) / 100);
   const fade = useFadeOnChange<HTMLSpanElement>(moving.whole + moving.decimals);
   return (
-    <p className="whitespace-nowrap text-display text-fg-1" style={size ? { fontSize: size } : undefined} data-testid="hero-value">
+    <p className="whitespace-nowrap text-display text-fg-1" style={{ fontSize: size }} data-testid="hero-value">
       <span className="sr-only">
         {sr.whole}
         {sr.decimals}
