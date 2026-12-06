@@ -19,6 +19,7 @@ import { GapCard } from "./GapCard";
 import { WhatWeSeeCard } from "./WhatWeSee";
 import { ProgressLabel, Summary } from "./Summary";
 import { RefreshError } from "./ReportParts";
+import { CheckAnotherWallet } from "./States";
 import { useIsWide } from "../ui/motion";
 
 const PHONE_ROWS = 5;
@@ -87,13 +88,9 @@ export function ReportBody({
       <>
         <EmptyState
           icon="wallet"
-          title="No tokens here yet"
-          body="This wallet holds no tokens we can price. Check another wallet, or try the example basket."
-          action={
-            <Link to="/w" className="text-callout font-semibold text-accent">
-              Check another wallet
-            </Link>
-          }
+          title="No tokens to price here"
+          body="This address holds no tokens we can price. It may be new, emptied, or mistyped."
+          action={<CheckAnotherWallet />}
         />
         <CleanupCard cleanup={report.cleanup} onOpen={onCleanup} />
       </>

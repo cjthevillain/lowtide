@@ -86,6 +86,8 @@ function SourceTile({ row, now, onRetry }: { row: SourceRow; now: number; onRetr
   const pill = sourcePill(row, now);
   const h = row.health;
   const problem = h && h.status !== "ok" && h.status !== "unknown" ? h : null;
+  // The server's CoinGecko key is missing or turned down: asking again changes nothing until it is fixed.
+  const keyProblem = h?.keyStatus === "missing" || h?.keyStatus === "rejected";
   return (
     <li className="flex flex-col gap-2 rounded-tile bg-surface-1 p-4" data-testid={`source-${row.source}`}>
       <div className="flex items-center justify-between gap-3">
@@ -103,7 +105,7 @@ function SourceTile({ row, now, onRetry }: { row: SourceRow; now: number; onRetr
         <div className={`flex items-center gap-2 rounded-tile py-1 pl-3 pr-1 ${PROBLEM_TONE[problem.status === "slow" ? "warn" : "down"]}`} data-testid="source-problem">
           <span aria-hidden className="size-1.5 shrink-0 rounded-pill bg-current" />
           <p className="flex-1 py-1 text-footnote">{healthWords(problem, now)}</p>
-          {onRetry ? (
+          {onRetry && !keyProblem ? (
             <button
               type="button"
               onClick={onRetry}

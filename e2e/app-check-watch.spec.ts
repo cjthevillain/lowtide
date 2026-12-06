@@ -12,6 +12,7 @@ import { formatPrice, formatUsd, formatUsdCompact } from '../src/lib/format';
 /** The design's words, exactly. */
 const NOT_AN_ADDRESS = 'That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.';
 
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const DELIA = exampleReport().holdings.find((h) => h.token.symbol === 'DELIA')!.token.mint;
 const nav = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).locator('visible=true').first();
 
@@ -212,6 +213,69 @@ test.describe('check before you buy', () => {
     await mockCheck(page, apiError.jupiterDown);
     await page.goto(`/check?mint=${DELIA}&usd=100`);
     await expect(page.getByTestId('empty-state')).toContainText('This is not the same as no buyers.');
+  });
+
+  test('a token Jupiter does not trade, whose largest pool did not trade: one figure, and why there is no quote (test data)', async ({ page, errors }, testInfo) => {
+    // TEST DATA in the live shape: the largest pool claims $600,695 at the last price, the token's liquidity is $22.93.
+    const info = tokenInfo('DELIA');
+    const [first, ...rest] = info.pools.top;
+    info.pools.totalReserveUsd = { value: 22.93, source: 'coingecko', at: info.at };
+    info.pools.top = [
+      { ...first!, reserveUsd: { value: 600_694.92, source: 'coingecko', at: info.at }, volume24hUsd: { value: 0, source: 'coingecko', at: info.at }, idle: true },
+      ...rest,
+    ];
+    info.reasons = [{ code: 'pool_idle', tone: 'warn', text: 'Its largest pool holds $22.93, and nobody traded there in the last 24 hours.', source: 'coingecko', at: info.at }];
+    await mockTokenInfo(page, DELIA, info);
+    const rt = roundTrip(100);
+    rt.rows = rt.rows.map((row) => ({
+      putInUsd: row.putInUsd,
+      buy: { kind: 'no_route', source: 'jupiter', at: rt.snapshotAt, inMint: USDC, inAmountRaw: String(row.putInUsd * 1e6), noRouteReason: 'not_tradable' },
+      sell: { kind: 'not_quoted', reason: 'nothing_to_sell' },
+      backOutUsd: { value: null, reason: 'not_applicable', source: 'jupiter', note: 'No route to buy this token right now.' },
+      comesBackPct: { value: null, reason: 'not_applicable', note: 'No route to buy this token right now.' },
+    }));
+    rt.reasons = [{ code: 'no_buy_route', tone: 'bad', text: 'Jupiter marks this token as not tradable, so no buy quote came back.', source: 'jupiter', at: rt.snapshotAt }];
+    await mockCheck(page, rt);
+    await page.goto(`/check?mint=${DELIA}&usd=100`);
+    const result = page.getByTestId('round-trip');
+    await expect(result).toContainText('Jupiter marks this token as not tradable, so no buy quote came back.');
+    await expect(result.getByTestId('row-note').first()).toContainText('Jupiter marks this token as not tradable.');
+    await expectNoSeriousA11y(page);
+    // On a phone the token info sits on the amount step.
+    if (testInfo.project.name === 'mobile') await page.getByRole('button', { name: 'Change the amount' }).click();
+    const card = page.getByTestId('token-info');
+    await card.getByTestId('top-pools').locator('summary').click();
+    const idle = card.locator('li[data-idle]');
+    await expect(idle).toHaveCount(1);
+    await expect(idle.getByTestId('pool-figure')).toHaveText('$22.93');
+    await expect(idle.getByTestId('pool-idle')).toHaveText(first!.dex ? `${first!.dex} · No trades in 24 h` : 'No trades in 24 h');
+    await expect(idle.getByTestId('pool-idle').locator('span')).toHaveClass(/text-warn/);
+    // The other pools keep their own figures, and the note stays.
+    await expect(card.getByTestId('pool-size-note')).toBeVisible();
+    await expect(card.getByTestId('token-info-reasons')).toContainText('Its largest pool holds $22.93, and nobody traded there in the last 24 hours.');
+    await expect(card).not.toContainText('$601K');
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('a link whose mint is not a Solana address: the starting screen, with the error under the field', async ({ page, errors }) => {
+    await mockMarketLists(page, marketLists());
+    await page.goto('/check?mint=not-an-address');
+    const field = page.getByTestId('mint-field');
+    await expect(field).toHaveValue('not-an-address');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    const help = page.getByTestId('ask-card').getByTestId('mint-help');
+    await expect(help).toHaveText('That is not a Solana address. Check it and paste again.');
+    await expect(help).toBeVisible();
+    await expect(help).toHaveClass(/text-down/);
+    await expect(page.getByTestId('token-info')).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+    // Editing the field takes the error away; a good address then goes on as usual.
+    await field.fill(DELIA);
+    await expect(field).toHaveAttribute('aria-invalid', 'false');
+    await expect(help).not.toContainText('not a Solana address');
+    await expect(help).toHaveClass(/sr-only/);
+    expect(errors).toEqual([]);
   });
 
   test('a bad amount in the link falls back to the amount step', async ({ page }) => {

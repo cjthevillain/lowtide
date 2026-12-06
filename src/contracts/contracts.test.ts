@@ -328,6 +328,14 @@ function testDetail(): TokenDetailT {
 }
 
 describe('TokenDetail', () => {
+  it('only the Pool size tile can say its pool did not trade', () => {
+    const d = testDetail();
+    d.tiles = [{ id: 'pool_size', label: 'Pool size', value: { value: 22.93, source: 'coingecko', at: T0 }, unit: 'usd', idle: true }];
+    expect(issues(TokenDetail.safeParse(d))).toEqual([]);
+    d.tiles = [{ id: 'volume_24h', label: '24h volume', value: { value: 0, source: 'coingecko', at: T0 }, unit: 'usd', idle: true }];
+    expect(issues(TokenDetail.safeParse(d)).join('\n')).toMatch(/only the pool size tile/);
+  });
+
   it('parses, and the curve goes up in size', () => {
     expect(issues(TokenDetail.safeParse(testDetail()))).toEqual([]);
     const d = testDetail();
@@ -527,6 +535,11 @@ describe('SourceHealth, WatchAlert, API errors and health', () => {
     expect(ApiErrorBody.safeParse({ error: mint }).success).toBe(true);
     expect(API_ERROR_STATUS.not_a_wallet).toBe(422);
     expect(ApiErrorBody.safeParse({ error: { code: 'not_a_wallet', message: 'x' } }).success).toBe(false);
+    // A CoinGecko outage caused by the server's key says which: missing or rejected (never "ok", never the key).
+    const down: ApiError = { code: 'upstream_unavailable', message: "No API key is set, so prices can't load.", source: 'coingecko', retryAfterSec: null, keyStatus: 'missing' };
+    expect(ApiErrorBody.safeParse({ error: down }).success).toBe(true);
+    expect(ApiErrorBody.safeParse({ error: { ...down, keyStatus: 'rejected' } }).success).toBe(true);
+    expect(ApiErrorBody.safeParse({ error: { ...down, keyStatus: 'ok' } }).success).toBe(false);
     for (const coingeckoPlan of ['pro', 'demo', 'none']) {
       expect(Health.safeParse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 3, coingeckoPlan, sources: [] }).success).toBe(true);
     }
@@ -566,6 +579,21 @@ describe('pool fields: the biggest pool on a row', () => {
     expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), dead])).success).toBe(false);
     const wrongSource = testHolding(3, 20, null);
     wrongSource.biggestPoolReserveUsd = { value: 12.4, source: 'jupiter', at: T0 } as never;
+    expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), wrongSource])).success).toBe(false);
+  });
+
+  it('an idle biggest pool carries its 24h volume (CoinGecko), under the Dead line', () => {
+    const idle = testHolding(3, 20, null);
+    idle.biggestPoolReserveUsd = { value: 600_000, source: 'coingecko', at: T0 };
+    idle.liquidityUsd = { value: 22.93, source: 'coingecko', at: T0 };
+    idle.biggestPoolIdle = true;
+    idle.biggestPoolVolume24hUsd = { value: 0.42, source: 'coingecko', at: T0 };
+    expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), idle])).success).toBe(true);
+    const busy = structuredClone(idle);
+    busy.biggestPoolVolume24hUsd = { value: 250, source: 'coingecko', at: T0 };
+    expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), busy])).success).toBe(false);
+    const wrongSource = structuredClone(idle);
+    wrongSource.biggestPoolVolume24hUsd = { value: 0.42, source: 'jupiter', at: T0 } as never;
     expect(WalletReport.safeParse(testReport([testHolding(1, 100, 99), wrongSource])).success).toBe(false);
   });
 });

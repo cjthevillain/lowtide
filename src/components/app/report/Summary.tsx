@@ -8,8 +8,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, type WalletReport } from "@/contracts/client";
 import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
-import { formatLoss, formatSol, formatUsd, moneyShown, pctRealWhole } from "@/lib/format";
-import { barShares, isPendingValue, listRows, networkFeePerSale } from "../data/report";
+import { formatLoss, formatUsd, moneyShown, pctRealWhole } from "@/lib/format";
+import { barShares, isPendingValue, listRows, networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "../data/report";
 import { sharePct } from "../data/share";
 import { Gauge } from "../ui/Gauge";
 import { HeroValue } from "../ui/HeroValue";
@@ -211,18 +211,19 @@ function Breakdown({ report }: { report: WalletReport }) {
 
 /**
  * Fees are shown next to the totals, never taken off them again: pool and Token-2022 transfer fees are already inside
- * the quotes (so inside "If sold now"); the network fee is paid on top, in SOL. Only known estimates are listed.
+ * the quotes (so inside "If sold now"); the network fee is paid on top, in SOL, and shown in dollars at SOL's price
+ * ("under $0.01"). Only known estimates are listed.
  */
 function FeeLine({ report }: { report: WalletReport }) {
   const f = report.totals.fees;
-  const perSale = networkFeePerSale(report);
+  const perSale = networkFeeWords(networkFeePerSale(report), networkFeePerSaleUsd(report));
   const inside: string[] = [];
   if (f.poolFeesUsd.value !== null && f.poolFeesUsd.value > 0) inside.push(`pool fees about ${formatUsd(f.poolFeesUsd.value)}`);
   if (f.transferFeesUsd.value !== null && f.transferFeesUsd.value > 0) inside.push(`token transfer fees about ${formatUsd(f.transferFeesUsd.value)}`);
   if (perSale === null && !inside.length) return null;
   return (
     <p className="text-footnote text-fg-3" data-testid="fee-line">
-      {perSale !== null ? `Network fee on top: about ${formatSol(perSale)} per sale.` : null}
+      {perSale !== null ? `Network fee on top: ${perSale} per sale.` : null}
       {perSale !== null && inside.length ? " " : null}
       {inside.length ? `Already inside the quotes: ${inside.join(", ")}.` : null}
     </p>

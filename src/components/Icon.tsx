@@ -63,6 +63,8 @@ const PATHS = {
     </>
   ),
   refresh: <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />,
+  // A link that opens another site in a new tab ("Sell on Jupiter").
+  external: <path d="M7 17 17 7m0 0H9m8 0v8" />,
   // Light and dark: Auto (half filled), the sun and the moon.
   auto: (
     <>

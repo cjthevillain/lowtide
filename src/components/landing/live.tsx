@@ -11,8 +11,11 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useHydrated } from "@/components/app/ui/motion";
 import { EXAMPLE_ADDRESS, SOURCE_LABEL, type ApiError, type WalletReport } from "@/contracts/client";
 
-/** Why live numbers are missing: the per-visitor limit (429), a source that is down (503), no network, or anything else. */
-export type Problem = "busy" | "down" | "offline" | "error";
+/**
+ * Why live numbers are missing: the per-visitor limit (429), a source that is down (503), the server's CoinGecko key
+ * (503 with a key status: none set, or turned down; a local run), no network, or anything else.
+ */
+export type Problem = "busy" | "down" | "key" | "offline" | "error";
 
 export type Live<T> =
   | { state: "loading" }
@@ -40,6 +43,16 @@ export function problemOf(status: number, err: Partial<ApiError> | null): { prob
   if (status === 429) {
     const wait = err && "retryAfterSec" in err && typeof err.retryAfterSec === "number" ? err.retryAfterSec : null;
     return { problem: "busy", message: `Too many checks from this connection. Try again ${inSeconds(wait)}.`, waitSec: wait };
+  }
+  if (status === 503 && err && "keyStatus" in err && err.keyStatus) {
+    return {
+      problem: "key",
+      message:
+        err.keyStatus === "missing"
+          ? "No CoinGecko API key is set, so prices can't load. The README shows how."
+          : "CoinGecko didn't accept the API key, so prices can't load. Check .env.local.",
+      waitSec: null,
+    };
   }
   if (status === 503) {
     const source = err && "source" in err && err.source && err.source in SOURCE_LABEL ? SOURCE_LABEL[err.source] : null;

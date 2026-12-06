@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   MINUS,
+  aboutUsd,
+  capitalise,
   formatAgo,
   formatComesBackPct,
   formatHours,
@@ -120,5 +122,29 @@ describe("format", () => {
   });
   it("shortens addresses", () => {
     expect(shortAddress("US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx")).toBe("US51…ELFx");
+  });
+});
+
+describe("small sums in dollars (the network fee and rent back)", () => {
+  it("under a cent is “under $0.01”; from a cent, “about” and two decimals", () => {
+    expect(aboutUsd(0)).toBe("under $0.01");
+    expect(aboutUsd(0.0009)).toBe("under $0.01");
+    expect(aboutUsd(0.00999)).toBe("under $0.01");
+    expect(aboutUsd(0.01)).toBe("about $0.01");
+    expect(aboutUsd(0.034)).toBe("about $0.03");
+    expect(aboutUsd(0.035)).toBe("about $0.04");
+    expect(aboutUsd(2.8)).toBe("about $2.80");
+    expect(aboutUsd(1234.5)).toBe("about $1,234.50");
+  });
+
+  it("an unknown or impossible value gives nothing, so the caller keeps its SOL words", () => {
+    expect(aboutUsd(null)).toBeNull();
+    expect(aboutUsd(Number.NaN)).toBeNull();
+    expect(aboutUsd(-0.5)).toBeNull();
+  });
+
+  it("starts a table cell with a capital", () => {
+    expect(capitalise(aboutUsd(0.001)!)).toBe("Under $0.01");
+    expect(capitalise(aboutUsd(0.034)!)).toBe("About $0.03");
   });
 });

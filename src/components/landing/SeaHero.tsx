@@ -67,6 +67,8 @@ function ExampleChip({ report }: { report: Live<WalletReport> }) {
           A {listRows(r).length}-token basket is {about ? "≈" : ""}
           {wholePct(pct)}% real →
         </span>
+      ) : report.state === "unavailable" && report.problem === "key" ? (
+        <span className="sg-hchip-t">Example basket: needs an API key →</span>
       ) : (
         <span className="sg-hchip-t">Example basket: {NOT_AVAILABLE} →</span>
       )}
@@ -285,7 +287,8 @@ function PeekRows({ report }: { report: Live<WalletReport> }) {
     return (
       <div className="sg-prows sg-prows-note" role="status">
         <p>{report.message}</p>
-        {report.problem === "offline" ? null : (
+        {/* Offline waits for the connection; a key problem waits for the key to be fixed and the server restarted. */}
+        {report.problem === "offline" || report.problem === "key" ? null : (
           <button type="button" className="sg-btn sg-btn-line sg-btn-sm" onClick={retry}>
             Try again
           </button>

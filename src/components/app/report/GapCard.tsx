@@ -197,7 +197,9 @@ function DeskRow({ row, last }: { row: GapRow; last: boolean }) {
       <Avatar row={row} size={28} />
       <span className="flex w-[200px] min-w-0 shrink-0 flex-col">
         <span className="truncate text-callout font-medium text-fg-1">{row.name}</span>
-        <span className="truncate text-footnote text-fg-3">{row.reason}</span>
+        <span className={`text-footnote text-fg-3 ${row.merged ? "" : "truncate"}`} data-testid="gap-reason">
+          {row.reason}
+        </span>
       </span>
       <span className="min-w-0 flex-1">
         <Bar row={row} track="bg-surface-2" height="h-1.5" />
@@ -219,7 +221,9 @@ function PhoneRow({ row, first }: { row: GapRow; first: boolean }) {
         <Avatar row={row} size={28} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-callout font-medium text-fg-1">{row.name}</span>
-          <span className="truncate text-footnote text-fg-3">{row.reason}</span>
+          <span className={`text-footnote text-fg-3 ${row.merged ? "" : "truncate"}`} data-testid="gap-reason">
+            {row.reason}
+          </span>
         </span>
         <span className="flex shrink-0 flex-col items-end">
           <Amount row={row} />

@@ -17,7 +17,7 @@ export function EmptyState({
 }) {
   return (
     <section className="flex flex-col items-center gap-2 rounded-card bg-surface-1 px-6 py-8 text-center" data-testid="empty-state">
-      <span className={`mb-2 flex size-14 items-center justify-center rounded-pill bg-surface-2 ${tone === "error" ? "text-down" : "text-fg-2"}`}>
+      <span className={`mb-2 flex size-14 items-center justify-center rounded-pill bg-surface-3 ${tone === "error" ? "text-down" : "text-fg-2"}`}>
         <Icon name={icon} />
       </span>
       <h2 className="text-headline text-fg-1">{title}</h2>

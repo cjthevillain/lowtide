@@ -3,18 +3,81 @@
  * screen-reader table, Review sell, and the no buyers / lookalike / dead / not available / error states.
  * Every /api answer is a route mock with TEST DATA from app-data.ts (recorded quotes for the example basket).
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
 import { apiError, exampleReport, partialReport, statesReport, tokenDetail, v2Report, walletReport } from './app-data';
 import { mockToken, mockWallet } from './app-mock';
 import { hasCredit } from './app-html';
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from './app-motion';
 import { formatUsd } from '../src/lib/format';
+import { USDC_MINT, jupiterSellUrl } from '../src/lib/jupiter-link';
+import { EXAMPLE_ADDRESS } from '../src/contracts/constants';
 import type { CurvePoint, TokenDetail, WalletReport } from '../src/contracts';
 import { SCREEN_ABOVE_SMALL_SALE_LABEL } from '../src/contracts/labels';
 
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 const pointsOf = (d: TokenDetail) => ('points' in d.curve ? d.curve.points : []) as CurvePoint[];
+
+/**
+ * The review sheet's last block for a real wallet: Jupiter's swap page with this sale filled in, in a new tab, and
+ * nothing in Lowtide that asks to sign.
+ */
+async function expectSellOnJupiter(sheet: Locator, mint: string, sizeRaw: string, decimals: number) {
+  const link = sheet.getByRole('link', { name: 'Sell on Jupiter, opens in a new tab' });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', jupiterSellUrl(mint, sizeRaw, decimals));
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  const href = new URL((await link.getAttribute('href'))!);
+  expect(href.origin + href.pathname).toBe('https://jup.ag/swap');
+  expect(href.searchParams.get('sell')).toBe(mint);
+  expect(href.searchParams.get('buy')).toBe(USDC_MINT);
+  expect(Number(href.searchParams.get('inAmount'))).toBeGreaterThan(0);
+  expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(56);
+  await expect(sheet).toContainText('Opens Jupiter in a new tab with this amount. You sign there, in your own wallet.');
+  await expect(sheet).toContainText('Open the same sale on Jupiter');
+  await expect(sheet).toContainText('Ask you to sign');
+  await expect(sheet).toContainText('Move your tokens');
+  for (const gone of ['Connect to sell', 'Continue in wallet', 'Build the swap', 'opens soon', 'sign this in your wallet']) await expect(sheet).not.toContainText(gone);
+  await expect(sheet.getByRole('button', { name: /Connect/ })).toHaveCount(0);
+}
+
+/**
+ * A Wallet Standard wallet announced before the page's own code runs, as an extension does, that connects with the
+ * generated test key (32 bytes of 7). TEST DATA: it never signs anything.
+ */
+async function stubConnectedWallet(page: Page) {
+  await page.addInitScript(() => {
+    const account = { address: 'US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx', publicKey: new Uint8Array(32).fill(7), chains: ['solana:mainnet'], features: ['solana:signTransaction'] };
+    const wallet = {
+      version: '1.0.0',
+      name: 'Test Wallet',
+      icon: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#7a7a7a"/></svg>'),
+      chains: ['solana:mainnet'],
+      accounts: [] as unknown[],
+      features: {
+        'standard:connect': {
+          version: '1.0.0',
+          connect: async () => {
+            wallet.accounts = [account];
+            return { accounts: wallet.accounts };
+          },
+        },
+        'standard:events': { version: '1.0.0', on: () => () => {} },
+        'solana:signTransaction': {
+          version: '1.0.0',
+          supportedTransactionVersions: ['legacy', 0],
+          signTransaction: async () => {
+            throw new Error('TEST DATA: this wallet never signs');
+          },
+        },
+      },
+    };
+    const register = (api: { register: (w: unknown) => void }) => api.register(wallet);
+    window.addEventListener('wallet-standard:app-ready', (e) => register((e as CustomEvent).detail));
+    window.dispatchEvent(new CustomEvent('wallet-standard:register-wallet', { detail: register }));
+  });
+}
 
 async function openToken(page: Page, report: WalletReport, symbol: string, detail: unknown = tokenDetail(report, symbol)) {
   await mockWallet(page, TEST_WALLET, report);
@@ -164,7 +227,7 @@ test.describe('token: a token that sells', () => {
     await expect(page.getByTestId('token-hero').getByRole('heading')).toHaveText('If you sold 1% of it now');
   });
 
-  test('Review sell is built from the live quote; a pasted wallet gets Connect to sell and nothing sends', async ({ page }) => {
+  test('Review sell is built from the live quote; a pasted wallet gets Sell on Jupiter and nothing is signed here', async ({ page }) => {
     const r = walletReport();
     const d = tokenDetail(r, 'DELIA');
     await mockWallet(page, TEST_WALLET, r);
@@ -173,7 +236,7 @@ test.describe('token: a token that sells', () => {
     await page.goto(`/w/${TEST_WALLET}`);
     await page.getByRole('link', { name: /Delia/ }).locator('visible=true').first().click();
     const action = page.getByTestId('sell-action');
-    await expect(action).toHaveText('Connect to sell');
+    await expect(action).toHaveText('Review sell');
     await action.click();
     const sheet = page.getByRole('dialog', { name: 'Review sell' });
     await expect(sheet).toContainText('You sell');
@@ -182,20 +245,76 @@ test.describe('token: a token that sells', () => {
     // "At least" and the route are the whole-bag quote's own (Jupiter's minimum out and route plan).
     const all = pointsOf(d).at(-1)!;
     await expect(sheet).toContainText(`At least, if the price moves 0.5%${formatUsd(all.minReceived!.usd)} USDC`);
-    await expect(sheet).toContainText(`RouteJupiter · ${all.route!.length} steps`);
+    // The route row folds its steps away, like "Route for this size" under the chart, and opens on a tap.
+    const route = sheet.getByTestId('review-route');
+    await expect(route.locator('summary')).toHaveText(`RouteJupiter · ${all.route!.length} steps`);
+    await expect(route).not.toHaveAttribute('open');
+    await expect(sheet.getByTestId('route-steps')).toBeHidden();
+    expect(await route.locator('summary svg').getAttribute('width')).toBe('18');
+    await route.locator('summary').click();
+    await expect(route).toHaveAttribute('open');
     await expect(sheet.getByTestId('route-steps').getByRole('listitem')).toHaveCount(all.route!.length);
     await expect(sheet.getByTestId('route-steps')).toContainText('DELIA → SOL');
     // Fees already inside the quote are shown (not taken off again); an unlisted pool fee is Not available, never 0.
     await expect(sheet).toContainText('Pool fees, inside the quoteNot available');
     await expect(sheet).not.toContainText('Transfer fee');
-    await expect(sheet).toContainText('Network feeAbout 0.000005 SOL');
+    // 5,000 lamports at SOL's price: under a cent.
+    await expect(sheet).toContainText('Network feeUnder $0.01');
     await expect(sheet).toContainText('Lowtide feeNone');
-    await expect(sheet.getByRole('button', { name: 'Connect to sell' })).toBeVisible();
-    await expect(sheet.getByTestId('continue-in-wallet')).toHaveCount(0);
-    await expect(sheet).toContainText('Sign for you');
+    await expectSellOnJupiter(sheet, mintOf('DELIA'), d.holding.amount.raw, d.holding.amount.decimals);
     await expectNoSeriousA11y(page);
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
+  });
+
+  test('Sell on Jupiter carries the size picked on the token page', async ({ page }) => {
+    const r = walletReport();
+    const d = tokenDetail(r, 'DELIA');
+    await openToken(page, r, 'DELIA', d);
+    await page.getByRole('radio', { name: '50%' }).click();
+    await page.getByTestId('sell-action').click();
+    const sheet = page.getByRole('dialog', { name: 'Review sell' });
+    const half = pointsOf(d).find((p) => p.pctOfBag === 50)!;
+    await expectSellOnJupiter(sheet, mintOf('DELIA'), half.sizeRaw, d.holding.amount.decimals);
+  });
+
+  test('a connected wallet gets the same Review sell and Sell on Jupiter, and nothing asks to sign', async ({ page, errors }) => {
+    const r = walletReport();
+    const d = tokenDetail(r, 'DELIA');
+    await mockWallet(page, TEST_WALLET, r);
+    await mockToken(page, mintOf('DELIA'), d);
+    await stubConnectedWallet(page);
+    await page.goto('/w');
+    await page.getByRole('button', { name: 'Connect wallet' }).first().click();
+    const connect = page.getByRole('dialog', { name: 'Connect wallet' });
+    await expect(connect).toContainText('Connecting reads your address only. Lowtide never asks you to sign.');
+    await connect.getByRole('button', { name: /Test Wallet/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
+    await page.getByRole('link', { name: /Delia/ }).locator('visible=true').first().click();
+    const action = page.getByTestId('sell-action');
+    await expect(action).toHaveText('Review sell');
+    await action.click();
+    const sheet = page.getByRole('dialog', { name: 'Review sell' });
+    await expectSellOnJupiter(sheet, mintOf('DELIA'), d.holding.amount.raw, d.holding.amount.decimals);
+    expect(errors).toEqual([]);
+  });
+
+  test('the example basket reviews the sale and says there is nothing to sell', async ({ page, errors }) => {
+    const r = exampleReport();
+    const d = tokenDetail(r, 'DELIA');
+    await mockWallet(page, EXAMPLE_ADDRESS, r);
+    await mockToken(page, mintOf('DELIA'), d);
+    await page.goto(`/w/${EXAMPLE_ADDRESS}/t/${mintOf('DELIA')}`);
+    const action = page.getByTestId('sell-action');
+    await expect(action).toHaveText('Review sell');
+    await action.click();
+    const sheet = page.getByRole('dialog', { name: 'Review sell' });
+    await expect(sheet).toContainText('You sell');
+    await expect(sheet.getByTestId('sell-example')).toHaveText('This is the example basket, so there is nothing to sell here.');
+    await expect(sheet.getByRole('link', { name: /Sell on Jupiter/ })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: /Connect/ })).toHaveCount(0);
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
   });
 });
 
@@ -501,6 +620,28 @@ test.describe('token: engine v2 lines (test data)', () => {
     noFee.totals.fees.networkFeeLamports = { value: null, reason: 'source_error', source: 'solana_rpc' };
     noFee.totals.fees.networkFeeUsd = { value: null, reason: 'source_error', source: 'solana_rpc' };
     await openToken(page, noFee, 'DELIA', d);
+    await page.getByTestId('sell-action').click();
+    await expect(page.getByRole('dialog', { name: 'Review sell' })).toContainText('Network feeUnder $0.01');
+  });
+
+  test('the network fee in dollars, and in SOL when SOL’s price is not known (test data)', async ({ page }) => {
+    const r = walletReport();
+    const d = tokenDetail(r, 'DELIA');
+    // A fee of three cents and more: two decimals.
+    d.fees!.networkFeePerSaleUsd = { value: 0.034, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: r.snapshotAt };
+    await openToken(page, r, 'DELIA', d);
+    await page.getByTestId('sell-action').click();
+    const sheet = page.getByRole('dialog', { name: 'Review sell' });
+    await expect(sheet).toContainText('Network feeAbout $0.03');
+    await page.keyboard.press('Escape');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    // No SOL price anywhere: the SOL amount, as before.
+    const noPrice = structuredClone(r);
+    noPrice.totals.fees.networkFeePerSaleUsd = { value: null, reason: 'no_price', source: 'coingecko' };
+    noPrice.totals.fees.networkFeeUsd = { value: null, reason: 'no_price', source: 'coingecko' };
+    const d2 = tokenDetail(noPrice, 'DELIA');
+    d2.fees!.networkFeePerSaleUsd = { value: null, reason: 'no_price', source: 'coingecko' };
+    await openToken(page, noPrice, 'DELIA', d2);
     await page.getByTestId('sell-action').click();
     await expect(page.getByRole('dialog', { name: 'Review sell' })).toContainText('Network feeAbout 0.000005 SOL');
   });

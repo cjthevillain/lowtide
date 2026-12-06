@@ -197,6 +197,11 @@ export const HoldingShape = z.object({
    * DEAD_VOLUME_24H_USD in 24 hours: money on paper with no trades. Not shown on screen yet. Since 6 Dec.
    */
   biggestPoolIdle: z.boolean().optional(),
+  /**
+   * What traded through that biggest pool in 24 hours (CoinGecko), for the idle pool's words ("only $0.42 traded
+   * there"). Left out when CoinGecko has no volume for it. Since 6 Dec.
+   */
+  biggestPoolVolume24hUsd: Usd.optional(),
 });
 export const Holding = HoldingShape.superRefine((h, ctx) => addIssues(ctx, checkHolding(h)));
 export type Holding = z.infer<typeof HoldingShape>;
@@ -294,6 +299,11 @@ export const Cleanup = z.union([
        * their lamports add up to reclaimableLamports. Frozen accounts are not listed. Sent by the engine since v2.
        */
       accounts: z.array(CleanupAccount).max(CLEANUP_ACCOUNTS_MAX).optional(),
+      /**
+       * reclaimableLamports in USD at SOL's CoinGecko price ("about $2.80 back"); left out when that price is not
+       * known (the screen keeps the SOL amount). Since 6 Dec.
+       */
+      reclaimableUsd: Usd.optional(),
     })
     .superRefine((c, ctx) => {
       if (!c.accounts) return;

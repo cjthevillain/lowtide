@@ -9,7 +9,7 @@
  *  down      every recent call failed
  */
 import type { CoinGeckoKeyStatus, ExternalSource, SourceHealth, SourceStatus } from '@/contracts/client';
-import { SOURCE_NOUN } from '@/contracts/labels';
+import { KEY_PROBLEM_WORDS, SOURCE_NOUN } from '@/contracts/labels';
 
 const WINDOW_MS = 120_000;
 /** CoinGecko's error code for a call the key's plan does not include (sent with a 401). */
@@ -89,6 +89,8 @@ export class SourceHealthTracker {
     const make = (status: SourceStatus, message: string | null): SourceHealth => ({ ...base, status, message, rateLimited });
 
     if (this.offline) return make('unknown', 'Live data is off on this server.');
+    // CoinGecko with no key, or a key it turned down: down until the key is fixed, whatever the last calls did.
+    if (key === 'missing' || key === 'rejected') return make('down', KEY_PROBLEM_WORDS[key]);
     if (!this.events.length) return this.checkedAt === null ? make('unknown', 'Not checked yet.') : this.quiet(make);
     const fails = this.events.filter((e) => !e.ok).length;
     const oks = this.events.length - fails;

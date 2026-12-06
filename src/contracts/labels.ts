@@ -44,6 +44,32 @@ export const STATUS_MEANING: Record<StatusPill, string> = {
   not_checked: `We did not ask for a quote: it is worth under $${DUST_LINE_USD} on screen, or the account is frozen.`,
 };
 
+/**
+ * Jupiter's TOKEN_NOT_TRADABLE (`noRouteReason: 'not_tradable'`) in words. The status words do not change: such a
+ * token still reads "No buyers right now". `sale` is the wallet and the token page; the rest are Check.
+ */
+export const NOT_TRADABLE_WORDS = {
+  sale: (name: string) => `Jupiter marks ${name} as not tradable, so no sell quote came back.`,
+  buy: 'Jupiter marks this token as not tradable, so no buy quote came back.',
+  sellBack: 'Jupiter marks this token as not tradable, so nothing sells it back.',
+  row: 'Jupiter marks this token as not tradable.',
+} as const;
+
+/** Under this much traded in 24 hours, an idle pool reads "nobody traded there"; from it, "only $0.42 traded there". */
+export const IDLE_NOBODY_BELOW_USD = 0.01;
+
+/**
+ * A pool that claims money but did not trade (an idle pool: PoolSummary.idle, Holding.biggestPoolIdle), with the
+ * figure already capped at the token's liquidity: "Its biggest pool holds $22.93, and nobody traded there in the last
+ * 24 hours." `volume` is the 24h volume in words, or null when it is under IDLE_NOBODY_BELOW_USD.
+ */
+export function idlePoolWords(which: 'biggest' | 'largest', pool: string, volume: string | null): string {
+  return `Its ${which} pool holds ${pool}, and ${volume === null ? 'nobody' : `only ${volume}`} traded there in the last 24 hours.`;
+}
+
+/** The second line under an idle pool's figure (the token page's Pool size tile, Check's largest pools). */
+export const IDLE_POOL_LABEL = 'No trades in 24 h';
+
 export const EXIT_DOOR_LABEL: Record<ExitDoor['kind'], string> = {
   whole_bag: 'Whole bag',
   part_of_bag: 'Part of bag',
@@ -98,3 +124,19 @@ export const PRICE_LAG_NOTE = 'The quote beat the screen price, so the price on 
 
 /** Short badge for a row with `screenAboveSmallSale` (the cross-check flag; the full line is in its "What we see"). */
 export const SCREEN_ABOVE_SMALL_SALE_LABEL = `Screen price above a $${CROSS_CHECK_PROBE_USD} sale`;
+
+/**
+ * The server's CoinGecko key is the problem (CoinGeckoKeyStatus): the CoinGecko source's health line (the Sources
+ * sheet, /api/health) and the API's error message. Never the key itself.
+ */
+export const KEY_PROBLEM_WORDS = {
+  missing: "No API key is set, so prices can't load.",
+  rejected: "CoinGecko didn't accept the API key, so prices can't load.",
+} as const;
+
+/** "2,803": counts in the plain words, with thousands separators. */
+const countWords = (n: number) => n.toLocaleString('en-US');
+
+/** A wallet with more token rows than one report carries (too_many_accounts): a size limit, not an outage. */
+export const tooManyAccountsWords = (found: number, limit: number) =>
+  `This wallet has ${countWords(found)} token accounts, and Lowtide reads up to ${countWords(limit)} on the public Solana RPC. It's a size limit, not an outage.`;

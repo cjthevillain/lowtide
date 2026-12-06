@@ -5,7 +5,7 @@
  *
  * Order of work:
  *  1. Balances: SOL, and token accounts under SPL Token and Token-2022 (or the example basket's fixed amounts), and
- *     whether the address is a token mint (then WalletUnreadable, not_a_wallet, unless the caller reads mints too).
+ *     whether the address is a token mint or a token account (then WalletUnreadable, not_a_wallet).
  *  2. Mint facts (RPC), prices and token data (CoinGecko), the lookalike index, the epoch and the network fee, in
  *     parallel.
  *  3. Rows: priced tokens. Tokens CoinGecko does not price are only counted (unpricedAccounts), unless their name
@@ -48,11 +48,6 @@ export const WATCH_QUOTE_DEADLINE_MS = 150_000;
 export type SnapshotOptions = {
   /** Watch mode: the watcher's share limiters (see the header). Null or absent for every visitor's snapshot. */
   budget?: Budget | null;
-  /**
-   * Read a token mint like a wallet (the tokens sent to the mint account), as the Blink still does. Without it a mint
-   * is WalletUnreadable, not_a_wallet.
-   */
-  allowMint?: boolean;
 };
 
 export type Plan = 'quote' | 'dust' | 'frozen' | 'unpriced';
@@ -110,13 +105,15 @@ export class BaseError extends Error {
 
 /**
  * The address cannot be answered with a wallet report, and asking again will not change that (not an outage):
- *  - not_a_wallet       the address is a token mint (its account belongs to a token program and is mint-sized)
+ *  - not_a_wallet       the address is a token mint (`isMint`) or a token account: its account belongs to a token
+ *                       program, and a wallet's does not
  *  - too_many_accounts  the wallet holds more rows than one report carries (`found`, against WALLET_HOLDINGS_MAX)
  */
 export class WalletUnreadable extends Error {
   constructor(
     readonly kind: 'not_a_wallet' | 'too_many_accounts',
     readonly found = 0,
+    readonly isMint = false,
   ) {
     super(kind);
   }
@@ -152,9 +149,6 @@ export class WalletSnapshot {
   /** Whether rows get the cross-check probe (false in watch mode). */
   readonly probes: boolean;
   readonly budget: Budget | null;
-  readonly allowMint: boolean;
-  /** True once the balances are read, when the address turned out to be a token mint (only with `allowMint`). */
-  isMint = false;
   readonly ready: Promise<void>;
   private listeners = new Set<() => void>();
   private allDone: Promise<void> = Promise.resolve();
@@ -169,7 +163,6 @@ export class WalletSnapshot {
     this.id = newSnapshotId(this.createdAt, ctx.random);
     this.example = address === 'example-basket';
     this.budget = opts.budget ?? null;
-    this.allowMint = opts.allowMint ?? false;
     this.probes = !this.budget;
     this.ready = this.load();
     // A failed load is reported to whoever asks; keep it from surfacing as an unhandled rejection meanwhile.
@@ -243,11 +236,9 @@ export class WalletSnapshot {
         src.rpc.tokenAccounts(this.address, TOKEN_2022_PROGRAM, deadline, budget),
         src.rpc.accountKind(this.address, deadline, budget),
       ]);
-      // A token mint pasted as a wallet. When its kind could not be read, it is read as a wallet, as before.
-      if (kind.ok && kind.value === 'mint') {
-        if (!this.allowMint) throw new WalletUnreadable('not_a_wallet');
-        this.isMint = true;
-      }
+      // A token mint or a token account pasted as a wallet. When its kind could not be read, it is read as a wallet,
+      // as before.
+      if (kind.ok && kind.value !== 'other') throw new WalletUnreadable('not_a_wallet', 0, kind.value === 'mint');
       for (const r of [bal, spl, t22]) {
         if (!r.ok) throw new BaseError('solana_rpc', r.retryAfterMs ? Math.max(1, Math.ceil(r.retryAfterMs / 1000)) : null, r.message);
       }

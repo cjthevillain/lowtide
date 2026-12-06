@@ -13,7 +13,7 @@ import {
   type Totals,
   type WalletReport,
 } from "@/contracts/client";
-import { formatUsd } from "@/lib/format";
+import { aboutUsd, formatSol, formatUsd } from "@/lib/format";
 
 export type Tone = "up" | "warn" | "down" | "neutral";
 export const toneOf = (s: StatusPill): Tone => STATUS_TONE[s];
@@ -72,6 +72,27 @@ export function networkFeePerSale(report: WalletReport): number | null {
   const all = report.totals.fees.networkFeeLamports.value;
   const sales = report.holdings.filter((h) => h.inTotals && h.quote.kind === "quoted").length;
   return all === null || sales === 0 ? null : Math.round(all / sales);
+}
+
+/**
+ * The same fee in USD, at SOL's CoinGecko price: the engine's per-sale figure, or (a report from before it) the fee for
+ * all sales over the rows with a route. Null when SOL's price is not known (the screen keeps the SOL amount then).
+ */
+export function networkFeePerSaleUsd(report: WalletReport): number | null {
+  const perSale = report.totals.fees.networkFeePerSaleUsd;
+  if (perSale) return perSale.value;
+  const all = report.totals.fees.networkFeeUsd.value;
+  const sales = report.holdings.filter((h) => h.inTotals && h.quote.kind === "quoted").length;
+  return all === null || sales === 0 ? null : all / sales;
+}
+
+/**
+ * "under $0.01" or "about $0.03" for one sale's network fee; "about 0.000005 SOL" when SOL's price is not known; null
+ * when the fee is not known at all.
+ */
+export function networkFeeWords(lamports: number | null, usd: number | null): string | null {
+  if (lamports === null) return null;
+  return aboutUsd(usd) ?? `about ${formatSol(lamports)}`;
 }
 
 /** Shares of the on-screen total for the three-part bar: kept, price slips, no buyers. Negative parts show as 0. */

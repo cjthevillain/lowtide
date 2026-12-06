@@ -11,6 +11,7 @@ import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockW
 import {
   degradedReport,
   downReport,
+  keyProblemLists,
   liveExample,
   liveInfo,
   liveLists,
@@ -314,6 +315,23 @@ test.describe('every state', () => {
     await expect.poll(() => urls.length).toBeGreaterThan(before);
     await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
   });
+
+  for (const [keyStatus, line] of [
+    ['missing', "No API key is set, so prices can't load."],
+    ['rejected', "CoinGecko didn't accept the API key, so prices can't load."],
+  ] as const) {
+    test(`the CoinGecko key ${keyStatus}: Down right now and why, with no Retry`, async ({ page }) => {
+      await mockMarketLists(page, keyProblemLists(keyStatus));
+      await page.goto('/check');
+      await expect(page.getByTestId('ask-card')).toBeVisible();
+      await openFromLink(page);
+      const t = tile(page, 'coingecko');
+      await expect(t.getByTestId('source-pill')).toHaveText('Down right now');
+      await expect(t.getByTestId('source-problem')).toHaveText(line);
+      await expect(t.getByRole('button', { name: /^Retry/ })).toHaveCount(0);
+      await expectNoSeriousA11y(page);
+    });
+  }
 
   test('example basket: the Example note, and Solana RPC read live with no balances', async ({ page }) => {
     await openWallet(page, 'example-basket', liveExample());

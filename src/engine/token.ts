@@ -9,7 +9,7 @@
 import { ATTRIBUTION, PoolActivity, type CurvePoint, type MinReceived, type Reason, type RouteStep, type SourceHealth, type Tile, type TokenDetail, type Unknown } from '@/contracts';
 import { SELLS_IN_FULL_LINE, creatorIsHigh, poolIsNew, top10IsHigh } from '@/contracts/rules';
 import { usdOf } from './amounts';
-import { bestPool, curvePlan, exitDoorOf, probeRaw, type DoorSample } from './classify';
+import { bestPool, curvePlan, exitDoorOf, idlePool, poolMoneyForSale, probeRaw, type DoorSample } from './classify';
 import { EXAMPLE_LABEL } from './example-basket';
 import { errorReason, feeEstimatesOf, freshnessOf, holdingOf, iso, quoteOutUsd } from './report';
 import type { CgInfo, CgPoolMeta, CoinGecko } from './sources/coingecko';
@@ -109,7 +109,8 @@ export async function tokenDetailOf(
   const holding = holdingNow();
   const [info, routePool] = await Promise.all([deps.cg.tokenInfo(r.mint, deadline), poolForPage(deps.cg, r, deadline)]);
   const now = deps.now();
-  const tiles = tilesOf(info.ok ? info.value : null, info.ok ? null : errorReason(info.error), routePool, now);
+  const liquidity = r.totalReserve && Number.isFinite(r.totalReserve.usd) && r.totalReserve.usd >= 0 ? r.totalReserve.usd : null;
+  const tiles = tilesOf(info.ok ? info.value : null, info.ok ? null : errorReason(info.error), routePool, now, liquidity);
   const reasons: Reason[] = [...holding.reasons];
   const say = (code: string, tone: Reason['tone'], text: string, source: Reason['source'], at: number) => {
     if (reasons.length < 10 && !reasons.some((x) => x.code === code)) reasons.push({ code, tone, text, source, at: iso(at) });
@@ -227,13 +228,21 @@ export function poolActivityOf(r: Pick<Row, 'mint' | 'topPools'>): TokenDetail['
   return parsed.success ? parsed.data : null;
 }
 
-function tilesOf(info: CgInfo | null, infoError: Unknown['reason'] | null, pool: CgPoolMeta | null, now: number): Tile[] {
+/**
+ * The six tiles. A pool that claims money but did not trade (idlePool) shows what a sale could reach in it instead of
+ * its paper reserve: never more than the token's liquidity, the same figure as the wallet's line and Check.
+ */
+function tilesOf(info: CgInfo | null, infoError: Unknown['reason'] | null, pool: CgPoolMeta | null, now: number, liquidityUsd: number | null): Tile[] {
   const cg = (value: number | null, at: number | undefined, missing: Unknown['reason'] = 'not_listed'): Tile['value'] =>
     value !== null && at !== undefined && Number.isFinite(value) ? { value, source: 'coingecko', at: iso(at) } : { value: null, reason: infoError ?? missing, source: 'coingecko' };
   const poolValue = (v: number | null): Tile['value'] => (pool && v !== null ? { value: v, source: 'coingecko', at: iso(pool.at) } : { value: null, reason: 'not_listed', source: 'coingecko' });
   const ageHours = poolAgeHours(pool?.createdAt, now);
+  const idle = idlePool(pool);
+  const poolSize: Tile = idle
+    ? { id: 'pool_size', label: 'Pool size', value: poolValue(poolMoneyForSale(pool!.reserveUsd, liquidityUsd)), unit: 'usd', idle: true }
+    : { id: 'pool_size', label: 'Pool size', value: poolValue(pool?.reserveUsd ?? null), unit: 'usd' };
   return [
-    { id: 'pool_size', label: 'Pool size', value: poolValue(pool?.reserveUsd ?? null), unit: 'usd' },
+    poolSize,
     { id: 'volume_24h', label: '24h volume', value: poolValue(pool?.volume24hUsd ?? null), unit: 'usd' },
     { id: 'pool_age', label: 'Pool age', value: poolValue(ageHours), unit: 'hours' },
     { id: 'holders', label: 'Holders', value: cg(info?.holders ?? null, info?.at), unit: 'count' },

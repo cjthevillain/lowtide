@@ -17,6 +17,7 @@ import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHea
 import { formatUtc } from "@/lib/format";
 import { api, keys } from "@/components/app/data/api";
 import { useSession } from "@/components/app/data/session";
+import { clearMintRedirect, mintRedirectedTo } from "@/components/app/data/mint-redirect";
 import { load, peek, useResource } from "@/components/app/data/store";
 import { useWalletResource } from "@/components/app/data/wallet";
 import {
@@ -38,13 +39,14 @@ import { useIsDesktop, useIsTablet, useIsWide } from "@/components/app/ui/motion
 import { useMountedOnce } from "@/components/app/ui/lazy";
 import { Skeleton, TokenLogo, buttonClass } from "@/components/app/ui/primitives";
 
+/** `mint` as in the link: a token address, or text that is not one (the page says so under the field). */
 type Search = { mint?: string; usd?: number };
 
 export const Route = createFileRoute("/_app/check")({
   validateSearch: (s: Record<string, unknown>): Search => {
-    const mint = typeof s.mint === "string" && isSolanaAddress(s.mint) ? s.mint : undefined;
+    const mint = typeof s.mint === "string" && s.mint.trim() ? s.mint.trim().slice(0, 100) : undefined;
     const usd = Number(s.usd);
-    return { mint, usd: mint && usd > 0 && usd <= MAX_USD ? Math.round(usd * 100) / 100 : undefined };
+    return { mint, usd: mint && isSolanaAddress(mint) && usd > 0 && usd <= MAX_USD ? Math.round(usd * 100) / 100 : undefined };
   },
   head: () => ({ meta: [{ title: "Check before you buy · Lowtide" }] }),
   component: CheckPage,
@@ -57,7 +59,10 @@ const TITLE = "Check before you buy";
 const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
 
 function CheckPage() {
-  const { mint, usd } = Route.useSearch();
+  const { mint: asked, usd } = Route.useSearch();
+  // A link whose mint is not a Solana address: the starting screen, with the error under the field.
+  const mint = asked && isSolanaAddress(asked) ? asked : undefined;
+  const badMint = asked && !mint ? asked : null;
   const navigate = useNavigate({ from: "/check" });
   const desktop = useIsDesktop();
   const wide = useIsWide();
@@ -83,6 +88,10 @@ function CheckPage() {
   const [sources, setSources] = useState(false);
   const sourcesMounted = useMountedOnce(sources);
   const openSources = () => setSources(true);
+  // A token address opened as a wallet was sent here: say so on this visit, until the next check or navigation.
+  const [redirectNote, setRedirectNote] = useState(() => mintRedirectedTo());
+  useEffect(() => clearMintRedirect(), []);
+  if (redirectNote !== null && (redirectNote !== mint || usd !== undefined)) setRedirectNote(null);
 
   const check = result.data;
   // "Recently checked": each result that comes back is kept on this device (the last three).
@@ -205,6 +214,7 @@ function CheckPage() {
       onPaste={(m) => pick(m, "field")}
       checking={checking}
       known={atHand}
+      invalid={badMint}
     />
   );
 
@@ -256,6 +266,15 @@ function CheckPage() {
         ) : null}
       </header>
       <SourceHealthSlot />
+      {redirectNote !== null && !start ? (
+        // As wide as the column under it (the left one from 1024 px).
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+          <p className="flex items-start gap-3 rounded-tile bg-accent-tint px-4 py-3 text-callout text-fg-1" data-testid="mint-note">
+            <Icon name="info" size={20} className="mt-0.5 shrink-0 text-accent" />
+            That&apos;s a token address, not a wallet, so here it is in Check.
+          </p>
+        </div>
+      ) : null}
       {start ? (
         startScreen
       ) : (

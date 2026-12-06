@@ -1,5 +1,5 @@
 /**
- * "Connect wallet": the button the start page, the sidebar and the sell sheet use, and the landing nav can import.
+ * "Connect wallet": the button the start page and the sidebar use, and the landing nav can import.
  * It carries no wallet code: the first tap loads it (see wallet/connect.ts). Once a wallet connects, the default is to
  * open that wallet's report. Connecting reads the address only.
  */

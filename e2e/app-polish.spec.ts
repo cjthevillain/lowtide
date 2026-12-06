@@ -5,8 +5,8 @@
  */
 import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { exampleReport, tokenDetail, walletReport, watchConfig } from './app-data';
-import { mockToken, mockWallet } from './app-mock';
+import { exampleReport, marketLists, tokenDetail, walletReport, watchConfig } from './app-data';
+import { mockMarketLists, mockToken, mockWallet } from './app-mock';
 import { mockWatchApi } from './watch-mock';
 import { EXAMPLE_LABEL } from '../src/engine/example-basket';
 import type { Reason, Tile, TokenDetail, WalletReport } from '../src/contracts';
@@ -268,10 +268,11 @@ test.describe('token page: no trades, no repeats', () => {
       said('pool_size', 'neutral', 'The biggest pool still holds $12,000.'),
       said('small_sale_routes', 'neutral', 'A smaller sale, 1% of the bag, does find a route: it pays $3.90.', 'jupiter'),
     ];
+    d.holding.biggestPoolReserveUsd = { value: 12_000, source: 'coingecko', at: AT };
     d.reasons = [...d.holding.reasons];
     await openToken(page, d, r);
     await expect(page.getByTestId('status-card')).toContainText('No buyers right now');
-    await expect(page.getByTestId('status-body')).toHaveText('No sell route came back. The biggest pool still holds $12,000. The price on screen is the last trade, not an offer.');
+    await expect(page.getByTestId('status-body')).toHaveText('No sell route came back for Ted Crypto. Its biggest pool still holds $12K. The price on screen is the last trade, not an offer.');
     const see = page.getByTestId('what-we-see');
     await expect(see.getByRole('listitem')).toHaveText(['A smaller sale, 1% of the bag, does find a route: it pays $3.90.']);
   });
@@ -334,6 +335,155 @@ test.describe('example label', () => {
       await expect(page.getByTestId('sidebar-wallet')).toContainText('Example basket');
       await expect(page.getByTestId('sidebar-wallet')).toContainText('Example amounts');
       await expect(page.getByTestId('sidebar-wallet')).not.toContainText('Labelled example');
+    }
+  });
+});
+
+// ---------------------------------------------------------------- not tradable, and a pool nobody traded
+
+/**
+ * TEST DATA in the shape seen live: a token Jupiter does not trade, whose one pool claims $600,695 at the last price
+ * but traded nothing in 24 hours, in a token CoinGecko gives $22.93 of liquidity. One figure, $22.93, on every screen.
+ */
+function paperTed(): { r: WalletReport; d: TokenDetail } {
+  const r = walletReport();
+  const h = r.holdings.find((x) => x.token.symbol === 'TED')!;
+  if (h.quote.kind === 'no_route') h.quote.noRouteReason = 'not_tradable';
+  h.biggestPoolReserveUsd = { value: 600_694.92, source: 'coingecko', at: r.snapshotAt };
+  h.liquidityUsd = { value: 22.93, source: 'coingecko', at: r.snapshotAt };
+  h.biggestPoolIdle = true;
+  h.biggestPoolVolume24hUsd = { value: 0, source: 'coingecko', at: r.snapshotAt };
+  h.reasons = [
+    said('no_route', 'bad', 'No route came back for a sale of this size right now.', 'jupiter'),
+    said('pool_size', 'neutral', 'The biggest pool still holds $22.93.'),
+  ];
+  const d = tokenDetail(r, 'TED');
+  d.reasons = [...d.holding.reasons];
+  d.tiles = [
+    { id: 'pool_size', label: 'Pool size', value: { value: 22.93, source: 'coingecko', at: AT }, unit: 'usd', idle: true },
+    tile('volume_24h', '24h volume', 0, 'usd'),
+    tile('pool_age', 'Pool age', 900, 'hours'),
+    tile('holders', 'Holders', 21, 'count'),
+    tile('top10_holders', 'Top 10 holders', 40, 'pct'),
+    tile('creator_share', 'Creator share', 2, 'pct'),
+  ];
+  return { r, d };
+}
+
+const PAPER_WORDS =
+  'Jupiter marks Ted Crypto as not tradable, so no sell quote came back. Its biggest pool holds $22.93, and nobody traded there in the last 24 hours.';
+
+test.describe('a token Jupiter does not trade, with a pool nobody traded', () => {
+  test('the wallet line, the status card and the Pool size tile say it with one figure', async ({ page, errors }, info) => {
+    const { r, d } = paperTed();
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    const line = page.getByTestId('what-we-see').getByTestId('see-line').first();
+    await expect(line).toHaveText(PAPER_WORDS);
+    await expect(line).toHaveAttribute('data-tone', 'down');
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+    await openToken(page, d, r);
+    await expect(page.getByTestId('status-card')).toContainText('No buyers right now');
+    await expect(page.getByTestId('status-body')).toHaveText(`${PAPER_WORDS} The price on screen is the last trade, not an offer.`);
+    const size = page.getByTestId('tiles').locator('[data-tile="pool_size"]');
+    await expect(size.locator('dd').first()).toHaveText('$22.93');
+    await expect(size.getByTestId('tile-idle')).toHaveText('No trades in 24 h');
+    await expect(size.getByTestId('tile-idle')).toHaveCSS('font-size', '13px');
+    // The paper figure is nowhere, and neither is the row's own "no route" or pool line.
+    await expect(page.locator('main')).not.toContainText('$601K');
+    await expect(page.locator('main')).not.toContainText('600,6');
+    await expect(page.locator('main')).not.toContainText('No route came back');
+    if (info.project.name === 'mobile') {
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        // Two lines at most for "No trades in 24 h" in the three-column tiles, and the tiles keep one height.
+        expect((await size.getByTestId('tile-idle').boundingBox())!.height).toBeLessThanOrEqual(33);
+        // The tiles in its row keep one height.
+        const row = await page.getByTestId('tiles').locator('[data-tile]').evaluateAll((els) => {
+          const top = Math.round(els[0]!.getBoundingClientRect().top);
+          return els.filter((e) => Math.round(e.getBoundingClientRect().top) === top).map((e) => Math.round(e.getBoundingClientRect().height));
+        });
+        expect(row.length).toBeGreaterThan(1);
+        expect(new Set(row).size).toBe(1);
+        expect(await sideways(page)).toBe(0);
+      }
+    }
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('only a few cents traded: the line says how much', async ({ page }) => {
+    const { r, d } = paperTed();
+    const h = r.holdings.find((x) => x.token.symbol === 'TED')!;
+    h.biggestPoolVolume24hUsd = { value: 0.42, source: 'coingecko', at: r.snapshotAt };
+    d.holding.biggestPoolVolume24hUsd = h.biggestPoolVolume24hUsd;
+    await openToken(page, d, r);
+    await expect(page.getByTestId('status-body')).toContainText('Its biggest pool holds $22.93, and only $0.42 traded there in the last 24 hours.');
+  });
+});
+
+// ---------------------------------------------------------------- How we calculate at the phone foot
+
+test.describe('How we calculate at the foot of every app page', () => {
+  test('below 1024 px: above the Appearance row, 4 px apart, in the row’s lane; links to /how', async ({ page, errors }, info) => {
+    test.skip(info.project.name !== 'mobile', 'below 1024 px only');
+    test.setTimeout(90_000);
+    await mockWallet(page, TEST_WALLET, walletReport());
+    await mockToken(page, mintOf('TED'), tokenDetail(walletReport(), 'TED'));
+    await mockMarketLists(page, marketLists());
+    await mockWatchApi(page, { config: watchConfig() });
+    const pages: [string, string][] = [
+      [`/w/${TEST_WALLET}`, 'hero-value'],
+      [`/w/${TEST_WALLET}/t/${mintOf('TED')}`, 'token-view'],
+      [`/w/${TEST_WALLET}/holdings`, 'foot-how'],
+      ['/check', 'ask-card'],
+      ['/watch', 'appearance-row'],
+    ];
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width: width!, height: height! });
+      for (const [path, ready] of pages) {
+        await page.goto(path);
+        await expect(page.getByTestId(ready).locator('visible=true').first(), path).toBeVisible();
+        const link = page.getByTestId('foot-how');
+        await expect(link, path).toBeVisible();
+        await expect(link).toHaveText('How we calculate');
+        await expect(link).toHaveAttribute('href', '/how');
+        await expect(link).toHaveCSS('font-size', '15px');
+        await expect(link).toHaveCSS('font-weight', '600');
+        expect(await link.locator('svg').getAttribute('width')).toBe('18');
+        const l = (await link.boundingBox())!;
+        const row = (await page.getByTestId('appearance-row').boundingBox())!;
+        expect(Math.round(l.height), path).toBeGreaterThanOrEqual(44);
+        expect(Math.round(row.y - (l.y + l.height)), `${path}: 4 px above the row`).toBe(4);
+        expect(Math.round(l.x), `${path}: the row's 16 px lane`).toBe(Math.round(row.x));
+        expect(Math.round(row.x)).toBe(16);
+        expect(await sideways(page)).toBe(0);
+      }
+    }
+    // On the page it links to, it is not there.
+    await page.goto('/how');
+    await expect(page.getByTestId('appearance-row')).toBeVisible();
+    await expect(page.getByTestId('foot-how')).toHaveCount(0);
+    // It opens How we calculate.
+    await page.goto('/check');
+    await page.getByTestId('foot-how').click();
+    await expect(page).toHaveURL(/\/how$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('from 1024 px: not at the foot (the sidebar has it)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'from 1024 px');
+    await mockWallet(page, TEST_WALLET, walletReport());
+    for (const width of [1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/w/${TEST_WALLET}`);
+      await expect(page.getByTestId('hero-value').locator('visible=true').first()).toBeVisible();
+      await expect(page.getByTestId('foot-how')).toBeHidden();
+      await expect(page.getByRole('complementary', { name: 'Sidebar' }).getByRole('link', { name: 'How we calculate' })).toBeVisible();
     }
   });
 });

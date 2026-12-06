@@ -4,7 +4,7 @@
  * "$500 in, $460 back, if the price stays the same". Jupiter's quotes already net out pool fees and, for Token-2022
  * tokens, the transfer fee, so a fee charged on the way in and again on the way out shows up in the result.
  */
-import { ATTRIBUTION, ROUND_TRIP_ASSUMPTION_TEXT, type QuoteOutcome, type Reason, type RoundTripCheck, type RoundTripRow, type TokenRef } from '@/contracts';
+import { ATTRIBUTION, NOT_TRADABLE_WORDS, ROUND_TRIP_ASSUMPTION_TEXT, type QuoteOutcome, type Reason, type RoundTripCheck, type RoundTripRow, type TokenRef } from '@/contracts';
 import { ROUND_TRIP_SIZES_USD } from '@/contracts/rules';
 import { unitsOf, usdOf } from './amounts';
 import { errorReason, iso } from './report';
@@ -105,8 +105,20 @@ export async function roundTripOf(
       at,
     });
   }
-  if (sel.buy.kind === 'no_route') reasons.push({ code: 'no_buy_route', tone: 'bad', text: 'No route to buy this token right now.', source: 'jupiter', at });
-  if (sel.sell.kind === 'no_route') reasons.push({ code: 'no_sell_route', tone: 'bad', text: 'Nothing comes back: no route to sell it straight back right now.', source: 'jupiter', at });
+  // Jupiter's TOKEN_NOT_TRADABLE says it does not trade the token at all, not that it found no route for this size.
+  const notTradable = (q: QuoteOutcome) => q.kind === 'no_route' && q.noRouteReason === 'not_tradable';
+  if (sel.buy.kind === 'no_route') {
+    reasons.push({ code: 'no_buy_route', tone: 'bad', text: notTradable(sel.buy) ? NOT_TRADABLE_WORDS.buy : 'No route to buy this token right now.', source: 'jupiter', at });
+  }
+  if (sel.sell.kind === 'no_route') {
+    reasons.push({
+      code: 'no_sell_route',
+      tone: 'bad',
+      text: notTradable(sel.sell) ? NOT_TRADABLE_WORDS.sellBack : 'Nothing comes back: no route to sell it straight back right now.',
+      source: 'jupiter',
+      at,
+    });
+  }
   if (inp.transferBps && inp.transferBps > 0) {
     reasons.push({
       code: 'transfer_fee',

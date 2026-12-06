@@ -250,6 +250,33 @@ describe('action POST: check a wallet', () => {
     expect(action.icon).toBe(`${O}/api/og/site-square`);
   });
 
+  it('a token mint or a token account is not a wallet: an Actions error body with the plain line, and no report', async () => {
+    // TEST DATA: the address's own account as the RPC describes it (an 82-byte mint, a 165-byte token account).
+    const engineFor = (space: number) =>
+      createEngine({
+        config: { coingeckoKey: 'test', offline: false, rpcUrl: 'https://rpc.test', jupiterBase: 'https://jup.test' },
+        fetch: async (_url: string, init?: RequestInit) => {
+          const { method } = JSON.parse(String(init?.body)) as { method: string };
+          const ctx = { context: { slot: 1 } };
+          const own = { owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', space, lamports: 1, executable: false, data: ['', 'base64'] };
+          const result =
+            method === 'getMultipleAccounts' ? { ...ctx, value: [own] } : method === 'getBalance' ? { ...ctx, value: 0 } : method === 'getTokenAccountsByOwner' ? { ...ctx, value: [] } : null;
+          return new Response(JSON.stringify(result ? { result } : { error: 'not in this test' }), { status: result ? 200 : 500, headers: { 'content-type': 'application/json' } });
+        },
+      });
+    const ask = async (space: number) => {
+      const engine = engineFor(space);
+      return errorOf(await postCheck(post('/api/actions/check', { account: TEST_WALLET }), deps((a, o) => engine.wallet(a, o))), 422);
+    };
+    const mint = await ask(82);
+    expect(mint.message).toBe("That's a token address, not a wallet. Paste a wallet address to see how real it is.");
+    expect(mint.error).toMatchObject({ code: 'not_a_wallet', isMint: true });
+    const account = await ask(165);
+    expect(account.message).toBe("That's not a wallet address. Check it and paste again.");
+    expect(account.error).toMatchObject({ code: 'not_a_wallet', isMint: false });
+    expectPlainCopy(mint);
+  });
+
   it('with live data off (CI), the engine’s 503 comes back as the spec’s error body', async () => {
     const engine = createEngine({ config: { offline: true } });
     const d = deps((a, o) => engine.wallet(a, o));

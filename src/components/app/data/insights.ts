@@ -4,7 +4,17 @@
  * status, 24h change, cross-check and biggest pool). Every sentence follows the design's templates exactly; none
  * of them gives advice.
  */
-import { CROSS_CHECK_PROBE_USD, GAP_LABEL, STATUS_LABEL, type Holding, type StatusPill, type WalletReport } from "@/contracts/client";
+import {
+  CROSS_CHECK_PROBE_USD,
+  GAP_LABEL,
+  IDLE_NOBODY_BELOW_USD,
+  NOT_TRADABLE_WORDS,
+  STATUS_LABEL,
+  idlePoolWords,
+  type Holding,
+  type StatusPill,
+  type WalletReport,
+} from "@/contracts/client";
 import { centsAddingUpTo, formatUsd, formatUsdCompact, moneyShown, pctRealWhole, toCents } from "@/lib/format";
 import { listRows, toneOf, type Tone } from "./report";
 
@@ -60,8 +70,32 @@ export function gapTone(s: StatusPill): Tone {
   return toneOf(s);
 }
 
-const TONE_RANK: Record<Tone, number> = { up: 0, neutral: 1, warn: 2, down: 3 };
-const worst = (rows: Holding[]): Holding => rows.reduce((w, h) => (TONE_RANK[gapTone(h.status)] > TONE_RANK[gapTone(w.status)] ? h : w));
+/** The sale kinds the merged row counts, in its words. Not tradable is No buyers already (its status). */
+const GROUP_KIND: Partial<Record<StatusPill, string>> = { sells_in_full: "sell in full", price_slips: "price slips", no_buyers: "no buyers", dead: "dead" };
+/** The kinds where nothing sells: the merged row always counts these, unless one of them is the majority. */
+const NO_SALE: StatusPill[] = ["no_buyers", "dead"];
+
+/**
+ * The second line and the bar colour of the merged row, from its mix of statuses, never from its worst one:
+ *  - all the same status: that status's words ("Sell in full, small slips" when every token sells in full);
+ *  - mixed: "Mostly {majority}", or "Mixed" when no status has the most on its own, then each other kind where nothing
+ *    sells with its count: "Mostly sell in full · 1 no buyers · 1 dead";
+ *  - the bar takes the majority's tone (none for "Mixed": neutral).
+ */
+export function groupWords(tokens: Holding[]): { reason: string; tone: Tone } {
+  const first = tokens[0]!.status;
+  if (tokens.every((h) => h.status === "sells_in_full")) return { reason: "Sell in full, small slips", tone: gapTone("sells_in_full") };
+  if (tokens.every((h) => statusWords(h.status) === statusWords(first))) return { reason: statusWords(first), tone: gapTone(first) };
+  const counts = new Map<StatusPill, number>();
+  for (const h of tokens) if (GROUP_KIND[h.status]) counts.set(h.status, (counts.get(h.status) ?? 0) + 1);
+  const most = Math.max(0, ...counts.values());
+  const leaders = [...counts].filter(([, n]) => n === most).map(([status]) => status);
+  const majority = leaders.length === 1 ? leaders[0]! : null;
+  const others = NO_SALE.filter((status) => status !== majority && counts.get(status))
+    .map((status) => ` · ${counts.get(status)} ${GROUP_KIND[status]}`)
+    .join("");
+  return { reason: `${majority ? `Mostly ${GROUP_KIND[majority]}` : "Mixed"}${others}`, tone: majority ? gapTone(majority) : "neutral" };
+}
 
 /** A row loses money, gains (sells above the screen price) or comes to $0.00. */
 export type GapKind = "loss" | "gain" | "zero";
@@ -88,7 +122,8 @@ export const GAP_OWN_ROWS = 3;
 
 /**
  * The gap by token: the rows in the totals, biggest loss first (to the cent; equal amounts: bigger on screen first);
- * the top three get their own rows and the rest share one (a single leftover token keeps its own row). Each row shows its net amount, and the rows add up to the summary's
+ * the top three get their own rows and the rest share one (a single leftover token keeps its own row), worded by its
+ * mix (groupWords). Each row shows its net amount, and the rows add up to the summary's
  * gap (on screen minus if sold now) to the cent. `gapUsd` is that gap; `anyLoss` is false when no row loses money.
  */
 export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number; anyLoss: boolean } {
@@ -115,22 +150,14 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number;
   const top = Math.max(0, ...lost);
   const rows = groups.map((g, i): GapRow => {
     const merged = g.length > 1;
-    const w = worst(g);
-    const allSame = g.every((h) => statusWords(h.status) === statusWords(g[0]!.status));
-    const reason = !merged
-      ? statusWords(g[0]!.status)
-      : g.every((h) => h.status === "sells_in_full")
-        ? "Sell in full, small slips"
-        : allSame
-          ? statusWords(g[0]!.status)
-          : statusWords(w.status);
+    const { reason, tone } = merged ? groupWords(g) : { reason: statusWords(g[0]!.status), tone: gapTone(g[0]!.status) };
     return {
       key: merged ? "rest" : g[0]!.token.mint,
       tokens: g,
       merged,
       name: g.map((h) => h.token.name).join(", "),
       reason,
-      tone: gapTone(w.status),
+      tone,
       lossUsd: cents[i]! / 100,
       kind: cents[i]! > 0 ? "loss" : cents[i]! < 0 ? "gain" : "zero",
       sharePct: cents[i]! > 0 ? shares[i]! : null,
@@ -149,6 +176,47 @@ export type Sentence = { key: "biggest_gap" | "change_24h" | "cross_check"; tone
 function poolMoney(v: number): string {
   if (v < 0.01) return "less than a cent";
   return v >= 1000 ? formatUsdCompact(v) : formatUsd(v);
+}
+
+/** The same figure for a tile or a pool row: "$22.93", "$40.4K", "Under $0.01". */
+export function poolFigure(v: number): string {
+  return v >= 0.01 && v < 1000 ? formatUsd(v) : formatUsdCompact(v);
+}
+
+/**
+ * What a sale could reach in the row's biggest pool: the pool's reserve, never more than the token's liquidity (what
+ * Check shows). A pool's reserve counts both of its tokens at the last price, so the pool of a token nobody buys can
+ * claim far more than a sale could get. Null when neither is known.
+ */
+export function poolForSale(h: Holding): number | null {
+  const reserve = h.biggestPoolReserveUsd?.value ?? null;
+  const liquidity = h.liquidityUsd?.value ?? null;
+  return reserve !== null && liquidity !== null ? Math.min(reserve, liquidity) : (reserve ?? liquidity);
+}
+
+/**
+ * Why a token with no route sells for nothing, in one or two sentences (the wallet's "What we see" line, the token
+ * page's status card):
+ *  - Jupiter does not trade it: "Jupiter marks {name} as not tradable, so no sell quote came back.";
+ *  - otherwise: "No sell route came back for {name}.";
+ *  - then its biggest pool when it did not trade in 24 hours: "Its biggest pool holds $22.93, and nobody traded there
+ *    in the last 24 hours." (or "only $0.42 traded there"), or else, for a route that found nothing: "Its biggest pool
+ *    still holds $X." (a Dead token's: "holds").
+ * The pool figure is poolForSale, the same number on every screen.
+ */
+export function noRouteWords(h: Holding): string {
+  const name = h.token.name;
+  const notTradable = h.quote.kind === "no_route" && h.quote.noRouteReason === "not_tradable";
+  const pool = poolForSale(h);
+  const first = notTradable ? NOT_TRADABLE_WORDS.sale(name) : `No sell route came back for ${name}.`;
+  let second: string | null = null;
+  if (pool !== null && h.biggestPoolIdle) {
+    const volume = h.biggestPoolVolume24hUsd?.value ?? null;
+    second = idlePoolWords("biggest", poolMoney(pool), volume !== null && volume >= IDLE_NOBODY_BELOW_USD ? formatUsd(volume) : null);
+  } else if (pool !== null && !notTradable) {
+    second = `Its biggest pool ${h.status === "dead" ? "holds" : "still holds"} ${poolMoney(pool)}.`;
+  }
+  return second ? `${first} ${second}` : first;
 }
 
 /** "A and B", "A". */
@@ -213,16 +281,7 @@ export function whatWeSee(report: WalletReport): Sentence[] {
   const top = first?.tokens[0] ?? null;
   if (first && top) {
     if (top.status === "no_buyers" || top.status === "dead") {
-      // Never more than the token's liquidity (what Check shows): a pool's reserve counts both of its tokens at the
-      // last price, so a pool of a token nobody buys can claim far more than a sale could get.
-      const reserve = top.biggestPoolReserveUsd?.value ?? null;
-      const liquidity = top.liquidityUsd?.value ?? null;
-      const pool = reserve !== null && liquidity !== null ? Math.min(reserve, liquidity) : (reserve ?? liquidity);
-      out.push({
-        key: "biggest_gap",
-        tone: "down",
-        text: `No sell route came back for ${top.token.name}.${pool !== null ? ` Its biggest pool holds ${poolMoney(pool)}.` : ""}`,
-      });
+      out.push({ key: "biggest_gap", tone: "down", text: noRouteWords(top) });
     } else {
       const pct = pctRealText(top);
       if (pct) out.push({ key: "biggest_gap", tone: "warn", text: `${top.token.name} is ${first.sharePct}% of the gap. Selling all of it gets ${pct} of the screen price.` });

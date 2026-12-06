@@ -8,7 +8,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STATUS_LABEL, WalletReport, type Holding } from '@/contracts';
 import { centsAddingUpTo, formatLoss, moneyShown } from '@/lib/format';
-import { change24h, countPills, gapRows, lossOf, pctRealText, wholeShares, whatWeSee } from './insights';
+import { change24h, countPills, gapRows, groupWords, lossOf, noRouteWords, pctRealText, wholeShares, whatWeSee } from './insights';
 
 
 const FIXTURE = path.resolve(import.meta.dirname, '../../../../fixtures/example-basket.json');
@@ -189,15 +189,15 @@ describe('where the gap comes from', () => {
     }
   });
 
-  it('a single token left after the top three keeps its own row; the merged row takes the worst status', () => {
+  it('a single token left after the top three keeps its own row; the merged row is worded by its mix, not its worst token', () => {
     const r = example();
     r.holdings = r.holdings.filter((h) => h.token.name !== 'Bonk' && h.token.name !== 'Wrapped SOL');
     expect(gapRows(r).rows.map((x) => x.merged)).toEqual([false, false, false, false]);
     const m = example();
     sellsAt(row(m, 'Bonk'), 90, 'price_slips');
     const merged = gapRows(m).rows.find((x) => x.merged)!;
-    expect(merged.tone).toBe('warn');
-    expect(merged.reason).toBe('Price slips as you sell');
+    expect(merged.reason).toBe('Mostly sell in full');
+    expect(merged.tone).toBe('up');
   });
 
   it('a sale that beats the screen is a gain (a negative loss), and a wallet where no row loses has no rows to draw', () => {
@@ -208,6 +208,52 @@ describe('where the gap comes from', () => {
     expect(lossOf(row(r, 'Jupiter'))).toBeCloseTo(-3.1, 2);
     expect(gapRows(r).anyLoss).toBe(false);
     expect(whatWeSee(r).map((s) => s.key)).not.toContain('biggest_gap');
+  });
+});
+
+describe('the merged row’s words', () => {
+  /** Rows of the given statuses (TEST DATA: only the status matters here). */
+  const rows = (...statuses: Holding['status'][]) => statuses.map((status) => ({ ...example().holdings[0]!, status }) as Holding);
+
+  it('all the same status keeps its words; all selling in full is "Sell in full, small slips"', () => {
+    expect(groupWords(rows('sells_in_full', 'sells_in_full'))).toEqual({ reason: 'Sell in full, small slips', tone: 'up' });
+    expect(groupWords(rows('price_slips', 'price_slips'))).toEqual({ reason: 'Price slips as you sell', tone: 'warn' });
+    expect(groupWords(rows('no_buyers', 'no_buyers'))).toEqual({ reason: 'No buyers right now', tone: 'down' });
+    expect(groupWords(rows('dead', 'dead'))).toEqual({ reason: 'Dead', tone: 'down' });
+  });
+
+  it('a mix names the majority, then counts each other kind where nothing sells', () => {
+    expect(groupWords(rows('sells_in_full', 'sells_in_full', 'no_buyers'))).toEqual({ reason: 'Mostly sell in full · 1 no buyers', tone: 'up' });
+    expect(groupWords(rows('sells_in_full', 'sells_in_full', 'sells_in_full', 'no_buyers', 'dead'))).toEqual({
+      reason: 'Mostly sell in full · 1 no buyers · 1 dead',
+      tone: 'up',
+    });
+    expect(groupWords(rows('price_slips', 'price_slips', 'sells_in_full', 'dead'))).toEqual({ reason: 'Mostly price slips · 1 dead', tone: 'warn' });
+    expect(groupWords(rows('no_buyers', 'no_buyers', 'no_buyers', 'dead', 'sells_in_full'))).toEqual({ reason: 'Mostly no buyers · 1 dead', tone: 'down' });
+    expect(groupWords(rows('dead', 'dead', 'no_buyers', 'no_buyers', 'no_buyers', 'dead', 'dead'))).toEqual({ reason: 'Mostly dead · 3 no buyers', tone: 'down' });
+    // Slips and selling in full are never counted on: only the kinds where nothing sells are.
+    expect(groupWords(rows('sells_in_full', 'sells_in_full', 'price_slips'))).toEqual({ reason: 'Mostly sell in full', tone: 'up' });
+  });
+
+  it('no single majority reads "Mixed", with the same counts and no colour of its own', () => {
+    expect(groupWords(rows('sells_in_full', 'no_buyers'))).toEqual({ reason: 'Mixed · 1 no buyers', tone: 'neutral' });
+    expect(groupWords(rows('sells_in_full', 'sells_in_full', 'price_slips', 'price_slips', 'no_buyers', 'dead'))).toEqual({
+      reason: 'Mixed · 1 no buyers · 1 dead',
+      tone: 'neutral',
+    });
+  });
+
+  it('SOL and USDC in a group with one token that has no buyers never read "No buyers right now" (test data)', () => {
+    const r = example();
+    // Ted Crypto (no buyers) joins Jupiter, Bonk and Wrapped SOL in the merged row once three tokens lose more.
+    sellsAt(row(r, 'Ted Crypto'), 0, 'no_buyers');
+    row(r, 'Ted Crypto').onScreenUsd = { ...row(r, 'Ted Crypto').onScreenUsd, value: 0.01 } as Holding['onScreenUsd'];
+    retotal(r);
+    const merged = gapRows(r).rows.find((x) => x.merged)!;
+    expect(merged.tokens.map((h) => h.token.name)).toContain('Wrapped SOL');
+    expect(merged.tokens.map((h) => h.token.name)).toContain('Ted Crypto');
+    expect(merged.reason).toBe('Mostly sell in full · 1 no buyers');
+    expect(merged.tone).toBe('up');
   });
 });
 
@@ -232,9 +278,9 @@ describe('what we see', () => {
       ted.biggestPoolReserveUsd = { value: v, source: 'coingecko', at };
       return whatWeSee(r)[0]!.text;
     };
-    expect(size(0.004)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds less than a cent.');
-    expect(size(12.4)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $12.40.');
-    expect(size(40_400)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $40.4K.');
+    expect(size(0.004)).toBe('No sell route came back for Ted Crypto. Its biggest pool still holds less than a cent.');
+    expect(size(12.4)).toBe('No sell route came back for Ted Crypto. Its biggest pool still holds $12.40.');
+    expect(size(40_400)).toBe('No sell route came back for Ted Crypto. Its biggest pool still holds $40.4K.');
   });
 
   it('the biggest pool never reads more than the token’s liquidity, the number Check shows (test data)', () => {
@@ -243,10 +289,41 @@ describe('what we see', () => {
     // A pool that counts 213 million unsold tokens at the last price, in a token CoinGecko gives $22.93 of liquidity.
     ted.biggestPoolReserveUsd = { value: 600_695, source: 'coingecko', at };
     ted.liquidityUsd = { value: 22.93, source: 'coingecko', at };
-    expect(whatWeSee(r)[0]!.text).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $22.93.');
+    expect(whatWeSee(r)[0]!.text).toBe('No sell route came back for Ted Crypto. Its biggest pool still holds $22.93.');
     // A pool below the token's liquidity keeps its own reserve.
     ted.biggestPoolReserveUsd = { value: 12.4, source: 'coingecko', at };
-    expect(whatWeSee(r)[0]!.text).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $12.40.');
+    expect(whatWeSee(r)[0]!.text).toBe('No sell route came back for Ted Crypto. Its biggest pool still holds $12.40.');
+  });
+
+  it('a token Jupiter does not trade, and a pool nobody traded, each say so; together, both sentences (test data)', () => {
+    const r = example();
+    const ted = row(r, 'Ted Crypto');
+    const q = ted.quote as Extract<Holding['quote'], { kind: 'no_route' }>;
+    ted.biggestPoolReserveUsd = { value: 600_695, source: 'coingecko', at };
+    ted.liquidityUsd = { value: 22.93, source: 'coingecko', at };
+    // Not tradable, the pool not idle: the one sentence.
+    ted.quote = { ...q, noRouteReason: 'not_tradable' };
+    ted.biggestPoolIdle = false;
+    expect(noRouteWords(ted)).toBe('Jupiter marks Ted Crypto as not tradable, so no sell quote came back.');
+    // Both: the two sentences together, with the capped pool figure.
+    ted.biggestPoolIdle = true;
+    ted.biggestPoolVolume24hUsd = { value: 0, source: 'coingecko', at };
+    expect(whatWeSee(r)[0]).toEqual({
+      key: 'biggest_gap',
+      tone: 'down',
+      text: 'Jupiter marks Ted Crypto as not tradable, so no sell quote came back. Its biggest pool holds $22.93, and nobody traded there in the last 24 hours.',
+    });
+    // Under a cent traded is nobody; from a cent up to the Dead line, the amount.
+    ted.biggestPoolVolume24hUsd = { value: 0.004, source: 'coingecko', at };
+    expect(noRouteWords(ted)).toMatch(/and nobody traded there in the last 24 hours\.$/);
+    ted.biggestPoolVolume24hUsd = { value: 0.42, source: 'coingecko', at };
+    expect(noRouteWords(ted)).toMatch(/Its biggest pool holds \$22\.93, and only \$0\.42 traded there in the last 24 hours\.$/);
+    // Idle, with a route that found nothing for this size.
+    ted.quote = { ...q, noRouteReason: 'no_route' };
+    expect(noRouteWords(ted)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $22.93, and only $0.42 traded there in the last 24 hours.');
+    // Neither: as before, with the pool's figure.
+    ted.biggestPoolIdle = false;
+    expect(noRouteWords(ted)).toBe('No sell route came back for Ted Crypto. Its biggest pool still holds $22.93.');
   });
 
   it('a wallet where every token sells in full: the biggest gap in %, and the test sales within a few %', () => {

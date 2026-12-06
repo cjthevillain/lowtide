@@ -33,6 +33,8 @@ export type StartProps = {
   onPaste: (mint: string) => void;
   checking: string | null;
   known: (mint: string) => TokenChoice | null;
+  /** The link's mint when it is not a Solana address: in the field, with the error under it. */
+  invalid?: string | null;
 };
 
 const ASK_NOTE = "Quotes only. Nothing is bought or signed here.";
@@ -75,7 +77,7 @@ function sortWallet(r: WalletReport): Holding[] {
 
 // ---------------------------------------------------------------- ask card and Recently checked
 
-function AskCard({ phone, recent, onPaste, checking, known, onCheck }: StartProps & { phone: boolean; recent: RecentCheck[] }) {
+function AskCard({ phone, recent, onPaste, checking, known, onCheck, invalid }: StartProps & { phone: boolean; recent: RecentCheck[] }) {
   return (
     <section aria-labelledby="ask-h" className={`flex flex-col rounded-card bg-surface-1 ${phone ? "gap-3 p-5" : "gap-4 p-6"}`} data-testid="ask-card">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -84,7 +86,7 @@ function AskCard({ phone, recent, onPaste, checking, known, onCheck }: StartProp
         </h2>
         {phone ? null : <p className="text-footnote text-fg-2">{ASK_NOTE}</p>}
       </div>
-      <MintForm onPick={onPaste} checking={checking} known={known} idPrefix="ask-mint" compact />
+      <MintForm key={invalid ?? ""} onPick={onPaste} checking={checking} known={known} idPrefix="ask-mint" compact invalid={invalid} />
       {phone ? <p className="text-center text-footnote text-fg-3">{ASK_NOTE}</p> : recent.length ? <RecentLine recent={recent} onCheck={onCheck} /> : null}
     </section>
   );

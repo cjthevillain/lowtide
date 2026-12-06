@@ -7,7 +7,7 @@ export function ProtectSheet({ open, onClose }: { open: boolean; onClose: () => 
     <Sheet open={open} onClose={onClose} title="How we protect you" testId="protect-sheet">
       <ProtectList
         yes={["Read your public balances", "Show a quote for you to review"]}
-        no={["Move tokens without your signature", "Store an address you paste"]}
+        no={["Ask you to sign anything", "Store an address you paste"]}
       />
       <button type="button" onClick={onClose} className={buttonClass("primary", "control", "mt-2 w-full")}>
         Got it

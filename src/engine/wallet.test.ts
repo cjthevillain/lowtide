@@ -162,6 +162,9 @@ describe('a wallet report from fake sources (test data)', () => {
       { account: testMint(105), mint: EMPTY_T22, symbol: null, tokenProgram: 'token_2022', lamports: '2074080', hasWithheldFees: true },
       { account: testMint(103), mint: EMPTY_SPL, symbol: null, tokenProgram: 'spl_token', lamports: '2039280', hasWithheldFees: false },
     ]);
+    // The rent back in USD at SOL's CoinGecko price (TEST DATA: $150).
+    expect(c.reclaimableUsd?.value).toBeCloseTo(((2_074_080 + 2_039_280) / 1e9) * 150, 9);
+    expect(c.reclaimableUsd).toMatchObject({ source: 'lowtide', from: ['solana_rpc', 'coingecko'] });
   });
 
   it('builds the share payload on the server: % real only, no amounts, no address', async () => {

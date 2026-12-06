@@ -27,6 +27,11 @@ export const ApiError = z.discriminatedUnion('code', [
     message: PlainText,
     source: ExternalSource,
     retryAfterSec: z.number().int().positive().nullable(),
+    /**
+     * CoinGecko only, when the cause is the server's key: none is set (`missing`) or CoinGecko turned it down
+     * (`rejected`). Asking again does not help until the key is fixed. Never the key itself. Since 6 Dec.
+     */
+    keyStatus: z.enum(['missing', 'rejected']).optional(),
   }),
   z.object({ code: z.literal('not_implemented'), message: PlainText, route: z.string().startsWith('/api/') }),
   /**

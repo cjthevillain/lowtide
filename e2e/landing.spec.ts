@@ -282,6 +282,7 @@ test.describe('landing (Sea glass)', () => {
     await form.getByRole('button', { name: 'See my real value' }).click();
     await expect(page).toHaveURL(new RegExp(`/check\\?mint=${delia}$`));
     await expect(page.getByTestId('token-info')).toBeVisible();
+    await expect(page.getByTestId('mint-note')).toHaveText("That's a token address, not a wallet, so here it is in Check.");
   });
 
   test('"Try the example" in the hero ask box opens the example basket', async ({ page }) => {
@@ -327,6 +328,23 @@ test.describe('landing (Sea glass)', () => {
     await expect(page.getByTestId('peek-value')).toHaveText(IF_SOLD);
     expect(unexpected(errors)).toEqual([]);
   });
+
+  for (const [mode, line] of [
+    ['no-key', "No CoinGecko API key is set, so prices can't load. The README shows how."],
+    ['bad-key', "CoinGecko didn't accept the API key, so prices can't load. Check .env.local."],
+  ] as const) {
+    test(`a local run with ${mode === 'no-key' ? 'no CoinGecko key' : 'a key CoinGecko turned down'} says so, with nothing to try again`, async ({ page, errors }) => {
+      await mockLanding(page, mode);
+      await page.goto('/');
+      const peek = page.getByTestId('peek');
+      await expect(peek).toContainText(line);
+      await expect(peek.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+      await expect(page.getByTestId('example-chip')).toHaveText('ExampleExample basket: needs an API key →');
+      await expect(page.getByTestId('peek-value')).toHaveText('Not available');
+      await expectNoSeriousA11y(page);
+      expect(unexpected(errors)).toEqual([]);
+    });
+  }
 
   test('when this connection is over the limit, the page says when to try again', async ({ page, errors }) => {
     await mockLanding(page, 'busy');

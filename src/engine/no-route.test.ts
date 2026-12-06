@@ -5,7 +5,7 @@
  */
 import bs58 from 'bs58';
 import { describe, expect, it } from 'vitest';
-import { RoundTripCheck, WalletReport, type Holding } from '@/contracts';
+import { NOT_TRADABLE_WORDS, RoundTripCheck, TokenDetail, WalletReport, type Holding } from '@/contracts';
 import { TEST_WALLET } from '@/contracts/test-factory';
 import { createEngine } from './engine';
 import { SPL_TOKEN_PROGRAM } from './sources/rpc';
@@ -110,5 +110,28 @@ describe('no sale: not tradable vs no route, and a pool with money on paper only
     const legs = c.value.rows.flatMap((row) => [row.buy, row.sell]).filter((q) => q?.kind === 'no_route');
     expect(legs.length).toBeGreaterThan(0);
     for (const q of legs) expect(q).toMatchObject({ noRouteReason: 'not_tradable' });
+    expect(c.value.reasons.find((x) => x.code === 'no_buy_route')?.text).toBe(NOT_TRADABLE_WORDS.buy);
+  });
+
+  it('the token page shows one pool figure for a pool that did not trade: what a sale can reach, flagged idle', async () => {
+    const t = await engine().token(PAPER, TEST_WALLET, { waitMs: 10_000 });
+    if (!t.ok) throw new Error(t.error.code);
+    expect(TokenDetail.safeParse(t.value).success).toBe(true);
+    const tile = t.value.tiles.find((x) => x.id === 'pool_size');
+    expect(tile).toMatchObject({ idle: true, value: { value: 22.93 } });
+    const quiet = await engine().token(QUIET, TEST_WALLET, { waitMs: 10_000 });
+    if (!quiet.ok) throw new Error(quiet.error.code);
+    const qt = quiet.value.tiles.find((x) => x.id === 'pool_size');
+    expect(qt?.idle).toBeUndefined();
+    expect(qt?.value.value).toBe(5000);
+  });
+
+  it('Check’s token info says the largest pool did not trade, with the same figure', async () => {
+    const i = await engine().tokenInfo(PAPER);
+    if (!i.ok) throw new Error(i.error.code);
+    expect(i.value.reasons.find((x) => x.code === 'pool_idle')?.text).toBe('Its largest pool holds $22.93, and nobody traded there in the last 24 hours.');
+    const q = await engine().tokenInfo(QUIET);
+    if (!q.ok) throw new Error(q.error.code);
+    expect(q.value.reasons.some((x) => x.code === 'pool_idle')).toBe(false);
   });
 });

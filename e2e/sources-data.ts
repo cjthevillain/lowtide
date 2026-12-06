@@ -86,6 +86,14 @@ export function liveLists(): MarketLists {
   return shiftTimes(m, m.at, 24);
 }
 
+/** Check's lists on a local run whose CoinGecko key is not set (`missing`) or was turned down (`rejected`). */
+export function keyProblemLists(keyStatus: 'missing' | 'rejected'): MarketLists {
+  const m = liveLists();
+  const line = keyStatus === 'missing' ? "No API key is set, so prices can't load." : "CoinGecko didn't accept the API key, so prices can't load.";
+  m.sourceHealth = [health('coingecko', 'down', line, { keyStatus, lastOkAt: null })];
+  return m;
+}
+
 /** A pasted token's info, read 10 s ago. */
 export function liveInfo(symbol = 'DELIA'): TokenInfo {
   const i = tokenInfo(symbol);

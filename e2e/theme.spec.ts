@@ -312,8 +312,11 @@ test.describe('light and dark', () => {
         const credit = credits[credits.length - 1]!.getBoundingClientRect();
         const row = document.querySelector('[data-testid="appearance-row"]')!.getBoundingClientRect();
         const bar = document.querySelector('nav[aria-label="Tabs"]')!.getBoundingClientRect();
-        const clearance = parseFloat(getComputedStyle(document.querySelector('.app-foot')!).paddingBottom);
-        return { scroll: document.documentElement.scrollHeight - window.innerHeight, rowBottom: row.bottom, foot: window.innerHeight - clearance, rowTop: row.top, creditBottom: credit.bottom, barTop: bar.top };
+        const appFoot = document.querySelector('.app-foot')!;
+        const clearance = parseFloat(getComputedStyle(appFoot).paddingBottom);
+        // The foot starts with "How we calculate", 4 px above the row.
+        const top = appFoot.getBoundingClientRect().top;
+        return { scroll: document.documentElement.scrollHeight - window.innerHeight, rowBottom: row.bottom, foot: window.innerHeight - clearance, rowTop: top, creditBottom: credit.bottom, barTop: bar.top };
       });
       expect(m.scroll, `${path}: no scrolling`).toBe(0);
       expect(Math.round(m.rowBottom), `${path}: the row ends a clearance above the screen's foot`).toBe(Math.round(m.foot));

@@ -25,9 +25,10 @@ const tokenAccount = (i: number, mint: string) => ({
 });
 const mintAccount = { owner: SPL_TOKEN_PROGRAM, lamports: 1_461_600, data: { program: 'spl-token', parsed: { type: 'mint', info: { decimals: 6, supply: '1000000000000', mintAuthority: null, freezeAuthority: null } } } };
 
-/** The address's own account as read with a one-byte slice at 165: none (a wallet), or an 82-byte SPL mint. */
+/** The address's own account as read with a one-byte slice at 165: none (a wallet), an 82-byte SPL mint or a token account. */
 const NO_ACCOUNT = null;
 const MINT_ACCOUNT = { owner: SPL_TOKEN_PROGRAM, space: 82, lamports: 1_461_600, executable: false, data: ['', 'base64'] };
+const TOKEN_ACCOUNT = { owner: SPL_TOKEN_PROGRAM, space: 165, lamports: 2_039_280, executable: false, data: ['', 'base64'] };
 
 /** A wallet holding `n` different tokens, each priced at $1. `own` is the address's own account. */
 function walletOf(n: number, calls: string[], own: unknown = NO_ACCOUNT, rpcDown = false) {
@@ -72,8 +73,8 @@ describe('a wallet with more tokens than one report carries', () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error).toMatchObject({ code: 'too_many_accounts', limit: WALLET_HOLDINGS_MAX, found: WALLET_HOLDINGS_MAX + 1 });
-    // The words stay the balances-down words until it has its own.
-    expect(r.error.message).toBe('We could not read the balances just now. Try again in a minute.');
+    // A size limit, not an outage, with the counts written out.
+    expect(r.error.message).toBe(`This wallet has ${WALLET_HOLDINGS_MAX + 1} token accounts, and Lowtide reads up to ${WALLET_HOLDINGS_MAX} on the public Solana RPC. It's a size limit, not an outage.`);
     expect(API_ERROR_STATUS[r.error.code]).toBe(422);
     expect(ApiErrorBody.safeParse({ error: r.error }).success).toBe(true);
     expect(calls.some((u) => u.startsWith('https://jup.test'))).toBe(false);
@@ -86,14 +87,26 @@ describe('a wallet with more tokens than one report carries', () => {
   });
 });
 
-describe('a token mint asked for as a wallet', () => {
-  it('is a 422 not_a_wallet with isMint, and no sell quote is asked', async () => {
+describe('a token mint or a token account asked for as a wallet', () => {
+  it('a mint is a 422 not_a_wallet with isMint and the Blink’s words, and no sell quote is asked', async () => {
     const calls: string[] = [];
     const r = await engineWith(walletOf(3, calls, MINT_ACCOUNT)).wallet(TEST_WALLET, { waitMs: 0 });
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error).toMatchObject({ code: 'not_a_wallet', isMint: true });
+    expect(r.error.message).toBe("That's a token address, not a wallet. Paste a wallet address to see how real it is.");
     expect(API_ERROR_STATUS[r.error.code]).toBe(422);
+    expect(ApiErrorBody.safeParse({ error: r.error }).success).toBe(true);
+    expect(calls.some((u) => u.startsWith('https://jup.test'))).toBe(false);
+  });
+
+  it('a token account is a 422 not_a_wallet without isMint', async () => {
+    const calls: string[] = [];
+    const r = await engineWith(walletOf(3, calls, TOKEN_ACCOUNT)).wallet(TEST_WALLET, { waitMs: 0 });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error).toMatchObject({ code: 'not_a_wallet', isMint: false });
+    expect(r.error.message).toBe("That's not a wallet address. Check it and paste again.");
     expect(ApiErrorBody.safeParse({ error: r.error }).success).toBe(true);
     expect(calls.some((u) => u.startsWith('https://jup.test'))).toBe(false);
   });
@@ -102,14 +115,6 @@ describe('a token mint asked for as a wallet', () => {
     const engine = engineWith(walletOf(3, [], MINT_ACCOUNT));
     const r = await engine.token(manyMint(0), TEST_WALLET);
     expect(!r.ok && r.error.code).toBe('not_a_wallet');
-  });
-
-  it('the Blink still reads it like a wallet, and the wallet API still says not_a_wallet after that', async () => {
-    const engine = engineWith(walletOf(3, [], MINT_ACCOUNT));
-    const blink = await engine.wallet(TEST_WALLET, { waitMs: 0, allowMint: true });
-    expect(blink.ok && blink.value.holdings.length).toBe(3);
-    const api = await engine.wallet(TEST_WALLET, { waitMs: 0 });
-    expect(!api.ok && api.error.code).toBe('not_a_wallet');
   });
 
   it('when the kind cannot be read, the address is read as a wallet, as before', async () => {

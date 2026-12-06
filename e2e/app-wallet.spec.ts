@@ -4,8 +4,8 @@
  */
 import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { apiError, emptyReport, exampleReport, marketLists, nothingQuotedReport, partialReport, retotal, slowReport, staleReport, statesReport, tokenDetail, tokenInfo, walletReport } from './app-data';
-import { mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from './app-mock';
+import { apiError, emptyReport, exampleReport, marketLists, nothingQuotedReport, partialReport, retotal, roundTrip, slowReport, staleReport, statesReport, tokenDetail, tokenInfo, walletReport } from './app-data';
+import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from './app-mock';
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from './app-motion';
 import { formatUsd, formatUsdWhole, pctRealWhole } from '../src/lib/format';
 import type { WalletReport } from '../src/contracts';
@@ -47,10 +47,15 @@ test.describe('start', () => {
     await mockToken(page, mintOf('JUP'), apiError.notAWallet);
     await mockTokenInfo(page, DELIA, tokenInfo('DELIA'));
     await mockMarketLists(page, marketLists());
+    const note = page.getByTestId('mint-note');
     const onCheck = async () => {
       await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}$`));
       await expect(page.getByTestId('token-info')).toBeVisible();
       await expect(page.getByTestId('empty-state')).toHaveCount(0);
+      // On the redirected visit only: why this is Check, under the title, not announced.
+      await expect(note).toHaveText("That's a token address, not a wallet, so here it is in Check.");
+      await expect(note).not.toHaveAttribute('role');
+      await expect(note).not.toHaveAttribute('aria-live');
     };
     // Pasted in the field: Check replaces the wallet URL, so Back returns to the field.
     await page.goto('/w');
@@ -64,6 +69,50 @@ test.describe('start', () => {
     await onCheck();
     await page.goto(`/w/${DELIA}/t/${mintOf('JUP')}`);
     await onCheck();
+    await expectNoSeriousA11y(page);
+    // The next check takes it away, and an ordinary visit to the same token never shows it.
+    await mockCheck(page, (usd: number) => roundTrip(usd));
+    await page.getByTestId('review').click();
+    await expect(page).toHaveURL(/usd=/);
+    await expect(note).toHaveCount(0);
+    await page.goto(`/check?mint=${DELIA}`);
+    await expect(page.getByTestId('token-info')).toBeVisible();
+    await expect(note).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('the mint note: an accent-tint row as wide as the column, the info icon in accent (test data)', async ({ page }, info) => {
+    const DELIA = mintOf('DELIA');
+    await mockWallet(page, DELIA, apiError.notAWallet);
+    await mockTokenInfo(page, DELIA, tokenInfo('DELIA'));
+    await page.goto(`/w/${DELIA}`);
+    const note = page.getByTestId('mint-note');
+    await expect(note).toBeVisible();
+    await expect(note).toHaveClass(/bg-accent-tint/);
+    await expect(note).toHaveCSS('font-size', '15px');
+    await expect(note.locator('svg')).toHaveClass(/text-accent/);
+    expect(await note.locator('svg').getAttribute('width')).toBe('20');
+    const n = (await note.boundingBox())!;
+    const col = (await page.getByRole('region', { name: 'Amount' }).boundingBox())!;
+    // Under the title, as wide as the column below it (the left column from 1024 px).
+    expect(Math.round(n.width)).toBe(Math.round(col.width));
+    expect(n.y + n.height).toBeLessThanOrEqual(col.y);
+    if (info.project.name === 'desktop') expect(n.width).toBeLessThanOrEqual(440);
+  });
+
+  test('another address that is not a wallet (a token account) says so, with Check another wallet (test data)', async ({ page, errors }) => {
+    // TEST DATA: the test key answered as a token account.
+    const account = TEST_WALLET;
+    await mockWallet(page, account, apiError.notAWalletAccount);
+    await page.goto(`/w/${account}`);
+    const state = page.getByTestId('empty-state');
+    await expect(state.getByRole('heading')).toHaveText("That's not a wallet address");
+    await expect(state).toContainText("It's a Solana address, but not one that holds tokens like a wallet. Check it and paste again.");
+    await expect(state.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/w/${account}$`));
+    await expectNoSeriousA11y(page);
+    await state.getByRole('link', { name: 'Check another wallet' }).click();
+    await expect(page).toHaveURL(/\/w$/);
     expect(errors).toEqual([]);
   });
 
@@ -75,7 +124,8 @@ test.describe('start', () => {
     await expect(page.getByTestId('research-stat')).toContainText('the middle wallet was 26.5% real');
     await page.getByRole('button', { name: 'How we protect you' }).click();
     const sheet = page.getByRole('dialog', { name: 'How we protect you' });
-    await expect(sheet).toContainText('Move tokens without your signature');
+    await expect(sheet).toContainText('Ask you to sign anything');
+    await expect(sheet).not.toContainText('without your signature');
     await expectNoSeriousA11y(page);
     await sheet.getByRole('button', { name: 'Got it' }).click();
     await expect(sheet).toBeHidden();
@@ -94,6 +144,24 @@ test.describe('wallet page without JavaScript', () => {
     await expect(line).toBeVisible();
     for (const [prop, value] of [['font-size', '15px'], ['line-height', '22px'], ['font-weight', '400'], ['text-align', 'center']]) await expect(line).toHaveCSS(prop!, value!);
     await expect(page.getByTestId('report-loading-words')).toBeHidden();
+  });
+
+  test('shows the header, If sold now, the line and the credit; no skeleton cards that never fill', async ({ page }) => {
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width: width!, height: height! });
+      await page.goto(`/w/${TEST_WALLET}`);
+      await expect(page.getByTestId('report-noscript')).toBeVisible();
+      await expect(page.getByText('If sold now', { exact: true }).first()).toBeVisible();
+      for (const card of await page.getByTestId('skeleton-card').all()) await expect(card).toBeHidden();
+      await expect(page.locator('main .lt-skeleton:visible')).toHaveCount(0);
+      const credit = page.locator('main').getByTestId('attribution');
+      await expect(credit).toBeVisible();
+      await expect(credit).toContainText('Powered by CoinGecko API');
+      await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', /coingecko\.com/);
+    }
   });
 });
 
@@ -115,7 +183,7 @@ test.describe('wallet report', () => {
     ).toBeVisible();
     await expect(summary).toContainText('Price slips as you sell');
     await expect(summary).toContainText('No buyers right now');
-    await expect(summary.getByTestId('fee-line')).toContainText('Network fee on top: about 0.000005 SOL per sale.');
+    await expect(summary.getByTestId('fee-line')).toContainText('Network fee on top: under $0.01 per sale.');
     await expect(visible(page, 'freshness')).toHaveAttribute('data-state', 'live');
     await expect(visible(page, 'freshness')).toContainText('Live · updated');
     await expect(page.getByTestId('example-label')).toHaveCount(0);
@@ -270,7 +338,10 @@ test.describe('wallet report', () => {
   test('a wallet with no tokens says so and still offers the clean-up (test data)', async ({ page }) => {
     await mockWallet(page, TEST_WALLET, emptyReport());
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(page.getByTestId('empty-state')).toContainText('No tokens here yet');
+    const state = page.getByTestId('empty-state');
+    await expect(state.getByRole('heading')).toHaveText('No tokens to price here');
+    await expect(state).toContainText('This address holds no tokens we can price. It may be new, emptied, or mistyped.');
+    await expect(state.getByRole('link', { name: 'Check another wallet' })).toHaveAttribute('href', '/w');
     await expect(page.getByTestId('cleanup-card')).toBeVisible();
     await expect(page.getByTestId('hero-value')).toHaveCount(0);
     await expectNoSeriousA11y(page);
@@ -281,8 +352,6 @@ test.describe('wallet report', () => {
     ['a source down (503)', apiError.jupiterDown, /Sell quotes are down right now.*This is not the same as no buyers/s, true],
     ['offline', 'network', /You seem to be offline/, true],
     ['our side failed (500)', apiError.internal, /Something went wrong/, true],
-    // More tokens than one report carries: the balances-down words until it has its own.
-    ['too many accounts (422)', apiError.tooManyAccounts, /Balances are down right now.*This is not the same as no buyers/s, true],
   ];
   for (const [name, reply, words, retry] of failures) {
     test(`a failed load reads as its own state: ${name}`, async ({ page, errors }) => {
@@ -293,6 +362,46 @@ test.describe('wallet report', () => {
       await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(retry ? 1 : 0);
       await expect(page.getByTestId('hero-value')).toHaveCount(0);
       await expect(page.getByText('No buyers', { exact: true })).toHaveCount(0);
+      await expectNoSeriousA11y(page);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  // Each in the neutral tone: the icon in fg-2 on the surface-3 circle, and no Try again (asking again changes nothing).
+  const states: [string, unknown, string, string, 'info' | 'warning', boolean][] = [
+    [
+      'too many accounts (422)',
+      apiError.tooManyAccounts,
+      'Too big to read here',
+      "This wallet has 2,803 token accounts, and Lowtide reads up to 500 on the public Solana RPC. It's a size limit, not an outage.",
+      'info',
+      true,
+    ],
+    ['no CoinGecko key (local run)', apiError.keyMissing, 'No CoinGecko API key', 'Prices need a CoinGecko API key. Add one to .env.local and restart. The README shows how.', 'info', false],
+    [
+      'a CoinGecko key turned down (local run)',
+      apiError.keyRejected,
+      "CoinGecko didn't accept the key",
+      'Check the key in .env.local. Demo and Pro keys go on different lines: the README shows which.',
+      'warning',
+      false,
+    ],
+  ];
+  for (const [name, reply, title, body, icon, another] of states) {
+    test(`a wallet that cannot be read says why: ${name}`, async ({ page, errors }) => {
+      await mockWallet(page, TEST_WALLET, reply);
+      await page.goto(`/w/${TEST_WALLET}`);
+      const state = page.getByTestId('empty-state');
+      await expect(state.getByRole('heading')).toHaveText(title);
+      await expect(state).toContainText(body);
+      await expect(state.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+      await expect(state.getByRole('link', { name: 'Check another wallet' })).toHaveCount(another ? 1 : 0);
+      const circle = state.locator('span').first();
+      await expect(circle).toHaveClass(/bg-surface-3/);
+      await expect(circle).toHaveClass(/text-fg-2/);
+      const iconPath = await state.locator('svg path').first().getAttribute('d');
+      expect(iconPath).toBe(icon === 'info' ? 'M12 11v5M12 8v.1' : 'M12 4 3 19h18z');
+      await expect(page.getByTestId('hero-value')).toHaveCount(0);
       await expectNoSeriousA11y(page);
       expect(errors).toEqual([]);
     });
@@ -537,28 +646,63 @@ test.describe('wallet report', () => {
     await expect(page.getByRole('button', { name: /^Share/ })).toHaveCount(0);
   });
 
-  test('the clean-up sheet: light clean-up, the deep option and a connect button for a pasted wallet', async ({ page }) => {
+  test('the network fee and the rent back in dollars at SOL’s price; in SOL when that price is not known (test data)', async ({ page }) => {
+    const r = walletReport();
+    // TEST DATA: the fixture's rent at a made-up SOL price of $200; a network fee of $0.034 a sale.
+    const c = r.cleanup as Extract<typeof r.cleanup, { emptyAccounts: number }>;
+    c.reclaimableUsd = { value: (Number(c.reclaimableLamports) / 1e9) * 200, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: r.snapshotAt };
+    r.totals.fees.networkFeePerSaleUsd = { value: 0.034, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: r.snapshotAt };
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(visible(page, 'fee-line')).toContainText('Network fee on top: about $0.03 per sale.');
+    const closable = c.accounts!.filter((a) => !a.hasWithheldFees).reduce((s, a) => s + Number(a.lamports), 0);
+    const money = (lamports: number) => `$${((lamports / 1e9) * 200).toFixed(2)}`;
+    await expect(page.getByTestId('cleanup-card')).toContainText(`About ${money(Number(c.reclaimableLamports))} back`);
+    await page.getByTestId('cleanup-card').click();
+    // The sheet's line counts the accounts a plain close can close (the one holding fees is left out).
+    await expect(page.getByTestId('cleanup-back')).toHaveText(`Close 2 empty accounts · about ${money(closable)} back`);
+    await page.keyboard.press('Escape');
+    // No SOL price: the SOL words, as before.
+    const sol = walletReport();
+    sol.totals.fees.networkFeePerSaleUsd = { value: null, reason: 'no_price', source: 'coingecko' };
+    sol.totals.fees.networkFeeUsd = { value: null, reason: 'no_price', source: 'coingecko' };
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await mockWallet(page, TEST_WALLET, sol);
+    await page.reload();
+    await expect(visible(page, 'fee-line')).toContainText('Network fee on top: about 0.000005 SOL per sale.');
+    await expect(page.getByTestId('cleanup-card')).toContainText('SOL back');
+  });
+
+  test('the clean-up sheet shows the empty accounts and never asks to sign', async ({ page }) => {
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
     await page.getByTestId('cleanup-card').click();
     const sheet = page.getByRole('dialog', { name: 'Clean up' });
+    await expect(sheet).toContainText('A small extra, not a payout.');
     // Each account with its own rent; the Token-2022 account that still holds withheld fees is left out of the close.
-    await expect(sheet.getByTestId('light-cleanup')).toContainText('Close 2 empty accounts · About 0.004078 SOL back');
-    await expect(sheet.getByTestId('rent-groups')).toHaveText('2 accounts × 0.00203928 SOL');
+    const card = sheet.getByTestId('light-cleanup');
+    await expect(card.getByRole('heading')).toHaveText('Empty accounts');
+    await expect(card).toContainText('Close 2 empty accounts · about 0.004078 SOL back');
     await expect(sheet.getByTestId('withheld-note')).toContainText('1 account is left out');
+    // The rents grouped are the fold's first line, not on the card.
+    await expect(card.getByTestId('rent-groups')).toHaveCount(0);
     const list = sheet.getByTestId('cleanup-accounts');
     await list.locator('summary').click();
+    await expect(list.getByTestId('rent-groups')).toHaveText('2 accounts × 0.00203928 SOL');
+    expect(await list.evaluate((d) => d.querySelector('summary + *')?.getAttribute('data-testid'))).toBe('rent-groups');
     await expect(list.getByTestId('cleanup-account')).toHaveCount(3);
     await expect(list.getByTestId('cleanup-account').first()).toContainText('0.0021576 SOL');
     await expect(list.getByTestId('cleanup-account').first()).toContainText('Holds fees, left out');
     await expect(list.getByTestId('cleanup-account').nth(1)).toContainText('JUP');
-    const deep = sheet.getByRole('switch', { name: 'Deep clean-up' });
-    await expect(deep).not.toBeChecked();
-    await deep.click();
-    await expect(deep).toBeChecked();
-    await expect(sheet).toContainText('This burns those tokens for good.');
-    await expect(sheet.getByRole('button', { name: 'Connect to clean up' })).toBeVisible();
-    await expect(sheet.getByTestId('continue-in-wallet')).toHaveCount(0);
+    // Nothing to burn, connect or sign here.
+    await expect(sheet.getByTestId('cleanup-sign-note')).toHaveText(
+      'Closing accounts takes a signature in your wallet app. Lowtide shows this only and never asks you to sign.',
+    );
+    await expect(sheet.getByRole('switch')).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: /Connect|Review clean-up/ })).toHaveCount(0);
+    for (const gone of ['Deep clean-up', 'burns', 'Connect to clean up', 'Light clean-up']) await expect(sheet).not.toContainText(gone);
+    // A plain card: no accent border.
+    expect(await card.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
     await expectNoSeriousA11y(page);
   });
 

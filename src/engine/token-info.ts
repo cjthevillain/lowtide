@@ -3,15 +3,15 @@
  * pool summary, and the lookalike, transfer-fee and authority lines. No quotes here: the round trip is check.ts.
  * The engine gathers the inputs (engine.ts, tokenInfo); this file only shapes and words them.
  */
-import { ATTRIBUTION, SolanaAddress, TOKEN_INFO_POOLS_LISTED_MAX, TOKEN_INFO_TOP_POOLS, type PoolSummary, type Reason, type SourceHealth, type TokenInfo, type TokenRef, type Unknown } from '@/contracts';
-import { idlePool } from './classify';
+import { ATTRIBUTION, IDLE_NOBODY_BELOW_USD, SolanaAddress, idlePoolWords, TOKEN_INFO_POOLS_LISTED_MAX, TOKEN_INFO_TOP_POOLS, type PoolSummary, type Reason, type SourceHealth, type TokenInfo, type TokenRef, type Unknown } from '@/contracts';
+import { idlePool, poolMoneyForSale } from './classify';
 import type { LookalikeHit } from './lookalike';
 import { errorReason, freshnessOf, iso, lookalikeRefOf, lookalikeWords } from './report';
 import type { CgPoolMeta, CgPrice, CgToken, Lookup } from './sources/coingecko';
 import type { MintFacts } from './sources/rpc';
 import type { CallResult } from './upstream';
 import { poolIsNew } from '@/contracts/rules';
-import { ageWords, cleanLabel, pctWords, poolAgeHours } from './words';
+import { ageWords, cleanLabel, pctWords, poolAgeHours, usdWords } from './words';
 
 export type TokenInfoInput = {
   token: TokenRef;
@@ -99,6 +99,13 @@ export function tokenInfoOf(inp: TokenInfoInput, sourceHealth: SourceHealth[], n
   else if (p?.kind === 'ok' && p.value.priceUsd === null) say('no_price', 'neutral', 'CoinGecko lists this token but has no price for it right now.', 'coingecko', p.value.at);
   if (countFromList === 0) say('no_pools', 'bad', 'CoinGecko lists no pool for this token.', 'coingecko', inp.pools.ok ? inp.pools.at : now);
   const biggest = unique[0];
+  // A largest pool that claims money but did not trade: what a sale could reach in it, never more than the token's
+  // liquidity (the Liquidity figure above, and the wallet's own line), and what traded there.
+  if (biggest && idlePool(biggest)) {
+    const pool = poolMoneyForSale(biggest.reserveUsd, d?.totalReserveUsd ?? null);
+    const vol = biggest.volume24hUsd;
+    if (pool !== null) say('pool_idle', 'warn', idlePoolWords('largest', usdWords(pool), vol !== null && vol >= IDLE_NOBODY_BELOW_USD ? usdWords(vol) : null), 'coingecko', biggest.at);
+  }
   const hours = poolAgeHours(biggest?.createdAt, now);
   if (biggest && hours !== null) say('pool_age', poolIsNew(hours) ? 'warn' : 'neutral', `The largest pool opened ${ageWords(hours)}.`, 'coingecko', biggest.at);
   if (inp.transferBps && inp.transferBps > 0) {

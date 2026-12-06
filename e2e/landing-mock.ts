@@ -68,11 +68,22 @@ const down = (source: 'coingecko') => ({ error: { code: 'upstream_unavailable', 
 /** The per-visitor limit's answer. */
 export const BUSY = { error: { code: 'rate_limited', message: 'Too many requests from this connection. Try again in a few seconds.', retryAfterSec: 8 } };
 
-export type SnapshotMode = 'ready' | 'partial' | 'busy' | 'down';
+/** A local run's answer when the server's CoinGecko key is not set, or CoinGecko turned it down. */
+const keyProblem = (keyStatus: 'missing' | 'rejected') => ({
+  error: {
+    code: 'upstream_unavailable',
+    message: keyStatus === 'missing' ? "No API key is set, so prices can't load." : "CoinGecko didn't accept the API key, so prices can't load.",
+    source: 'coingecko',
+    retryAfterSec: null,
+    keyStatus,
+  },
+});
+
+export type SnapshotMode = 'ready' | 'partial' | 'busy' | 'down' | 'no-key' | 'bad-key';
 
 /**
  * `ready`: the snapshot comes from the fixture. `partial`: the first answer is partial, polls (?snapshot=) get the
- * complete fixture. `busy`: 429. `down`: 503 (CoinGecko not answering).
+ * complete fixture. `busy`: 429. `down`: 503 (CoinGecko not answering). `no-key` / `bad-key`: 503 with the key's status.
  * Returns the paths the page asked for (to assert the polling) and a switch for the next answers.
  */
 export async function mockLanding(page: Page, mode: SnapshotMode = 'ready') {
@@ -83,6 +94,8 @@ export async function mockLanding(page: Page, mode: SnapshotMode = 'ready') {
     asked.push(url.pathname + url.search);
     if (now === 'busy') return r.fulfill(json(429, BUSY));
     if (now === 'down') return r.fulfill(json(503, down('coingecko')));
+    if (now === 'no-key') return r.fulfill(json(503, keyProblem('missing')));
+    if (now === 'bad-key') return r.fulfill(json(503, keyProblem('rejected')));
     if (now === 'partial' && !url.searchParams.has('snapshot')) return r.fulfill(json(200, partialFixture()));
     return r.fulfill({ status: 200, contentType: 'application/json', path: FIXTURE_PATH });
   });

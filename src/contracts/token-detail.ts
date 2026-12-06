@@ -78,12 +78,20 @@ export type ExitCurve = z.infer<typeof ExitCurve>;
 
 /** The stat tiles under the chart ("Pool size", "24h volume", "Top 10 holders", "Creator share", ...). */
 export const TileId = z.enum(['pool_size', 'volume_24h', 'top10_holders', 'creator_share', 'holders', 'pool_age']);
-export const Tile = z.object({
-  id: TileId,
-  label: Label,
-  value: measured(z.number()),
-  unit: z.enum(['usd', 'pct', 'count', 'hours']),
-});
+export const Tile = z
+  .object({
+    id: TileId,
+    label: Label,
+    value: measured(z.number()),
+    unit: z.enum(['usd', 'pct', 'count', 'hours']),
+    /**
+     * Pool size only: the pool claims money but did not trade in 24 hours (classify.ts, idlePool). Its value is then
+     * the money a sale could reach, never more than the token's liquidity (the figure the wallet and Check show), and
+     * the tile says "No trades in 24 h". Since 6 Dec.
+     */
+    idle: z.boolean().optional(),
+  })
+  .refine((t) => !t.idle || t.id === 'pool_size', { message: 'only the pool size tile can be idle', path: ['idle'] });
 export type Tile = z.infer<typeof Tile>;
 
 /** One window of a pool's trades: how many buys and sells, and how many distinct wallets made them. */

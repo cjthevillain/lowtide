@@ -8,7 +8,9 @@ import { Suspense, lazy, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   CREATOR_FLAG_PCT,
+  IDLE_POOL_LABEL,
   NEW_POOL_HOURS,
+  NOT_TRADABLE_WORDS,
   NOT_AVAILABLE,
   SCREEN_ABOVE_SMALL_SALE_LABEL,
   TOP10_FLAG_PCT,
@@ -29,17 +31,17 @@ import { PoolActivityCard } from "./PoolActivity";
 import { Icon, type IconName } from "@/components/Icon";
 import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd, formatUsdCompact, formatHours, formatUtc, shownGap } from "@/lib/format";
 import { AI_LINE_ENABLED } from "../flags";
-import { useWalletMode } from "../WalletMenu";
 import { HeroValue } from "../ui/HeroValue";
 import { Segmented, StatusPill, buttonClass } from "../ui/primitives";
 import { PctStatusPill } from "../report/Holdings";
-import type { SellHandoff, SellReview } from "../sheets/ReviewSellSheet";
+import type { SellReview } from "../sheets/ReviewSellSheet";
 import { useMountedOnce } from "../ui/lazy";
-import { networkFeePerSale, notInTotalsWords } from "../data/report";
+import { networkFeePerSale, networkFeePerSaleUsd, notInTotalsWords } from "../data/report";
+import { noRouteWords, poolFigure } from "../data/insights";
 import { ExitDoorChart } from "./ExitDoorChart";
 import { RouteDetails, atLeastWords } from "./RouteSteps";
 
-// The review sheet (and the connect button inside it) loads on the first tap of Sell, or when the finger reaches it.
+// The review sheet loads on the first tap of Review sell, or when the finger reaches it.
 const loadReview = () => import("../sheets/ReviewSellSheet");
 const ReviewSellSheet = lazy(() => loadReview().then((m) => ({ default: m.ReviewSellSheet })));
 
@@ -66,7 +68,8 @@ export function tileValue(t: Tile): string | null {
   if (v === null) return null;
   switch (t.unit) {
     case "usd":
-      return formatUsdCompact(v);
+      // An idle pool's figure reads to the cent, as on the wallet and Check ("$22.93").
+      return t.idle ? poolFigure(v) : formatUsdCompact(v);
     case "pct":
       return `${v.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
     case "count":
@@ -108,7 +111,6 @@ export function TokenView({
   layout,
   header,
   onRetry,
-  onSellConfirm,
   onSources,
 }: {
   detail: TokenDetail;
@@ -120,7 +122,6 @@ export function TokenView({
   /** The header row (back and bell on phones, the token's name in the card, close in the panel). */
   header: ReactNode;
   onRetry: () => void;
-  onSellConfirm?: (sale: SellHandoff) => void;
   /** Open "Where this data came from" (the credit's Sources link). */
   onSources?: () => void;
 }) {
@@ -135,7 +136,6 @@ export function TokenView({
   const shown = preview !== null ? asSize(preview) : selected;
   const [review, setReview] = useState(false);
   const reviewMounted = useMountedOnce(review);
-  const mode = useWalletMode(address);
 
   const noRoute = h.status === "no_buyers" || h.status === "dead";
   const showChart = curve !== null && !noRoute && points.some((p) => p.outcome === "quoted");
@@ -176,14 +176,15 @@ export function TokenView({
   // The network fee for one sale: the token's own estimate (sent with the token, so a page opened directly has it),
   // else the wallet report's.
   const feePerSale = detail.fees?.networkFeePerSaleLamports?.value ?? (report ? networkFeePerSale(report) : null);
+  const feePerSaleUsd = detail.fees?.networkFeePerSaleUsd?.value ?? (report ? networkFeePerSaleUsd(report) : null);
   // "What we see": the row's own lines first, then the token page's (the engine already starts with the row's).
   // The cross-check flag shows its label and its line under the hero, so "What we see" leaves that line out.
   const flag = h.screenAboveSmallSale ? { text: h.reasons.find((r) => r.code === FLAG_REASON)?.text ?? null } : null;
-  // With no route, the row's pool line moves into the status card ("No sell route came back. {line} …"), and the
-  // row's "No route came back…" line goes with it. Pool age, top 10 and creator share are in the tiles.
+  // With no route, the status card says why and what the biggest pool holds, so the row's own "No route came back…"
+  // and pool lines leave "What we see". Pool age, top 10 and creator share are in the tiles.
   const poolLine = noRoute ? (h.reasons.find((r) => POOL_LINES.includes(r.code)) ?? null) : null;
   const reasons = mergeReasons(h.reasons, detail.reasons).filter(
-    (r) => (!flag?.text || r.code !== FLAG_REASON) && !IN_A_TILE.has(r.code) && !(poolLine && (r.code === poolLine.code || r.code === "no_route")),
+    (r) => (!flag?.text || r.code !== FLAG_REASON) && !IN_A_TILE.has(r.code) && !(noRoute && (POOL_LINES.includes(r.code) || r.code === "no_route")),
   );
   const atLeast = salePoint ? atLeastWords(salePoint.minReceived) : null;
 
@@ -216,7 +217,7 @@ export function TokenView({
     </p>
   );
   const action = (
-    <BottomAction status={h.status} sale={sale} mode={mode} onReview={() => setReview(true)} className={column ? "w-[280px] shrink-0" : "w-full"} />
+    <BottomAction status={h.status} sale={sale} onReview={() => setReview(true)} className={column ? "w-[280px] shrink-0" : "w-full"} />
   );
   const credit = <Attribution note={quoteNote} onSources={onSources} className={column ? "" : "text-center"} />;
 
@@ -335,7 +336,7 @@ export function TokenView({
             holding={h}
             address={address}
             networkFeeLamports={feePerSale}
-            onConfirm={onSellConfirm}
+            networkFeeUsd={feePerSaleUsd}
           />
         </Suspense>
       ) : null}
@@ -346,13 +347,11 @@ export function TokenView({
 function BottomAction({
   status,
   sale,
-  mode,
   onReview,
   className,
 }: {
   status: TokenDetail["holding"]["status"];
   sale: SellReview | null;
-  mode: ReturnType<typeof useWalletMode>;
   onReview: () => void;
   className: string;
 }) {
@@ -373,10 +372,12 @@ function BottomAction({
       className={buttonClass("primary", "control", className)}
       data-testid="sell-action"
     >
-      {mode === "read-only" ? "Connect to sell" : "Review sell"}
+      Review sell
     </button>
   );
 }
+
+const notTradable = (h: TokenDetail["holding"]) => h.quote.kind === "no_route" && h.quote.noRouteReason === "not_tradable";
 
 /** The card that replaces the chart when a sale would not work, or flags a lookalike. */
 function StatusCard({ detail, onRetry, card, poolLine }: { detail: TokenDetail; onRetry: () => void; card: string; poolLine: string | null }) {
@@ -391,12 +392,13 @@ function StatusCard({ detail, onRetry, card, poolLine }: { detail: TokenDetail; 
       icon = "close";
       tone = "bg-down-tint text-down";
       title = "No buyers right now";
-      body = `${poolLine ? `No sell route came back. ${poolLine}` : STATUS_MEANING.no_buyers} The price on screen is the last trade, not an offer.`;
+      // Not tradable, a pool nobody traded, or no route: the same sentences as the wallet's line.
+      body = `${noRouteWords(h)} The price on screen is the last trade, not an offer.`;
       break;
     case "dead":
       icon = "warning";
       title = "The pool is empty";
-      body = `${poolLine ? `No sell route came back. ${poolLine}` : STATUS_MEANING.dead} The price on screen is the last trade, not an offer.`;
+      body = `${poolLine ? `${notTradable(h) ? NOT_TRADABLE_WORDS.sale(h.token.name) : "No sell route came back."} ${poolLine}` : STATUS_MEANING.dead} The price on screen is the last trade, not an offer.`;
       break;
     case "lookalike":
       icon = "warning";
@@ -488,6 +490,12 @@ function Tiles({ tiles, layout, card }: { tiles: Tile[]; layout: "page" | "colum
           <div key={t.id} className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-[16px] px-4 py-3.5" : "rounded-tile p-4"} ${card}`} data-tile={t.id}>
             <dt className="text-footnote text-fg-2">{t.label}</dt>
             <dd className={v === null ? "text-callout text-fg-2" : "text-[20px] font-semibold leading-6 text-fg-1"}>{v ?? NOT_AVAILABLE}</dd>
+            {t.idle && v !== null ? (
+              // A pool that claims money but did not trade: its figure is what a sale could reach (the wallet's figure).
+              <dd className="text-footnote text-warn" data-testid="tile-idle">
+                {IDLE_POOL_LABEL}
+              </dd>
+            ) : null}
             {caption ? (
               // The engine's flag for this number: a warn dot and its words, under the value.
               <dd className="flex items-start gap-1.5 pt-1 text-footnote text-warn" data-testid="tile-flag">
@@ -551,7 +559,9 @@ export function TokenSkeleton() {
         <span className="lt-skeleton block h-4 w-48" />
       </div>
       <span className="lt-skeleton block h-11 w-full rounded-pill" />
-      <span className="lt-skeleton block h-[244px] w-full rounded-card" />
+      {/* Short enough that the skeleton and the credit fit a 390 x 844 phone over the foot ("How we calculate" and
+          Appearance), so the credit does not move when a short error or empty state replaces the skeleton. */}
+      <span className="lt-skeleton block h-52 w-full rounded-card" />
     </div>
   );
 }

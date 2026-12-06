@@ -672,7 +672,7 @@ export function SeaHidden() {
               <ul>
                 <li>
                   <Cross />
-                  Move tokens without your signature
+                  Ask you to sign anything
                 </li>
                 <li>
                   <Cross />

@@ -19,6 +19,18 @@ export function formatUsd(n: number): string {
   return minus(usd2.format(n));
 }
 
+/**
+ * A small sum in dollars, for fees and rent back: "under $0.01" below one cent, else "about $0.03" (two decimals).
+ * Null for an unknown or negative value (the caller keeps its SOL words then).
+ */
+export function aboutUsd(n: number | null): string | null {
+  if (n === null || !Number.isFinite(n) || n < 0) return null;
+  return n < 0.01 ? "under $0.01" : `about ${usd2.format(n)}`;
+}
+
+/** First letter up, for a phrase that starts a line or a table cell ("Under $0.01"). */
+export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 // ---------------------------------------------------------------- money that adds up on screen
 
 const cents2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });

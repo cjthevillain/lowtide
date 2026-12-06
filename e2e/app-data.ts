@@ -290,6 +290,27 @@ export function walletWithGains(pcts: Record<string, number> = { Bonk: 100, JUP:
   return retotal(r);
 }
 
+/**
+ * TEST DATA: the wallet with two more small tokens in the merged "+5" row, made from Ted Crypto (no buyers): one with no
+ * buyers, one dead, each worth a few cents on screen. With Jupiter, Bonk and Wrapped SOL selling in full, the row is
+ * mostly "sell in full" with one of each kind where nothing sells. Their mints are the listed USDT mint and a
+ * generated key, standing in for two small tokens.
+ */
+export function walletWithMixedGroup(): WalletReport {
+  const r = walletReport();
+  const ted = bySymbol(r, 'TED');
+  const small = (mint: string, name: string, status: 'no_buyers' | 'dead'): Holding => {
+    const h = clone(ted);
+    h.token = { ...h.token, mint: mint as Holding['token']['mint'], name, symbol: name.toUpperCase().slice(0, 6), logoUrl: null };
+    h.onScreenUsd = { ...h.onScreenUsd, value: 0.05 } as Holding['onScreenUsd'];
+    h.pctReal = pctRealOf(0, 0.05, r.snapshotAt);
+    h.status = status;
+    return h;
+  };
+  r.holdings.push(small('Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', 'Quiet Pool', 'no_buyers'), small('4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi', 'Empty Pool', 'dead'));
+  return retotal(r);
+}
+
 export function staleReport(): WalletReport {
   const r = walletReport(600);
   for (const f of Object.values(r.freshness)) f.state = 'stale';
@@ -687,8 +708,27 @@ export const apiError = {
   tokenNotHeld: { status: 404, body: { error: { code: 'not_found', message: 'This wallet does not hold this token right now, or it has no price.' } } },
   notAToken: { status: 404, body: { error: { code: 'not_found', message: 'That address is not a token.' } } },
   pollBusy: { status: 429, body: { error: { code: 'rate_limited', message: 'Too many requests', retryAfterSec: 1 } } },
-  notAWallet: { status: 422, body: { error: { code: 'not_a_wallet', message: 'That address is a token, not a wallet.', isMint: true } } },
-  tooManyAccounts: { status: 422, body: { error: { code: 'too_many_accounts', message: 'We could not read the balances just now. Try again in a minute.', limit: 500, found: 590 } } },
+  notAWallet: { status: 422, body: { error: { code: 'not_a_wallet', message: "That's a token address, not a wallet. Paste a wallet address to see how real it is.", isMint: true } } },
+  notAWalletAccount: { status: 422, body: { error: { code: 'not_a_wallet', message: "That's not a wallet address. Check it and paste again.", isMint: false } } },
+  tooManyAccounts: {
+    status: 422,
+    body: {
+      error: {
+        code: 'too_many_accounts',
+        message: "This wallet has 2,803 token accounts, and Lowtide reads up to 500 on the public Solana RPC. It's a size limit, not an outage.",
+        limit: 500,
+        found: 2803,
+      },
+    },
+  },
+  keyMissing: {
+    status: 503,
+    body: { error: { code: 'upstream_unavailable', message: "No API key is set, so prices can't load.", source: 'coingecko', retryAfterSec: null, keyStatus: 'missing' } },
+  },
+  keyRejected: {
+    status: 503,
+    body: { error: { code: 'upstream_unavailable', message: "CoinGecko didn't accept the API key, so prices can't load.", source: 'coingecko', retryAfterSec: null, keyStatus: 'rejected' } },
+  },
 } as const;
 
 // ---------------------------------------------------------------- watch (TEST DATA)

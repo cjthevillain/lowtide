@@ -1,17 +1,19 @@
 /**
  * Review sell: the live quote for the size picked on the token page, laid out for a decision. Built only from the
  * payload: what you sell, what comes back, the least it returns at the quote's slippage, the on-screen value, the
- * route, the fees already inside the quote (shown, never taken off again), the network fee and "Lowtide fee: None".
+ * route (folded away, as under the token page's chart), the fees already inside the quote (shown, never taken off
+ * again), the network fee in dollars ("Under $0.01") and "Lowtide fee: None".
  *
- * Nothing is sent from here. A read-only wallet gets "Connect to sell". A connected owner gets "Continue in wallet"
- * only when SELL_SEND_ENABLED is on (off in production); it hands the reviewed quote to `onConfirm`.
+ * Nothing is signed or sent from Lowtide. A real wallet (read-only or connected) gets "Sell on Jupiter": Jupiter's
+ * own swap page in a new tab, filled in with this token, USDC and the amount picked, where the person signs in their
+ * own wallet. The example basket has nothing to sell.
  */
-import { useNavigate } from "@tanstack/react-router";
 import { NOT_AVAILABLE, type Holding, type MinReceived, type RouteStep, type TokenRef } from "@/contracts/client";
-import { formatRawAmount, formatSol, formatUsd, formatUtc } from "@/lib/format";
-import { ConnectWalletButton } from "../ConnectButton";
+import { Icon } from "@/components/Icon";
+import { capitalise, formatRawAmount, formatUsd, formatUtc } from "@/lib/format";
+import { networkFeeWords } from "../data/report";
+import { USDC_MINT, jupiterSellUrl } from "@/lib/jupiter-link";
 import { useWalletMode } from "../WalletMenu";
-import { SELL_SEND_ENABLED } from "../flags";
 import { ProtectList, Sheet } from "../ui/Sheet";
 import { buttonClass } from "../ui/primitives";
 import { RouteSteps, atLeastLabel, stepsWords } from "../token/RouteSteps";
@@ -36,10 +38,6 @@ export type SellReview = {
   route: RouteStep[] | null;
 };
 
-export type SellHandoff = SellReview & { address: string };
-
-const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-
 export function ReviewSellSheet({
   open,
   onClose,
@@ -47,7 +45,7 @@ export function ReviewSellSheet({
   holding,
   address,
   networkFeeLamports,
-  onConfirm,
+  networkFeeUsd = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -57,16 +55,15 @@ export function ReviewSellSheet({
   address: string;
   /** Network fee estimate for one sale, from the wallet report (null when that is not loaded or not known). */
   networkFeeLamports: number | null;
-  /** The hand-off to the signing step (not built yet). */
-  onConfirm?: (sale: SellHandoff) => void;
+  /** The same in USD at SOL's price (null when that price is not known: the row keeps SOL). */
+  networkFeeUsd?: number | null;
 }) {
   const mode = useWalletMode(address);
-  const navigate = useNavigate();
   if (!review) return null;
   const q = holding.quote.kind === "quoted" ? holding.quote : null;
   const whole = review.pctOfBag >= 100;
   const outMint = review.minReceived?.mint ?? review.route?.at(-1)?.outMint ?? q?.outMint;
-  const outSymbol = outMint === USDC ? " USDC" : "";
+  const outSymbol = outMint === USDC_MINT ? " USDC" : "";
   // The least this size's own quote would accept (Jupiter's minimum out); never worked out here.
   const atLeast = review.minReceived?.usd ?? null;
   const legs = review.route ? null : whole && q?.routeLegs ? q.routeLegs : null;
@@ -87,89 +84,84 @@ export function ReviewSellSheet({
             ] as [string, string][])
           : []),
       ];
-  const rows: [string, string][] = [
+  const feeWords = networkFeeWords(fee, networkFeeUsd);
+  const routeWords = review.route ? `Jupiter · ${stepsWords(review.route)}` : legs ? `Jupiter · ${legs} ${legs === 1 ? "step" : "steps"}` : "Jupiter";
+  const above: [string, string][] = [
     ["You sell", `${formatRawAmount(review.sizeRaw, review.decimals)} ${review.token.symbol}`],
     ["You get about", `${formatUsd(review.receivedUsd)}${outSymbol}`],
     [atLeastLabel(review.minReceived), atLeast === null ? NOT_AVAILABLE : `${formatUsd(atLeast)}${outSymbol}`],
     ["On screen value", formatUsd(review.onScreenUsd)],
-    ["Route", review.route ? `Jupiter · ${stepsWords(review.route)}` : legs ? `Jupiter · ${legs} ${legs === 1 ? "step" : "steps"}` : "Jupiter"],
-    ...feeRows,
-    ["Network fee", fee === null ? NOT_AVAILABLE : `About ${formatSol(fee)}`],
-    ["Lowtide fee", "None"],
   ];
+  const below: [string, string][] = [...feeRows, ["Network fee", feeWords === null ? NOT_AVAILABLE : capitalise(feeWords)], ["Lowtide fee", "None"]];
   return (
     <Sheet open={open} onClose={onClose} title="Review sell" testId="review-sell">
-      <dl className="flex flex-col">
-        {rows.map(([k, v], i) => (
-          <div key={k} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 ${i ? "border-t border-hairline" : ""}`}>
-            <dt className="flex min-h-10 items-center py-2 text-callout text-fg-2">{k}</dt>
-            <dd className="text-right text-callout font-semibold text-fg-1" data-row={k}>
-              {v}
-            </dd>
-            {k === "Route" && review.route ? (
-              <dd className="col-span-2 mb-2 rounded-tile bg-surface-1 px-3">
-                <RouteSteps route={review.route} />
-              </dd>
-            ) : null}
-          </div>
-        ))}
-      </dl>
+      <div className="flex flex-col">
+        <Rows rows={above} first />
+        {review.route ? (
+          // Folded by default, like "Route for this size" under the token page's chart; opened, the steps as there.
+          <details className="group border-t border-hairline" data-testid="review-route">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 py-2 text-callout [&::-webkit-details-marker]:hidden">
+              <span className="text-fg-2">Route</span>
+              <span className="flex items-center gap-2 font-semibold text-fg-1" data-row="Route">
+                {routeWords}
+                <Icon name="down" size={18} className="shrink-0 text-fg-2 transition-transform group-open:rotate-180" />
+              </span>
+            </summary>
+            <div className="mb-2 rounded-tile bg-surface-1 px-3">
+              <RouteSteps route={review.route} />
+            </div>
+          </details>
+        ) : (
+          <Rows rows={[["Route", routeWords]]} />
+        )}
+        <Rows rows={below} />
+      </div>
       <p className="text-footnote text-fg-2">Plus any priority fee your wallet adds. Jupiter quote · {formatUtc(review.at)}</p>
-      <ProtectList columns yes={["Show you this quote", "Build the swap for your wallet"]} no={["Sign for you", "Move tokens without your signature"]} />
-      <SheetAction
-        mode={mode}
-        connectLabel="Connect to sell"
-        readyLabel="Continue in wallet"
-        onReady={() => onConfirm?.({ ...review, address })}
-        onConnected={(a) => {
-          if (a !== address) {
-            onClose();
-            void navigate({ to: "/w/$address", params: { address: a } });
-          }
-        }}
-      />
+      <ProtectList columns yes={["Show you this quote", "Open the same sale on Jupiter"]} no={["Ask you to sign", "Move your tokens"]} />
+      {mode === "example" ? (
+        <p className="rounded-tile bg-surface-1 p-4 text-center text-callout text-fg-2" data-testid="sell-example">
+          This is the example basket, so there is nothing to sell here.
+        </p>
+      ) : (
+        <SellOnJupiter review={review} />
+      )}
     </Sheet>
   );
 }
 
-/** The last step of a review sheet: connect, hand off (flag on), or say that sending opens later. */
-export function SheetAction({
-  mode,
-  connectLabel,
-  readyLabel,
-  onReady,
-  onConnected,
-}: {
-  mode: "example" | "connected" | "read-only";
-  connectLabel: string;
-  readyLabel: string;
-  onReady: () => void;
-  onConnected: (address: string) => void;
-}) {
-  if (mode === "example") {
-    return <p className="rounded-tile bg-surface-1 p-4 text-center text-callout text-fg-2">This is the example basket. There is nothing to sign here.</p>;
-  }
-  if (mode === "read-only") {
-    return (
-      <div className="flex flex-col gap-2">
-        <ConnectWalletButton label={connectLabel} variant="primary" className="w-full" icon={false} onConnected={onConnected} />
-        <p className="text-center text-footnote text-fg-2">Connecting reads your address only.</p>
-      </div>
-    );
-  }
-  if (!SELL_SEND_ENABLED) {
-    return (
-      <div className="flex flex-col gap-2" data-testid="send-off">
-        <p className="rounded-tile bg-surface-1 p-4 text-center text-callout text-fg-2">Signing from Lowtide opens soon. Nothing is signed or sent here.</p>
-      </div>
-    );
-  }
+/** Label and value rows, each under a hairline but the very first. */
+function Rows({ rows, first = false }: { rows: [string, string][]; first?: boolean }) {
+  return (
+    <dl className="flex flex-col">
+      {rows.map(([k, v], i) => (
+        <div key={k} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 ${i || !first ? "border-t border-hairline" : ""}`}>
+          <dt className="flex min-h-10 items-center py-2 text-callout text-fg-2">{k}</dt>
+          <dd className="text-right text-callout font-semibold text-fg-1" data-row={k}>
+            {v}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The last block for a real wallet: Jupiter's swap page with this sale filled in, in a new tab. */
+function SellOnJupiter({ review }: { review: SellReview }) {
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={onReady} className={buttonClass("primary", "control", "w-full")} data-testid="continue-in-wallet">
-        {readyLabel}
-      </button>
-      <p className="text-center text-footnote text-fg-2">You’ll sign this in your wallet.</p>
+      <a
+        href={jupiterSellUrl(review.token.mint, review.sizeRaw, review.decimals)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonClass("primary", "control", "w-full")}
+        // The whole name in one string: a visually hidden suffix gets a stray space before its comma in some readers.
+        aria-label="Sell on Jupiter, opens in a new tab"
+        data-testid="sell-on-jupiter"
+      >
+        Sell on Jupiter
+        <Icon name="external" size={20} strokeWidth={2} />
+      </a>
+      <p className="text-center text-footnote text-fg-2">Opens Jupiter in a new tab with this amount. You sign there, in your own wallet.</p>
     </div>
   );
 }

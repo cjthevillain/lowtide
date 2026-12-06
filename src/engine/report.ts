@@ -23,6 +23,7 @@ import {
   type SourceHealth,
   type Unknown,
   type UnknownReason,
+  type Usd,
   type WalletReport,
 } from '@/contracts';
 import { CROSS_CHECK_MIN_BAG_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD, sharePctOf } from '@/contracts/rules';
@@ -124,6 +125,9 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       : {}),
     ...(liquidity ? { liquidityUsd: { value: liquidity.usd, source: 'coingecko' as const, at: iso(liquidity.at) } } : {}),
     ...(biggest ? { biggestPoolIdle: idlePool(biggest) } : {}),
+    ...(biggest && biggest.volume24hUsd !== null && Number.isFinite(biggest.volume24hUsd) && biggest.volume24hUsd >= 0
+      ? { biggestPoolVolume24hUsd: { value: biggest.volume24hUsd, source: 'coingecko' as const, at: iso(biggest.at) } }
+      : {}),
   };
   const screenAtCg = (): Pick<Holding, 'priceUsd' | 'onScreenUsd'> =>
     cgPrice === null
@@ -366,6 +370,13 @@ export function feeEstimatesOf(snap: WalletSnapshot, inT: Holding[], pending: bo
   };
 }
 
+/** The rent back in USD at SOL's CoinGecko price, when that price is known (else nothing: the screen keeps SOL). */
+function reclaimUsdOf(snap: Pick<WalletSnapshot, 'quoteCurrency'>, lamports: bigint, at: number): { reclaimableUsd?: Usd } {
+  const sol = snap.quoteCurrency.get(WSOL_MINT);
+  if (!sol || !Number.isFinite(sol.usd)) return {};
+  return { reclaimableUsd: { value: (Number(lamports) / 1e9) * sol.usd, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(Math.max(at, sol.at)) } };
+}
+
 const gapOf = (h: Holding) => (h.onScreenUsd.value !== null && h.sellNowUsd.value !== null ? h.onScreenUsd.value - h.sellNowUsd.value : null);
 
 /** The whole report for the snapshot as it stands now. */
@@ -465,6 +476,7 @@ export function walletReportOf(snap: WalletSnapshot, sourceHealth: SourceHealth[
             lamports: a.lamports.toString(),
             hasWithheldFees: a.withheld,
           })),
+          ...reclaimUsdOf(snap, snap.cleanup.reclaimableLamports, snap.cleanup.at),
         }
       : { value: null, reason: 'not_applicable', note: 'The example basket has no token accounts to close.' },
     unpricedAccounts: snap.example

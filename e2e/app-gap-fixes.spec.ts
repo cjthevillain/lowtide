@@ -7,7 +7,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { walletCheckAt, walletReport, walletWithGains } from './app-data';
+import { retotal, walletCheckAt, walletReport, walletWithGains, walletWithMixedGroup } from './app-data';
 import { mockWallet, mockWalletSequence } from './app-mock';
 import { formatLoss } from '../src/lib/format';
 import { gapRows } from '../src/components/app/data/insights';
@@ -18,6 +18,46 @@ const HISTORY = 'On screen and if sold now, check by check';
 const visible = (page: Page, testId: string) => page.getByTestId(testId).locator('visible=true').first();
 /** "−$401.74" → 40174 lost; "+$7.08" → −708; "$0.00" → 0 (whole cents of a loss). */
 const lossCents = (text: string) => -Math.round(Number(text.replace(/[$,+]/g, '').replace('−', '-')) * 100);
+
+test.describe('wallet: the merged row says its mix', () => {
+  test('"Mostly sell in full · 1 no buyers · 1 dead", in the majority’s colour, whole at every width', async ({ page, errors }, info) => {
+    const r = walletWithMixedGroup();
+    const merged = gapRows(r).rows.find((x) => x.merged)!;
+    expect(merged.tokens.map((h) => h.token.symbol)).toContain('SOL');
+    await mockWallet(page, TEST_WALLET, r);
+    const widths = info.project.name === 'mobile' ? [390, 320] : [1440];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/w/${TEST_WALLET}`);
+      const row = page.getByTestId('gap-card').getByTestId('gap-row').last();
+      const reason = row.getByTestId('gap-reason');
+      await expect(reason).toHaveText('Mostly sell in full · 1 no buyers · 1 dead');
+      await expect(row).not.toContainText('No buyers right now');
+      // Never cut short: no ellipsis, nothing hidden sideways; two counts wrap to two lines on a phone.
+      const box = await reason.evaluate((el) => ({ over: el.scrollWidth - el.clientWidth, ws: getComputedStyle(el).whiteSpace, lines: Math.round(el.getBoundingClientRect().height / 16) }));
+      expect(box.over, `${width} px`).toBeLessThanOrEqual(0);
+      expect(box.ws).not.toBe('nowrap');
+      if (width <= 390) expect(box.lines, `${width} px: two lines`).toBe(2);
+      // The name line above still truncates.
+      await expect(row.locator('span.truncate').first()).toHaveText(merged.name);
+      // The bar takes the majority's colour (sell in full: up), never the worst token's.
+      const fill = row.getByTestId('gap-track').locator('span');
+      if (merged.kind === 'loss') await expect(fill).toHaveClass(/\bbg-up\b/);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('one count fits on one line at 390', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'phone width');
+    const r = walletWithMixedGroup();
+    r.holdings = r.holdings.filter((h) => h.token.name !== 'Empty Pool');
+    await mockWallet(page, TEST_WALLET, retotal(r));
+    await page.goto(`/w/${TEST_WALLET}`);
+    const reason = page.getByTestId('gap-card').getByTestId('gap-row').last().getByTestId('gap-reason');
+    await expect(reason).toHaveText('Mostly sell in full · 1 no buyers');
+    expect(await reason.evaluate((el) => Math.round(el.getBoundingClientRect().height / 16))).toBe(1);
+  });
+});
 
 test.describe('wallet: gap rows that gain or come to $0.00', () => {
   test.skip(({ isMobile }) => isMobile, 'one window, resized to each width');

@@ -4,7 +4,9 @@
  */
 import { useState } from "react";
 import {
+  IDLE_POOL_LABEL,
   NOT_AVAILABLE,
+  NOT_TRADABLE_WORDS,
   ROUND_TRIP_ASSUMPTION_TEXT,
   SELLS_IN_FULL_LINE,
   isSolanaAddress,
@@ -21,6 +23,7 @@ import { formatComesBackPct, formatLoss, formatPctChange, formatPrice, formatUsd
 import { HeroValue } from "../ui/HeroValue";
 import { Sheet } from "../ui/Sheet";
 import { TokenLogo, buttonClass } from "../ui/primitives";
+import { poolFigure } from "../data/insights";
 
 /** A token to check: from the wallet in view when we have it, or from its token info, else just its address. */
 export type TokenChoice = {
@@ -75,6 +78,8 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
 
 /** The words under the address field when what is there is not an address (shown after Check or Enter only). */
 export const NOT_AN_ADDRESS = "That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.";
+/** The same place, for a link whose token address is not one (/check?mint=…). */
+export const LINK_NOT_AN_ADDRESS = "That is not a Solana address. Check it and paste again.";
 const MINT_HINT = "The token’s address on Solana, also called its mint. Press Enter or Check.";
 /** While the token is looked up (its token info: name, CoinGecko price and pools; no quotes yet). */
 export const CHECKING_WORDS = "Getting the token’s name, price and pools…";
@@ -105,6 +110,7 @@ export function MintForm({
   known = () => null,
   idPrefix = "mint",
   compact = false,
+  invalid = null,
 }: {
   /** A pasted address was submitted. */
   onPick: (mint: string) => void;
@@ -114,9 +120,12 @@ export function MintForm({
   known?: (mint: string) => TokenChoice | null;
   idPrefix?: string;
   compact?: boolean;
+  /** Text from the link that is not an address: shown in the field with the error until it is edited. */
+  invalid?: string | null;
 }) {
-  const [value, setValue] = useState("");
-  const [touched, setTouched] = useState(false);
+  const [value, setValue] = useState(invalid ?? "");
+  const [touched, setTouched] = useState(Boolean(invalid));
+  const [fromLink, setFromLink] = useState(Boolean(invalid));
   const mint = value.trim();
   const ok = isSolanaAddress(mint);
   const busy = checking !== null && checking === mint;
@@ -152,6 +161,7 @@ export function MintForm({
             setValue(e.target.value);
             // The error goes as soon as the address is edited; it comes back only on the next Check or Enter.
             setTouched(false);
+            setFromLink(false);
           }}
           autoComplete="off"
           autoCapitalize="off"
@@ -188,7 +198,7 @@ export function MintForm({
         className={`text-footnote leading-[18px] ${error ? "text-down" : "text-fg-2"} ${busy || found || (compact && !error) ? "sr-only" : ""}`}
         data-testid="mint-help"
       >
-        {error ? NOT_AN_ADDRESS : MINT_HINT}
+        {error ? (fromLink ? LINK_NOT_AN_ADDRESS : NOT_AN_ADDRESS) : MINT_HINT}
       </p>
     </form>
   );
@@ -270,6 +280,15 @@ function poolCountText(info: TokenInfo): string {
 const usdOrNot = (v: number | null) => (v === null ? NOT_AVAILABLE : formatUsdCompact(v));
 
 /**
+ * An idle pool's figure: what a sale could reach in it, never more than the token's liquidity (the same cap, and the
+ * same figure, as the wallet's line and the token page's Pool size tile).
+ */
+function idleFigure(reserve: number | null, liquidity: number | null): string {
+  const v = reserve !== null && liquidity !== null ? Math.min(reserve, liquidity) : (reserve ?? liquidity);
+  return v === null ? NOT_AVAILABLE : poolFigure(v);
+}
+
+/**
  * What CoinGecko says about a pasted token before any quote: its pools, liquidity and 24h volume, the largest pools,
  * and "What we see" (a lookalike, a transfer fee, a young pool...). Unknown values say "Not available", never 0.
  */
@@ -300,12 +319,22 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
           </summary>
           <ul>
             {info.pools.top.map((p) => (
-              <li key={p.address} className="flex min-h-11 items-center justify-between gap-3 border-t border-hairline py-2">
+              <li key={p.address} className="flex min-h-11 items-center justify-between gap-3 border-t border-hairline py-2" data-idle={p.idle || undefined}>
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-callout font-medium text-fg-1">{p.name}</span>
-                  {p.dex ? <span className="truncate text-footnote text-fg-2">{p.dex}</span> : null}
+                  {p.idle ? (
+                    // A pool that claims money but did not trade: say so next to its DEX.
+                    <span className="truncate text-footnote text-fg-2" data-testid="pool-idle">
+                      {p.dex ? `${p.dex} · ` : null}
+                      <span className="text-warn">{IDLE_POOL_LABEL}</span>
+                    </span>
+                  ) : p.dex ? (
+                    <span className="truncate text-footnote text-fg-2">{p.dex}</span>
+                  ) : null}
                 </span>
-                <span className="shrink-0 text-right text-callout text-fg-1">{usdOrNot(p.reserveUsd.value)}</span>
+                <span className="shrink-0 text-right text-callout text-fg-1" data-testid="pool-figure">
+                  {p.idle ? idleFigure(p.reserveUsd.value, info.pools.totalReserveUsd.value) : usdOrNot(p.reserveUsd.value)}
+                </span>
               </li>
             ))}
           </ul>
@@ -537,7 +566,9 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
 /** Why a row has no number: no route to buy, no route back, or a failed quote (never shown as 0). */
 function RowNote({ row }: { row: RoundTripRow }) {
   let text: string | null = null;
-  if (row.buy.kind === "no_route") text = "No route to buy this token right now.";
+  const notTradable = (q: RoundTripRow["buy"]) => q.kind === "no_route" && q.noRouteReason === "not_tradable";
+  if (notTradable(row.buy) || notTradable(row.sell)) text = NOT_TRADABLE_WORDS.row;
+  else if (row.buy.kind === "no_route") text = "No route to buy this token right now.";
   else if (row.sell.kind === "no_route") text = "You could buy it, but no route sells it back right now.";
   else if (row.buy.kind === "error" || row.sell.kind === "error") text = "A quote failed just now, so this is not known. This is not the same as no buyers.";
   if (!text) return null;

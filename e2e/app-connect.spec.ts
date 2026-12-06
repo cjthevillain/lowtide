@@ -109,7 +109,7 @@ test('the wallet code loads on the first tap only, and the sheet reads the addre
     await expect(wallets.getByRole('link', { name: /Phantom/ })).toHaveAttribute('href', 'https://phantom.app/');
     await expect(wallets.getByRole('link', { name: /Phantom/ })).toContainText('Not installed');
   }
-  await expect(sheet).toContainText('Read-only until you sign. Nothing moves without your signature.');
+  await expect(sheet).toContainText('Connecting reads your address only. Lowtide never asks you to sign.');
   await expectNoSeriousA11y(page);
 
   await sheet.getByRole('button', { name: 'Paste an address instead' }).click();
@@ -131,7 +131,7 @@ test('the landing nav opens the same connect sheet, loading its code only on the
   await expect.poll(() => [...scripts.values()].some(Boolean)).toBe(true);
   await expect(sheet.getByRole('list', { name: 'Wallets' }).getByRole('link', { name: /Phantom/ })).toBeVisible();
   for (const name of KNOWN) await expectOwnLogo(page, sheet.getByRole('list', { name: 'Wallets' }).getByRole('link', { name: new RegExp(name) }));
-  await expect(sheet).toContainText('Read-only until you sign. Nothing moves without your signature.');
+  await expect(sheet).toContainText('Connecting reads your address only. Lowtide never asks you to sign.');
   await sheet.getByRole('button', { name: 'Paste an address instead' }).click();
   await expect(page).toHaveURL(/\/w$/);
   expect(errors).toEqual([]);

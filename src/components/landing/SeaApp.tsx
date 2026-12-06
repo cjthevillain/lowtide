@@ -13,8 +13,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { networkFeePerSale } from "@/components/app/data/report";
-import { formatLoss, formatSol, moneyShown } from "@/lib/format";
+import { networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "@/components/app/data/report";
+import { formatLoss, moneyShown } from "@/lib/format";
 import { SourceLine } from "./CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine, NoScriptSwap } from "./NoScript";
@@ -55,16 +55,16 @@ export function ShareIcon({ size = 15 }: { size?: number }) {
 }
 
 /**
- * The fee line under the phone summary: "Network fee on top: about 0.000005 SOL per sale." While the example loads the
- * fee is not missing, only on its way, so a placeholder stands in for it.
+ * The fee line under the phone summary, as in the app: "Network fee on top: under $0.01 per sale." While the example
+ * loads the fee is not missing, only on its way, so a placeholder stands in for it.
  */
 function FeeLine({ report }: { report: Live<WalletReport> }) {
   const r = report.state === "ready" ? report.data : null;
-  const fee = r ? networkFeePerSale(r) : null;
+  const fee = r ? networkFeeWords(networkFeePerSale(r), networkFeePerSaleUsd(r)) : null;
   return (
     <p className="sg-fee sg-only-m" data-testid="s4-fee">
       Network fee on top:{" "}
-      {report.state === "loading" ? <span className="sg-skel" style={{ width: 150 }} /> : <>{fee === null ? NOT_AVAILABLE : `about ${formatSol(fee)} per sale`}.</>}
+      {report.state === "loading" ? <span className="sg-skel" style={{ width: 150 }} /> : <>{fee === null ? NOT_AVAILABLE : `${fee} per sale`}.</>}
     </p>
   );
 }

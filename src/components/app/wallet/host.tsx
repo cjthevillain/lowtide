@@ -235,7 +235,7 @@ function ConnectSheet() {
           Paste an address instead
         </button>
       ) : null}
-      <p className="text-center text-footnote text-fg-2">Read-only until you sign. Nothing moves without your signature.</p>
+      <p className="text-center text-footnote text-fg-2">Connecting reads your address only. Lowtide never asks you to sign.</p>
     </Sheet>
   );
 }

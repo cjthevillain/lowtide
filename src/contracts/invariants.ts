@@ -8,7 +8,7 @@ import type { TokenDetail } from './token-detail';
 import type { Holding, WalletReport } from './wallet-report';
 import { EXAMPLE_ADDRESS } from './constants';
 import type { PctReal, PctRealOrUnknown, SourceId, Unknown } from './primitives';
-import { CROSS_CHECK_MIN_BAG_USD, DEAD_RESERVE_USD, SELLS_IN_FULL_LINE, crossCheckVerdict, nearlyEqual, sharePctOf } from './rules';
+import { CROSS_CHECK_MIN_BAG_USD, DEAD_RESERVE_USD, DEAD_VOLUME_24H_USD, SELLS_IN_FULL_LINE, crossCheckVerdict, nearlyEqual, sharePctOf } from './rules';
 
 export type Violation = { path: (string | number)[]; message: string };
 
@@ -98,6 +98,9 @@ export function checkHolding(h: Holding): Violation[] {
   const pool = h.biggestPoolReserveUsd?.value ?? null;
   if (h.status === 'dead' && pool !== null && pool >= DEAD_RESERVE_USD) bad(['biggestPoolReserveUsd'], 'a Dead token’s biggest pool holds under the Dead line');
   if (h.biggestPoolReserveUsd && h.biggestPoolReserveUsd.value !== null && 'source' in h.biggestPoolReserveUsd && h.biggestPoolReserveUsd.source !== 'coingecko') bad(['biggestPoolReserveUsd'], 'the pool reserve is CoinGecko’s');
+  const volume = h.biggestPoolVolume24hUsd;
+  if (volume && volume.value !== null && 'source' in volume && volume.source !== 'coingecko') bad(['biggestPoolVolume24hUsd'], 'the pool volume is CoinGecko’s');
+  if (h.biggestPoolIdle && volume && volume.value !== null && volume.value >= DEAD_VOLUME_24H_USD) bad(['biggestPoolIdle'], 'an idle pool traded under the Dead line in 24 hours');
   if (h.feesInQuote && h.feesInQuote.poolUsd.value !== null && h.feesInQuote.poolLegs.withFee === 0) bad(['feesInQuote', 'poolUsd'], 'a pool fee estimate needs a leg with a listed fee');
   if (h.status === 'sells_in_full' || h.status === 'price_slips') {
     if (q.kind !== 'quoted') bad(['quote'], `${h.status} needs a quote with a route`);

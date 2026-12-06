@@ -145,13 +145,7 @@ function WalletReportPage() {
         <Suspense fallback={null}>
           {shareMounted ? <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} payload={report.share ?? null} /> : null}
           {cleanupMounted ? (
-            <CleanupSheet
-              open={sheet === "cleanup"}
-              onClose={() => setSheet(null)}
-              cleanup={report.cleanup}
-              address={address}
-              noBuyerTokens={report.totals.counts.byStatus.no_buyers}
-            />
+            <CleanupSheet open={sheet === "cleanup"} onClose={() => setSheet(null)} cleanup={report.cleanup} />
           ) : null}
           {sourcesMounted ? (
             <SourcesSheet
