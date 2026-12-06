@@ -10,7 +10,14 @@
  */
 import { Suspense, lazy, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { COINGECKO_API_URL, isSolanaAddress, type MarketLists, type RoundTripCheck, type SourceHealth, type TokenInfo } from "@/contracts/client";
+import {
+  COINGECKO_API_URL,
+  isSolanaAddress,
+  type MarketLists,
+  type RoundTripCheck,
+  type SourceHealth,
+  type TokenInfo,
+} from "@/contracts/client";
 import { Attribution, SourcesLink } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHealthBanner";
@@ -46,7 +53,10 @@ export const Route = createFileRoute("/_app/check")({
   validateSearch: (s: Record<string, unknown>): Search => {
     const mint = typeof s.mint === "string" && s.mint.trim() ? s.mint.trim().slice(0, 100) : undefined;
     const usd = Number(s.usd);
-    return { mint, usd: mint && isSolanaAddress(mint) && usd > 0 && usd <= MAX_USD ? Math.round(usd * 100) / 100 : undefined };
+    return {
+      mint,
+      usd: mint && isSolanaAddress(mint) && usd > 0 && usd <= MAX_USD ? Math.round(usd * 100) / 100 : undefined,
+    };
   },
   head: () => ({ meta: [{ title: "Check before you buy · Lowtide" }] }),
   component: CheckPage,
@@ -56,7 +66,9 @@ const NO_SOURCES: SourceHealth[] = [];
 const TITLE = "Check before you buy";
 
 // "Where this data came from" loads only when it is first opened.
-const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
+const SourcesSheet = lazy(() =>
+  import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })),
+);
 
 function CheckPage() {
   const { mint: asked, usd } = Route.useSearch();
@@ -71,7 +83,9 @@ function CheckPage() {
   // Tokens to pick from: the wallet opened in this tab, if its report is already here (no extra request).
   const wallet = useWalletResource(inView, false);
   const choices = tokenChoices(wallet.data);
-  const result = useResource<RoundTripCheck>(mint && usd ? keys.check(mint, usd) : null, (s) => api.check(mint!, usd!, s));
+  const result = useResource<RoundTripCheck>(mint && usd ? keys.check(mint, usd) : null, (s) =>
+    api.check(mint!, usd!, s),
+  );
   // What the token is, before any quote (cached by the server for a minute; free to ask again).
   const info = useResource<TokenInfo>(mint ? keys.tokenInfo(mint) : null, (s) => api.tokenInfo(mint!, s));
   const [amount, setAmount] = useState(usd ? String(usd) : "500");
@@ -84,7 +98,13 @@ function CheckPage() {
   const start = !mint || (checking === mint && !picker && !infoHere && info.status !== "error");
   const lists = useResource<MarketLists>(start ? keys.marketLists() : null, (s) => api.marketLists(s));
   const retry = result.data ? result.reload : mint ? info.reload : lists.reload;
-  usePublishSourceHealth(result.data?.sourceHealth ?? info.data?.sourceHealth ?? (start ? lists.data?.sourceHealth : undefined) ?? NO_SOURCES, retry);
+  usePublishSourceHealth(
+    result.data?.sourceHealth ??
+      info.data?.sourceHealth ??
+      (start ? lists.data?.sourceHealth : undefined) ??
+      NO_SOURCES,
+    retry,
+  );
   const [sources, setSources] = useState(false);
   const sourcesMounted = useMountedOnce(sources);
   const openSources = () => setSources(true);
@@ -164,7 +184,9 @@ function CheckPage() {
   };
 
   const note = `Buy and sell quotes: Jupiter${check ? ` · Quoted ${formatUtc(check.snapshotAt)}` : ""}`;
-  const credit = <Attribution quotes={false} note={note} onSources={openSources} className="text-center lg:text-right" />;
+  const credit = (
+    <Attribution quotes={false} note={note} onSources={openSources} className="text-center lg:text-right" />
+  );
   // What fed this screen: the market lists (starting screen), the token info and the round trip, as already loaded.
   const sourcesSheet = sourcesMounted ? (
     <Suspense fallback={null}>
@@ -202,7 +224,14 @@ function CheckPage() {
     ) : null;
 
   const pickerSheet = (
-    <TokenPickerSheet open={picker} onClose={closePicker} choices={choices} onPick={pick} checking={checking} known={atHand} />
+    <TokenPickerSheet
+      open={picker}
+      onClose={closePicker}
+      choices={choices}
+      onPick={pick}
+      checking={checking}
+      known={atHand}
+    />
   );
   const startLayout: StartProps["layout"] = wide ? "wide" : desktop ? "desk" : tablet ? "tablet" : "phone";
   const startScreen = (
@@ -256,12 +285,18 @@ function CheckPage() {
           <p className="w-full text-balance text-[12px] leading-4 text-fg-2 lg:hidden" data-testid="attribution">
             <span className="whitespace-nowrap">
               Powered by{" "}
-              <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
+              <a
+                href={COINGECKO_API_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-fg-1"
+              >
                 CoinGecko API
               </a>{" "}
               ·
             </span>{" "}
-            <span className="whitespace-nowrap">Buy and sell quotes: Jupiter ·</span> <SourcesLink onClick={openSources} />
+            <span className="whitespace-nowrap">Buy and sell quotes: Jupiter ·</span>{" "}
+            <SourcesLink onClick={openSources} />
           </p>
         ) : null}
       </header>
@@ -269,7 +304,10 @@ function CheckPage() {
       {redirectNote !== null && !start ? (
         // As wide as the column under it (the left one from 1024 px).
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
-          <p className="flex items-start gap-3 rounded-tile bg-accent-tint px-4 py-3 text-callout text-fg-1" data-testid="mint-note">
+          <p
+            className="flex items-start gap-3 rounded-tile bg-accent-tint px-4 py-3 text-callout text-fg-1"
+            data-testid="mint-note"
+          >
             <Icon name="info" size={20} className="mt-0.5 shrink-0 text-accent" />
             That&apos;s a token address, not a wallet, so here it is in Check.
           </p>
@@ -284,12 +322,16 @@ function CheckPage() {
               <TokenCard choice={choice!} onOpen={() => setPicker(true)} />
               {infoBody}
             </div>
-            {known ? <AmountStep amount={amount} setAmount={setAmount} desktop={desktop} onReview={review} busy={false} /> : null}
+            {known ? (
+              <AmountStep amount={amount} setAmount={setAmount} desktop={desktop} onReview={review} busy={false} />
+            ) : null}
           </section>
           {desktop ? (
             <section aria-label="Round trip" className="rounded-card bg-surface-1 p-6">
               {resultBody ?? (
-                <p className="py-12 text-center text-callout text-fg-2">Pick an amount and press Review to see what comes back, if the price stays the same.</p>
+                <p className="py-12 text-center text-callout text-fg-2">
+                  Pick an amount and press Review to see what comes back, if the price stays the same.
+                </p>
               )}
             </section>
           ) : null}

@@ -62,7 +62,11 @@ export class TtlCache<V> {
   }
 
   /** Fresh value, or one shared call that fills the cache when `keep(value)` says the value is worth keeping. */
-  async getOrLoad(key: string, load: () => Promise<V>, keep: (v: V) => boolean = () => true): Promise<{ value: V; at: number; cached: boolean }> {
+  async getOrLoad(
+    key: string,
+    load: () => Promise<V>,
+    keep: (v: V) => boolean = () => true,
+  ): Promise<{ value: V; at: number; cached: boolean }> {
     const hit = this.fresh(key);
     if (hit) return { ...hit, cached: true };
     const value = await this.coalesce(key, async () => {

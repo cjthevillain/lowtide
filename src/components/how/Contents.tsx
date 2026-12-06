@@ -80,14 +80,24 @@ export function Contents() {
   }, [on]);
 
   return (
-    <nav className="hw-toc" aria-label="On this page" data-testid="how-contents" data-overflow={overflow ? "" : undefined}>
+    <nav
+      className="hw-toc"
+      aria-label="On this page"
+      data-testid="how-contents"
+      data-overflow={overflow ? "" : undefined}
+    >
       <p className="hw-toc-label" aria-hidden="true">
         On this page
       </p>
       <ul ref={row}>
         {SECTIONS.map((s) => (
           <li key={s.id}>
-            <a href={`#${s.id}`} data-id={s.id} aria-current={on === s.id ? "location" : undefined} onClick={() => setOn(s.id)}>
+            <a
+              href={`#${s.id}`}
+              data-id={s.id}
+              aria-current={on === s.id ? "location" : undefined}
+              onClick={() => setOn(s.id)}
+            >
               <span className="hw-toc-long">{s.title}</span>
               <span className="hw-toc-short">{s.short}</span>
             </a>

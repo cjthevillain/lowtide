@@ -18,7 +18,8 @@
   font-display: swap;
   font-weight: 100 900;
   src: url("./assets/fonts-web/geist-subset.woff2") format("woff2-variations");
-  unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2191, U+2193, U+2212;
+  unicode-range:
+    U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2191, U+2193, U+2212;
 }
 @font-face {
   font-family: "Geist Fallback";
@@ -387,7 +388,9 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
 }
 @keyframes lt-glow {
   50% {
-    box-shadow: 0 0 0 4px rgb(91 227 154 / 0.12), var(--lt-live-glow);
+    box-shadow:
+      0 0 0 4px rgb(91 227 154 / 0.12),
+      var(--lt-live-glow);
   }
 }
 
@@ -402,7 +405,12 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
 
 /* Loading shapes hold the layout while quotes come in. */
 .lt-skeleton {
-  background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-surface-3) 50%, var(--color-surface-2) 75%);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-2) 25%,
+    var(--color-surface-3) 50%,
+    var(--color-surface-2) 75%
+  );
   background-size: 200% 100%;
   animation: lt-shimmer 1.6s linear infinite;
   border-radius: var(--radius-tile);

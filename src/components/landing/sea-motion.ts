@@ -27,7 +27,11 @@ const REDUCE = "(prefers-reduced-motion: reduce)";
 
 /** True when the page may move: the head script armed it and the visitor has not asked for less motion. */
 export function motionOn(): boolean {
-  return typeof document !== "undefined" && document.documentElement.classList.contains("lt-motion") && !window.matchMedia(REDUCE).matches;
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("lt-motion") &&
+    !window.matchMedia(REDUCE).matches
+  );
 }
 
 /**
@@ -71,7 +75,8 @@ export function settle(x: number): number {
   if (x >= 1) return 1;
   const [x1, y1, x2, y2] = [0.16, 1, 0.3, 1];
   const bez = (t: number, a: number, b: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  const slope = (t: number, a: number, b: number) => 3 * a * (1 - t) ** 2 + 6 * (b - a) * t * (1 - t) + 3 * (1 - b) * t * t;
+  const slope = (t: number, a: number, b: number) =>
+    3 * a * (1 - t) ** 2 + 6 * (b - a) * t * (1 - t) + 3 * (1 - b) * t * t;
   let t = x;
   for (let i = 0; i < 8; i++) {
     const d = slope(t, x1, x2);
@@ -135,7 +140,8 @@ export function watch(el: Element, key: ObserverKey, cb: Watcher): () => void {
 
 /** The share of the element in view at which each observer counts it as in (its threshold). */
 const AT: Partial<Record<ObserverKey, number>> = { half: 0.49, full: 0.94, peek: 0.29 };
-export const inView = (e: IntersectionObserverEntry, key: ObserverKey) => e.isIntersecting && e.intersectionRatio >= (AT[key] ?? 0);
+export const inView = (e: IntersectionObserverEntry, key: ObserverKey) =>
+  e.isIntersecting && e.intersectionRatio >= (AT[key] ?? 0);
 
 /**
  * After a client-side visit to "/" (from another page of the app) the head script did not run: switch motion on before
@@ -148,7 +154,8 @@ export function useMotionSwitch(): void {
     if (!clientMount || window.matchMedia(REDUCE).matches) return;
     const d = document.documentElement;
     d.classList.add("lt-motion");
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) d.classList.add("lt-still");
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
+      d.classList.add("lt-still");
   }, [clientMount]);
 }
 
@@ -205,13 +212,15 @@ export function useReveals(): void {
     const armAll = () => {
       const desktop = window.matchMedia("(min-width: 1024px)").matches;
       const phone = window.matchMedia("(max-width: 767.98px)").matches;
-      const ownsIt = (el: HTMLElement) => (el.dataset.own === "tablet" ? !desktop : el.dataset.own === "phone" ? phone : false);
+      const ownsIt = (el: HTMLElement) =>
+        el.dataset.own === "tablet" ? !desktop : el.dataset.own === "phone" ? phone : false;
       for (const el of document.querySelectorAll<HTMLElement>(".sg [data-reveal]")) {
         const mode = el.dataset.reveal;
         if (mode === "self") arm(el, "rv", "trigger", stops);
         else if (mode === "word") arm(el, "rw", "foot", stops);
         else if (mode === "group") {
-          for (const item of el.querySelectorAll<HTMLElement>("[data-ri]")) if (ownsIt(item)) arm(item, "rv", "trigger", stops);
+          for (const item of el.querySelectorAll<HTMLElement>("[data-ri]"))
+            if (ownsIt(item)) arm(item, "rv", "trigger", stops);
           arm(el, "rvg", "trigger", stops);
         }
       }
@@ -220,7 +229,8 @@ export function useReveals(): void {
     };
     stops.push(whenScrolled(armAll));
     // The S3 "Checking" ring turns only while its card is on screen.
-    for (const el of document.querySelectorAll<HTMLElement>(".sg [data-play]")) stops.push(watch(el, "seen", (e) => (el.dataset.vis = e.isIntersecting ? "1" : "0")));
+    for (const el of document.querySelectorAll<HTMLElement>(".sg [data-play]"))
+      stops.push(watch(el, "seen", (e) => (el.dataset.vis = e.isIntersecting ? "1" : "0")));
     // The one loop: the hero aurora drifts only while the hero is on screen.
     const hero = document.querySelector<HTMLElement>(".sg-hero");
     const aurora = document.querySelector<HTMLElement>(".sg-aurora-hero");
@@ -253,7 +263,11 @@ export type Armed = "rest" | "armed" | "run";
  * "armed" (still below the fold at the first scroll: shows the start value), then "run" when the observer sees it.
  * `finish` puts it back at rest once the count is done. `target` picks the element to watch (default: the ref itself).
  */
-export function useArmed(ref: RefObject<HTMLElement | null>, key: ObserverKey, target?: (el: HTMLElement) => Element): [Armed, () => void] {
+export function useArmed(
+  ref: RefObject<HTMLElement | null>,
+  key: ObserverKey,
+  target?: (el: HTMLElement) => Element,
+): [Armed, () => void] {
   const [phase, setPhase] = useState<Armed>("rest");
   useEffect(() => {
     const el = ref.current;
@@ -290,7 +304,8 @@ export function heroOrigin(): number | null {
   const peek = document.querySelector(".sg-peek");
   if (!peek || !motionOn()) return null;
   for (const a of peek.getAnimations()) {
-    if ("animationName" in a && (a as CSSAnimation).animationName === "sg-peek-in" && typeof a.startTime === "number") return a.startTime;
+    if ("animationName" in a && (a as CSSAnimation).animationName === "sg-peek-in" && typeof a.startTime === "number")
+      return a.startTime;
   }
   return null;
 }

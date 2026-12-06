@@ -1,7 +1,13 @@
 import type { IconName } from "../Icon";
 
 /** App destinations. Mobile bottom nav shows the first three; the desktop sidebar shows all. */
-export type NavItem = { key: "wallet" | "check" | "watch" | "how"; label: string; icon: IconName; to: "/check" | "/watch" | "/how" | null; mobile: boolean };
+export type NavItem = {
+  key: "wallet" | "check" | "watch" | "how";
+  label: string;
+  icon: IconName;
+  to: "/check" | "/watch" | "/how" | null;
+  mobile: boolean;
+};
 
 export const NAV_ITEMS: NavItem[] = [
   // Wallet goes to the wallet in view, or home when none is open yet.

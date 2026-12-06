@@ -2,8 +2,8 @@
  * WalletReport: what a wallet (or the labelled example basket) is really worth if sold now.
  * Filled by the engine, rendered by the app and the landing. Served by GET /api/wallet/$address.
  */
-import { z } from 'zod';
-import { addIssues, checkHolding, checkWalletReport } from './invariants';
+import { z } from "zod";
+import { addIssues, checkHolding, checkWalletReport } from "./invariants";
 import {
   Attribution,
   Count,
@@ -25,15 +25,15 @@ import {
   Usd,
   WalletAddress,
   measured,
-} from './primitives';
-import { WALLET_HOLDINGS_MAX } from './constants';
-import { QuoteOutcome } from './quote';
-import { SharePayload } from './share';
-import { SourceHealthList } from './source-health';
+} from "./primitives";
+import { WALLET_HOLDINGS_MAX } from "./constants";
+import { QuoteOutcome } from "./quote";
+import { SharePayload } from "./share";
+import { SourceHealthList } from "./source-health";
 
 export { WALLET_HOLDINGS_MAX };
 
-export { SELLS_IN_FULL_LINE } from './rules';
+export { SELLS_IN_FULL_LINE } from "./rules";
 
 /**
  * The status pill on each row.
@@ -49,7 +49,16 @@ export { SELLS_IN_FULL_LINE } from './rules';
  *
  * Precedence: a failed quote is always `unavailable`; otherwise a lookalike is always `lookalike`.
  */
-export const StatusPill = z.enum(['sells_in_full', 'price_slips', 'no_buyers', 'dead', 'lookalike', 'unavailable', 'checking', 'not_checked']);
+export const StatusPill = z.enum([
+  "sells_in_full",
+  "price_slips",
+  "no_buyers",
+  "dead",
+  "lookalike",
+  "unavailable",
+  "checking",
+  "not_checked",
+]);
 export type StatusPill = z.infer<typeof StatusPill>;
 
 /**
@@ -60,11 +69,11 @@ export type StatusPill = z.infer<typeof StatusPill>;
  *  none         even the smallest sampled size falls below the line, or there is no route
  *  unknown      quotes failed or were not taken
  */
-export const ExitDoor = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('whole_bag'), source: z.literal('jupiter'), at: IsoUtc }),
+export const ExitDoor = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("whole_bag"), source: z.literal("jupiter"), at: IsoUtc }),
   z.object({
-    kind: z.literal('part_of_bag'),
-    source: z.literal('jupiter'),
+    kind: z.literal("part_of_bag"),
+    source: z.literal("jupiter"),
     at: IsoUtc,
     measured: z
       .object({
@@ -75,8 +84,8 @@ export const ExitDoor = z.discriminatedUnion('kind', [
       })
       .nullable(),
   }),
-  z.object({ kind: z.literal('none'), source: z.literal('jupiter'), at: IsoUtc }),
-  z.object({ kind: z.literal('unknown'), reason: UnknownReason }),
+  z.object({ kind: z.literal("none"), source: z.literal("jupiter"), at: IsoUtc }),
+  z.object({ kind: z.literal("unknown"), reason: UnknownReason }),
 ]);
 export type ExitDoor = z.infer<typeof ExitDoor>;
 
@@ -100,12 +109,22 @@ const CrossCheckPrices = {
   diffPct: z.number(),
   at: IsoUtc,
 };
-export const CrossCheck = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('agree'), ...CrossCheckPrices, probeUsd: z.number().positive().optional() }),
-  z.object({ kind: z.literal('screen_above'), ...CrossCheckPrices, probeUsd: z.number().positive(), abovePct: z.number().positive().nullable() }),
-  z.object({ kind: z.literal('quote_above'), ...CrossCheckPrices, probeUsd: z.number().positive(), abovePct: z.number().positive() }),
-  z.object({ kind: z.literal('disagree'), ...CrossCheckPrices, shown: z.literal('lower') }),
-  z.object({ kind: z.literal('not_checked'), reason: UnknownReason }),
+export const CrossCheck = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("agree"), ...CrossCheckPrices, probeUsd: z.number().positive().optional() }),
+  z.object({
+    kind: z.literal("screen_above"),
+    ...CrossCheckPrices,
+    probeUsd: z.number().positive(),
+    abovePct: z.number().positive().nullable(),
+  }),
+  z.object({
+    kind: z.literal("quote_above"),
+    ...CrossCheckPrices,
+    probeUsd: z.number().positive(),
+    abovePct: z.number().positive(),
+  }),
+  z.object({ kind: z.literal("disagree"), ...CrossCheckPrices, shown: z.literal("lower") }),
+  z.object({ kind: z.literal("not_checked"), reason: UnknownReason }),
 ]);
 export type CrossCheck = z.infer<typeof CrossCheck>;
 
@@ -121,14 +140,17 @@ export const LookalikeRef = z
     name: Label,
     coingeckoId: z
       .string()
-      .regex(/^[0-9a-z][0-9a-z._-]{0,99}$/i, 'a CoinGecko coin id')
+      .regex(/^[0-9a-z][0-9a-z._-]{0,99}$/i, "a CoinGecko coin id")
       .optional(),
   })
-  .refine((l) => l.mint !== null || l.coingeckoId !== undefined, { message: 'a lookalike of a coin with no Solana mint names the coin (coingeckoId)', path: ['coingeckoId'] });
+  .refine((l) => l.mint !== null || l.coingeckoId !== undefined, {
+    message: "a lookalike of a coin with no Solana mint names the coin (coingeckoId)",
+    path: ["coingeckoId"],
+  });
 export type LookalikeRef = z.infer<typeof LookalikeRef>;
 
 /** Why a row is left out of the totals (the UI lists these rows apart, never as 0). */
-export const NotInTotalsReason = z.enum(['no_price', 'quote_failed', 'frozen', 'not_quoted']);
+export const NotInTotalsReason = z.enum(["no_price", "quote_failed", "frozen", "not_quoted"]);
 export type NotInTotalsReason = z.infer<typeof NotInTotalsReason>;
 
 export const HoldingShape = z.object({
@@ -138,7 +160,7 @@ export const HoldingShape = z.object({
   amount: z.object({
     raw: RawAmount,
     decimals: Decimals,
-    source: z.enum(['solana_rpc', 'example']),
+    source: z.enum(["solana_rpc", "example"]),
     at: IsoUtc,
   }),
   /** CoinGecko on-chain price per whole token, and its 24h change in percent. Always CoinGecko's when known. */
@@ -267,22 +289,27 @@ export type Totals = z.infer<typeof Totals>;
 export const CLEANUP_ACCOUNTS_MAX = 1000;
 
 /** One empty token account that can be closed for its rent. */
-export const CleanupAccount = z.object({
-  /** The token account itself (closing it sends its rent back to the wallet). */
-  account: SolanaAddress,
-  mint: SolanaAddress,
-  /** The token's symbol when this report knows it (the wallet holds more of it elsewhere); else null. */
-  symbol: Label.nullable(),
-  tokenProgram: z.enum(['spl_token', 'token_2022']),
-  /** The rent this account holds, measured (lamports, a u64 string). */
-  lamports: RawAmount,
-  /**
-   * Token-2022 only: the account still holds transfer fees withheld from tokens it received. A plain close fails
-   * until they are moved to the mint (HarvestWithheldTokensToMint, which anyone may sign, can go first in the same
-   * transaction). Sent by the engine since v2; false for SPL Token accounts.
-   */
-  hasWithheldFees: z.boolean().optional(),
-}).refine((a) => !a.hasWithheldFees || a.tokenProgram === 'token_2022', { message: 'only Token-2022 accounts withhold transfer fees', path: ['hasWithheldFees'] });
+export const CleanupAccount = z
+  .object({
+    /** The token account itself (closing it sends its rent back to the wallet). */
+    account: SolanaAddress,
+    mint: SolanaAddress,
+    /** The token's symbol when this report knows it (the wallet holds more of it elsewhere); else null. */
+    symbol: Label.nullable(),
+    tokenProgram: z.enum(["spl_token", "token_2022"]),
+    /** The rent this account holds, measured (lamports, a u64 string). */
+    lamports: RawAmount,
+    /**
+     * Token-2022 only: the account still holds transfer fees withheld from tokens it received. A plain close fails
+     * until they are moved to the mint (HarvestWithheldTokensToMint, which anyone may sign, can go first in the same
+     * transaction). Sent by the engine since v2; false for SPL Token accounts.
+     */
+    hasWithheldFees: z.boolean().optional(),
+  })
+  .refine((a) => !a.hasWithheldFees || a.tokenProgram === "token_2022", {
+    message: "only Token-2022 accounts withhold transfer fees",
+    path: ["hasWithheldFees"],
+  });
 export type CleanupAccount = z.infer<typeof CleanupAccount>;
 
 /** Empty token accounts that can be closed for their rent (measured per account, never the rent constant). */
@@ -292,7 +319,7 @@ export const Cleanup = z.union([
       emptyAccounts: z.number().int().nonnegative(),
       frozenSkipped: z.number().int().nonnegative(),
       reclaimableLamports: RawAmount,
-      source: z.literal('solana_rpc'),
+      source: z.literal("solana_rpc"),
       at: IsoUtc,
       /**
        * The empty accounts one by one, biggest rent first (at most CLEANUP_ACCOUNTS_MAX). When every one is listed,
@@ -307,12 +334,23 @@ export const Cleanup = z.union([
     })
     .superRefine((c, ctx) => {
       if (!c.accounts) return;
-      if (c.accounts.length > c.emptyAccounts) ctx.addIssue({ code: 'custom', message: 'the listed accounts are some of the empty accounts', path: ['accounts'] });
+      if (c.accounts.length > c.emptyAccounts)
+        ctx.addIssue({
+          code: "custom",
+          message: "the listed accounts are some of the empty accounts",
+          path: ["accounts"],
+        });
       if (c.accounts.length === c.emptyAccounts) {
         const sum = c.accounts.reduce((a, x) => a + BigInt(x.lamports), 0n);
-        if (sum.toString() !== c.reclaimableLamports) ctx.addIssue({ code: 'custom', message: 'the listed accounts add up to the reclaimable rent', path: ['accounts'] });
+        if (sum.toString() !== c.reclaimableLamports)
+          ctx.addIssue({
+            code: "custom",
+            message: "the listed accounts add up to the reclaimable rent",
+            path: ["accounts"],
+          });
       }
-      if (new Set(c.accounts.map((x) => x.account)).size !== c.accounts.length) ctx.addIssue({ code: 'custom', message: 'each account is listed once', path: ['accounts'] });
+      if (new Set(c.accounts.map((x) => x.account)).size !== c.accounts.length)
+        ctx.addIssue({ code: "custom", message: "each account is listed once", path: ["accounts"] });
     }),
   Unknown,
 ]);
@@ -344,7 +382,7 @@ export const Progress = z.object({
 export type Progress = z.infer<typeof Progress>;
 
 export const WalletReportShape = z.object({
-  kind: z.literal('wallet_report'),
+  kind: z.literal("wallet_report"),
   schemaVersion: z.literal(1),
   snapshotId: SnapshotId,
   /** When the snapshot was put together. */

@@ -15,7 +15,16 @@ import { sharePct } from "../data/share";
 import { HeroValue } from "../ui/HeroValue";
 import { Skeleton, buttonClass } from "../ui/primitives";
 import { pctWord } from "./Progress";
-import { BreakdownValue, LiveVessel, OnScreenLine, TideBar, TideHero, TideLabel, useFadeOnChange, useFirstFade } from "./TideParts";
+import {
+  BreakdownValue,
+  LiveVessel,
+  OnScreenLine,
+  TideBar,
+  TideHero,
+  TideLabel,
+  useFadeOnChange,
+  useFirstFade,
+} from "./TideParts";
 import { useTideSummary, type SummaryFrame, type Tide } from "./useTide";
 
 /** The Vessel's accessible name: "75% real", "83% real so far", "% real: still checking". */
@@ -65,10 +74,18 @@ export function Summary({
   const [score, scoreSub] = scoreWords(report, frame);
   const scoreRef = useFadeOnChange<HTMLParagraphElement>(score);
   const fadeRef = useFirstFade<HTMLElement>(tide.fadeIn);
-  const vessel = (size: number, numberClass: string) => <LiveVessel tide={tide} target={target} size={size} numberClass={numberClass} label={label} />;
+  const vessel = (size: number, numberClass: string) => (
+    <LiveVessel tide={tide} target={target} size={size} numberClass={numberClass} label={label} />
+  );
   const word = pctWord(report);
   return (
-    <section ref={fadeRef} aria-labelledby="sold-now" className="flex flex-col lg:rounded-card lg:bg-surface-1 lg:p-6" data-testid="summary" data-tide={frame.settling ? "moving" : "rest"}>
+    <section
+      ref={fadeRef}
+      aria-labelledby="sold-now"
+      className="flex flex-col lg:rounded-card lg:bg-surface-1 lg:p-6"
+      data-testid="summary"
+      data-tide={frame.settling ? "moving" : "rest"}
+    >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-2 px-2 pb-8 pt-2 lg:p-0">
           <div className="flex items-center justify-between gap-3" data-guide="sold-now">
@@ -108,7 +125,11 @@ export function Summary({
       <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-6">
         {/* Under 390 (the landing's small-phone rule) Share takes its own full row, 16 under the Vessel, so the words
             beside the Vessel keep two lines instead of five. */}
-        <div className="flex items-center gap-3 lg:hidden max-[389.98px]:flex-wrap max-[389.98px]:gap-y-4" data-testid="score-row" data-guide="real">
+        <div
+          className="flex items-center gap-3 lg:hidden max-[389.98px]:flex-wrap max-[389.98px]:gap-y-4"
+          data-testid="score-row"
+          data-guide="real"
+        >
           {vessel(64, "text-body font-semibold")}
           <div className="min-w-0 flex-1">
             <p ref={scoreRef} className="whitespace-nowrap text-body font-medium text-fg-1">
@@ -117,12 +138,20 @@ export function Summary({
             <p className="text-callout text-fg-2">{scoreSub}</p>
           </div>
           {onShare && report.share ? (
-            <button type="button" onClick={onShare} className={buttonClass("secondary", "chip", "shrink-0 max-[389.98px]:basis-full")}>
+            <button
+              type="button"
+              onClick={onShare}
+              className={buttonClass("secondary", "chip", "shrink-0 max-[389.98px]:basis-full")}
+            >
               Share {sharePct(report.share)}
             </button>
           ) : !target.complete && target.available ? (
             // Share comes with the last quote; until then its place is kept, so the words and the page do not move.
-            <span aria-hidden className={buttonClass("secondary", "chip", "invisible shrink-0 max-[389.98px]:basis-full")} data-testid="share-placeholder">
+            <span
+              aria-hidden
+              className={buttonClass("secondary", "chip", "invisible shrink-0 max-[389.98px]:basis-full")}
+              data-testid="share-placeholder"
+            >
               Share {pctRealWhole(target.fig.pct)}%
             </span>
           ) : null}
@@ -138,7 +167,9 @@ export function Summary({
       </div>
       {/* Screen readers hear the progress as it goes (the progress label), then the result once, when the last quote is in. */}
       <span className="sr-only" role="status" data-testid="tide-announce">
-        {frame.landed && !frame.moving && target.available && word ? `If sold now ${formatUsd(target.fig.sold)}, ${word} real.` : ""}
+        {frame.landed && !frame.moving && target.available && word
+          ? `If sold now ${formatUsd(target.fig.sold)}, ${word} real.`
+          : ""}
       </span>
     </section>
   );
@@ -195,8 +226,10 @@ function FeeLine({ report }: { report: WalletReport }) {
   const f = report.totals.fees;
   const perSale = networkFeeWords(networkFeePerSale(report), networkFeePerSaleUsd(report));
   const inside: string[] = [];
-  if (f.poolFeesUsd.value !== null && f.poolFeesUsd.value > 0) inside.push(`pool fees about ${formatUsd(f.poolFeesUsd.value)}`);
-  if (f.transferFeesUsd.value !== null && f.transferFeesUsd.value > 0) inside.push(`token transfer fees about ${formatUsd(f.transferFeesUsd.value)}`);
+  if (f.poolFeesUsd.value !== null && f.poolFeesUsd.value > 0)
+    inside.push(`pool fees about ${formatUsd(f.poolFeesUsd.value)}`);
+  if (f.transferFeesUsd.value !== null && f.transferFeesUsd.value > 0)
+    inside.push(`token transfer fees about ${formatUsd(f.transferFeesUsd.value)}`);
   if (perSale === null && !inside.length) return null;
   return (
     <p className="text-footnote text-fg-3" data-testid="fee-line">

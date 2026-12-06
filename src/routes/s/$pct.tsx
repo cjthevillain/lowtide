@@ -9,7 +9,8 @@ import { SharePage } from "@/components/landing/SharePage";
 import { parseShareMarks, parseSharePct, shareHeadline, shareHref } from "@/components/landing/share-pct";
 import { siteOrigin } from "@/components/landing/site-origin";
 
-const DESCRIPTION = "What’s yours? See what your Solana wallet would really pay out if sold now, token by token. Read-only.";
+const DESCRIPTION =
+  "What’s yours? See what your Solana wallet would really pay out if sold now, token by token. Read-only.";
 
 /**
  * The two marks as the router keeps them: the number 1. The router writes a number back as it is ("example=1"), where

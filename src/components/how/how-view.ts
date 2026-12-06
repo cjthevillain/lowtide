@@ -49,7 +49,9 @@ export function noBuyersNote(r: WalletReport | null): string {
   const names = rows.map((h) => h.token.name || h.token.symbol);
   if (rows.length === 1) {
     const only = rows[0]!;
-    return only.status === "dead" ? `${names[0]}: no sell route came back, and it is Dead.` : `${names[0]}: no sell route came back, but a pool still holds money.`;
+    return only.status === "dead"
+      ? `${names[0]}: no sell route came back, and it is Dead.`
+      : `${names[0]}: no sell route came back, but a pool still holds money.`;
   }
   return `${nameList(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)}: no sell route came back.`;
 }

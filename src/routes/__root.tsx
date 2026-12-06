@@ -16,7 +16,8 @@ import { useThemeSync } from "@/components/shell/useThemeSync";
 import { THEME_HEAD_SCRIPT } from "@/lib/theme";
 
 const SITE_TITLE = "Lowtide: what is your wallet really worth?";
-const DESCRIPTION = "Paste any Solana address and see what your tokens would really pay out if sold now: the screen price next to live sell quotes, in plain English.";
+const DESCRIPTION =
+  "Paste any Solana address and see what your tokens would really pay out if sold now: the screen price next to live sell quotes, in plain English.";
 
 export const Route = createRootRoute({
   head: () => ({

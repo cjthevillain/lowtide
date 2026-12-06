@@ -1,126 +1,139 @@
-import { JUP_MINT, TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { mockLanding, unexpected } from './landing-mock';
+import { JUP_MINT, TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
+import { mockLanding, unexpected } from "./landing-mock";
 
 /**
  * Every shell route: path, its h1 and, for the data routes, what the page shows when the API answers as it does in CI
  * (live data off: every data route answers 503 "a source is down", never made-up numbers).
  */
 const ROUTES: [string, RegExp, RegExp | null][] = [
-  ['/', /^What’s your wallet really worth\?$/, null],
+  ["/", /^What’s your wallet really worth\?$/, null],
   [`/w/${TEST_WALLET}`, /^Wallet$/, /are down right now.*This is not the same as no buyers/s],
-  ['/w/example-basket', /^Example basket$/, /are down right now.*This is not the same as no buyers/s],
+  ["/w/example-basket", /^Example basket$/, /are down right now.*This is not the same as no buyers/s],
   [`/w/${TEST_WALLET}/t/${JUP_MINT}`, /^Token$/, /are down right now.*This is not the same as no buyers/s],
-  ['/check', /^Check before you buy$/, null],
-  ['/watch', /^Watch$/, null],
-  ['/how', /^How we calculate$/, null],
+  ["/check", /^Check before you buy$/, null],
+  ["/watch", /^Watch$/, null],
+  ["/how", /^How we calculate$/, null],
 ];
 
-test.describe('shell routes', () => {
+test.describe("shell routes", () => {
   for (const [path, h1, down] of ROUTES) {
-    test(`${path} renders its title, its empty or source-down state and the CoinGecko credit, with no serious a11y issues`, async ({ page, errors }) => {
+    test(`${path} renders its title, its empty or source-down state and the CoinGecko credit, with no serious a11y issues`, async ({
+      page,
+      errors,
+    }) => {
       // The landing's live example is served from the test fixture (see landing-mock.ts).
-      if (path === '/') await mockLanding(page);
+      if (path === "/") await mockLanding(page);
       const res = await page.goto(path);
       expect(res?.status()).toBe(200);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
       await expect(page).toHaveTitle(/Lowtide/);
-      const credit = page.getByTestId('attribution').locator('visible=true').first();
-      await expect(credit).toContainText('Powered by CoinGecko API');
-      await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
-      if (path === '/check') {
+      const credit = page.getByTestId("attribution").locator("visible=true").first();
+      await expect(credit).toContainText("Powered by CoinGecko API");
+      await expect(credit.getByRole("link", { name: "CoinGecko API" })).toHaveAttribute(
+        "href",
+        "https://www.coingecko.com/en/api",
+      );
+      if (path === "/check") {
         // Check's starting screen: the ask card, and lists that say they are not available (live data off).
-        await expect(page.getByTestId('ask-card')).toBeVisible();
-        await expect(page.getByTestId('market-unavailable').locator('visible=true').first()).toHaveText('Not available right now');
-      } else if (path === '/watch') {
+        await expect(page.getByTestId("ask-card")).toBeVisible();
+        await expect(page.getByTestId("market-unavailable").locator("visible=true").first()).toHaveText(
+          "Not available right now",
+        );
+      } else if (path === "/watch") {
         // No wallet in view: pick one, what alerts look like, and the starting rules.
-        await expect(page.getByTestId('watch-pick')).toBeVisible();
-      } else if (path !== '/how' && path !== '/') await expect(page.getByTestId('empty-state')).toBeVisible();
+        await expect(page.getByTestId("watch-pick")).toBeVisible();
+      } else if (path !== "/how" && path !== "/") await expect(page.getByTestId("empty-state")).toBeVisible();
       if (down) {
         // The API's 503 is its own state with Try again: never a 0, never "No buyers".
-        await expect(page.getByTestId('empty-state')).toContainText(down);
-        await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-        await expect(page.getByTestId('hero-value')).toHaveCount(0);
+        await expect(page.getByTestId("empty-state")).toContainText(down);
+        await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+        await expect(page.getByTestId("hero-value")).toHaveCount(0);
       }
       await expectNoSeriousA11y(page);
       // Only the mocked 429 and 503 answers may log an error on the landing; nothing else may.
-      expect(path === '/' ? unexpected(errors) : errors).toEqual([]);
+      expect(path === "/" ? unexpected(errors) : errors).toEqual([]);
     });
   }
 
-  test('bad wallet address shows the plain error state', async ({ page, isMobile }) => {
-    await page.goto('/w/not-a-wallet');
-    await expect(page.getByText('That is not a Solana address')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Check another wallet' })).toBeVisible();
+  test("bad wallet address shows the plain error state", async ({ page, isMobile }) => {
+    await page.goto("/w/not-a-wallet");
+    await expect(page.getByText("That is not a Solana address")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Check another wallet" })).toBeVisible();
     if (isMobile) return;
     // The sidebar never shows the bad address as the wallet in view (it showed "not-…llet, Read-only").
-    const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
-    await expect(sidebar.getByRole('link', { name: 'Check a wallet' })).toBeVisible();
-    await expect(sidebar.getByTestId('sidebar-wallet')).toHaveCount(0);
+    const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+    await expect(sidebar.getByRole("link", { name: "Check a wallet" })).toBeVisible();
+    await expect(sidebar.getByTestId("sidebar-wallet")).toHaveCount(0);
   });
 
-  test('unknown page is a real 404', async ({ page }) => {
-    const res = await page.goto('/no-such-page');
+  test("unknown page is a real 404", async ({ page }) => {
+    const res = await page.goto("/no-such-page");
     expect(res?.status()).toBe(404);
-    await expect(page.getByText('This page does not exist')).toBeVisible();
+    await expect(page.getByText("This page does not exist")).toBeVisible();
   });
 });
 
-test.describe('layout chrome', () => {
-  test('phone: bottom tab bar with Wallet, Check, Watch; no sidebar', async ({ page }, info) => {
-    test.skip(info.project.name !== 'mobile', 'phone layout');
-    await page.goto('/check');
-    const tabs = page.getByRole('navigation', { name: 'Tabs' });
+test.describe("layout chrome", () => {
+  test("phone: bottom tab bar with Wallet, Check, Watch; no sidebar", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "phone layout");
+    await page.goto("/check");
+    const tabs = page.getByRole("navigation", { name: "Tabs" });
     await expect(tabs).toBeVisible();
-    await expect(tabs.getByRole('link')).toHaveText(['Wallet', 'Check', 'Watch']);
-    await expect(tabs.getByRole('link', { name: 'Check' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('complementary', { name: 'Sidebar' })).toBeHidden();
-    await tabs.getByRole('link', { name: 'Watch' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Watch');
+    await expect(tabs.getByRole("link")).toHaveText(["Wallet", "Check", "Watch"]);
+    await expect(tabs.getByRole("link", { name: "Check" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("complementary", { name: "Sidebar" })).toBeHidden();
+    await tabs.getByRole("link", { name: "Watch" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Watch");
   });
 
-  test('desktop: sidebar from 1024 px with all four destinations; no tab bar', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'desktop layout');
+  test("desktop: sidebar from 1024 px with all four destinations; no tab bar", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "desktop layout");
     await page.goto(`/w/${TEST_WALLET}`);
-    const side = page.getByRole('complementary', { name: 'Sidebar' });
+    const side = page.getByRole("complementary", { name: "Sidebar" });
     await expect(side).toBeVisible();
-    await expect(side.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Wallet', 'Check', 'Watch', 'How we calculate']);
-    await expect(side.getByRole('link', { name: 'Wallet' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('navigation', { name: 'Tabs' })).toBeHidden();
-    await side.getByRole('link', { name: 'How we calculate' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How we calculate');
+    await expect(side.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
+      "Wallet",
+      "Check",
+      "Watch",
+      "How we calculate",
+    ]);
+    await expect(side.getByRole("link", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Tabs" })).toBeHidden();
+    await side.getByRole("link", { name: "How we calculate" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
   });
 
-  test('the Wallet tab returns to the wallet in view', async ({ page }) => {
+  test("the Wallet tab returns to the wallet in view", async ({ page }) => {
     await page.goto(`/w/${TEST_WALLET}/t/${JUP_MINT}`);
-    const wallet = page.getByRole('link', { name: 'Wallet', exact: true }).locator('visible=true').first();
-    await expect(wallet).toHaveAttribute('href', `/w/${TEST_WALLET}`);
+    const wallet = page.getByRole("link", { name: "Wallet", exact: true }).locator("visible=true").first();
+    await expect(wallet).toHaveAttribute("href", `/w/${TEST_WALLET}`);
   });
 
-  test('tabular figures are on and Geist is the font', async ({ page }) => {
-    await page.goto('/w');
+  test("tabular figures are on and Geist is the font", async ({ page }) => {
+    await page.goto("/w");
     const body = await page.evaluate(() => getComputedStyle(document.body));
-    expect(body.fontVariantNumeric).toContain('tabular-nums');
+    expect(body.fontVariantNumeric).toContain("tabular-nums");
     expect(body.fontFamily).toMatch(/^"?Geist"?/);
   });
 });
 
-test.describe('API (live data is off in CI)', () => {
-  test('answers contract-valid errors, never made-up numbers, and health is up', async ({ request }) => {
-    const health = await request.get('/api/health');
+test.describe("API (live data is off in CI)", () => {
+  test("answers contract-valid errors, never made-up numbers, and health is up", async ({ request }) => {
+    const health = await request.get("/api/health");
     expect(health.status()).toBe(200);
-    expect(await health.json()).toMatchObject({ ok: true, name: 'lowtide' });
+    expect(await health.json()).toMatchObject({ ok: true, name: "lowtide" });
     const wallet = await request.get(`/api/wallet/${TEST_WALLET}`);
     expect(wallet.status()).toBe(503);
-    expect((await wallet.json()).error.code).toBe('upstream_unavailable');
-    expect((await request.get('/api/wallet/nope')).status()).toBe(400);
+    expect((await wallet.json()).error.code).toBe("upstream_unavailable");
+    expect((await request.get("/api/wallet/nope")).status()).toBe(400);
     expect((await request.get(`/api/token/${JUP_MINT}`)).status()).toBe(400);
     expect((await request.get(`/api/token/${JUP_MINT}?address=${TEST_WALLET}`)).status()).toBe(503);
-    expect((await request.get('/api/check')).status()).toBe(400);
+    expect((await request.get("/api/check")).status()).toBe(400);
     expect((await request.get(`/api/check?mint=${JUP_MINT}&usd=500`)).status()).toBe(503);
   });
 
-  test('the token lab is not served in production', async ({ page }) => {
-    const res = await page.goto('/lab/tokens');
+  test("the token lab is not served in production", async ({ page }) => {
+    const res = await page.goto("/lab/tokens");
     expect(res?.status()).toBe(404);
   });
 });

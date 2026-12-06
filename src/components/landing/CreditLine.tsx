@@ -10,7 +10,15 @@ import { CREDIT_TEXT } from "@/components/Attribution";
 const PROVIDER = "CoinGecko API";
 const LEAD = CREDIT_TEXT.slice(0, CREDIT_TEXT.length - PROVIDER.length);
 
-export function Credit({ quotes = true, balances = false, quotesLabel = "Sell quotes: Jupiter" }: { quotes?: boolean; balances?: boolean; quotesLabel?: string }) {
+export function Credit({
+  quotes = true,
+  balances = false,
+  quotesLabel = "Sell quotes: Jupiter",
+}: {
+  quotes?: boolean;
+  balances?: boolean;
+  quotesLabel?: string;
+}) {
   return (
     <span data-testid="attribution">
       {LEAD}
@@ -24,7 +32,15 @@ export function Credit({ quotes = true, balances = false, quotesLabel = "Sell qu
 }
 
 /** A caption line with the credit at its end: "<children> · Powered by CoinGecko API · Sell quotes: Jupiter". */
-export function SourceLine({ children, className = "lt-src", balances = false }: { children?: ReactNode; className?: string; balances?: boolean }) {
+export function SourceLine({
+  children,
+  className = "lt-src",
+  balances = false,
+}: {
+  children?: ReactNode;
+  className?: string;
+  balances?: boolean;
+}) {
   return (
     <p className={className}>
       {children ? <>{children} · </> : null}

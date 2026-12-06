@@ -13,7 +13,14 @@ import { SeaNav } from "@/components/landing/SeaHero";
 import { SeaFooter } from "@/components/landing/SeaSections";
 import { useMotionSwitch, useReveals } from "@/components/landing/sea-motion";
 import { Contents } from "./Contents";
-import { FreshnessSection, LimitsSection, MissingSection, NumbersSection, SourcesSection, StatusSection } from "./HowSections";
+import {
+  FreshnessSection,
+  LimitsSection,
+  MissingSection,
+  NumbersSection,
+  SourcesSection,
+  StatusSection,
+} from "./HowSections";
 import { WorkedExample } from "./WorkedExample";
 
 const PROVIDER = "CoinGecko API";
@@ -50,8 +57,8 @@ export function HowPage() {
           <header className="hw-hero">
             <h1 className="hw-h1">How we calculate</h1>
             <p className="hw-hero-lead">
-              Lowtide puts two numbers side by side: what your tokens are worth on screen, and what selling them right now would really pay out. Here is how we get each one,
-              and what we can’t know.
+              Lowtide puts two numbers side by side: what your tokens are worth on screen, and what selling them right
+              now would really pay out. Here is how we get each one, and what we can’t know.
             </p>
             <HeroCredit />
           </header>

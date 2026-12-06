@@ -14,10 +14,7 @@ const DESCRIPTION =
 
 export const Route = createFileRoute("/how")({
   head: () => ({
-    meta: [
-      { title: "How we calculate · Lowtide" },
-      { name: "description", content: DESCRIPTION },
-    ],
+    meta: [{ title: "How we calculate · Lowtide" }, { name: "description", content: DESCRIPTION }],
     links: [
       { rel: "stylesheet", href: seaCss },
       { rel: "stylesheet", href: howCss },

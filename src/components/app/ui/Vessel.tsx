@@ -89,12 +89,24 @@ export function Vessel({
         {water ? (
           <g clipPath={`url(#${clip})`}>
             <path d={water.body} fill="var(--color-accent-glow)" />
-            <path d={water.line} fill="none" stroke="var(--color-accent)" strokeWidth={128 / size} strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d={water.line}
+              fill="none"
+              stroke="var(--color-accent)"
+              strokeWidth={128 / size}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </g>
         ) : null}
       </svg>
       {/* As wide as "100" (or the widest text it shows), so a number counting down never moves the box. */}
-      <span aria-hidden className={`lt-steady relative justify-items-center tnum text-fg-1 ${numberClass}`} data-widest={text.length > 3 ? text : "100"} data-count>
+      <span
+        aria-hidden
+        className={`lt-steady relative justify-items-center tnum text-fg-1 ${numberClass}`}
+        data-widest={text.length > 3 ? text : "100"}
+        data-count
+      >
         <span>{text}</span>
       </span>
     </span>
@@ -104,7 +116,8 @@ export function Vessel({
 // One wave (10 units) at y 9.5, drawn two waves long so moving it one wave to the side loops without a seam.
 const MINI_LINE = (() => {
   let d = "";
-  for (let x = -7; x <= 13; x += 0.5) d += `${d ? "L" : "M"}${x} ${f(9.5 + 1.2 * Math.sin(((x - 3) / 10) * 2 * Math.PI))}`;
+  for (let x = -7; x <= 13; x += 0.5)
+    d += `${d ? "L" : "M"}${x} ${f(9.5 + 1.2 * Math.sin(((x - 3) / 10) * 2 * Math.PI))}`;
   return d;
 })();
 
@@ -136,5 +149,9 @@ export function Wash({ className = "" }: { className?: string }) {
 
 /** "Checking": 24 high, in the amount's place while a row's quote is on its way. */
 export function CheckingChip() {
-  return <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-surface-2 px-2 text-footnote font-medium text-fg-2">Checking</span>;
+  return (
+    <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-surface-2 px-2 text-footnote font-medium text-fg-2">
+      Checking
+    </span>
+  );
 }

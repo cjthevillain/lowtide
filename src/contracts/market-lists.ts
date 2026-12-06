@@ -8,13 +8,13 @@
  * out; one row per token; no token whose name or symbol reads as a number or a percentage ("34%"), since it would
  * read like one of our own figures.
  */
-import { z } from 'zod';
-import { addIssues, findBlankLabels, findNonFinite, type Violation } from './invariants';
-import { Attribution, HttpsUrl, IsoUtc, Label, SolanaAddress, Unknown, Usd } from './primitives';
-import { MARKET_LIST_ROWS, marketListSkips } from './rules';
-import { SourceHealthList } from './source-health';
+import { z } from "zod";
+import { addIssues, findBlankLabels, findNonFinite, type Violation } from "./invariants";
+import { Attribution, HttpsUrl, IsoUtc, Label, SolanaAddress, Unknown, Usd } from "./primitives";
+import { MARKET_LIST_ROWS, marketListSkips } from "./rules";
+import { SourceHealthList } from "./source-health";
 
-export const MarketListKind = z.enum(['trending', 'new']);
+export const MarketListKind = z.enum(["trending", "new"]);
 export type MarketListKind = z.infer<typeof MarketListKind>;
 
 export const MarketListRow = z.object({
@@ -45,7 +45,7 @@ export type MarketListRow = z.infer<typeof MarketListRow>;
 
 export const MarketList = z.object({
   kind: MarketListKind,
-  source: z.literal('coingecko'),
+  source: z.literal("coingecko"),
   /** When CoinGecko's list was read. */
   at: IsoUtc,
   rows: z.array(MarketListRow).max(MARKET_LIST_ROWS),
@@ -53,7 +53,7 @@ export const MarketList = z.object({
 export type MarketList = z.infer<typeof MarketList>;
 
 export const MarketListsShape = z.object({
-  kind: z.literal('market_lists'),
+  kind: z.literal("market_lists"),
   schemaVersion: z.literal(1),
   at: IsoUtc,
   /** Each list, or Unknown when CoinGecko's list could not be read (the screen says "Not available right now"). */
@@ -67,13 +67,15 @@ export type MarketLists = z.infer<typeof MarketListsShape>;
 export function checkMarketLists(m: MarketLists): Violation[] {
   const v: Violation[] = [];
   const bad = (path: (string | number)[], message: string) => v.push({ path, message });
-  for (const key of ['trending', 'new'] as const) {
+  for (const key of ["trending", "new"] as const) {
     const list = m[key];
-    if (!('rows' in list)) continue;
-    if (list.kind !== key) bad([key, 'kind'], 'each list sits under its own name');
+    if (!("rows" in list)) continue;
+    if (list.kind !== key) bad([key, "kind"], "each list sits under its own name");
     list.rows.forEach((r, i) => {
-      if (marketListSkips(r.token)) bad([key, 'rows', i, 'token'], 'no SOL, USDC or USDT, and no token whose name reads as a number or a %');
-      if (list.rows.findIndex((x) => x.token.mint === r.token.mint) !== i) bad([key, 'rows', i, 'token', 'mint'], 'one row per token');
+      if (marketListSkips(r.token))
+        bad([key, "rows", i, "token"], "no SOL, USDC or USDT, and no token whose name reads as a number or a %");
+      if (list.rows.findIndex((x) => x.token.mint === r.token.mint) !== i)
+        bad([key, "rows", i, "token", "mint"], "one row per token");
     });
   }
   v.push(...findNonFinite(m), ...findBlankLabels(m));

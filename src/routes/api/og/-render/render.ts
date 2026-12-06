@@ -45,5 +45,7 @@ export async function pngResponse(key: string, make: () => ReactElement, size: C
     drawn.set(key, png);
     png.catch(() => drawn.delete(key));
   }
-  return new Response((await png) as BodyInit, { headers: { "content-type": "image/png", "cache-control": IMMUTABLE } });
+  return new Response((await png) as BodyInit, {
+    headers: { "content-type": "image/png", "cache-control": IMMUTABLE },
+  });
 }

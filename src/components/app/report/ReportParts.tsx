@@ -35,7 +35,17 @@ export function useWalletReport(address: string) {
 export const reportTitle = (address: string) => (address === EXAMPLE_ADDRESS ? "Example basket" : "Wallet");
 
 /** The page header. The h1 is visible from 1024 px; phones show the wallet chip in its place (the h1 stays for screen readers). */
-export function ReportHeader({ address, title, freshness, trailing }: { address: string; title: string; freshness?: ReactNode; trailing?: ReactNode }) {
+export function ReportHeader({
+  address,
+  title,
+  freshness,
+  trailing,
+}: {
+  address: string;
+  title: string;
+  freshness?: ReactNode;
+  trailing?: ReactNode;
+}) {
   return (
     <header className="flex min-h-14 items-center justify-between gap-4">
       <div className="flex min-w-0 items-center gap-4">
@@ -79,7 +89,8 @@ export function ShareButton({ report, onClick }: { report: WalletReport; onClick
 
 /** The credit (with Sources, once there is a report) and the quote window ("Quoted 2 Dec 2026, 14:01 to 14:04 UTC"). */
 export function ReportFooter({ report, onSources }: { report: WalletReport | null; onSources?: () => void }) {
-  const note = report?.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : undefined;
+  const note =
+    report?.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : undefined;
   return (
     <footer className="mt-auto flex flex-col items-center px-6 pt-8 text-center">
       <Attribution note={note} onSources={report ? onSources : undefined} className="text-center" />
@@ -91,17 +102,33 @@ export function ReportFooter({ report, onSources }: { report: WalletReport | nul
  * A failed reload while the last report stays on screen, or (`partial`) quotes that stopped filling in: the rows
  * already quoted stay, the rest keep saying Checking, and Try again picks up from the same snapshot.
  */
-export function RefreshError({ error, onRetry, partial = false }: { error: LoadError; onRetry: () => void; partial?: boolean }) {
+export function RefreshError({
+  error,
+  onRetry,
+  partial = false,
+}: {
+  error: LoadError;
+  onRetry: () => void;
+  partial?: boolean;
+}) {
   const w = loadErrorWords(error, "this wallet");
   return (
-    <div role="status" className="flex min-h-chip items-center gap-3 rounded-tile bg-surface-1 px-4 py-2 text-callout text-fg-2" data-testid="refresh-error">
+    <div
+      role="status"
+      className="flex min-h-chip items-center gap-3 rounded-tile bg-surface-1 px-4 py-2 text-callout text-fg-2"
+      data-testid="refresh-error"
+    >
       <Icon name="warning" size={18} className="shrink-0 text-warn" />
       <p className="flex-1">
         {partial ? (error.kind === "stalled" ? w.title : `${w.title}. Sell quotes stopped coming in`) : w.title}.{" "}
         {partial ? "Showing the tokens checked so far." : "Showing the last check."}
       </p>
       {w.retry ? (
-        <button type="button" onClick={onRetry} className="min-h-chip shrink-0 rounded-pill px-3 font-semibold text-accent hover:bg-surface-2">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="min-h-chip shrink-0 rounded-pill px-3 font-semibold text-accent hover:bg-surface-2"
+        >
           Try again
         </button>
       ) : null}

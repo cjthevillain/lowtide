@@ -24,8 +24,24 @@ function Lockup({ height }: { height: number }) {
 /** The card for the landing page: the moonlit tide, the line and the promise. No numbers. */
 export function SiteCard() {
   return (
-    <div style={{ width: CARD.width, height: CARD.height, display: "flex", position: "relative", background: C.bg, fontFamily: "Geist", color: C.fg1 }}>
-      <img src={tideJpg} width={CARD.width} height={CARD.height} alt="" style={{ position: "absolute", left: 0, top: 0 }} />
+    <div
+      style={{
+        width: CARD.width,
+        height: CARD.height,
+        display: "flex",
+        position: "relative",
+        background: C.bg,
+        fontFamily: "Geist",
+        color: C.fg1,
+      }}
+    >
+      <img
+        src={tideJpg}
+        width={CARD.width}
+        height={CARD.height}
+        alt=""
+        style={{ position: "absolute", left: 0, top: 0 }}
+      />
       <div
         style={{
           position: "absolute",
@@ -40,10 +56,24 @@ export function SiteCard() {
       <div style={{ position: "absolute", left: 72, top: 56, display: "flex" }}>
         <Lockup height={44} />
       </div>
-      <div style={{ position: "absolute", left: 0, top: 150, width: CARD.width, display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 150,
+          width: CARD.width,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+        }}
+      >
         <div style={{ fontSize: 76, lineHeight: 1.02, letterSpacing: -3, fontWeight: 600 }}>The tide goes out.</div>
-        <div style={{ fontSize: 76, lineHeight: 1.08, letterSpacing: -3, fontWeight: 600, color: C.accent }}>See what’s really there.</div>
-        <div style={{ marginTop: 22, fontSize: 28, color: C.fg2 }}>What your Solana wallet would really pay out if sold now.</div>
+        <div style={{ fontSize: 76, lineHeight: 1.08, letterSpacing: -3, fontWeight: 600, color: C.accent }}>
+          See what’s really there.
+        </div>
+        <div style={{ marginTop: 22, fontSize: 28, color: C.fg2 }}>
+          What your Solana wallet would really pay out if sold now.
+        </div>
       </div>
     </div>
   );
@@ -53,13 +83,41 @@ export function SiteCard() {
 function Gauge({ pct, label, size }: { pct: number; label: string; size: number }) {
   const arc = "M30 84.64 A40 40 0 1 1 70 84.64";
   return (
-    <div style={{ width: size, height: size, display: "flex", position: "relative", alignItems: "center", justifyContent: "center" }}>
+    <div
+      style={{
+        width: size,
+        height: size,
+        display: "flex",
+        position: "relative",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       <svg width={size} height={size} viewBox="0 0 100 100" style={{ position: "absolute", left: 0, top: 0 }}>
         <path d={arc} fill="none" stroke={C.track} strokeWidth={7} strokeLinecap="round" />
-        {pct > 0 ? <path d={arc} fill="none" stroke={C.accent} strokeWidth={7} strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} /> : null}
+        {pct > 0 ? (
+          <path
+            d={arc}
+            fill="none"
+            stroke={C.accent}
+            strokeWidth={7}
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={`${pct} 100`}
+          />
+        ) : null}
       </svg>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 6 }}>
-        <div style={{ fontSize: Math.round((size * (label.length > 3 ? 92 : 112)) / 380), lineHeight: 1, letterSpacing: -4, fontWeight: 600 }}>{label}</div>
+        <div
+          style={{
+            fontSize: Math.round((size * (label.length > 3 ? 92 : 112)) / 380),
+            lineHeight: 1,
+            letterSpacing: -4,
+            fontWeight: 600,
+          }}
+        >
+          {label}
+        </div>
         <div style={{ fontSize: Math.round((size * 26) / 380), color: C.accent, marginTop: 6 }}>% real</div>
       </div>
     </div>
@@ -87,7 +145,17 @@ export function ShareCard({ facts }: { facts: ShareFacts }) {
       <Gauge pct={pct} label={label} size={380} />
       <div style={{ display: "flex", flexDirection: "column", marginLeft: 72, flex: 1 }}>
         <Lockup height={40} />
-        <div style={{ marginTop: 34, display: "flex", flexDirection: "column", fontSize: facts.example ? 56 : 80, lineHeight: 1.04, letterSpacing: -3, fontWeight: 600 }}>
+        <div
+          style={{
+            marginTop: 34,
+            display: "flex",
+            flexDirection: "column",
+            fontSize: facts.example ? 56 : 80,
+            lineHeight: 1.04,
+            letterSpacing: -3,
+            fontWeight: 600,
+          }}
+        >
           <div>{facts.example ? "This example basket is" : "My wallet is"}</div>
           <div>{`${label}% real.`}</div>
         </div>
@@ -102,8 +170,24 @@ export function ShareCard({ facts }: { facts: ShareFacts }) {
 export function SquareSiteCard() {
   const tideH = Math.round((SQUARE.width * CARD.height) / CARD.width);
   return (
-    <div style={{ width: SQUARE.width, height: SQUARE.height, display: "flex", position: "relative", background: C.bg, fontFamily: "Geist", color: C.fg1 }}>
-      <img src={tideJpg} width={SQUARE.width} height={tideH} alt="" style={{ position: "absolute", left: 0, top: SQUARE.height - tideH }} />
+    <div
+      style={{
+        width: SQUARE.width,
+        height: SQUARE.height,
+        display: "flex",
+        position: "relative",
+        background: C.bg,
+        fontFamily: "Geist",
+        color: C.fg1,
+      }}
+    >
+      <img
+        src={tideJpg}
+        width={SQUARE.width}
+        height={tideH}
+        alt=""
+        style={{ position: "absolute", left: 0, top: SQUARE.height - tideH }}
+      />
       <div
         style={{
           position: "absolute",
@@ -118,10 +202,23 @@ export function SquareSiteCard() {
       <div style={{ position: "absolute", left: 72, top: 72, display: "flex" }}>
         <Lockup height={44} />
       </div>
-      <div style={{ position: "absolute", left: 72, top: 230, width: SQUARE.width - 144, display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 72,
+          top: 230,
+          width: SQUARE.width - 144,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
         <div style={{ fontSize: 76, lineHeight: 1.04, letterSpacing: -3, fontWeight: 600 }}>The tide goes out.</div>
-        <div style={{ fontSize: 76, lineHeight: 1.08, letterSpacing: -3, fontWeight: 600, color: C.accent }}>See what’s really there.</div>
-        <div style={{ marginTop: 24, fontSize: 30, color: C.fg2 }}>What your Solana wallet would really pay out if sold now.</div>
+        <div style={{ fontSize: 76, lineHeight: 1.08, letterSpacing: -3, fontWeight: 600, color: C.accent }}>
+          See what’s really there.
+        </div>
+        <div style={{ marginTop: 24, fontSize: 30, color: C.fg2 }}>
+          What your Solana wallet would really pay out if sold now.
+        </div>
       </div>
     </div>
   );
@@ -145,7 +242,17 @@ export function SquareShareCard({ facts }: { facts: ShareFacts }) {
       }}
     >
       {/* The content box is set exactly (the renderer adds padding to a set size), so nothing runs off the edge. */}
-      <div style={{ position: "absolute", left: pad, top: pad, width: SQUARE.width - 2 * pad, height: SQUARE.height - 2 * pad, display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: pad,
+          top: pad,
+          width: SQUARE.width - 2 * pad,
+          height: SQUARE.height - 2 * pad,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Lockup height={44} />
           <div style={{ fontSize: 22, color: C.fg2 }}>{CREDIT}</div>
@@ -154,7 +261,16 @@ export function SquareShareCard({ facts }: { facts: ShareFacts }) {
           <Gauge pct={facts.pct} label={label} size={520} />
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", flexDirection: "column", fontSize: facts.example ? 54 : 68, lineHeight: 1.06, letterSpacing: -2.5, fontWeight: 600 }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              fontSize: facts.example ? 54 : 68,
+              lineHeight: 1.06,
+              letterSpacing: -2.5,
+              fontWeight: 600,
+            }}
+          >
             <div>{facts.example ? "This example basket is" : "My wallet is"}</div>
             <div>{`${label}% real.`}</div>
           </div>

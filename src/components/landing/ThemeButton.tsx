@@ -8,7 +8,17 @@
 import { useState, useSyncExternalStore } from "react";
 import { currentTheme, subscribeTheme, toggleTheme } from "@/lib/theme";
 
-const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const ICON = {
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.75,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
 
 export function ThemeButton() {
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => null);

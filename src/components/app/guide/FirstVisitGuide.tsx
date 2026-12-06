@@ -20,17 +20,35 @@ import type { WalletReport } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import symbols from "@/assets/fonts-web/geist-landing-symbols.woff2?url";
 import { useIsDesktop, useReducedMotion } from "../ui/motion";
-import { cardWidth, grow, guideSteps, placeCard, scrollGoal, union, type Box, type GuideTarget, type Placement, type Side } from "./place";
+import {
+  cardWidth,
+  grow,
+  guideSteps,
+  placeCard,
+  scrollGoal,
+  union,
+  type Box,
+  type GuideTarget,
+  type Placement,
+  type Side,
+} from "./place";
 
 // "÷" (If sold now ÷ On screen) is not in the app's Geist subset: the landing's two-glyph Geist face has it.
 if (typeof document !== "undefined" && typeof FontFace !== "undefined") {
-  const face = new FontFace("Geist", `url(${symbols}) format("woff2")`, { unicodeRange: "U+00F7", weight: "100 900", display: "swap" });
+  const face = new FontFace("Geist", `url(${symbols}) format("woff2")`, {
+    unicodeRange: "U+00F7",
+    weight: "100 900",
+    display: "swap",
+  });
   document.fonts.add(face);
   void face.load().catch(() => undefined);
 }
 
-const RING_MOVE = ["transform", "width", "height", "border-radius"].map((p) => `${p} 240ms cubic-bezier(0.2, 0.8, 0.2, 1)`).join(", ");
-const KEYS_TAKEN = 'input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="tablist"], [role="radiogroup"], [role="slider"], [role="listbox"], [role="menu"]';
+const RING_MOVE = ["transform", "width", "height", "border-radius"]
+  .map((p) => `${p} 240ms cubic-bezier(0.2, 0.8, 0.2, 1)`)
+  .join(", ");
+const KEYS_TAKEN =
+  'input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="tablist"], [role="radiogroup"], [role="slider"], [role="listbox"], [role="menu"]';
 
 type Layout = { ring: Box; radius: number; place: Placement; width: number; scrollTo: number };
 
@@ -53,7 +71,8 @@ function inkBox(el: Element): Box | null {
     }
     if (!(node instanceof Element) || node.tagName === "BUTTON" || !shown(node)) return;
     if (node instanceof HTMLElement && node.offsetWidth <= 1 && node.offsetHeight <= 1) return;
-    if (node instanceof SVGSVGElement || node instanceof HTMLImageElement || node.getAttribute("role") === "img") return add(node.getBoundingClientRect());
+    if (node instanceof SVGSVGElement || node instanceof HTMLImageElement || node.getAttribute("role") === "img")
+      return add(node.getBoundingClientRect());
     node.childNodes.forEach(walk);
   };
   walk(el);
@@ -81,7 +100,16 @@ function measureTarget(target: GuideTarget, desktop: boolean): { box: Box; pad: 
       return box ? { box, pad: 8, radius: 14 } : null;
     }
     const outer = block.getBoundingClientRect();
-    return { box: { left: outer.left, right: outer.right, top: row.getBoundingClientRect().top, bottom: hero.getBoundingClientRect().bottom }, pad: 6, radius: 14 };
+    return {
+      box: {
+        left: outer.left,
+        right: outer.right,
+        top: row.getBoundingClientRect().top,
+        bottom: hero.getBoundingClientRect().bottom,
+      },
+      pad: 6,
+      radius: 14,
+    };
   }
   const el = firstShown('[data-guide="real"]');
   if (!el) return null;
@@ -93,7 +121,12 @@ function measureTarget(target: GuideTarget, desktop: boolean): { box: Box; pad: 
 const STEPS_TARGETS: GuideTarget[] = ["on-screen", "sold-now", "real"];
 
 /** The ring and the card for a step, with the page as it is now. `viewTop` is where the window is (or is going). */
-function computeLayout(target: GuideTarget, desktop: boolean, size: { w: number; h: number }, viewTop: number | null): Layout | null {
+function computeLayout(
+  target: GuideTarget,
+  desktop: boolean,
+  size: { w: number; h: number },
+  viewTop: number | null,
+): Layout | null {
   const t = measureTarget(target, desktop);
   if (!t) return null;
   const sx = window.scrollX;
@@ -104,9 +137,12 @@ function computeLayout(target: GuideTarget, desktop: boolean, size: { w: number;
   const height = window.innerHeight;
   const tabs = firstShown('nav[aria-label="Tabs"]');
   const floor = tabs ? tabs.getBoundingClientRect().top : height;
-  const credits = [...document.querySelectorAll('[data-testid="attribution"]')].filter(shown).map((el) => toDoc(el.getBoundingClientRect()));
+  const credits = [...document.querySelectorAll('[data-testid="attribution"]')]
+    .filter(shown)
+    .map((el) => toDoc(el.getBoundingClientRect()));
   const sides: Side[] = desktop && target === "real" ? ["right", "below", "above"] : ["below", "above"];
-  const placeAt = (top: number) => placeCard(ring, size, { left: sx, right: sx + width, top, bottom: top + floor }, sides, credits);
+  const placeAt = (top: number) =>
+    placeCard(ring, size, { left: sx, right: sx + width, top, bottom: top + floor }, sides, credits);
   const scrollTo = scrollGoal(ring, height, floor, document.documentElement.scrollHeight - height, placeAt);
   return { ring, radius: t.radius, place: placeAt(viewTop ?? sy), width: size.w, scrollTo };
 }
@@ -140,7 +176,15 @@ function restoreFocus(el: Element | null) {
  * `quietFocus`: the guide opened by itself, so focus on its main button is the page's doing, not the visitor's. The
  * button has focus (Enter and screen readers work) but shows no focus ring until a key is pressed.
  */
-export function FirstVisitGuide({ report, quietFocus = false, onClose }: { report: WalletReport; quietFocus?: boolean; onClose: () => void }) {
+export function FirstVisitGuide({
+  report,
+  quietFocus = false,
+  onClose,
+}: {
+  report: WalletReport;
+  quietFocus?: boolean;
+  onClose: () => void;
+}) {
   const steps = guideSteps(report);
   const desktop = useIsDesktop();
   const reduce = useReducedMotion();
@@ -168,7 +212,20 @@ export function FirstVisitGuide({ report, quietFocus = false, onClose }: { repor
   };
   const apply = (l: Layout) => {
     const { ring, place } = l;
-    const key = [ring.left, ring.top, ring.right, ring.bottom, l.radius, place.side, place.card.left, place.card.top, place.card.bottom, place.caret].map((n) => (typeof n === "number" ? Math.round(n * 2) / 2 : n)).join();
+    const key = [
+      ring.left,
+      ring.top,
+      ring.right,
+      ring.bottom,
+      l.radius,
+      place.side,
+      place.card.left,
+      place.card.top,
+      place.card.bottom,
+      place.caret,
+    ]
+      .map((n) => (typeof n === "number" ? Math.round(n * 2) / 2 : n))
+      .join();
     if (key === applied.current) return;
     applied.current = key;
     const r = ringRef.current;
@@ -187,7 +244,11 @@ export function FirstVisitGuide({ report, quietFocus = false, onClose }: { repor
     if (caret) {
       const c = place.caret;
       caret.style.transform =
-        place.side === "right" ? `translate(-12px, ${c + 4}px) rotate(-90deg)` : place.side === "above" ? `translate(${c}px, ${place.card.bottom - place.card.top}px) rotate(180deg)` : `translate(${c}px, -8px)`;
+        place.side === "right"
+          ? `translate(-12px, ${c + 4}px) rotate(-90deg)`
+          : place.side === "above"
+            ? `translate(${c}px, ${place.card.bottom - place.card.top}px) rotate(180deg)`
+            : `translate(${c}px, -8px)`;
     }
   };
 
@@ -342,7 +403,12 @@ export function FirstVisitGuide({ report, quietFocus = false, onClose }: { repor
                 {step + 1} of {steps.length}
               </span>
             </div>
-            <button type="button" onClick={finish} aria-label="Close guide" className="flex size-11 shrink-0 items-center justify-center rounded-pill text-fg-2 hover:bg-surface-3">
+            <button
+              type="button"
+              onClick={finish}
+              aria-label="Close guide"
+              className="flex size-11 shrink-0 items-center justify-center rounded-pill text-fg-2 hover:bg-surface-3"
+            >
               <Icon name="close" size={18} />
             </button>
           </div>

@@ -6,7 +6,13 @@
  */
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS, isSolanaAddress, type SourceHealth, type TokenDetail, type WalletReport } from "@/contracts/client";
+import {
+  EXAMPLE_ADDRESS,
+  isSolanaAddress,
+  type SourceHealth,
+  type TokenDetail,
+  type WalletReport,
+} from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
@@ -36,14 +42,18 @@ export const Route = createFileRoute("/_app/w/$address/t/$mint")({
 const NO_SOURCES: SourceHealth[] = [];
 
 // "Where this data came from" loads only when it is first opened.
-const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
+const SourcesSheet = lazy(() =>
+  import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })),
+);
 
 /** The server waits up to 20 s for a token's quote; if it is still on its way, ask again a few times. */
 const CHECKING_RETRY_MS = 3000;
 const CHECKING_RETRIES = 5;
 function useRefreshWhileChecking(detail: TokenDetail | null, reload: () => void) {
   const tries = useRef(0);
-  const checking = detail?.holding.status === "checking" || (detail?.holding.quote.kind === "not_quoted" && detail.holding.quote.reason === "pending");
+  const checking =
+    detail?.holding.status === "checking" ||
+    (detail?.holding.quote.kind === "not_quoted" && detail.holding.quote.reason === "pending");
   useEffect(() => {
     if (!detail || !checking) {
       tries.current = 0;
@@ -105,13 +115,23 @@ function TokenPage() {
 
   const body: ReactNode = !valid ? (
     <>
-      <EmptyState tone="error" icon="warning" title="That is not a token address" body="Check the link and try again." />
+      <EmptyState
+        tone="error"
+        icon="warning"
+        title="That is not a token address"
+        body="Check the link and try again."
+      />
       {/* On a phone the credit sits at the foot of this short page (the wrapper below fills the screen). */}
       <Attribution className="mt-auto text-center" />
     </>
   ) : detail ? null : res.status === "error" && res.error && !toCheck ? (
     <>
-      <LoadErrorState error={res.error} what="this token" onRetry={res.reload} offerExample={address !== EXAMPLE_ADDRESS} />
+      <LoadErrorState
+        error={res.error}
+        what="this token"
+        onRetry={res.reload}
+        offerExample={address !== EXAMPLE_ADDRESS}
+      />
       <Attribution className="mt-auto text-center" />
     </>
   ) : (
@@ -298,7 +318,8 @@ function TopBar({ address, mint, report }: { address: string; mint: string; repo
         aria-label={label}
         aria-disabled={target ? undefined : true}
         onClick={() => {
-          if (target) void navigate({ to: "/w/$address/t/$mint", params: { address, mint: target.token.mint }, replace: true });
+          if (target)
+            void navigate({ to: "/w/$address/t/$mint", params: { address, mint: target.token.mint }, replace: true });
         }}
         className={`flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-1 ${target ? "hover:bg-surface-3" : "cursor-default opacity-40"}`}
       >

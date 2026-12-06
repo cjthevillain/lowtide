@@ -16,7 +16,15 @@ import { useMeasure } from "../ui/useMeasure";
 type Shape = "square" | "wide";
 const SIZE: Record<Shape, { w: number; h: number }> = { square: { w: 1080, h: 1080 }, wide: { w: 1200, h: 630 } };
 
-export function ShareSheet({ open, onClose, payload }: { open: boolean; onClose: () => void; payload: SharePayload | null }) {
+export function ShareSheet({
+  open,
+  onClose,
+  payload,
+}: {
+  open: boolean;
+  onClose: () => void;
+  payload: SharePayload | null;
+}) {
   const [shape, setShape] = useState<Shape>("square");
   const [note, setNote] = useState<string | null>(null);
   const [ref, width] = useMeasure<HTMLDivElement>(342);
@@ -26,7 +34,8 @@ export function ShareSheet({ open, onClose, payload }: { open: boolean; onClose:
   const text = `${shareSentence(payload)} Check yours on Lowtide.`;
   // The shared link opens the share page for this percentage (its card is the social image): the same facts only.
   // `||`, not `??`: a VITE_SITE_URL built in as "" (an empty line in .env.local) must fall back to the page's origin.
-  const link = () => `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload)}`;
+  const link = () =>
+    `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload)}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(`${text} ${link()}`);
@@ -66,8 +75,16 @@ export function ShareSheet({ open, onClose, payload }: { open: boolean; onClose:
       <div ref={ref} className="w-full">
         {/* The card stays dark in either theme: the preview shows what will be posted (the share page and link
             previews are dark too). */}
-        <div data-theme="dark" data-testid="share-preview" className="relative overflow-hidden rounded-tile" style={{ height: Math.round(size.h * scale) }}>
-          <div className="absolute left-0 top-0 origin-top-left" style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}>
+        <div
+          data-theme="dark"
+          data-testid="share-preview"
+          className="relative overflow-hidden rounded-tile"
+          style={{ height: Math.round(size.h * scale) }}
+        >
+          <div
+            className="absolute left-0 top-0 origin-top-left"
+            style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}
+          >
             <ShareCard payload={payload} shape={shape} />
           </div>
         </div>
@@ -102,8 +119,24 @@ function CardGauge({ pct, size, label }: { pct: number; size: number; label: str
         <path d={ARC} fill="none" stroke="#1a1a1d" strokeWidth={4.6} strokeLinecap="round" />
         {pct > 0 ? (
           <>
-            <path d={ARC} pathLength={100} fill="none" stroke="rgb(98 224 255 / 0.16)" strokeWidth={7.2} strokeLinecap="round" strokeDasharray={`${pct} 200`} />
-            <path d={ARC} pathLength={100} fill="none" stroke="var(--color-accent)" strokeWidth={4.6} strokeLinecap="round" strokeDasharray={`${pct} 200`} />
+            <path
+              d={ARC}
+              pathLength={100}
+              fill="none"
+              stroke="rgb(98 224 255 / 0.16)"
+              strokeWidth={7.2}
+              strokeLinecap="round"
+              strokeDasharray={`${pct} 200`}
+            />
+            <path
+              d={ARC}
+              pathLength={100}
+              fill="none"
+              stroke="var(--color-accent)"
+              strokeWidth={4.6}
+              strokeLinecap="round"
+              strokeDasharray={`${pct} 200`}
+            />
           </>
         ) : null}
       </svg>
@@ -180,7 +213,12 @@ export function ShareCard({ payload, shape }: { payload: SharePayload; shape: Sh
   );
   if (shape === "square") {
     return (
-      <div className="flex h-full w-full flex-col bg-bg" style={{ padding: 72 }} data-testid="share-card" data-shape="square">
+      <div
+        className="flex h-full w-full flex-col bg-bg"
+        style={{ padding: 72 }}
+        data-testid="share-card"
+        data-shape="square"
+      >
         <div className="flex items-center justify-between">
           <img src="/brand/lockup.svg" alt="Lowtide" height={44} width={Math.round((561 / 160) * 44)} />
           {credit}
@@ -197,7 +235,12 @@ export function ShareCard({ payload, shape }: { payload: SharePayload; shape: Sh
     );
   }
   return (
-    <div className="flex h-full w-full items-center bg-bg" style={{ padding: "56px 64px 56px 72px", gap: 72 }} data-testid="share-card" data-shape="wide">
+    <div
+      className="flex h-full w-full items-center bg-bg"
+      style={{ padding: "56px 64px 56px 72px", gap: 72 }}
+      data-testid="share-card"
+      data-shape="wide"
+    >
       <CardGauge pct={pct} size={420} label={label} />
       <div className="flex h-full flex-1 flex-col justify-between">
         <img src="/brand/lockup.svg" alt="Lowtide" height={40} width={Math.round((561 / 160) * 40)} />

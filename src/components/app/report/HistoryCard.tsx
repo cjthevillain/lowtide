@@ -19,7 +19,8 @@ const H = 176;
 const BASE = 150;
 const TOP = 28;
 
-export const historySub = (n: number, recorded: boolean) => (recorded ? "A recorded example has a single check" : `History starts today · ${n} ${n === 1 ? "check" : "checks"}`);
+export const historySub = (n: number, recorded: boolean) =>
+  recorded ? "A recorded example has a single check" : `History starts today · ${n} ${n === 1 ? "check" : "checks"}`;
 
 /** The History view inside the gap card: the values and the drawing, no title block. */
 export function HistoryBody({ points, layout }: { points: HistoryPoint[]; layout: "wide" | "strip" | "phone" }) {
@@ -36,7 +37,10 @@ export function HistoryBody({ points, layout }: { points: HistoryPoint[]; layout
     <div className="flex min-w-0 flex-col items-start gap-5 pt-4" data-testid="history-card">
       {last ? (
         <>
-          <Values point={last} className={layout === "phone" ? "flex flex-wrap gap-x-8 gap-y-4" : "flex flex-col gap-4"} />
+          <Values
+            point={last}
+            className={layout === "phone" ? "flex flex-wrap gap-x-8 gap-y-4" : "flex flex-col gap-4"}
+          />
           <p className="text-footnote text-fg-3">{formatClockUtc(last.at)} UTC</p>
         </>
       ) : null}
@@ -57,24 +61,46 @@ export function HistoryStrip({ points, recorded }: { points: HistoryPoint[]; rec
     </div>
   );
   return (
-    <section aria-label="On screen vs if sold now" className={`flex items-center rounded-card bg-surface-1 px-6 ${n > 1 ? "min-h-24" : "min-h-[84px]"}`} data-testid="history-strip-standalone">
+    <section
+      aria-label="On screen vs if sold now"
+      className={`flex items-center rounded-card bg-surface-1 px-6 ${n > 1 ? "min-h-24" : "min-h-[84px]"}`}
+      data-testid="history-strip-standalone"
+    >
       {n > 1 ? (
         <StripMany points={points} lead={title(stripSub(points), "w-[196px]")} className="flex-1" />
       ) : (
-        <StripOne last={points[0] ?? null} table={null} lead={title(historySub(n, recorded), "w-[220px]")} className="flex-1" />
+        <StripOne
+          last={points[0] ?? null}
+          table={null}
+          lead={title(historySub(n, recorded), "w-[220px]")}
+          className="flex-1"
+        />
       )}
     </section>
   );
 }
 
 /** One check, 1024 to 1279 px: its values in a row and the time (on its own: after the title, with a rule between). */
-function StripOne({ last, table, lead, className }: { last: HistoryPoint | null; table: ReactNode; lead?: ReactNode; className: string }) {
+function StripOne({
+  last,
+  table,
+  lead,
+  className,
+}: {
+  last: HistoryPoint | null;
+  table: ReactNode;
+  lead?: ReactNode;
+  className: string;
+}) {
   return (
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 ${className}`} data-testid="history-strip">
       {lead}
       {last ? (
         <>
-          <Values point={last} className={`flex min-w-0 flex-1 items-center gap-7 ${lead ? "border-l border-hairline pl-6" : ""}`} />
+          <Values
+            point={last}
+            className={`flex min-w-0 flex-1 items-center gap-7 ${lead ? "border-l border-hairline pl-6" : ""}`}
+          />
           <p className="shrink-0 text-footnote text-fg-3">{formatClockUtc(last.at)} UTC</p>
         </>
       ) : null}
@@ -98,7 +124,11 @@ function StripMany({ points, lead, className }: { points: HistoryPoint[]; lead?:
     ["If sold now", "bg-accent", "text-accent", last.ifSoldNowUsd, change.ifSoldNow],
   ];
   return (
-    <div className={`flex min-h-24 items-center gap-6 ${className}`} data-testid="history-strip" data-checks={points.length}>
+    <div
+      className={`flex min-h-24 items-center gap-6 ${className}`}
+      data-testid="history-strip"
+      data-checks={points.length}
+    >
       {lead ? (
         <>
           {lead}
@@ -113,7 +143,10 @@ function StripMany({ points, lead, className }: { points: HistoryPoint[]; lead?:
               {label}
             </dt>
             <dd className={`text-[20px] font-semibold leading-6 ${tone}`}>{formatUsdWhole(v)}</dd>
-            <dd className={`whitespace-nowrap text-[12px] leading-4 ${CHANGE_TONE[line.tone]}`} data-testid="history-change">
+            <dd
+              className={`whitespace-nowrap text-[12px] leading-4 ${CHANGE_TONE[line.tone]}`}
+              data-testid="history-change"
+            >
               {line.text}
             </dd>
           </div>
@@ -139,8 +172,26 @@ function Spark({ points }: { points: HistoryPoint[] }) {
     <div ref={ref} className="min-w-0">
       <svg {...chartSvgBox(width, SPARK_H)} aria-hidden className="block">
         <path d={band} fill="var(--color-down)" fillOpacity={0.12} />
-        <path d={pathOf(onScreen)} pathLength={1} className="lt-draw" fill="none" stroke="var(--color-fg-3)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-        <path d={pathOf(ifSoldNow)} pathLength={1} className="lt-draw" fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path
+          d={pathOf(onScreen)}
+          pathLength={1}
+          className="lt-draw"
+          fill="none"
+          stroke="var(--color-fg-3)"
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <path
+          d={pathOf(ifSoldNow)}
+          pathLength={1}
+          className="lt-draw"
+          fill="none"
+          stroke="var(--color-accent)"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
         {onScreen.map(([cx, cy], i) => (
           <circle key={`s${i}`} cx={cx} cy={cy} r={i === lastI ? 3 : 2} fill="var(--color-fg-3)" />
         ))}
@@ -231,8 +282,10 @@ function Chart({ points, width }: { points: HistoryPoint[]; width: number }) {
   const hi = Math.max(...vals);
   const span = hi - lo || Math.max(1, hi * 0.1);
   const y = (v: number) => BASE - 22 - ((v - lo) / span) * (BASE - 22 - TOP);
-  const x = (i: number) => (points.length === 1 ? (left + right) / 2 : left + (i / (points.length - 1)) * (right - left));
-  const line = (key: "onScreenUsd" | "ifSoldNowUsd") => points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join(" ");
+  const x = (i: number) =>
+    points.length === 1 ? (left + right) / 2 : left + (i / (points.length - 1)) * (right - left);
+  const line = (key: "onScreenUsd" | "ifSoldNowUsd") =>
+    points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join(" ");
   const area =
     points.length > 1
       ? `${line("onScreenUsd")} ${points

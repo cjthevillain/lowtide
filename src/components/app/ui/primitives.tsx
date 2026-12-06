@@ -36,7 +36,14 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
 
 export function Spinner({ size = 16, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden className={`lt-spinner shrink-0 ${className}`}>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+      className={`lt-spinner shrink-0 ${className}`}
+    >
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
@@ -94,7 +101,15 @@ export function StatusPill({ status, className, size }: { status: Status; classN
 // ---------------------------------------------------------------- logos and avatar
 
 /** A token logo from its public image URL, or its first letter when there is none (or it fails to load). */
-export function TokenLogo({ token, size = 40, className = "" }: { token: Pick<TokenRef, "logoUrl" | "symbol">; size?: number; className?: string }) {
+export function TokenLogo({
+  token,
+  size = 40,
+  className = "",
+}: {
+  token: Pick<TokenRef, "logoUrl" | "symbol">;
+  size?: number;
+  className?: string;
+}) {
   const [failed, setFailed] = useState(false);
   const style = { width: size, height: size };
   if (!token.logoUrl || failed) {
@@ -130,7 +145,11 @@ export function WalletAvatar({ size = 32 }: { size?: number }) {
     <span
       aria-hidden
       className="shrink-0 rounded-pill"
-      style={{ width: size, height: size, backgroundImage: "linear-gradient(135deg, #62E0FF 0%, #7A6BFF 55%, #FF8585 100%)" }}
+      style={{
+        width: size,
+        height: size,
+        backgroundImage: "linear-gradient(135deg, #62E0FF 0%, #7A6BFF 55%, #FF8585 100%)",
+      }}
     />
   );
 }
@@ -219,7 +238,13 @@ export function Segmented<T extends string>({
     e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} data-testid={testId} {...data} className={`flex h-11 rounded-pill p-1 ${track} ${className}`}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      data-testid={testId}
+      {...data}
+      className={`flex h-11 rounded-pill p-1 ${track} ${className}`}
+    >
       {options.map((o) => {
         const on = o.value === value;
         return (

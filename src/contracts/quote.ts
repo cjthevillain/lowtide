@@ -1,12 +1,12 @@
-import { z } from 'zod';
-import { Decimals, ExternalSource, IsoUtc, Label, PlainText, RawAmount, SolanaAddress } from './primitives';
+import { z } from "zod";
+import { Decimals, ExternalSource, IsoUtc, Label, PlainText, RawAmount, SolanaAddress } from "./primitives";
 
 /** Jupiter's two kinds of "no route": none for this amount, or it does not trade the token at all. */
-export const NoRouteReason = z.enum(['no_route', 'not_tradable']);
+export const NoRouteReason = z.enum(["no_route", "not_tradable"]);
 export type NoRouteReason = z.infer<typeof NoRouteReason>;
 
 /** What went wrong when a source call failed. Never the same thing as "no buyers". */
-export const SourceErrorCode = z.enum(['rate_limited', 'timeout', 'http_error', 'bad_response', 'network']);
+export const SourceErrorCode = z.enum(["rate_limited", "timeout", "http_error", "bad_response", "network"]);
 export type SourceErrorCode = z.infer<typeof SourceErrorCode>;
 
 /**
@@ -17,10 +17,10 @@ export type SourceErrorCode = z.infer<typeof SourceErrorCode>;
  *  not_quoted  we did not ask (no price to compare with, frozen account, dust, engine not built yet), or, with
  *              reason `pending`, we asked and the answer is not in yet (a partial report; poll again)
  */
-export const QuoteOutcome = z.discriminatedUnion('kind', [
+export const QuoteOutcome = z.discriminatedUnion("kind", [
   z.object({
-    kind: z.literal('quoted'),
-    source: z.literal('jupiter'),
+    kind: z.literal("quoted"),
+    source: z.literal("jupiter"),
     at: IsoUtc,
     inMint: SolanaAddress,
     inAmountRaw: RawAmount,
@@ -36,8 +36,8 @@ export const QuoteOutcome = z.discriminatedUnion('kind', [
     slippageBps: z.number().int().min(0).max(10_000),
   }),
   z.object({
-    kind: z.literal('no_route'),
-    source: z.literal('jupiter'),
+    kind: z.literal("no_route"),
+    source: z.literal("jupiter"),
     at: IsoUtc,
     inMint: SolanaAddress,
     inAmountRaw: RawAmount,
@@ -49,15 +49,15 @@ export const QuoteOutcome = z.discriminatedUnion('kind', [
     noRouteReason: NoRouteReason.optional(),
   }),
   z.object({
-    kind: z.literal('error'),
+    kind: z.literal("error"),
     source: ExternalSource,
     at: IsoUtc,
     error: SourceErrorCode,
     message: PlainText.nullable(),
   }),
   z.object({
-    kind: z.literal('not_quoted'),
-    reason: z.enum(['no_price', 'frozen', 'dust', 'nothing_to_sell', 'not_implemented', 'pending']),
+    kind: z.literal("not_quoted"),
+    reason: z.enum(["no_price", "frozen", "dust", "nothing_to_sell", "not_implemented", "pending"]),
   }),
 ]);
 export type QuoteOutcome = z.infer<typeof QuoteOutcome>;

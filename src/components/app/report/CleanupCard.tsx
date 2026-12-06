@@ -44,7 +44,9 @@ export function CleanupCard({ cleanup, onOpen }: { cleanup: Cleanup; onOpen: () 
       </span>
       <span className="flex min-w-0 flex-1 flex-col text-left">
         <span className="text-body font-medium text-fg-1">{words.title}</span>
-        <span className="text-callout text-fg-2">{known ? <span className="whitespace-nowrap">{words.sub}</span> : words.sub}</span>
+        <span className="text-callout text-fg-2">
+          {known ? <span className="whitespace-nowrap">{words.sub}</span> : words.sub}
+        </span>
       </span>
       {known ? <Icon name="forward" size={20} className="shrink-0 text-fg-2" /> : null}
     </>

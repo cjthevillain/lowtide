@@ -43,7 +43,11 @@ export function ConnectWalletButton({
           })
         }
       >
-        {loading ? <Spinner size={iconSize} /> : icon ? <Icon name="wallet" size={iconSize} className={iconClassName} /> : null}
+        {loading ? (
+          <Spinner size={iconSize} />
+        ) : icon ? (
+          <Icon name="wallet" size={iconSize} className={iconClassName} />
+        ) : null}
         {label}
       </button>
       {failed ? (

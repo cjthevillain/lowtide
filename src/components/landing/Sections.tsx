@@ -31,7 +31,14 @@ export function Footer() {
   return (
     <footer className="lt-foot">
       <div className="lt-wrap">
-        <img src="/brand/lockup-flat.svg" alt="Lowtide" width={91} height={26} style={{ height: 26, width: "auto" }} loading="lazy" />
+        <img
+          src="/brand/lockup-flat.svg"
+          alt="Lowtide"
+          width={91}
+          height={26}
+          style={{ height: 26, width: "auto" }}
+          loading="lazy"
+        />
         <p className="lt-src">
           <Credit balances />
         </p>

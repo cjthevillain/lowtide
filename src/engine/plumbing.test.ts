@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { SourceHealth } from '@/contracts';
-import { TtlCache } from './cache';
-import { createHealthBoard, SourceHealthTracker } from './health';
-import { LimiterTimeout, RateLimiter, type Clock } from './limiter';
-import { callUpstream, retryDelayMs, type FetchLike, type UpstreamDeps } from './upstream';
+import { describe, expect, it } from "vitest";
+import { SourceHealth } from "@/contracts";
+import { TtlCache } from "./cache";
+import { createHealthBoard, SourceHealthTracker } from "./health";
+import { LimiterTimeout, RateLimiter, type Clock } from "./limiter";
+import { callUpstream, retryDelayMs, type FetchLike, type UpstreamDeps } from "./upstream";
 
 /** A clock that only moves when told to, firing timers on the way. */
 function manualClock(start = 1_000_000) {
@@ -31,32 +31,32 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-describe('TtlCache', () => {
-  it('serves fresh values, keeps the last good one, and shares one call per key', async () => {
+describe("TtlCache", () => {
+  it("serves fresh values, keeps the last good one, and shares one call per key", async () => {
     let now = 0;
     const c = new TtlCache<number>(1000, () => now, 2);
-    c.set('a', 1);
-    expect(c.fresh('a')?.value).toBe(1);
+    c.set("a", 1);
+    expect(c.fresh("a")?.value).toBe(1);
     now = 1500;
-    expect(c.fresh('a')).toBeNull();
-    expect(c.lastGood('a', 10_000)?.value).toBe(1);
+    expect(c.fresh("a")).toBeNull();
+    expect(c.lastGood("a", 10_000)?.value).toBe(1);
     let calls = 0;
     const load = async () => {
       calls++;
       await flush();
       return 7;
     };
-    const [x, y] = await Promise.all([c.coalesce('k', load), c.coalesce('k', load)]);
+    const [x, y] = await Promise.all([c.coalesce("k", load), c.coalesce("k", load)]);
     expect([x, y, calls]).toEqual([7, 7, 1]);
-    c.set('b', 2);
-    c.set('c', 3);
+    c.set("b", 2);
+    c.set("c", 3);
     expect(c.size).toBe(2); // bounded: the oldest went
-    expect(c.lastGood('a', 1e9)).toBeNull();
+    expect(c.lastGood("a", 1e9)).toBeNull();
   });
 });
 
-describe('RateLimiter', () => {
-  it('keeps to the window and the concurrency, biggest priority first', async () => {
+describe("RateLimiter", () => {
+  it("keeps to the window and the concurrency, biggest priority first", async () => {
     const m = manualClock();
     const lim = new RateLimiter({ maxConcurrent: 2, maxPerWindow: 3, windowMs: 10_000 }, m.clock);
     const order: string[] = [];
@@ -66,30 +66,35 @@ describe('RateLimiter', () => {
         order.push(name);
         releases.push(() => resolve(name));
       });
-    const ps = [lim.schedule(job('low'), 1), lim.schedule(job('a'), 5), lim.schedule(job('b'), 5), lim.schedule(job('top'), 9)];
+    const ps = [
+      lim.schedule(job("low"), 1),
+      lim.schedule(job("a"), 5),
+      lim.schedule(job("b"), 5),
+      lim.schedule(job("top"), 9),
+    ];
     await flush();
     // Two run at once. The first two arrived to an idle limiter, so they started straight away.
-    expect(order).toEqual(['low', 'a']);
+    expect(order).toEqual(["low", "a"]);
     releases.shift()!();
     releases.shift()!();
     await flush();
     // Third start in the window: the highest waiting priority goes first.
-    expect(order).toEqual(['low', 'a', 'top']);
+    expect(order).toEqual(["low", "a", "top"]);
     releases.shift()!();
     await flush();
     expect(order).toHaveLength(3); // window full (3 per 10 s)
     await m.advance(10_001);
-    expect(order).toEqual(['low', 'a', 'top', 'b']);
+    expect(order).toEqual(["low", "a", "top", "b"]);
     releases.shift()!();
     await Promise.all(ps);
   });
 
-  it('drops a waiting task at its deadline and honours a pause', async () => {
+  it("drops a waiting task at its deadline and honours a pause", async () => {
     const m = manualClock();
     const lim = new RateLimiter({ maxConcurrent: 1, maxPerWindow: 100, windowMs: 1000 }, m.clock);
     let release!: () => void;
     const first = lim.schedule(() => new Promise<void>((r) => (release = r)));
-    const late = lim.schedule(async () => 'never', 0, m.now() + 500);
+    const late = lim.schedule(async () => "never", 0, m.now() + 500);
     await m.advance(600);
     await expect(late).rejects.toBeInstanceOf(LimiterTimeout);
     release();
@@ -106,18 +111,18 @@ describe('RateLimiter', () => {
     expect(ran).toBe(true);
   });
 
-  it('bump moves a tagged task to the front', async () => {
+  it("bump moves a tagged task to the front", async () => {
     const m = manualClock();
     const lim = new RateLimiter({ maxConcurrent: 1, maxPerWindow: 100, windowMs: 1000 }, m.clock);
     const order: string[] = [];
     let release!: () => void;
     const blocker = lim.schedule(() => new Promise<void>((r) => (release = r)));
-    const a = lim.schedule(async () => void order.push('wallet row'), 10, Infinity, 'X');
-    const b = lim.schedule(async () => void order.push('token page'), 1, Infinity, 'Y');
-    lim.bump('Y', 1e15);
+    const a = lim.schedule(async () => void order.push("wallet row"), 10, Infinity, "X");
+    const b = lim.schedule(async () => void order.push("token page"), 1, Infinity, "Y");
+    lim.bump("Y", 1e15);
     release();
     await Promise.all([blocker, a, b]);
-    expect(order).toEqual(['token page', 'wallet row']);
+    expect(order).toEqual(["token page", "wallet row"]);
   });
 });
 
@@ -138,51 +143,69 @@ function deps(fetch: FetchLike, over: Partial<UpstreamDeps> = {}): UpstreamDeps 
     ...over,
   };
 }
-const json = (status: number, body: unknown, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 const accept = (status: number, body: unknown) =>
-  status === 200 && body && typeof body === 'object' && 'n' in body ? ({ ok: true, value: (body as { n: number }).n } as const) : ({ ok: false, error: 'bad_response', message: 'unexpected shape' } as const);
+  status === 200 && body && typeof body === "object" && "n" in body
+    ? ({ ok: true, value: (body as { n: number }).n } as const)
+    : ({ ok: false, error: "bad_response", message: "unexpected shape" } as const);
 
-describe('callUpstream', () => {
-  it('backs off on 429 using Retry-After, then succeeds', async () => {
-    const answers = [json(429, {}, { 'retry-after': '2' }), json(200, { n: 1 })];
+describe("callUpstream", () => {
+  it("backs off on 429 using Retry-After, then succeeds", async () => {
+    const answers = [json(429, {}, { "retry-after": "2" }), json(200, { n: 1 })];
     const d = deps(async () => answers.shift()!);
-    const r = await callUpstream(d, { source: 'jupiter', url: 'https://x', accept, limiters: [] });
+    const r = await callUpstream(d, { source: "jupiter", url: "https://x", accept, limiters: [] });
     expect(r).toMatchObject({ ok: true, value: 1 });
     expect(d.slept).toEqual([2000]);
   });
 
-  it('without Retry-After: 1 s, 2 s, 4 s, then gives up as rate_limited (never a value)', async () => {
+  it("without Retry-After: 1 s, 2 s, 4 s, then gives up as rate_limited (never a value)", async () => {
     const d = deps(async () => json(429, {}));
-    const r = await callUpstream(d, { source: 'coingecko', url: 'https://x', accept, limiters: [] });
-    expect(r).toMatchObject({ ok: false, error: 'rate_limited', status: 429 });
+    const r = await callUpstream(d, { source: "coingecko", url: "https://x", accept, limiters: [] });
+    expect(r).toMatchObject({ ok: false, error: "rate_limited", status: 429 });
     expect(d.slept).toEqual([1000, 2000, 4000]);
     const h = d.health.coingecko.snapshot();
     expect(h.rateLimited).toBe(true);
-    expect(h.status).toBe('down');
+    expect(h.status).toBe("down");
     expect(SourceHealth.safeParse(h).success).toBe(true);
   });
 
-  it('treats a JSON-RPC 429 error body as a rate limit, and stops at the deadline', async () => {
-    const d = deps(async () => json(200, { jsonrpc: '2.0', error: { code: 429, message: 'Too many requests' } }));
-    const r = await callUpstream(d, { source: 'solana_rpc', url: 'https://x', accept, limiters: [], deadline: 5_000_000 + 1500 });
-    expect(r).toMatchObject({ ok: false, error: 'rate_limited' });
+  it("treats a JSON-RPC 429 error body as a rate limit, and stops at the deadline", async () => {
+    const d = deps(async () => json(200, { jsonrpc: "2.0", error: { code: 429, message: "Too many requests" } }));
+    const r = await callUpstream(d, {
+      source: "solana_rpc",
+      url: "https://x",
+      accept,
+      limiters: [],
+      deadline: 5_000_000 + 1500,
+    });
+    expect(r).toMatchObject({ ok: false, error: "rate_limited" });
     expect(d.slept).toEqual([1000]);
   });
 
-  it('retries a 5xx once; schema drift is a source error, not a number', async () => {
+  it("retries a 5xx once; schema drift is a source error, not a number", async () => {
     const answers = [json(502, {}), json(200, { n: 3 })];
     const d = deps(async () => answers.shift()!);
-    expect(await callUpstream(d, { source: 'jupiter', url: 'https://x', accept, limiters: [] })).toMatchObject({ ok: true, value: 3 });
-    const drift = deps(async () => json(200, { price: 'one' }));
-    expect(await callUpstream(drift, { source: 'coingecko', url: 'https://x', accept, limiters: [] })).toMatchObject({ ok: false, error: 'bad_response' });
-    expect(drift.health.coingecko.snapshot().status).toBe('down');
+    expect(await callUpstream(d, { source: "jupiter", url: "https://x", accept, limiters: [] })).toMatchObject({
+      ok: true,
+      value: 3,
+    });
+    const drift = deps(async () => json(200, { price: "one" }));
+    expect(await callUpstream(drift, { source: "coingecko", url: "https://x", accept, limiters: [] })).toMatchObject({
+      ok: false,
+      error: "bad_response",
+    });
+    expect(drift.health.coingecko.snapshot().status).toBe("down");
   });
 
-  it('network errors and offline mode never reach a value', async () => {
+  it("network errors and offline mode never reach a value", async () => {
     const d = deps(async () => {
-      throw new TypeError('fetch failed');
+      throw new TypeError("fetch failed");
     });
-    expect(await callUpstream(d, { source: 'jupiter', url: 'https://x', accept, limiters: [] })).toMatchObject({ ok: false, error: 'network' });
+    expect(await callUpstream(d, { source: "jupiter", url: "https://x", accept, limiters: [] })).toMatchObject({
+      ok: false,
+      error: "network",
+    });
     let called = false;
     const off = deps(
       async () => {
@@ -191,34 +214,40 @@ describe('callUpstream', () => {
       },
       { offline: true },
     );
-    expect(await callUpstream(off, { source: 'jupiter', url: 'https://x', accept, limiters: [] })).toMatchObject({ ok: false, error: 'network' });
+    expect(await callUpstream(off, { source: "jupiter", url: "https://x", accept, limiters: [] })).toMatchObject({
+      ok: false,
+      error: "network",
+    });
     expect(called).toBe(false);
   });
 
-  it('reads reset headers when there is no Retry-After', () => {
-    const h = new Headers({ 'x-ratelimit-reset': '1764000010' });
+  it("reads reset headers when there is no Retry-After", () => {
+    const h = new Headers({ "x-ratelimit-reset": "1764000010" });
     expect(retryDelayMs(h, 1, 1_764_000_000_000, () => 0)).toBe(10_100);
-    expect(retryDelayMs(new Headers({ 'retry-after': '3' }), 1, 0, () => 0)).toBe(3000);
+    expect(retryDelayMs(new Headers({ "retry-after": "3" }), 1, 0, () => 0)).toBe(3000);
     expect(retryDelayMs(new Headers(), 3, 0, () => 0)).toBe(4000);
   });
 });
 
-describe('source health', () => {
-  it('unknown before any call, ok after quick answers, degraded with some failures, slow when serving cached values', () => {
+describe("source health", () => {
+  it("unknown before any call, ok after quick answers, degraded with some failures, slow when serving cached values", () => {
     let t = 0;
-    const h = new SourceHealthTracker('jupiter', () => t);
-    expect(h.snapshot()).toMatchObject({ status: 'unknown', message: 'Not checked yet.' });
+    const h = new SourceHealthTracker("jupiter", () => t);
+    expect(h.snapshot()).toMatchObject({ status: "unknown", message: "Not checked yet." });
     h.record(true, 100);
-    expect(h.snapshot()).toMatchObject({ status: 'ok', message: null });
+    expect(h.snapshot()).toMatchObject({ status: "ok", message: null });
     h.record(false, 100, true);
-    expect(h.snapshot()).toMatchObject({ status: 'degraded', rateLimited: true });
+    expect(h.snapshot()).toMatchObject({ status: "degraded", rateLimited: true });
     t += 200_000; // the window passes
     h.record(true, 50);
     h.servedCached(t - 30_000);
     const s = h.snapshot();
-    expect(s.status).toBe('slow');
+    expect(s.status).toBe("slow");
     expect(s.showingCachedFrom).toBe(new Date(t - 30_000).toISOString());
-    for (const x of [s, new SourceHealthTracker('coingecko', () => t, true).snapshot()]) expect(SourceHealth.safeParse(x).success).toBe(true);
-    expect(new SourceHealthTracker('coingecko', () => t, true).snapshot().message).toBe('Live data is off on this server.');
+    for (const x of [s, new SourceHealthTracker("coingecko", () => t, true).snapshot()])
+      expect(SourceHealth.safeParse(x).success).toBe(true);
+    expect(new SourceHealthTracker("coingecko", () => t, true).snapshot().message).toBe(
+      "Live data is off on this server.",
+    );
   });
 });

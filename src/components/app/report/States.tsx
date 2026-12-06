@@ -33,7 +33,12 @@ export function loadErrorWords(error: LoadError, what: string): ErrorWords {
       tone: "error",
     };
   if (error.kind === "bad_response")
-    return { title: "Something went wrong", body: `We got an answer we could not read for ${what}. Try again in a moment.`, retry: true, tone: "error" };
+    return {
+      title: "Something went wrong",
+      body: `We got an answer we could not read for ${what}. Try again in a moment.`,
+      retry: true,
+      tone: "error",
+    };
   if (error.kind === "stalled")
     return {
       title: "Sell quotes stopped coming in",
@@ -71,7 +76,14 @@ export function loadErrorWords(error: LoadError, what: string): ErrorWords {
       return sourceDownWords(SOURCE_NOUN[e.source], what);
     case "too_many_accounts":
       // More token rows than one report carries: a size limit, not an outage, so asking again gives the same answer.
-      return { title: "Too big to read here", body: tooManyAccountsWords(e.found, e.limit), retry: false, tone: "neutral", icon: "info", another: true };
+      return {
+        title: "Too big to read here",
+        body: tooManyAccountsWords(e.found, e.limit),
+        retry: false,
+        tone: "neutral",
+        icon: "info",
+        another: true,
+      };
     case "not_implemented":
       return { title: "Not ready yet", body: `Checking ${what} is not ready yet.`, retry: false, tone: "neutral" };
     case "invalid_address":
@@ -88,13 +100,23 @@ export function loadErrorWords(error: LoadError, what: string): ErrorWords {
       };
     case "not_found":
       // The server says what was not found ("This wallet does not hold this token right now, or it has no price.").
-      return { title: "Nothing found", body: e.message || `We could not find ${what}. Check the link and try again.`, retry: false, tone: "neutral" };
+      return {
+        title: "Nothing found",
+        body: e.message || `We could not find ${what}. Check the link and try again.`,
+        retry: false,
+        tone: "neutral",
+      };
     case "invalid_request":
       return { title: "Something is missing", body: "Check the link and try again.", retry: false, tone: "error" };
     case "service_unavailable":
       return { ...featureOffWords(e.feature, e.retryAfterSec), tone: "neutral" };
     default:
-      return { title: "Something went wrong", body: `We could not check ${what}. Try again in a moment.`, retry: true, tone: "error" };
+      return {
+        title: "Something went wrong",
+        body: `We could not check ${what}. Try again in a moment.`,
+        retry: true,
+        tone: "error",
+      };
   }
 }
 
@@ -122,9 +144,16 @@ function sourceDownWords(noun: string, what: string): { title: string; body: str
  * are not switched on on this server (nothing to retry); `watch` means Watch is full (it checks only as many wallets as
  * its share of the data limits allows), with when to try again only when the server says.
  */
-export function featureOffWords(feature: "push" | "watch", retryAfterSec: number | null): { title: string; body: string; retry: boolean } {
+export function featureOffWords(
+  feature: "push" | "watch",
+  retryAfterSec: number | null,
+): { title: string; body: string; retry: boolean } {
   if (feature === "push")
-    return { title: "Alerts aren't switched on yet", body: "Lowtide can't send alerts from here yet, so there is nothing to turn on.", retry: false };
+    return {
+      title: "Alerts aren't switched on yet",
+      body: "Lowtide can't send alerts from here yet, so there is nothing to turn on.",
+      retry: false,
+    };
   const min = retryAfterSec === null ? null : Math.max(1, Math.ceil(retryAfterSec / 60));
   return {
     title: "Watch is full right now",
@@ -144,7 +173,8 @@ function waitWords(sec: number): string {
 
 /** A short "busy" wait is tried again by itself; a long one waits for Try again. */
 const AUTO_RETRY_MAX_SEC = 15;
-const autoRetries = (error: LoadError) => error.kind === "api" && error.error.code === "rate_limited" && error.error.retryAfterSec <= AUTO_RETRY_MAX_SEC;
+const autoRetries = (error: LoadError) =>
+  error.kind === "api" && error.error.code === "rate_limited" && error.error.retryAfterSec <= AUTO_RETRY_MAX_SEC;
 
 export function LoadErrorState({
   error,
@@ -216,12 +246,18 @@ export function ReportSkeleton() {
             </p>
             <noscript>
               <style>{NO_SCRIPT_CSS}</style>
-              <p className="py-4 text-center text-[15px] leading-[22px] font-normal text-fg-2 [text-wrap:balance]" data-testid="report-noscript">
+              <p
+                className="py-4 text-center text-[15px] leading-[22px] font-normal text-fg-2 [text-wrap:balance]"
+                data-testid="report-noscript"
+              >
                 {NO_SCRIPT_LINE}
               </p>
             </noscript>
           </div>
-          <div className="lt-js flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:bg-transparent lg:p-0" data-testid="skeleton-card">
+          <div
+            className="lt-js flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:bg-transparent lg:p-0"
+            data-testid="skeleton-card"
+          >
             <div className="flex items-center gap-3 lg:hidden">
               <Skeleton className="size-16 rounded-pill" />
               <div className="flex flex-1 flex-col gap-2">
@@ -235,7 +271,10 @@ export function ReportSkeleton() {
           </div>
         </div>
         {/* The history: a strip under the summary from 1024 px, a card beside it from 1280 px. */}
-        <div className="lt-js hidden h-[88px] items-center gap-6 rounded-card bg-surface-1 px-6 lg:flex xl:h-[248px] xl:flex-col xl:items-start xl:p-6" data-testid="skeleton-card">
+        <div
+          className="lt-js hidden h-[88px] items-center gap-6 rounded-card bg-surface-1 px-6 lg:flex xl:h-[248px] xl:flex-col xl:items-start xl:p-6"
+          data-testid="skeleton-card"
+        >
           <Skeleton className="h-5 w-48 rounded-tile" />
           <Skeleton className="h-10 w-40 rounded-tile xl:h-24" />
         </div>

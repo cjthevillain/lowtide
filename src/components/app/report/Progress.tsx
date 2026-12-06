@@ -16,7 +16,11 @@ export function pctWord(report: WalletReport): string | null {
 export function ProgressLabel({ report, className = "" }: { report: WalletReport; className?: string }) {
   const p = report.progress;
   return (
-    <span className={`flex items-center gap-2 whitespace-nowrap text-footnote text-fg-2 ${className}`} role="status" data-testid="progress">
+    <span
+      className={`flex items-center gap-2 whitespace-nowrap text-footnote text-fg-2 ${className}`}
+      role="status"
+      data-testid="progress"
+    >
       <MiniVessel />
       <span aria-hidden>
         Checking sell quotes · {p.rowsDone} of {p.rowsToQuote}

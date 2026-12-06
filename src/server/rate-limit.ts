@@ -49,7 +49,17 @@ export class IpRateLimiter {
   }
 }
 
-const PRIVATE = [/^10\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^127\./, /^169\.254\./, /^::1$/, /^f[cd][0-9a-f]{2}:/i, /^fe80:/i, /^::ffff:(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\./i];
+const PRIVATE = [
+  /^10\./,
+  /^192\.168\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^127\./,
+  /^169\.254\./,
+  /^::1$/,
+  /^f[cd][0-9a-f]{2}:/i,
+  /^fe80:/i,
+  /^::ffff:(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\./i,
+];
 
 export function isPrivateIp(ip: string): boolean {
   return PRIVATE.some((r) => r.test(ip));
@@ -62,13 +72,13 @@ export function isPrivateIp(ip: string): boolean {
  */
 export function clientIp(request: Request): string {
   const r = request as Request & { ip?: string; context?: { clientAddress?: string } };
-  const direct = (r.context?.clientAddress || r.ip || '').trim();
+  const direct = (r.context?.clientAddress || r.ip || "").trim();
   if (direct && !isPrivateIp(direct)) return direct;
   const forwarded = request.headers
-    .get('x-forwarded-for')
-    ?.split(',')
+    .get("x-forwarded-for")
+    ?.split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  const viaProxy = forwarded?.at(-1) || request.headers.get('x-real-ip')?.trim();
-  return (viaProxy || direct || 'unknown').slice(0, 64);
+  const viaProxy = forwarded?.at(-1) || request.headers.get("x-real-ip")?.trim();
+  return (viaProxy || direct || "unknown").slice(0, 64);
 }

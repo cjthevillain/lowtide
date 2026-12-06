@@ -20,7 +20,13 @@ export type ResourceState<T> = {
   incomplete: boolean;
 };
 
-const IDLE: ResourceState<never> = Object.freeze({ status: "idle", data: null, error: null, refreshing: false, incomplete: false });
+const IDLE: ResourceState<never> = Object.freeze({
+  status: "idle",
+  data: null,
+  error: null,
+  refreshing: false,
+  incomplete: false,
+});
 
 /**
  * Loads one payload. `emit` shows a partial payload while the loader keeps going; `current` is the payload on screen
@@ -81,7 +87,8 @@ export function load<T>(key: string, loader: Loader<T>, force = false): void {
       if (inflight.get(key) !== ctrl) return;
       inflight.delete(key);
       const now = current<T>(key);
-      if (now.refreshing || now.status === "loading") set(key, now.data !== null ? { ...now, refreshing: false } : IDLE);
+      if (now.refreshing || now.status === "loading")
+        set(key, now.data !== null ? { ...now, refreshing: false } : IDLE);
     },
   );
 }
@@ -128,7 +135,11 @@ function watch(key: string, cb: () => void): () => void {
  * false the screen only reads what another screen already loaded (for example the wallet report behind a token).
  * A partial payload whose loader was stopped while nobody looked picks up again when a screen needs it.
  */
-export function useResource<T>(key: string | null, loader: Loader<T>, autoload = true): ResourceState<T> & { reload: () => void } {
+export function useResource<T>(
+  key: string | null,
+  loader: Loader<T>,
+  autoload = true,
+): ResourceState<T> & { reload: () => void } {
   const subscribe = useCallback((cb: () => void) => (key ? watch(key, cb) : () => {}), [key]);
   const state = useSyncExternalStore(
     subscribe,

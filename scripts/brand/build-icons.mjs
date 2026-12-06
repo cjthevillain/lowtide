@@ -16,7 +16,10 @@ import { Resvg } from "@resvg/resvg-js";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const brand = join(root, "public", "brand");
 // The artwork's film grain (a 5% noise layer) is invisible at icon sizes and makes the PNGs six times larger: leave it out.
-const appIcon = readFileSync(join(brand, "app-icon.svg"), "utf8").replace(/<rect[^>]*filter="url\(#ign\)"[^>]*\/>/g, "");
+const appIcon = readFileSync(join(brand, "app-icon.svg"), "utf8").replace(
+  /<rect[^>]*filter="url\(#ign\)"[^>]*\/>/g,
+  "",
+);
 const favicon = readFileSync(join(brand, "favicon.svg"), "utf8");
 
 /** The app icon inside a rounded square (radius 22.5%, close to the platform icon shapes). */

@@ -31,12 +31,15 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 /** How long to wait before trying a failed poll again. */
 function retryDelayMs(error: LoadError, attempt: number): number {
   if (error.kind === "api" && error.error.code === "rate_limited") return error.error.retryAfterSec * 1000;
-  if (error.kind === "api" && error.error.code === "upstream_unavailable" && error.error.retryAfterSec) return Math.min(error.error.retryAfterSec, 30) * 1000;
+  if (error.kind === "api" && error.error.code === "upstream_unavailable" && error.error.retryAfterSec)
+    return Math.min(error.error.retryAfterSec, 30) * 1000;
   return 1000 * 2 ** attempt;
 }
 
 /** A failure that another poll will not fix. */
-const final = (error: LoadError) => error.kind === "api" && ["invalid_address", "invalid_request", "not_found", "too_many_accounts", "not_a_wallet"].includes(error.error.code);
+const final = (error: LoadError) =>
+  error.kind === "api" &&
+  ["invalid_address", "invalid_request", "not_found", "too_many_accounts", "not_a_wallet"].includes(error.error.code);
 
 export const isPartial = (r: WalletReport) => !r.progress.complete;
 

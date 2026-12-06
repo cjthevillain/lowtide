@@ -9,7 +9,7 @@ export const U64_MAX = (1n << 64n) - 1n;
 export function parseRaw(s: string): bigint {
   if (!/^(0|[1-9][0-9]*)$/.test(s)) throw new Error(`not a raw amount: ${s.slice(0, 40)}`);
   const v = BigInt(s);
-  if (v > U64_MAX) throw new Error('raw amount exceeds u64');
+  if (v > U64_MAX) throw new Error("raw amount exceeds u64");
   return v;
 }
 
@@ -51,8 +51,8 @@ export function rawForUsd(usd: number, unitPriceUsd: number, decimals: number): 
   // Past 1e15 whole tokens the fraction is below a double's precision; toFixed would also switch to "1e+21".
   if (units >= 1e15) return BigInt(Math.floor(units)) * pow10(decimals);
   // Scale through a fixed 18-digit decimal string so no float exponent sneaks into BigInt.
-  const [i, f = ''] = units.toFixed(Math.min(decimals, 18)).split('.');
-  const frac = (f + '0'.repeat(decimals)).slice(0, decimals);
+  const [i, f = ""] = units.toFixed(Math.min(decimals, 18)).split(".");
+  const frac = (f + "0".repeat(decimals)).slice(0, decimals);
   return BigInt(i!) * pow10(decimals) + (frac ? BigInt(frac) : 0n);
 }
 

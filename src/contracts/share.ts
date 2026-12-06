@@ -2,11 +2,11 @@
  * SharePayload: what a share card or a Blink may show. Percentage only: no amounts, no address, no balances.
  * The schema is strict, so a payload with any extra field (an amount, an address) fails to parse.
  */
-import { z } from 'zod';
-import { Attribution, HttpsUrl, IsoUtc } from './primitives';
+import { z } from "zod";
+import { Attribution, HttpsUrl, IsoUtc } from "./primitives";
 
 export const SharePayload = z.strictObject({
-  kind: z.literal('share'),
+  kind: z.literal("share"),
   schemaVersion: z.literal(1),
   /** Whole-number % real (0-100). */
   pctReal: z.number().int().min(0).max(100),

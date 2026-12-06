@@ -19,7 +19,12 @@ export type Tone = "up" | "warn" | "down" | "neutral";
 export const toneOf = (s: StatusPill): Tone => STATUS_TONE[s];
 
 /** Text colour class per tone. */
-export const TONE_TEXT: Record<Tone, string> = { up: "text-up", warn: "text-warn", down: "text-down", neutral: "text-fg-2" };
+export const TONE_TEXT: Record<Tone, string> = {
+  up: "text-up",
+  warn: "text-warn",
+  down: "text-down",
+  neutral: "text-fg-2",
+};
 /** Fill colour class per tone (meters, dots). */
 export const TONE_FILL: Record<Tone, string> = { up: "bg-up", warn: "bg-warn", down: "bg-down", neutral: "bg-fg-3" };
 
@@ -49,7 +54,8 @@ export function outRows(report: WalletReport): Holding[] {
 
 /** Words for why a row is not in the totals. */
 export function notInTotalsWords(h: Holding): string {
-  if (h.quote.kind === "not_quoted" && h.quote.reason === "dust") return `Worth under ${formatUsd(DUST_LINE_USD)} on screen, so we did not ask for a quote.`;
+  if (h.quote.kind === "not_quoted" && h.quote.reason === "dust")
+    return `Worth under ${formatUsd(DUST_LINE_USD)} on screen, so we did not ask for a quote.`;
   if (h.quote.kind === "not_quoted" && h.quote.reason === "frozen") return NOT_IN_TOTALS_WORDS.frozen;
   return h.notInTotalsReason ? NOT_IN_TOTALS_WORDS[h.notInTotalsReason] : NOT_AVAILABLE;
 }
@@ -136,7 +142,8 @@ export function worstFreshness(fresh: Record<string, Freshness>, now: number): F
 /** Sort for the desktop table. */
 export type SortKey = "pctReal" | "sellNow" | "onScreen";
 export function sortRows(rows: Holding[], key: SortKey, dir: "asc" | "desc"): Holding[] {
-  const val = (h: Holding): number | null => (key === "pctReal" ? h.pctReal.value : key === "sellNow" ? h.sellNowUsd.value : h.onScreenUsd.value);
+  const val = (h: Holding): number | null =>
+    key === "pctReal" ? h.pctReal.value : key === "sellNow" ? h.sellNowUsd.value : h.onScreenUsd.value;
   const sign = dir === "asc" ? 1 : -1;
   return rows
     .map((h, i) => ({ h, i, v: val(h) }))

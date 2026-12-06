@@ -154,7 +154,8 @@ export function setThemePick(pick: ThemePick): void {
   } catch {
     /* keep it still */
   }
-  if (before !== after && !reduce && typeof document.startViewTransition === "function") document.startViewTransition(swap);
+  if (before !== after && !reduce && typeof document.startViewTransition === "function")
+    document.startViewTransition(swap);
   else swap();
 }
 

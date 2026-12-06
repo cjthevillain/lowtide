@@ -48,7 +48,14 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
 
   return (
     <div className={`sg-ask-wrap ${className}`}>
-      <form className="sg-ask" onSubmit={submit} noValidate role="search" aria-label="Check a wallet" data-error={error ? "" : undefined}>
+      <form
+        className="sg-ask"
+        onSubmit={submit}
+        noValidate
+        role="search"
+        aria-label="Check a wallet"
+        data-error={error ? "" : undefined}
+      >
         <label htmlFor={id} className="sg-sr">
           Solana address
         </label>

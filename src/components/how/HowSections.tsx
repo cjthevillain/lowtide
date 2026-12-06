@@ -31,7 +31,19 @@ const pct = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits:
 const curly = (s: string) => s.replace(/"([^"]*)"/g, "“$1”");
 const NBSP = "\u00a0";
 
-function Section({ id, title, lead, wide = false, children }: { id: string; title: string; lead?: string; wide?: boolean; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  lead,
+  wide = false,
+  children,
+}: {
+  id: string;
+  title: string;
+  lead?: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section id={id} className="hw-sec" aria-labelledby={`${id}-title`}>
       <div className="hw-sec-head">
@@ -59,7 +71,11 @@ function Rows({ items, testId }: { items: ReactNode[]; testId?: string }) {
 
 const NUMBERS: [string, string, string][] = [
   ["On screen", "Your amount times the latest pool price. This is the number most wallet apps show.", "CoinGecko API"],
-  ["If sold now", "What a live sell quote pays out for your whole amount, after the price slips and swap fees.", "Jupiter"],
+  [
+    "If sold now",
+    "What a live sell quote pays out for your whole amount, after the price slips and swap fees.",
+    "Jupiter",
+  ],
   ["% real", "If sold now divided by On screen.", "From the two above"],
   [
     "Exit door",
@@ -94,7 +110,13 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
   {
     name: "CoinGecko API",
     sub: "Prices and pools",
-    items: ["Token prices and 24 h change", "Pools: size, 24 h volume and age", "Token details, such as holders", "Trending and new pools, for Check", "The coin list, to spot lookalikes"],
+    items: [
+      "Token prices and 24 h change",
+      "Pools: size, 24 h volume and age",
+      "Token details, such as holders",
+      "Trending and new pools, for Check",
+      "The coin list, to spot lookalikes",
+    ],
     feeds: "Feeds On screen, Dead and Lookalike",
     credit: true,
   },
@@ -112,7 +134,12 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
   {
     name: "Solana RPC",
     sub: "Balances",
-    items: ["Token balances, read-only", "Token-2022 transfer fees", "Frozen and empty accounts", "The network fee: base fee plus the recent priority fee"],
+    items: [
+      "Token balances, read-only",
+      "Token-2022 transfer fees",
+      "Frozen and empty accounts",
+      "The network fee: base fee plus the recent priority fee",
+    ],
     feeds: "Feeds Your amount, Not checked and Clean up",
   },
 ];
@@ -171,7 +198,18 @@ export function StatusWord({ status }: { status: StatusPill }) {
 
 function Arrow({ dir }: { dir: "right" | "down" }) {
   return (
-    <svg className={`hw-arrow hw-arrow-${dir}`} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      className={`hw-arrow hw-arrow-${dir}`}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       {dir === "right" ? <path d="M2.5 8h11M9.5 4l4 4-4 4" /> : <path d="M8 2.5v11M4 9.5l4 4 4-4" />}
     </svg>
   );
@@ -219,7 +257,10 @@ function DeadOrNoBuyers() {
         <Go />
         <Step q="Does CoinGecko list a pool for it?" out="No" />
         <Go label="Yes" />
-        <Step q={`Does its biggest pool hold under ${usd(DEAD_RESERVE_USD)} and trade under ${usd(DEAD_VOLUME_24H_USD)} in 24 hours?`} out="Yes" />
+        <Step
+          q={`Does its biggest pool hold under ${usd(DEAD_RESERVE_USD)} and trade under ${usd(DEAD_VOLUME_24H_USD)} in 24 hours?`}
+          out="Yes"
+        />
         <Go label="No" />
         <div className="hw-f-end">
           <StatusWord status="no_buyers" />
@@ -251,8 +292,16 @@ export function StatusSection() {
 export function FreshnessSection() {
   const tiles: [string, number, string][] = [
     ["Prices", FRESHNESS_TTL_SEC.coingecko, `We aim to refresh every ${FRESHNESS_TTL_SEC.coingecko} seconds.`],
-    ["Sell quotes", FRESHNESS_TTL_SEC.jupiter, `Asked when the page loads and when you refresh. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter} seconds old.`],
-    ["Balances", FRESHNESS_TTL_SEC.solana_rpc, `Read when the page loads. We aim to keep them under ${FRESHNESS_TTL_SEC.solana_rpc} seconds old.`],
+    [
+      "Sell quotes",
+      FRESHNESS_TTL_SEC.jupiter,
+      `Asked when the page loads and when you refresh. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter} seconds old.`,
+    ],
+    [
+      "Balances",
+      FRESHNESS_TTL_SEC.solana_rpc,
+      `Read when the page loads. We aim to keep them under ${FRESHNESS_TTL_SEC.solana_rpc} seconds old.`,
+    ],
   ];
   return (
     <Section id="freshness" title="Freshness">

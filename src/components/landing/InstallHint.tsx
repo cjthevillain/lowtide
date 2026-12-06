@@ -66,7 +66,10 @@ function isIos(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 function isStandalone(): boolean {
-  return matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return (
+    matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }
 
 export function IosInstallHint() {
@@ -101,7 +104,18 @@ export function IosInstallHint() {
     const sideways = matchMedia(PHONE_LANDSCAPE);
     let pastHero = false;
     let footerInView = false;
-    const update = () => setMode(dismissed.current ? "off" : sideways.matches ? (footerInView ? "shown" : "waiting") : pastHero ? "shown" : "off");
+    const update = () =>
+      setMode(
+        dismissed.current
+          ? "off"
+          : sideways.matches
+            ? footerInView
+              ? "shown"
+              : "waiting"
+            : pastHero
+              ? "shown"
+              : "off",
+      );
     const onScroll = () => {
       if (window.scrollY > window.innerHeight * 0.9) {
         pastHero = true;
@@ -151,8 +165,9 @@ export function IosInstallHint() {
       >
         <img src="/brand/icon-192.png" alt="" width={40} height={40} loading="lazy" decoding="async" />
         <p>
-          <b>Add Lowtide to your Home Screen.</b> Tap <Icon name="share" size={16} style={{ display: "inline", verticalAlign: "-3px" }} title="Share" /> Share,
-          then Add to Home Screen.
+          <b>Add Lowtide to your Home Screen.</b> Tap{" "}
+          <Icon name="share" size={16} style={{ display: "inline", verticalAlign: "-3px" }} title="Share" /> Share, then
+          Add to Home Screen.
         </p>
         <button type="button" onClick={dismiss} aria-label="Dismiss">
           <Icon name="close" size={20} />

@@ -10,48 +10,55 @@
  *
  * The engine is imported inside each handler, so none of it reaches the browser bundle.
  */
-import { createServerFn } from '@tanstack/react-start';
-import { getRequest } from '@tanstack/react-start/server';
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 
 async function ip(): Promise<string> {
-  const { clientIp } = await import('./rate-limit');
+  const { clientIp } = await import("./rate-limit");
   return clientIp(getRequest());
 }
 
 /** fetchWalletReport({ data: { address, snapshot? } }) */
-export const fetchWalletReport = createServerFn({ method: 'GET' })
-  .validator((d: { address: string; snapshot?: string | null }) => ({ address: str(obj(d).address) ?? '', snapshot: str(obj(d).snapshot) }))
+export const fetchWalletReport = createServerFn({ method: "GET" })
+  .validator((d: { address: string; snapshot?: string | null }) => ({
+    address: str(obj(d).address) ?? "",
+    snapshot: str(obj(d).snapshot),
+  }))
   .handler(async ({ data }) => {
-    const { walletResult } = await import('./api');
+    const { walletResult } = await import("./api");
     return walletResult(data.address, data.snapshot, await ip());
   });
 
 /** fetchTokenDetail({ data: { mint, address, snapshot? } }): with `snapshot`, the page comes from that report's snapshot */
-export const fetchTokenDetail = createServerFn({ method: 'GET' })
-  .validator((d: { mint: string; address: string; snapshot?: string | null }) => ({ mint: str(obj(d).mint) ?? '', address: str(obj(d).address), snapshot: str(obj(d).snapshot) }))
+export const fetchTokenDetail = createServerFn({ method: "GET" })
+  .validator((d: { mint: string; address: string; snapshot?: string | null }) => ({
+    mint: str(obj(d).mint) ?? "",
+    address: str(obj(d).address),
+    snapshot: str(obj(d).snapshot),
+  }))
   .handler(async ({ data }) => {
-    const { tokenResult } = await import('./api');
+    const { tokenResult } = await import("./api");
     return tokenResult(data.mint, data.address, await ip(), undefined, data.snapshot);
   });
 
 /** fetchRoundTrip({ data: { mint, usd } }) */
-export const fetchRoundTrip = createServerFn({ method: 'GET' })
+export const fetchRoundTrip = createServerFn({ method: "GET" })
   .validator((d: { mint: string; usd: number }) => {
     const o = obj(d);
-    return { mint: str(o.mint), usd: typeof o.usd === 'number' || typeof o.usd === 'string' ? o.usd : null };
+    return { mint: str(o.mint), usd: typeof o.usd === "number" || typeof o.usd === "string" ? o.usd : null };
   })
   .handler(async ({ data }) => {
-    const { checkResult } = await import('./api');
+    const { checkResult } = await import("./api");
     return checkResult(data.mint, data.usd, await ip());
   });
 
 /** fetchTokenInfo({ data: { mint } }): name, price and pools for "Check before you buy" */
-export const fetchTokenInfo = createServerFn({ method: 'GET' })
+export const fetchTokenInfo = createServerFn({ method: "GET" })
   .validator((d: { mint: string }) => ({ mint: str(obj(d).mint) }))
   .handler(async ({ data }) => {
-    const { tokenInfoResult } = await import('./api');
+    const { tokenInfoResult } = await import("./api");
     return tokenInfoResult(data.mint, await ip());
   });

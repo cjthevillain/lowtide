@@ -8,8 +8,25 @@
  * row and the two market lists side by side; on phones a Trading now | New pools switch.
  */
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { COINGECKO_API_URL, NOT_AVAILABLE, STATUS_LABEL, type Holding, type MarketList, type MarketListRow, type MarketLists, type WalletReport } from "@/contracts/client";
-import { formatClockUtc, formatHours, formatTokenAmount, formatUsd, formatUsdCompact, formatUsdWhole, pctRealWhole } from "@/lib/format";
+import {
+  COINGECKO_API_URL,
+  NOT_AVAILABLE,
+  STATUS_LABEL,
+  type Holding,
+  type MarketList,
+  type MarketListRow,
+  type MarketLists,
+  type WalletReport,
+} from "@/contracts/client";
+import {
+  formatClockUtc,
+  formatHours,
+  formatTokenAmount,
+  formatUsd,
+  formatUsdCompact,
+  formatUsdWhole,
+  pctRealWhole,
+} from "@/lib/format";
 import { listRows, sortRows, toneOf, TONE_FILL } from "../data/report";
 import { useTableSort } from "../data/session";
 import type { ResourceState } from "../data/store";
@@ -77,17 +94,41 @@ function sortWallet(r: WalletReport): Holding[] {
 
 // ---------------------------------------------------------------- ask card and Recently checked
 
-function AskCard({ phone, recent, onPaste, checking, known, onCheck, invalid }: StartProps & { phone: boolean; recent: RecentCheck[] }) {
+function AskCard({
+  phone,
+  recent,
+  onPaste,
+  checking,
+  known,
+  onCheck,
+  invalid,
+}: StartProps & { phone: boolean; recent: RecentCheck[] }) {
   return (
-    <section aria-labelledby="ask-h" className={`flex flex-col rounded-card bg-surface-1 ${phone ? "gap-3 p-5" : "gap-4 p-6"}`} data-testid="ask-card">
+    <section
+      aria-labelledby="ask-h"
+      className={`flex flex-col rounded-card bg-surface-1 ${phone ? "gap-3 p-5" : "gap-4 p-6"}`}
+      data-testid="ask-card"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 id="ask-h" className="text-headline text-fg-1">
           Pick a token to check
         </h2>
         {phone ? null : <p className="text-footnote text-fg-2">{ASK_NOTE}</p>}
       </div>
-      <MintForm key={invalid ?? ""} onPick={onPaste} checking={checking} known={known} idPrefix="ask-mint" compact invalid={invalid} />
-      {phone ? <p className="text-center text-footnote text-fg-3">{ASK_NOTE}</p> : recent.length ? <RecentLine recent={recent} onCheck={onCheck} /> : null}
+      <MintForm
+        key={invalid ?? ""}
+        onPick={onPaste}
+        checking={checking}
+        known={known}
+        idPrefix="ask-mint"
+        compact
+        invalid={invalid}
+      />
+      {phone ? (
+        <p className="text-center text-footnote text-fg-3">{ASK_NOTE}</p>
+      ) : recent.length ? (
+        <RecentLine recent={recent} onCheck={onCheck} />
+      ) : null}
     </section>
   );
 }
@@ -161,7 +202,12 @@ function Foot({ children }: { children: ReactNode }) {
 }
 
 const CgLink = () => (
-  <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-1">
+  <a
+    href={COINGECKO_API_URL}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="underline underline-offset-2 hover:text-fg-1"
+  >
     CoinGecko
   </a>
 );
@@ -181,7 +227,8 @@ function listFoot(kind: "trending" | "new", list: MarketList | null): ReactNode 
   );
 }
 
-const ROW = "relative flex h-[60px] w-full items-center gap-3 rounded-tile px-3 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2";
+const ROW =
+  "relative flex h-[60px] w-full items-center gap-3 rounded-tile px-3 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2";
 
 /** The base token's logo, or the first letter of its symbol (a leading "$" skipped) on surface 3. */
 function ListAvatar({ row }: { row: MarketListRow }) {
@@ -203,7 +250,10 @@ function ListAvatar({ row }: { row: MarketListRow }) {
   }
   const letter = row.token.symbol.replace(/^\$+/, "").trim().charAt(0).toUpperCase() || "?";
   return (
-    <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-[12px] font-semibold leading-4 text-fg-2">
+    <span
+      aria-hidden
+      className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-[12px] font-semibold leading-4 text-fg-2"
+    >
       {letter}
     </span>
   );
@@ -211,7 +261,10 @@ function ListAvatar({ row }: { row: MarketListRow }) {
 
 /** "Pool $40.4K · 26 days old". */
 export function poolLine(row: MarketListRow, now: number): string {
-  const size = row.pool.reserveUsd.value === null ? `size ${NOT_AVAILABLE.toLowerCase()}` : formatUsdCompact(row.pool.reserveUsd.value);
+  const size =
+    row.pool.reserveUsd.value === null
+      ? `size ${NOT_AVAILABLE.toLowerCase()}`
+      : formatUsdCompact(row.pool.reserveUsd.value);
   const hours = row.pool.createdAt ? (now - Date.parse(row.pool.createdAt)) / 3_600_000 : null;
   return `Pool ${size}${hours !== null && hours >= 0 ? ` · ${formatHours(hours)} old` : ""}`;
 }
@@ -219,7 +272,10 @@ export function poolLine(row: MarketListRow, now: number): string {
 /** A small warn pill after the symbol: "Lookalike", "Transfer fee 2.5%". */
 function Flag({ children, id }: { children: ReactNode; id: string }) {
   return (
-    <span className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-pill bg-warn-tint px-2 text-[12px] font-medium leading-4 text-warn" data-testid={id}>
+    <span
+      className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-pill bg-warn-tint px-2 text-[12px] font-medium leading-4 text-warn"
+      data-testid={id}
+    >
       {children}
     </span>
   );
@@ -228,7 +284,17 @@ function Flag({ children, id }: { children: ReactNode; id: string }) {
 /** "2.5" for 250 basis points (at most two decimals, no trailing zeros). */
 const feePct = (bps: number) => String(Number((bps / 100).toFixed(2)));
 
-function MarketRow({ row, at, status, onCheck }: { row: MarketListRow; at: string; status: NoRouteStatus | null; onCheck: StartProps["onCheck"] }) {
+function MarketRow({
+  row,
+  at,
+  status,
+  onCheck,
+}: {
+  row: MarketListRow;
+  at: string;
+  status: NoRouteStatus | null;
+  onCheck: StartProps["onCheck"];
+}) {
   const vol = row.volume24hUsd.value;
   const fee = row.transferFeeBps !== null && row.transferFeeBps > 0 ? row.transferFeeBps : null;
   return (
@@ -245,12 +311,19 @@ function MarketRow({ row, at, status, onCheck }: { row: MarketListRow; at: strin
       {status ? (
         <>
           <StatusPill status={status} size="md" className="shrink-0" />
-          <span className="sr-only">, from your check. Check {row.token.symbol} at {formatUsdWhole(START_USD)}</span>
+          <span className="sr-only">
+            , from your check. Check {row.token.symbol} at {formatUsdWhole(START_USD)}
+          </span>
         </>
       ) : (
-        <span className={`shrink-0 text-right ${vol === null ? "text-footnote text-fg-2" : "text-callout font-semibold text-fg-1"}`}>
+        <span
+          className={`shrink-0 text-right ${vol === null ? "text-footnote text-fg-2" : "text-callout font-semibold text-fg-1"}`}
+        >
           {vol === null ? NOT_AVAILABLE : formatUsdCompact(vol)}
-          <span className="sr-only"> traded in 24 hours. Check {row.token.symbol} at {formatUsdWhole(START_USD)}</span>
+          <span className="sr-only">
+            {" "}
+            traded in 24 hours. Check {row.token.symbol} at {formatUsdWhole(START_USD)}
+          </span>
         </span>
       )}
     </button>
@@ -276,7 +349,17 @@ function SkeletonRows() {
 const TITLE = { trending: "Trading now on Solana", new: "New pools on Solana" } as const;
 
 /** One market list's body: its rows, six skeleton rows while loading, or "Not available right now". */
-function MarketBody({ kind, lists, onCheck, divided }: { kind: "trending" | "new"; lists: ResourceState<MarketLists>; onCheck: StartProps["onCheck"]; divided: boolean }) {
+function MarketBody({
+  kind,
+  lists,
+  onCheck,
+  divided,
+}: {
+  kind: "trending" | "new";
+  lists: ResourceState<MarketLists>;
+  onCheck: StartProps["onCheck"];
+  divided: boolean;
+}) {
   const data = lists.data?.[kind];
   if (!lists.data) {
     if (lists.status === "error") return <Unavailable />;
@@ -293,7 +376,17 @@ function MarketBody({ kind, lists, onCheck, divided }: { kind: "trending" | "new
   return <MarketRows list={data} kind={kind} onCheck={onCheck} divided={divided} />;
 }
 
-function MarketRows({ list, kind, onCheck, divided }: { list: MarketList; kind: "trending" | "new"; onCheck: StartProps["onCheck"]; divided: boolean }) {
+function MarketRows({
+  list,
+  kind,
+  onCheck,
+  divided,
+}: {
+  list: MarketList;
+  kind: "trending" | "new";
+  onCheck: StartProps["onCheck"];
+  divided: boolean;
+}) {
   const statusOf = useCheckedStatus();
   return (
     <ul className="flex flex-col" data-testid={`market-${kind}`}>
@@ -320,10 +413,22 @@ const listOf = (lists: ResourceState<MarketLists>, kind: "trending" | "new"): Ma
   return l && "rows" in l ? l : null;
 };
 
-function MarketCard({ kind, lists, onCheck }: { kind: "trending" | "new"; lists: ResourceState<MarketLists>; onCheck: StartProps["onCheck"] }) {
+function MarketCard({
+  kind,
+  lists,
+  onCheck,
+}: {
+  kind: "trending" | "new";
+  lists: ResourceState<MarketLists>;
+  onCheck: StartProps["onCheck"];
+}) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1 rounded-card bg-surface-1 px-3 pb-3 pt-5" data-testid={`market-card-${kind}`}>
+    <section
+      aria-labelledby={id}
+      className="flex min-w-0 flex-col gap-1 rounded-card bg-surface-1 px-3 pb-3 pt-5"
+      data-testid={`market-card-${kind}`}
+    >
       <div className="flex items-baseline justify-between gap-3 px-3 pb-1">
         <h2 id={id} className="text-body font-medium text-fg-1">
           {TITLE[kind]}
@@ -387,7 +492,13 @@ function MarketSwitch({ lists, onCheck }: { lists: ResourceState<MarketLists>; o
           );
         })}
       </div>
-      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${kind}`} className="flex flex-col gap-2" data-testid={`market-card-${kind}`}>
+      <div
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-${kind}`}
+        className="flex flex-col gap-2"
+        data-testid={`market-card-${kind}`}
+      >
         <div className="flex items-center justify-between gap-3 px-1.5 text-footnote text-fg-2">
           <h2>{TITLE[kind]}</h2>
           <p>24h volume</p>
@@ -414,17 +525,31 @@ function WalletRow({ h, onCheck }: { h: Holding; onCheck: StartProps["onCheck"] 
         </span>
       </span>
       <StatusPill status={h.status} size="md" />
-      <span className="sr-only">. Check {h.token.name} at {formatUsdWhole(START_USD)}</span>
+      <span className="sr-only">
+        . Check {h.token.name} at {formatUsdWhole(START_USD)}
+      </span>
     </button>
   );
 }
 
-function WalletCard({ report, rows, onCheck }: { report: WalletReport; rows: Holding[]; onCheck: StartProps["onCheck"] }) {
+function WalletCard({
+  report,
+  rows,
+  onCheck,
+}: {
+  report: WalletReport;
+  rows: Holding[];
+  onCheck: StartProps["onCheck"];
+}) {
   const sort = useTableSort();
   const shown = sortRows(rows, sort.key, sort.dir).slice(0, WALLET_ROWS);
   const at = report.quotedTo ?? report.snapshotAt;
   return (
-    <section aria-labelledby="in-wallet-h" className="flex min-w-0 flex-col gap-1 rounded-card bg-surface-1 px-3 pb-3 pt-5" data-testid="wallet-card">
+    <section
+      aria-labelledby="in-wallet-h"
+      className="flex min-w-0 flex-col gap-1 rounded-card bg-surface-1 px-3 pb-3 pt-5"
+      data-testid="wallet-card"
+    >
       <div className="flex items-baseline justify-between gap-3 px-3 pb-1">
         <h2 id="in-wallet-h" className="text-body font-medium text-fg-1">
           In this wallet
@@ -444,7 +569,15 @@ function WalletCard({ report, rows, onCheck }: { report: WalletReport; rows: Hol
 }
 
 /** From 768 px to 1279 px and on phones: the wallet's tokens as a row of chips that scrolls sideways. */
-function WalletChips({ report, rows, onCheck }: { report: WalletReport; rows: Holding[]; onCheck: StartProps["onCheck"] }) {
+function WalletChips({
+  report,
+  rows,
+  onCheck,
+}: {
+  report: WalletReport;
+  rows: Holding[];
+  onCheck: StartProps["onCheck"];
+}) {
   return (
     <section aria-labelledby="in-wallet-h" className="flex min-w-0 flex-col gap-3" data-testid="wallet-chips">
       <div className="flex items-baseline justify-between gap-3 px-0.5">
@@ -466,7 +599,9 @@ function WalletChips({ report, rows, onCheck }: { report: WalletReport; rows: Ho
               <TokenLogo token={h.token} size={24} />
               {h.token.name}
               <span aria-hidden className={`size-1.5 rounded-pill ${TONE_FILL[toneOf(h.status)]}`} />
-              <span className="sr-only">, {STATUS_LABEL[h.status]}. Check it at {formatUsdWhole(START_USD)}</span>
+              <span className="sr-only">
+                , {STATUS_LABEL[h.status]}. Check it at {formatUsdWhole(START_USD)}
+              </span>
             </button>
           </li>
         ))}

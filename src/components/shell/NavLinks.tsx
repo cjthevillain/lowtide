@@ -5,7 +5,17 @@ import { useSession } from "../app/data/session";
 import { NAV_ITEMS, activeKey, type NavItem } from "./nav";
 
 /** One nav entry as a link. Wallet points at the wallet in view (in the URL, or opened earlier in this tab), or Start. */
-function NavLink({ item, active, className, children }: { item: NavItem; active: boolean; className: string; children: ReactNode }) {
+function NavLink({
+  item,
+  active,
+  className,
+  children,
+}: {
+  item: NavItem;
+  active: boolean;
+  className: string;
+  children: ReactNode;
+}) {
   const params = useParams({ strict: false }) as { address?: string };
   const inView = useSession((s) => s.walletInView);
   const common = { className, "aria-current": active ? ("page" as const) : undefined };

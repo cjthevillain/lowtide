@@ -3,18 +3,21 @@
  * the rest), so a new field upstream changes nothing, and a missing or retyped field becomes a `bad_response` source
  * error instead of a crash or a wrong number.
  */
-import { z } from 'zod';
+import { z } from "zod";
 
 /** A decimal number sent as a string or a number. */
 export const NumLike = z.union([z.string(), z.number()]).transform((v, ctx) => {
-  const n = typeof v === 'number' ? v : Number(v);
+  const n = typeof v === "number" ? v : Number(v);
   if (!Number.isFinite(n)) {
-    ctx.addIssue({ code: 'custom', message: 'not a finite number' });
+    ctx.addIssue({ code: "custom", message: "not a finite number" });
     return z.NEVER;
   }
   return n;
 });
-export const NumLikeNullable = z.union([NumLike, z.null()]).optional().transform((v) => v ?? null);
+export const NumLikeNullable = z
+  .union([NumLike, z.null()])
+  .optional()
+  .transform((v) => v ?? null);
 const RawStr = z.string().regex(/^(0|[1-9][0-9]*)$/);
 const B58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 
@@ -28,7 +31,7 @@ export const rpcResult = <T extends z.ZodType>(result: T) => z.object({ result }
  * so a balance above about 9,007,199 SOL failed the answer and the wallet read as "Balances are down". Above 2^53 a JSON
  * number is no longer exact: such a balance reads within a few lamports of the true one.
  */
-export const Lamports = z.number().nonnegative().refine(Number.isInteger, 'a whole number of lamports');
+export const Lamports = z.number().nonnegative().refine(Number.isInteger, "a whole number of lamports");
 export const GetBalance = rpcResult(z.object({ context: z.object({ slot: z.number() }), value: Lamports }));
 
 const TokenAccountExtension = z.object({ extension: z.string(), state: z.unknown().optional() });
@@ -52,9 +55,15 @@ export const ParsedTokenAccount = z.object({
   }),
 });
 export type ParsedTokenAccount = z.infer<typeof ParsedTokenAccount>;
-export const GetTokenAccountsByOwner = rpcResult(z.object({ context: z.object({ slot: z.number() }), value: z.array(ParsedTokenAccount) }));
+export const GetTokenAccountsByOwner = rpcResult(
+  z.object({ context: z.object({ slot: z.number() }), value: z.array(ParsedTokenAccount) }),
+);
 
-const TransferFee = z.object({ epoch: z.number().int().nonnegative(), maximumFee: z.union([z.number(), z.string()]), transferFeeBasisPoints: z.number().int().min(0).max(10_000) });
+const TransferFee = z.object({
+  epoch: z.number().int().nonnegative(),
+  maximumFee: z.union([z.number(), z.string()]),
+  transferFeeBasisPoints: z.number().int().min(0).max(10_000),
+});
 export const MintExtension = z.object({ extension: z.string(), state: z.unknown().optional() });
 export const TransferFeeConfigState = z.object({ newerTransferFee: TransferFee, olderTransferFee: TransferFee });
 export const TokenMetadataState = z.object({ name: z.string(), symbol: z.string() });
@@ -79,7 +88,9 @@ export const ParsedMintAccount = z.object({
     z.tuple([z.string(), z.string()]),
   ]),
 });
-export const GetMultipleMints = rpcResult(z.object({ context: z.object({ slot: z.number() }), value: z.array(ParsedMintAccount.nullable()) }));
+export const GetMultipleMints = rpcResult(
+  z.object({ context: z.object({ slot: z.number() }), value: z.array(ParsedMintAccount.nullable()) }),
+);
 /**
  * Accounts read with a one-byte data slice at offset 165 (base64): the owner, the size (`space`, sent by current RPC
  * nodes) and, for an account longer than 165 bytes, the byte where Token-2022 says mint (1) or token account (2).
@@ -87,29 +98,42 @@ export const GetMultipleMints = rpcResult(z.object({ context: z.object({ slot: z
 export const GetAccountKinds = rpcResult(
   z.object({
     context: z.object({ slot: z.number() }),
-    value: z.array(z.object({ owner: B58, space: z.number().int().nonnegative().optional(), data: z.tuple([z.string(), z.literal('base64')]) }).nullable()),
+    value: z.array(
+      z
+        .object({
+          owner: B58,
+          space: z.number().int().nonnegative().optional(),
+          data: z.tuple([z.string(), z.literal("base64")]),
+        })
+        .nullable(),
+    ),
   }),
 );
 export const GetMultipleRaw = rpcResult(
-  z.object({ context: z.object({ slot: z.number() }), value: z.array(z.object({ owner: B58, data: z.tuple([z.string(), z.literal('base64')]) }).nullable()) }),
+  z.object({
+    context: z.object({ slot: z.number() }),
+    value: z.array(z.object({ owner: B58, data: z.tuple([z.string(), z.literal("base64")]) }).nullable()),
+  }),
 );
 export const GetEpochInfo = rpcResult(z.object({ epoch: z.number().int().nonnegative() }));
 export const GetLatestBlockhash = rpcResult(z.object({ value: z.object({ blockhash: B58 }) }));
 export const GetFeeForMessage = rpcResult(z.object({ value: z.number().int().nonnegative().nullable() }));
-export const GetRecentPrioritizationFees = rpcResult(z.array(z.object({ slot: z.number(), prioritizationFee: z.number().nonnegative() })));
+export const GetRecentPrioritizationFees = rpcResult(
+  z.array(z.object({ slot: z.number(), prioritizationFee: z.number().nonnegative() })),
+);
 
 // ---------------------------------------------------------------- CoinGecko (on-chain and coins)
 
-const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
 /**
  * HTML entities in a name or symbol as CoinGecko sends some ("Fish &amp; Chips"), decoded once: named (&amp; &lt; &gt;
  * &quot; &apos; &nbsp;) and numeric (&#39; &#x27;). One pass, so "&amp;amp;" reads "&amp;". Anything else stays as sent.
  */
 export function decodeEntities(s: string): string {
-  if (!s.includes('&')) return s;
+  if (!s.includes("&")) return s;
   return s.replace(/&(#[0-9]{1,7}|#x[0-9a-f]{1,6}|[a-z]{2,4});/gi, (all, body: string) => {
-    if (body[0] !== '#') return NAMED_ENTITIES[body.toLowerCase()] ?? all;
-    const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+    if (body[0] !== "#") return NAMED_ENTITIES[body.toLowerCase()] ?? all;
+    const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
     return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : all;
   });
 }
@@ -166,7 +190,7 @@ const CgPoolAttributes = z.object({
 const CgRelId = z.object({ data: z.object({ id: z.string() }).nullable() }).optional();
 export const CgPool = z.object({
   id: z.string(),
-  type: z.literal('pool'),
+  type: z.literal("pool"),
   attributes: CgPoolAttributes,
   relationships: z.object({ dex: CgRelId, base_token: CgRelId.catch(undefined) }).optional(),
 });
@@ -187,7 +211,9 @@ export const CgTokensMulti = z.object({
         total_reserve_in_usd: NumLikeNullable,
         volume_usd: z.object({ h24: NumLikeNullable }).partial().nullable().optional(),
       }),
-      relationships: z.object({ top_pools: z.object({ data: z.array(z.object({ id: z.string() })) }).optional() }).optional(),
+      relationships: z
+        .object({ top_pools: z.object({ data: z.array(z.object({ id: z.string() })) }).optional() })
+        .optional(),
     }),
   ),
   included: z.array(z.unknown()).optional(),
@@ -198,7 +224,7 @@ export const CgPoolsMulti = z.object({ data: z.array(CgPool) });
 /** A token as CoinGecko includes it next to a pool list (include=base_token): the market lists on Check. */
 export const CgIncludedToken = z.object({
   id: z.string(),
-  type: z.literal('token'),
+  type: z.literal("token"),
   attributes: z.object({
     address: B58,
     name: CgText.nullable(),
@@ -216,7 +242,7 @@ export const CgPoolList = z.object({
 });
 export const CgListedPool = z.object({
   id: z.string(),
-  type: z.literal('pool'),
+  type: z.literal("pool"),
   attributes: z.object({
     address: B58,
     name: CgText,
@@ -226,7 +252,11 @@ export const CgListedPool = z.object({
   }),
   relationships: z.object({
     base_token: z.object({ data: z.object({ id: z.string() }) }),
-    quote_token: z.object({ data: z.object({ id: z.string() }) }).nullable().optional().catch(null),
+    quote_token: z
+      .object({ data: z.object({ id: z.string() }) })
+      .nullable()
+      .optional()
+      .catch(null),
   }),
 });
 
@@ -248,8 +278,17 @@ export const CgTokenInfo = z.object({
   }),
 });
 
-export const CgCoinsList = z.array(z.object({ id: z.string(), symbol: CgText, name: CgText, platforms: z.record(z.string(), z.string().nullable()).nullable().optional() }));
-export const CgCoinsMarkets = z.array(z.object({ id: z.string(), symbol: CgText, name: CgText, market_cap_rank: z.number().nullable().optional() }));
+export const CgCoinsList = z.array(
+  z.object({
+    id: z.string(),
+    symbol: CgText,
+    name: CgText,
+    platforms: z.record(z.string(), z.string().nullable()).nullable().optional(),
+  }),
+);
+export const CgCoinsMarkets = z.array(
+  z.object({ id: z.string(), symbol: CgText, name: CgText, market_cap_rank: z.number().nullable().optional() }),
+);
 
 // ---------------------------------------------------------------- Jupiter
 
@@ -265,7 +304,14 @@ export const JupQuote = z.object({
   routePlan: z.array(
     z.object({
       // Jupiter sent no feeAmount or feeMint here on 2 and 3 Dec 2026 (see docs/ARCHITECTURE.md, pool fees).
-      swapInfo: z.object({ ammKey: B58, label: z.string().nullable().optional(), inputMint: B58, outputMint: B58, inAmount: RawStr, outAmount: RawStr }),
+      swapInfo: z.object({
+        ammKey: B58,
+        label: z.string().nullable().optional(),
+        inputMint: B58,
+        outputMint: B58,
+        inAmount: RawStr,
+        outAmount: RawStr,
+      }),
       percent: z.number().nullable().optional(),
     }),
   ),
@@ -273,4 +319,9 @@ export const JupQuote = z.object({
 export type JupQuote = z.infer<typeof JupQuote>;
 export const JupError = z.object({ error: z.string().optional(), errorCode: z.string().optional() });
 /** Jupiter's "we looked and nobody trades it" answers: a real no-route, not a failure. */
-export const JUP_NO_ROUTE_CODES = new Set(['NO_ROUTES_FOUND', 'COULD_NOT_FIND_ANY_ROUTE', 'TOKEN_NOT_TRADABLE', 'ROUTE_NOT_FOUND']);
+export const JUP_NO_ROUTE_CODES = new Set([
+  "NO_ROUTES_FOUND",
+  "COULD_NOT_FIND_ANY_ROUTE",
+  "TOKEN_NOT_TRADABLE",
+  "ROUTE_NOT_FOUND",
+]);

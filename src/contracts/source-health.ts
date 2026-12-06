@@ -1,5 +1,5 @@
-import { z } from 'zod';
-import { ExternalSource, IsoUtc, PlainText } from './primitives';
+import { z } from "zod";
+import { ExternalSource, IsoUtc, PlainText } from "./primitives";
 
 /**
  * Health of one outside source, as the server saw it while building the payload. The source-health banner is drawn
@@ -10,14 +10,14 @@ import { ExternalSource, IsoUtc, PlainText } from './primitives';
  *  down      no successful call within the window
  *  unknown   not checked yet (cold start, or the engine is not built yet)
  */
-export const SourceStatus = z.enum(['ok', 'slow', 'degraded', 'down', 'unknown']);
+export const SourceStatus = z.enum(["ok", "slow", "degraded", "down", "unknown"]);
 export type SourceStatus = z.infer<typeof SourceStatus>;
 
 /**
  * The server's CoinGecko key: `missing` (none set), `rejected` (CoinGecko's last answer was 401 or 403) or `ok`
  * (CoinGecko accepted it). Never the key or any part of it.
  */
-export const CoinGeckoKeyStatus = z.enum(['missing', 'rejected', 'ok']);
+export const CoinGeckoKeyStatus = z.enum(["missing", "rejected", "ok"]);
 export type CoinGeckoKeyStatus = z.infer<typeof CoinGeckoKeyStatus>;
 
 export const SourceHealth = z
@@ -37,15 +37,21 @@ export const SourceHealth = z
      */
     keyStatus: CoinGeckoKeyStatus.optional(),
   })
-  .refine((h) => h.status === 'ok' || h.message !== null, { message: 'a source that is not ok explains why', path: ['message'] })
-  .refine((h) => h.keyStatus === undefined || h.source === 'coingecko', { message: 'only CoinGecko has a key status', path: ['keyStatus'] });
+  .refine((h) => h.status === "ok" || h.message !== null, {
+    message: "a source that is not ok explains why",
+    path: ["message"],
+  })
+  .refine((h) => h.keyStatus === undefined || h.source === "coingecko", {
+    message: "only CoinGecko has a key status",
+    path: ["keyStatus"],
+  });
 export type SourceHealth = z.infer<typeof SourceHealth>;
 
 /** One entry per outside source, each source once. */
 export const SourceHealthList = z
   .array(SourceHealth)
   .max(3)
-  .refine((l) => new Set(l.map((h) => h.source)).size === l.length, 'each source appears once');
+  .refine((l) => new Set(l.map((h) => h.source)).size === l.length, "each source appears once");
 export type SourceHealthList = z.infer<typeof SourceHealthList>;
 
-export { STATUS_SEVERITY, worstSource } from './source-health-rank';
+export { STATUS_SEVERITY, worstSource } from "./source-health-rank";

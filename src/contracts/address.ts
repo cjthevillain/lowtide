@@ -1,6 +1,6 @@
 /** Address checks with no zod, for browser code (the zod schemas use the same functions). */
-import bs58 from 'bs58';
-import { EXAMPLE_ADDRESS } from './constants';
+import bs58 from "bs58";
+import { EXAMPLE_ADDRESS } from "./constants";
 
 /** A base58 Solana public key (32 bytes): a wallet or a token mint. */
 export function isSolanaAddress(s: string): boolean {

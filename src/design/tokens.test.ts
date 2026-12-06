@@ -1,19 +1,19 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { colors, contrast, contrastRules, lightColors, radii, type } from './tokens';
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { colors, contrast, contrastRules, lightColors, radii, type } from "./tokens";
 
-const css = fs.readFileSync(path.join(import.meta.dirname, '../styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(import.meta.dirname, "../styles.css"), "utf8");
 
-describe('design tokens', () => {
-  it('styles.css and tokens.ts carry the same colours', () => {
+describe("design tokens", () => {
+  it("styles.css and tokens.ts carry the same colours", () => {
     for (const [name, hex] of Object.entries(colors)) {
       const m = css.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`));
       expect(m?.[1]?.toUpperCase(), `--color-${name}`).toBe(hex.toUpperCase());
     }
   });
 
-  it('styles.css and tokens.ts carry the same type scale and radii', () => {
+  it("styles.css and tokens.ts carry the same type scale and radii", () => {
     for (const [name, t] of Object.entries(type)) {
       expect(css).toContain(`--text-${name}: ${t.size}px;`);
       expect(css).toContain(`--text-${name}--line-height: ${t.lineHeight}px;`);
@@ -21,33 +21,42 @@ describe('design tokens', () => {
     for (const [name, px] of Object.entries(radii)) expect(css).toContain(`--radius-${name}: ${px}px;`);
   });
 
-  it('every text colour reaches 4.5:1 on the background and all three surfaces', () => {
-    const grounds = [colors.bg, colors['surface-1'], colors['surface-2'], colors['surface-3']];
-    for (const fg of [colors['fg-1'], colors['fg-2'], colors['fg-3'], colors.accent, colors.up, colors.down, colors.warn]) {
+  it("every text colour reaches 4.5:1 on the background and all three surfaces", () => {
+    const grounds = [colors.bg, colors["surface-1"], colors["surface-2"], colors["surface-3"]];
+    for (const fg of [
+      colors["fg-1"],
+      colors["fg-2"],
+      colors["fg-3"],
+      colors.accent,
+      colors.up,
+      colors.down,
+      colors.warn,
+    ]) {
       for (const bg of grounds) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(contrastRules.text);
     }
   });
 
-  it('pills reach 4.5:1 on their own tint, and text on light fills reaches 4.5:1', () => {
-    expect(contrast(colors.up, colors['up-tint'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.warn, colors['warn-tint'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.down, colors['down-tint'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.accent, colors['accent-tint'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors['fg-2'], colors['surface-3'])).toBeGreaterThanOrEqual(4.5);
-    for (const fill of [colors['fg-1'], colors.pressed, colors.accent]) expect(contrast(colors['on-light'], fill)).toBeGreaterThanOrEqual(4.5);
+  it("pills reach 4.5:1 on their own tint, and text on light fills reaches 4.5:1", () => {
+    expect(contrast(colors.up, colors["up-tint"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.warn, colors["warn-tint"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.down, colors["down-tint"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.accent, colors["accent-tint"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors["fg-2"], colors["surface-3"])).toBeGreaterThanOrEqual(4.5);
+    for (const fill of [colors["fg-1"], colors.pressed, colors.accent])
+      expect(contrast(colors["on-light"], fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('dimmed decimals reach 3:1 on every surface (Display size only) and control edges reach 3:1', () => {
-    for (const bg of [colors.bg, colors['surface-1'], colors['surface-2'], colors['surface-3']]) {
-      expect(contrast(colors['fg-dim'], bg)).toBeGreaterThanOrEqual(contrastRules.dimDecimalsAtDisplay);
+  it("dimmed decimals reach 3:1 on every surface (Display size only) and control edges reach 3:1", () => {
+    for (const bg of [colors.bg, colors["surface-1"], colors["surface-2"], colors["surface-3"]]) {
+      expect(contrast(colors["fg-dim"], bg)).toBeGreaterThanOrEqual(contrastRules.dimDecimalsAtDisplay);
     }
     expect(contrast(colors.control, colors.bg)).toBeGreaterThanOrEqual(contrastRules.controlEdge);
-    expect(contrast(colors.control, colors['surface-1'])).toBeGreaterThanOrEqual(contrastRules.controlEdge);
+    expect(contrast(colors.control, colors["surface-1"])).toBeGreaterThanOrEqual(contrastRules.controlEdge);
   });
 
-  it('matches the ratios measured on the design system sheet', () => {
-    expect(contrast(colors['fg-1'], colors.bg)).toBeCloseTo(19.12, 1);
-    expect(contrast(colors['fg-dim'], colors['surface-3'])).toBeCloseTo(3.14, 1);
+  it("matches the ratios measured on the design system sheet", () => {
+    expect(contrast(colors["fg-1"], colors.bg)).toBeCloseTo(19.12, 1);
+    expect(contrast(colors["fg-dim"], colors["surface-3"])).toBeCloseTo(3.14, 1);
   });
 });
 
@@ -55,65 +64,72 @@ describe('design tokens', () => {
 function block(selector: string): string {
   const at = css.indexOf(`\n${selector}`);
   expect(at, selector).toBeGreaterThanOrEqual(0);
-  const open = css.indexOf('{', at);
-  return css.slice(open + 1, css.indexOf('}', open));
+  const open = css.indexOf("{", at);
+  return css.slice(open + 1, css.indexOf("}", open));
 }
-const hexIn = (body: string, name: string) => body.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1]?.toUpperCase();
+const hexIn = (body: string, name: string) =>
+  body.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1]?.toUpperCase();
 
-describe('light and dark themes', () => {
+describe("light and dark themes", () => {
   const light = block(':root[data-theme="light"],');
   const dark = block('[data-theme="dark"] {');
 
-  it('block b (light) carries every light colour from tokens.ts, and color-scheme light', () => {
-    for (const [name, hex] of Object.entries(lightColors)) expect(hexIn(light, name), `--color-${name}`).toBe(hex.toUpperCase());
-    expect(light).toContain('color-scheme: light;');
+  it("block b (light) carries every light colour from tokens.ts, and color-scheme light", () => {
+    for (const [name, hex] of Object.entries(lightColors))
+      expect(hexIn(light, name), `--color-${name}`).toBe(hex.toUpperCase());
+    expect(light).toContain("color-scheme: light;");
   });
 
-  it('block c (a nested dark scope) re-declares every Midnight colour and the new tokens', () => {
-    for (const [name, hex] of Object.entries(colors)) expect(hexIn(dark, name), `--color-${name}`).toBe(hex.toUpperCase());
-    for (const name of ['scrim', 'accent-line', 'accent-glow', 'scrub', 'logo-ring']) {
+  it("block c (a nested dark scope) re-declares every Midnight colour and the new tokens", () => {
+    for (const [name, hex] of Object.entries(colors))
+      expect(hexIn(dark, name), `--color-${name}`).toBe(hex.toUpperCase());
+    for (const name of ["scrim", "accent-line", "accent-glow", "scrub", "logo-ring"]) {
       const inTheme = css.match(new RegExp(`--color-${name}:\\s*([^;]+);`))?.[1];
       expect(dark, name).toContain(`--color-${name}: ${inTheme};`);
       expect(light, name).toMatch(new RegExp(`--color-${name}:`));
     }
-    for (const name of ['--lt-dot-glow', '--lt-live-glow']) {
-      const inRoot = block(':root {').match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
+    for (const name of ["--lt-dot-glow", "--lt-live-glow"]) {
+      const inRoot = block(":root {").match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
       expect(dark).toContain(`${name}: ${inRoot};`);
       expect(light).toMatch(new RegExp(`${name}:`));
     }
-    expect(dark).toContain('color-scheme: dark;');
+    expect(dark).toContain("color-scheme: dark;");
   });
 
-  it('the --lt-* aliases re-resolve in every theme scope', () => {
+  it("the --lt-* aliases re-resolve in every theme scope", () => {
     expect(css).toMatch(/\n:root,\n\[data-theme\] \{\n {2}--lt-bg: var\(--color-bg\);/);
   });
 
-  it('light: every text colour reaches 4.5:1 on the page and all three surfaces', () => {
+  it("light: every text colour reaches 4.5:1 on the page and all three surfaces", () => {
     const c = lightColors;
-    for (const fg of [c['fg-1'], c['fg-2'], c['fg-3'], c.accent, c.up, c.down, c.warn]) {
-      for (const bg of [c.bg, c['surface-1'], c['surface-2'], c['surface-3']]) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(contrastRules.text);
+    for (const fg of [c["fg-1"], c["fg-2"], c["fg-3"], c.accent, c.up, c.down, c.warn]) {
+      for (const bg of [c.bg, c["surface-1"], c["surface-2"], c["surface-3"]])
+        expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(contrastRules.text);
     }
   });
 
-  it('light: pills on their tints, text on filled buttons, control edges and dim cents', () => {
+  it("light: pills on their tints, text on filled buttons, control edges and dim cents", () => {
     const c = lightColors;
-    expect(contrast(c.up, c['up-tint'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c.warn, c['warn-tint'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c.down, c['down-tint'])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c.accent, c['accent-tint'])).toBeGreaterThanOrEqual(4.5);
-    for (const fill of [c['fg-1'], c.pressed, c.accent]) expect(contrast(c['on-light'], fill)).toBeGreaterThanOrEqual(4.5);
-    for (const bg of [c.bg, c['surface-1'], c['surface-2'], c['surface-3']]) expect(contrast(c.control, bg)).toBeGreaterThanOrEqual(contrastRules.controlEdge);
+    expect(contrast(c.up, c["up-tint"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.warn, c["warn-tint"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.down, c["down-tint"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.accent, c["accent-tint"])).toBeGreaterThanOrEqual(4.5);
+    for (const fill of [c["fg-1"], c.pressed, c.accent])
+      expect(contrast(c["on-light"], fill)).toBeGreaterThanOrEqual(4.5);
+    for (const bg of [c.bg, c["surface-1"], c["surface-2"], c["surface-3"]])
+      expect(contrast(c.control, bg)).toBeGreaterThanOrEqual(contrastRules.controlEdge);
     // Dim cents sit on the page (Display size only), as in dark.
-    for (const bg of [c.bg, c['surface-1'], c['surface-2']]) expect(contrast(c['fg-dim'], bg)).toBeGreaterThanOrEqual(contrastRules.dimDecimalsAtDisplay);
+    for (const bg of [c.bg, c["surface-1"], c["surface-2"]])
+      expect(contrast(c["fg-dim"], bg)).toBeGreaterThanOrEqual(contrastRules.dimDecimalsAtDisplay);
   });
 
-  it('light: matches the ratios on the token board (T1)', () => {
+  it("light: matches the ratios on the token board (T1)", () => {
     const c = lightColors;
-    expect(contrast(c['fg-1'], c['surface-3'])).toBeCloseTo(14.39, 1);
-    expect(contrast(c['fg-3'], c['surface-3'])).toBeCloseTo(4.8, 1);
-    expect(contrast(c.accent, c['surface-3'])).toBeCloseTo(4.69, 1);
-    expect(contrast(c['on-light'], c.accent)).toBeCloseTo(6.15, 1);
-    expect(contrast(c.control, c['surface-3'])).toBeCloseTo(3.23, 1);
-    expect(contrast(c['fg-dim'], c.bg)).toBeCloseTo(3.54, 1);
+    expect(contrast(c["fg-1"], c["surface-3"])).toBeCloseTo(14.39, 1);
+    expect(contrast(c["fg-3"], c["surface-3"])).toBeCloseTo(4.8, 1);
+    expect(contrast(c.accent, c["surface-3"])).toBeCloseTo(4.69, 1);
+    expect(contrast(c["on-light"], c.accent)).toBeCloseTo(6.15, 1);
+    expect(contrast(c.control, c["surface-3"])).toBeCloseTo(3.23, 1);
+    expect(contrast(c["fg-dim"], c.bg)).toBeCloseTo(3.54, 1);
   });
 });

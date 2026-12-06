@@ -10,7 +10,8 @@ import { shareHref } from "@/components/landing/share-pct";
 export const sharePct = (s: SharePayload) => (s.priceLag ? "≈100%" : `${s.pctReal}%`);
 
 /** The sentence on the card and in the shared text. */
-export const shareSentence = (s: SharePayload) => (s.example ? `This example basket is ${sharePct(s)} real.` : `My wallet is ${sharePct(s)} real.`);
+export const shareSentence = (s: SharePayload) =>
+  s.example ? `This example basket is ${sharePct(s)} real.` : `My wallet is ${sharePct(s)} real.`;
 
 /** "and 8 more tokens" (the tokens beyond the logos), or null. */
 export function moreTokensText(s: SharePayload): string | null {

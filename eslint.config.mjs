@@ -7,8 +7,18 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
   globalIgnores([
-    ".output/**", ".nitro/**", ".tanstack/**", "dist/**", "node_modules/**", "src/routeTree.gen.ts",
-    "playwright-report/**", "test-results/**", ".lighthouseci/**", ".e2e/**", "ci-reports/**", ".data/**",
+    ".output/**",
+    ".nitro/**",
+    ".tanstack/**",
+    "dist/**",
+    "node_modules/**",
+    "src/routeTree.gen.ts",
+    "playwright-report/**",
+    "test-results/**",
+    ".lighthouseci/**",
+    ".e2e/**",
+    "ci-reports/**",
+    ".data/**",
   ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,

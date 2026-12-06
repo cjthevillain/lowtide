@@ -38,7 +38,14 @@ describe("format", () => {
   });
   it("uses U+2212 for every minus sign", () => {
     expect(MINUS).toBe("−");
-    for (const s of [formatUsd(-1), formatSignedUsd(-1), formatLoss(1), formatPctChange(-3.74), formatPct(-2), formatUsdCompact(-36500)]) {
+    for (const s of [
+      formatUsd(-1),
+      formatSignedUsd(-1),
+      formatLoss(1),
+      formatPctChange(-3.74),
+      formatPct(-2),
+      formatUsdCompact(-36500),
+    ]) {
       expect(s).toContain("−");
       expect(s).not.toContain("-");
     }
@@ -105,7 +112,9 @@ describe("format", () => {
   });
   it("writes times in UTC", () => {
     expect(formatUtc("2026-12-02T14:02:09.000Z")).toBe("2 Dec 2026, 14:02 UTC");
-    expect(formatUtcRange("2026-12-02T14:01:00.000Z", "2026-12-02T14:04:59.000Z")).toBe("2 Dec 2026, 14:01 to 14:04 UTC");
+    expect(formatUtcRange("2026-12-02T14:01:00.000Z", "2026-12-02T14:04:59.000Z")).toBe(
+      "2 Dec 2026, 14:01 to 14:04 UTC",
+    );
     expect(formatUtcRange("2026-12-02T14:01:00.000Z", "2026-12-02T14:01:30.000Z")).toBe("2 Dec 2026, 14:01 UTC");
     const now = Date.parse("2026-12-02T14:10:00.000Z");
     expect(formatAgo("2026-12-02T14:09:48.000Z", now)).toBe("12s ago");

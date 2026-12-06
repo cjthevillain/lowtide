@@ -1,22 +1,27 @@
 /** Small number formats for the plain-English "What we see" lines the engine writes. */
-import { formatHours } from '@/lib/format';
+import { formatHours } from "@/lib/format";
 
-const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const usd2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const usdSig = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 2 });
+const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const usd2 = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const usdSig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 2 });
 
 /** $24,816 · $12.50 · $0.0000008 */
 export function usdWords(v: number): string {
-  if (!Number.isFinite(v)) return 'an unknown amount';
+  if (!Number.isFinite(v)) return "an unknown amount";
   const a = Math.abs(v);
-  const s = a >= 1000 ? usd0.format(a) : a >= 1 ? usd2.format(a) : a === 0 ? '$0' : usdSig.format(a);
+  const s = a >= 1000 ? usd0.format(a) : a >= 1 ? usd2.format(a) : a === 0 ? "$0" : usdSig.format(a);
   return v < 0 ? `−${s}` : s;
 }
 
 /** A sale size: whole dollars read as "$1" or "$50" (not "$1.00"); anything else as usdWords. */
 export function saleSizeWords(v: number): string {
   const whole = Math.round(v);
-  return whole >= 1 && Math.abs(v - whole) < 0.005 ? `$${whole.toLocaleString('en-US')}` : usdWords(v);
+  return whole >= 1 && Math.abs(v - whole) < 0.005 ? `$${whole.toLocaleString("en-US")}` : usdWords(v);
 }
 
 /** 2.69% · 23% · 0.5% · 99.8% (never rounds up to 100% when it is under 100) */
@@ -40,13 +45,13 @@ export function pctRealWords(v: number): string {
  */
 export function higherWords(abovePct: number): string {
   const ratio = 1 + abovePct / 100;
-  return ratio >= 10 ? `${Math.round(ratio).toLocaleString('en-US')} times` : `${pctWords(abovePct)} higher than`;
+  return ratio >= 10 ? `${Math.round(ratio).toLocaleString("en-US")} times` : `${pctWords(abovePct)} higher than`;
 }
 
 /** As higherWords, for "more than": "20% more than" or "12 times". */
 export function moreWords(abovePct: number): string {
   const ratio = 1 + abovePct / 100;
-  return ratio >= 10 ? `${Math.round(ratio).toLocaleString('en-US')} times` : `${pctWords(abovePct)} more than`;
+  return ratio >= 10 ? `${Math.round(ratio).toLocaleString("en-US")} times` : `${pctWords(abovePct)} more than`;
 }
 
 /**
@@ -74,7 +79,7 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]+/g;
 /** One-line, trimmed, at most `max` characters: for token names and symbols that reach the UI. */
 export function cleanLabel(s: string | null | undefined, max = 80): string | null {
   if (!s) return null;
-  const t = s.replace(CONTROL_CHARS, ' ').replace(/\s+/g, ' ').trim();
+  const t = s.replace(CONTROL_CHARS, " ").replace(/\s+/g, " ").trim();
   if (!t) return null;
-  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
 }

@@ -1,4 +1,4 @@
-import '@tanstack/react-start/server-only';
+import "@tanstack/react-start/server-only";
 /**
  * The watch store: one JSON file per watch under <LOWTIDE_DATA_DIR>/watches/<watchId>.json (default .data/, which
  * git and Docker ignore), plus an in-memory copy of every watch. Node 20 has no built-in SQLite without a flag, and a
@@ -10,12 +10,12 @@ import '@tanstack/react-start/server-only';
  * and keys), createdAt, lastCheckedAt, the last 20 alerts and what the rules remember between checks. Deleting a
  * watch deletes its file.
  */
-import { randomBytes } from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { z } from 'zod';
-import { IsoUtc, WATCH_ALERTS_MAX, WalletAddress, WatchAlert, WatchId, WatchPush, WatchRules } from '@/contracts';
-import { WatchMemory } from './rules';
+import { randomBytes } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { z } from "zod";
+import { IsoUtc, WATCH_ALERTS_MAX, WalletAddress, WatchAlert, WatchId, WatchPush, WatchRules } from "@/contracts";
+import { WatchMemory } from "./rules";
 
 export const StoredWatch = z.object({
   v: z.literal(1),
@@ -33,11 +33,11 @@ export type StoredWatch = z.infer<typeof StoredWatch>;
 
 /** <LOWTIDE_DATA_DIR>/watches, default ./.data/watches. */
 export function watchDir(env: NodeJS.ProcessEnv = process.env): string {
-  return path.join(path.resolve(env.LOWTIDE_DATA_DIR?.trim() || '.data'), 'watches');
+  return path.join(path.resolve(env.LOWTIDE_DATA_DIR?.trim() || ".data"), "watches");
 }
 
 /** A new watch id: 18 random bytes as base64url (24 characters, 144 bits). */
-export const newWatchId = () => randomBytes(18).toString('base64url');
+export const newWatchId = () => randomBytes(18).toString("base64url");
 
 export class WatchStore {
   private readonly byId = new Map<string, StoredWatch>();
@@ -56,14 +56,14 @@ export class WatchStore {
       try {
         names = await fs.readdir(this.dir);
       } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return;
+        if ((e as NodeJS.ErrnoException).code === "ENOENT") return;
         throw e;
       }
       let bad = 0;
       for (const name of names) {
         if (!/^[A-Za-z0-9_-]{22,64}\.json$/.test(name)) continue;
         try {
-          const w = StoredWatch.parse(JSON.parse(await fs.readFile(path.join(this.dir, name), 'utf8')));
+          const w = StoredWatch.parse(JSON.parse(await fs.readFile(path.join(this.dir, name), "utf8")));
           if (`${w.watchId}.json` === name) this.byId.set(w.watchId, w);
           else bad++;
         } catch {
@@ -132,8 +132,8 @@ export class WatchStore {
       this.dirMade = true;
     }
     const file = path.join(this.dir, `${w.watchId}.json`);
-    const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-    const fh = await fs.open(tmp, 'w', 0o600);
+    const tmp = `${file}.${randomBytes(6).toString("hex")}.tmp`;
+    const fh = await fs.open(tmp, "w", 0o600);
     try {
       await fh.writeFile(JSON.stringify(this.byId.get(w.watchId) ?? w));
       await fh.sync();

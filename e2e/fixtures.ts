@@ -1,13 +1,16 @@
-import { test as base, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-import axe from 'axe-core';
+import { test as base, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import axe from "axe-core";
 
 /** A generated 32-byte key (all bytes 7), not anybody's wallet. Listed in scripts/ci/public-addresses.json. */
-export const TEST_WALLET = 'US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx';
-export const JUP_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+export const TEST_WALLET = "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx";
+export const JUP_MINT = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
 
 // 1x1 transparent PNG, served for every third-party image so tests never touch the network.
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 /** Page fixture: blocks all non-local requests (images get a stub) and collects console errors. */
 export const test = base.extend<{ errors: string[]; page: Page }>({
@@ -15,16 +18,22 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
   errors: async ({}, provide) => provide([]),
   page: async ({ page, errors }, provide) => {
     await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) =>
-      route.request().resourceType() === 'image' ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : route.abort(),
+      route.request().resourceType() === "image"
+        ? route.fulfill({ status: 200, contentType: "image/png", body: PNG })
+        : route.abort(),
     );
-    page.on('console', (m) => {
-      if (m.type() !== 'error') return;
+    page.on("console", (m) => {
+      if (m.type() !== "error") return;
       // The browser logs every non-2xx fetch. An /api/ answer with an error envelope (501 not built yet, 429, 503...)
       // is a handled state the page shows, so that log line is not a page error.
-      if (m.text().startsWith('Failed to load resource') && /^\/api\//.test(new URL(m.location().url || 'about:blank', 'http://x').pathname)) return;
+      if (
+        m.text().startsWith("Failed to load resource") &&
+        /^\/api\//.test(new URL(m.location().url || "about:blank", "http://x").pathname)
+      )
+        return;
       errors.push(`console: ${m.text()}`);
     });
-    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
     await provide(page);
   },
 });
@@ -38,7 +47,7 @@ export async function settled(page: Page) {
   await page.waitForFunction(
     () =>
       !document.querySelector('[data-tide="moving"]') &&
-      document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+      document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
     null,
     { timeout: 10_000 },
   );
@@ -64,13 +73,13 @@ export async function revealAll(page: Page) {
   await expect(page.locator(armed)).toHaveCount(0);
 }
 
-const A11Y_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const A11Y_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 function expectNoSerious(violations: axe.Result[]) {
-  const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(
-    bad.map((v) => `${v.impact}: ${v.id} (${v.nodes.length}) ${v.help} -> ${v.nodes[0]?.target.join(' ')}`),
-    'axe serious/critical violations',
+    bad.map((v) => `${v.impact}: ${v.id} (${v.nodes.length}) ${v.help} -> ${v.nodes[0]?.target.join(" ")}`),
+    "axe serious/critical violations",
   ).toEqual([]);
 }
 
@@ -98,7 +107,7 @@ export async function expectNoSeriousA11yWithoutScripts(page: Page) {
   });
   await page.evaluate(axe.source);
   const { violations } = await page.evaluate(
-    (tags) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: 'tag', values: tags } }),
+    (tags) => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values: tags } }),
     A11Y_TAGS,
   );
   expectNoSerious(violations);
@@ -113,11 +122,11 @@ export async function expectNoSeriousA11yWithoutScripts(page: Page) {
 export async function readOut(page: Page, selector: string, name: string): Promise<number[]> {
   const cdp = await page.context().newCDPSession(page);
   try {
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+    const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+    const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector });
     const counts: number[] = [];
     for (const nodeId of nodeIds) {
-      const { nodes } = await cdp.send('Accessibility.queryAXTree', { nodeId, accessibleName: name });
+      const { nodes } = await cdp.send("Accessibility.queryAXTree", { nodeId, accessibleName: name });
       counts.push(nodes.filter((n) => !n.ignored).length);
     }
     return counts;

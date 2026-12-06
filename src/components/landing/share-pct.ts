@@ -31,4 +31,5 @@ export function shareHref(f: ShareFacts, base = "/s/"): string {
 export const sharePctLabel = (f: Pick<ShareFacts, "pct" | "about">) => (f.about ? `≈${f.pct}` : String(f.pct));
 
 /** "My wallet is 72% real." or "This example basket is 33% real." */
-export const shareHeadline = (f: ShareFacts) => `${f.example ? "This example basket is" : "My wallet is"} ${sharePctLabel(f)}% real.`;
+export const shareHeadline = (f: ShareFacts) =>
+  `${f.example ? "This example basket is" : "My wallet is"} ${sharePctLabel(f)}% real.`;

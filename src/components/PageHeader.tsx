@@ -14,4 +14,5 @@ export function PageHeader({ title, sub, trailing }: { title: string; sub?: Reac
 }
 
 /** A secondary pill button or link look (56 high), from the design system. */
-export const pillButton = "inline-flex min-h-control items-center justify-center rounded-pill bg-surface-3 px-6 text-body font-semibold text-fg-1 hover:bg-surface-2";
+export const pillButton =
+  "inline-flex min-h-control items-center justify-center rounded-pill bg-surface-3 px-6 text-body font-semibold text-fg-1 hover:bg-surface-2";

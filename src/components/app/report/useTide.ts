@@ -85,7 +85,12 @@ const sameFig = (a: Figures, b: Figures) =>
   a.screen === b.screen && a.sold === b.sold && a.slips === b.slips && a.noBuyers === b.noBuyers && a.pct === b.pct;
 
 const sameTarget = (a: TideTarget, b: TideTarget) =>
-  a.available === b.available && a.complete === b.complete && a.done === b.done && a.total === b.total && a.priceLag === b.priceLag && sameFig(a.fig, b.fig);
+  a.available === b.available &&
+  a.complete === b.complete &&
+  a.done === b.done &&
+  a.total === b.total &&
+  a.priceLag === b.priceLag &&
+  sameFig(a.fig, b.fig);
 
 /** "If sold now" once any quote is in; "On screen" before. */
 const labelFor = (t: TideTarget): Label => (t.complete || t.done > 0 ? "sold" : "screen");
@@ -152,7 +157,13 @@ export class Tide {
         this.water = "slosh";
       }
       if (this.label === "sold") {
-        this.tween = { from: start, to: target.fig, start: TIDE.hold, dur: target.complete ? TIDE.drain : TIDE.step, ease: ebb };
+        this.tween = {
+          from: start,
+          to: target.fig,
+          start: TIDE.hold,
+          dur: target.complete ? TIDE.drain : TIDE.step,
+          ease: ebb,
+        };
         this.labelFrom = "screen";
         this.swapAt = TIDE.hold;
         this.lineAt = TIDE.hold;
@@ -199,7 +210,13 @@ export class Tide {
       return;
     }
     const refresh = prev.complete && next.complete;
-    this.tween = { from: { ...this.drawn }, to: next.fig, start: this.now, dur: refresh ? TIDE.glide : TIDE.step, ease: refresh ? settle : ebb };
+    this.tween = {
+      from: { ...this.drawn },
+      to: next.fig,
+      start: this.now,
+      dur: refresh ? TIDE.glide : TIDE.step,
+      ease: refresh ? settle : ebb,
+    };
     if (want !== this.label) {
       this.labelFrom = this.label;
       this.label = want;
@@ -280,7 +297,13 @@ export class Tide {
   }
 
   private busy() {
-    return this.tween !== null || this.swapAt !== null || this.lineAt !== null || this.water !== "still" || this.now < this.rowsEnd;
+    return (
+      this.tween !== null ||
+      this.swapAt !== null ||
+      this.lineAt !== null ||
+      this.water !== "still" ||
+      this.now < this.rowsEnd
+    );
   }
 
   private start() {
@@ -357,7 +380,13 @@ export class Tide {
     }
 
     const moving = this.tween !== null;
-    const settling = moving || this.swapAt !== null || this.lineAt !== null || now < this.rowsEnd || this.water === "reveal" || this.water === "settle";
+    const settling =
+      moving ||
+      this.swapAt !== null ||
+      this.lineAt !== null ||
+      now < this.rowsEnd ||
+      this.water === "reveal" ||
+      this.water === "settle";
     const prevSummary = this.summary;
     if (
       !prevSummary ||
@@ -384,7 +413,12 @@ export class Tide {
     }
     const v = this.vessel;
     if (!v || v.level !== this.drawn.pct || v.amp !== this.amp || v.phase !== this.phase || v.moving !== moving) {
-      this.vessel = { level: this.drawn.pct, amp: this.reduce ? REST_AMP : this.amp, phase: this.reduce ? 0 : this.phase, moving };
+      this.vessel = {
+        level: this.drawn.pct,
+        amp: this.reduce ? REST_AMP : this.amp,
+        phase: this.reduce ? 0 : this.phase,
+        moving,
+      };
     }
     if (now < this.rowsEnd + 32) this.rowsClock = now;
   }

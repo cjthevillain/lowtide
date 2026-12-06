@@ -65,7 +65,9 @@ export function sparkOf(shown: HistoryPoint[], width: number, height: number, pa
   const t0 = t[0] ?? 0;
   const span = (t[t.length - 1] ?? 0) - t0;
   const x = (i: number) =>
-    shown.length === 1 ? width / 2 : pad + (span > 0 ? (t[i]! - t0) / span : i / (shown.length - 1)) * (width - 2 * pad);
+    shown.length === 1
+      ? width / 2
+      : pad + (span > 0 ? (t[i]! - t0) / span : i / (shown.length - 1)) * (width - 2 * pad);
   const vals = shown.flatMap((p) => [p.onScreenUsd, p.ifSoldNowUsd]);
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
@@ -73,7 +75,8 @@ export function sparkOf(shown: HistoryPoint[], width: number, height: number, pa
   const r = (n: number) => Math.round(n * 10) / 10;
   const onScreen = shown.map((p, i): [number, number] => [r(x(i)), r(y(p.onScreenUsd))]);
   const ifSoldNow = shown.map((p, i): [number, number] => [r(x(i)), r(y(p.ifSoldNowUsd))]);
-  const band = [...onScreen, ...[...ifSoldNow].reverse()].map(([px, py], i) => `${i ? "L" : "M"}${px} ${py}`).join(" ") + " Z";
+  const band =
+    [...onScreen, ...[...ifSoldNow].reverse()].map(([px, py], i) => `${i ? "L" : "M"}${px} ${py}`).join(" ") + " Z";
   return { onScreen, ifSoldNow, band };
 }
 

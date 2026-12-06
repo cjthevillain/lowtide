@@ -17,7 +17,15 @@
  * Layouts: from 1280 px a card beside the summary; from 1024 to 1279 px a full-width card under it (where the history
  * strip was); on phones a card after the summary with a link row at the bottom instead of the switch.
  */
-import { Fragment, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import type { WalletReport } from "@/contracts/client";
 import { formatLoss } from "@/lib/format";
 import type { GapRow } from "../data/insights";
@@ -41,7 +49,17 @@ const SUBTITLE: Record<GapView, string> = {
 
 const checksWord = (n: number) => `${n} ${n === 1 ? "check" : "checks"}`;
 
-export function GapCard({ report, tide, history, layout }: { report: WalletReport; tide: Tide; history: HistoryPoint[]; layout: "wide" | "strip" | "phone" }) {
+export function GapCard({
+  report,
+  tide,
+  history,
+  layout,
+}: {
+  report: WalletReport;
+  tide: Tide;
+  history: HistoryPoint[];
+  layout: "wide" | "strip" | "phone";
+}) {
   const pick = useGapViewPick();
   const view = gapViewOf(pick, history.length);
   const id = useId();
@@ -62,7 +80,13 @@ export function GapCard({ report, tide, history, layout }: { report: WalletRepor
     <ul ref={listRef} className={phone ? "flex flex-col" : "flex flex-col pt-3"} data-testid="gap-rows">
       {rows.map((r, i) =>
         phone ? (
-          <PhoneRow key={r.key} row={r} first={i === 0} p={tide.rowProgress(r.key)} streaming={!report.progress.complete} />
+          <PhoneRow
+            key={r.key}
+            row={r}
+            first={i === 0}
+            p={tide.rowProgress(r.key)}
+            streaming={!report.progress.complete}
+          />
         ) : (
           <DeskRow key={r.key} row={r} last={i === rows.length - 1} p={tide.rowProgress(r.key)} />
         ),
@@ -88,7 +112,13 @@ export function GapCard({ report, tide, history, layout }: { report: WalletRepor
         </div>
         {phone ? null : <ViewSwitch view={view} checks={history.length} panelId={panelId} />}
       </div>
-      <div id={panelId} role={phone ? undefined : "tabpanel"} aria-labelledby={phone ? undefined : `${panelId}-${view}`} className={wide ? "grid" : undefined} data-testid="gap-panel">
+      <div
+        id={panelId}
+        role={phone ? undefined : "tabpanel"}
+        aria-labelledby={phone ? undefined : `${panelId}-${view}`}
+        className={wide ? "grid" : undefined}
+        data-testid="gap-panel"
+      >
         {wide ? (
           <>
             <Layer on={view === "token"}>{byToken}</Layer>
@@ -121,7 +151,12 @@ export function GapCard({ report, tide, history, layout }: { report: WalletRepor
 /** From 1280 px, one view in the shared grid cell, at its top; the view not picked keeps its place but is hidden. */
 function Layer({ on, children }: { on: boolean; children: ReactNode }) {
   return (
-    <div className={`col-start-1 row-start-1 min-w-0 self-start ${on ? "" : "invisible"}`} aria-hidden={on ? undefined : true} inert={!on} data-on={on}>
+    <div
+      className={`col-start-1 row-start-1 min-w-0 self-start ${on ? "" : "invisible"}`}
+      aria-hidden={on ? undefined : true}
+      inert={!on}
+      data-on={on}
+    >
       {children}
     </div>
   );
@@ -148,7 +183,12 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
     e.preventDefault();
   };
   return (
-    <div role="tablist" aria-label="Show the gap" className="flex shrink-0 gap-0.5 rounded-pill bg-surface-2 p-0.5" data-testid="gap-switch">
+    <div
+      role="tablist"
+      aria-label="Show the gap"
+      className="flex shrink-0 gap-0.5 rounded-pill bg-surface-2 p-0.5"
+      data-testid="gap-switch"
+    >
       {options.map(([v, label], i) => {
         const on = v === view;
         return (
@@ -178,7 +218,11 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
 function Avatar({ row, size }: { row: GapRow; size: number }) {
   if (!row.merged) return <TokenLogo token={row.tokens[0]!.token} size={size} />;
   return (
-    <span aria-hidden style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center rounded-pill bg-surface-3 text-[12px] font-semibold leading-4 text-fg-2">
+    <span
+      aria-hidden
+      style={{ width: size, height: size }}
+      className="flex shrink-0 items-center justify-center rounded-pill bg-surface-3 text-[12px] font-semibold leading-4 text-fg-2"
+    >
       +{row.tokens.length}
     </span>
   );
@@ -204,22 +248,31 @@ function useSlotMoves(rows: TideRow[]) {
     items.forEach((li, i) => {
       const was = prev.indexOf(keys[i]!);
       if (was < 0 || was === i) return;
-      li.animate([{ transform: `translateY(${(was - i) * slot}px)` }, { transform: "none" }], { duration: 320, easing: SETTLE_CSS });
+      li.animate([{ transform: `translateY(${(was - i) * slot}px)` }, { transform: "none" }], {
+        duration: 320,
+        easing: SETTLE_CSS,
+      });
     });
   }, [order, reduce]);
   return ref;
 }
 
 /** A row's entry (p from 0 to 1 over 800 ms): its fill grows from the left, its amount fades in over the first 30%. */
-const fillStyle = (p: number): CSSProperties | undefined => (p >= 1 ? undefined : { transform: `scaleX(${settle(p)})` });
+const fillStyle = (p: number): CSSProperties | undefined =>
+  p >= 1 ? undefined : { transform: `scaleX(${settle(p)})` };
 const amountStyle = (p: number): CSSProperties | undefined => (p >= 1 ? undefined : { opacity: glide(unit(p / 0.3)) });
 /** ...and its share over the last 40%. */
-const shareStyle = (p: number): CSSProperties | undefined => (p >= 1 ? undefined : { opacity: glide(unit((p - 0.6) / 0.4)) });
+const shareStyle = (p: number): CSSProperties | undefined =>
+  p >= 1 ? undefined : { opacity: glide(unit((p - 0.6) / 0.4)) };
 
 function Bar({ row, track, height, p }: { row: TideRow; track: string; height: string; p: number }) {
   if (row.checking) return <Wash className={`w-full ${height}`} />;
   return (
-    <span aria-hidden className={`relative block w-full overflow-hidden rounded-pill ${track} ${height}`} data-testid="gap-track">
+    <span
+      aria-hidden
+      className={`relative block w-full overflow-hidden rounded-pill ${track} ${height}`}
+      data-testid="gap-track"
+    >
       {/* A row that gains or comes to $0.00 has an empty track. */}
       {row.kind === "loss" ? <Fill row={row} p={p} /> : null}
     </span>
@@ -241,7 +294,10 @@ function Fill({ row, p }: { row: TideRow; p: number }) {
     const prev = was.current;
     was.current = w;
     if (!reduce && prev > 0 && w > 0 && Math.abs(prev - w) > 0.5) {
-      el.animate([{ transform: `scaleX(${prev / w})` }, { transform: "none" }], { duration: TIDE.step, easing: EBB_CSS });
+      el.animate([{ transform: `scaleX(${prev / w})` }, { transform: "none" }], {
+        duration: TIDE.step,
+        easing: EBB_CSS,
+      });
     }
   }, [row.fillPct, reduce]);
   return (
@@ -258,7 +314,11 @@ function Fill({ row, p }: { row: TideRow; p: number }) {
 function Amount({ row, p }: { row: TideRow; p: number }) {
   if (row.checking) return <CheckingChip />;
   return (
-    <span className={`whitespace-nowrap text-callout font-semibold ${row.kind === "gain" ? "text-up" : "text-fg-1"}`} style={amountStyle(p)} data-testid="gap-amount">
+    <span
+      className={`whitespace-nowrap text-callout font-semibold ${row.kind === "gain" ? "text-up" : "text-fg-1"}`}
+      style={amountStyle(p)}
+      data-testid="gap-amount"
+    >
       {formatLoss(row.lossUsd)}
     </span>
   );
@@ -339,7 +399,10 @@ function PhoneRow({ row, first, p, streaming }: { row: TideRow; first: boolean; 
         </span>
         {/* While quotes come in, as wide as a Checking chip or an amount, so a quote landing moves nothing beside it; a
             new box once all are in, at the width its amount needs. */}
-        <span key={streaming ? "streaming" : "done"} className={`flex min-h-9 shrink-0 flex-col items-end justify-center ${streaming ? "min-w-[84px]" : ""}`}>
+        <span
+          key={streaming ? "streaming" : "done"}
+          className={`flex min-h-9 shrink-0 flex-col items-end justify-center ${streaming ? "min-w-[84px]" : ""}`}
+        >
           <Amount row={row} p={p} />
           {row.checking ? null : (
             <span className="text-footnote text-fg-3" style={shareStyle(p)} data-testid="gap-share">

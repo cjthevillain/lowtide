@@ -10,7 +10,15 @@ import { splitUsd, toCents } from "@/lib/format";
 import { heroFontSize } from "./hero-size";
 import { useCountUp } from "./motion";
 
-export function HeroValue({ value, countKey, className = "" }: { value: number | null; countKey?: string; className?: string }) {
+export function HeroValue({
+  value,
+  countKey,
+  className = "",
+}: {
+  value: number | null;
+  countKey?: string;
+  className?: string;
+}) {
   const shown = useCountUp(value ?? 0, 900, countKey);
   if (value === null) {
     return <p className={`text-title text-fg-2 ${className}`}>{NOT_AVAILABLE}</p>;
@@ -20,7 +28,11 @@ export function HeroValue({ value, countKey, className = "" }: { value: number |
   const moving = splitUsd(toCents(shown) / 100);
   const fontSize = heroFontSize(exact.whole.length + exact.decimals.length);
   return (
-    <p className={`whitespace-nowrap text-display text-fg-1 ${className}`} style={{ fontSize }} data-testid="hero-value">
+    <p
+      className={`whitespace-nowrap text-display text-fg-1 ${className}`}
+      style={{ fontSize }}
+      data-testid="hero-value"
+    >
       <span className="sr-only">
         {exact.whole}
         {exact.decimals}

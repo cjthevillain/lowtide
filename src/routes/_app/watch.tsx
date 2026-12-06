@@ -99,7 +99,12 @@ function WatchPage() {
   // A 503 from the Watch API: alerts not switched on here after all (push), or Watch full (watch).
   const [off, setOff] = useState<{ feature: "push" | "watch"; retryAfterSec: number | null } | null>(null);
 
-  const replace = (s: WatchState) => statesKey && put(statesKey, list.map((w) => (w.watchId === s.watchId ? s : w)));
+  const replace = (s: WatchState) =>
+    statesKey &&
+    put(
+      statesKey,
+      list.map((w) => (w.watchId === s.watchId ? s : w)),
+    );
 
   /** The server no longer has this watch: forget it here and show the not-watching state for its wallet. */
   const goneNow = (w: WatchState) => {
@@ -152,7 +157,9 @@ function WatchPage() {
   const header = (
     <header className="flex min-h-14 flex-col justify-center gap-1 px-2 lg:px-0">
       <h1 className="text-title text-fg-1">Watch</h1>
-      <p className="text-callout text-fg-2">We tell you when a pool you hold empties, drops or gets buyers again, and when tokens leave this wallet.</p>
+      <p className="text-callout text-fg-2">
+        We tell you when a pool you hold empties, drops or gets buyers again, and when tokens leave this wallet.
+      </p>
     </header>
   );
 
@@ -163,7 +170,11 @@ function WatchPage() {
     return (
       <>
         {header}
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]" aria-busy="true" data-testid="watch-loading">
+        <div
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]"
+          aria-busy="true"
+          data-testid="watch-loading"
+        >
           <div className="flex flex-col gap-6">
             <Skeleton className="h-[276px] w-full rounded-card sm:h-[200px] lg:h-[248px] xl:h-[200px]" />
             <Skeleton className="h-[486px] w-full rounded-card sm:h-[320px] lg:h-[546px] xl:h-[320px]" />
@@ -183,11 +194,18 @@ function WatchPage() {
         {states.status === "error" && states.error ? (
           <LoadErrorState error={states.error} what="your watch" onRetry={states.reload} offerExample={false} />
         ) : (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]" data-testid="watch-none">
+          <div
+            className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]"
+            data-testid="watch-none"
+          >
             <div className="flex flex-col gap-6">
               {/* A watch the server deleted, with no wallet to show: its line sits in the pick card. */}
               <PickWallet note={gone ? { tone: "neutral", text: GONE_TEXT } : null} />
-              <section aria-labelledby="alerts-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4" data-testid="alerts">
+              <section
+                aria-labelledby="alerts-h"
+                className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4"
+                data-testid="alerts"
+              >
                 <div className="flex min-h-chip flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-hairline pb-3">
                   <h2 id="alerts-h" className="text-headline text-fg-1">
                     Recent alerts
@@ -196,13 +214,19 @@ function WatchPage() {
                     None yet
                   </span>
                 </div>
-                <p className="pt-4 text-callout text-fg-2">Changes we see while you watch show here. This is what they look like:</p>
+                <p className="pt-4 text-callout text-fg-2">
+                  Changes we see while you watch show here. This is what they look like:
+                </p>
                 <ul>
                   <ExampleAlertRows />
                 </ul>
               </section>
             </div>
-            <section aria-labelledby="rules-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-4 pt-4" data-testid="rules">
+            <section
+              aria-labelledby="rules-h"
+              className="flex flex-col rounded-card bg-surface-1 px-6 pb-4 pt-4"
+              data-testid="rules"
+            >
               <div className="flex min-h-chip items-center">
                 <h2 id="rules-h" className="text-headline text-fg-1">
                   Alert me when
@@ -210,7 +234,9 @@ function WatchPage() {
               </div>
               {/* The starting rules, switched off until there is a wallet: only the switches dim. */}
               <RulesList rules={DEFAULT_RULES} onChange={() => {}} disabled />
-              <p className="pt-2 text-footnote text-fg-2">These are the starting rules. You can change them once you pick a wallet.</p>
+              <p className="pt-2 text-footnote text-fg-2">
+                These are the starting rules. You can change them once you pick a wallet.
+              </p>
             </section>
           </div>
         )}
@@ -238,8 +264,13 @@ function WatchPage() {
     const p = await subscribePush(cfg.vapidPublicKey);
     if (!p.ok) {
       setBusy(null);
-      if (p.reason === "dismissed") setNote({ tone: "neutral", text: "Alerts stay off until you allow notifications for Lowtide." });
-      else if (p.reason === "failed") setNote({ tone: "error", text: "This browser could not set up notifications. Try again, or try another browser." });
+      if (p.reason === "dismissed")
+        setNote({ tone: "neutral", text: "Alerts stay off until you allow notifications for Lowtide." });
+      else if (p.reason === "failed")
+        setNote({
+          tone: "error",
+          text: "This browser could not set up notifications. Try again, or try another browser.",
+        });
       return;
     }
     const r = await watchApi.create({ address, rules: draft, push: p.push });
@@ -268,7 +299,10 @@ function WatchPage() {
     setBusy(null);
     if (r.ok) {
       replace(r.data);
-      setNote({ tone: "neutral", text: enabled ? "Alerts are back on." : "Alerts are paused. Your rules stay as they are." });
+      setNote({
+        tone: "neutral",
+        text: enabled ? "Alerts are back on." : "Alerts are paused. Your rules stay as they are.",
+      });
     } else if (isGone(r.error)) goneNow(watch);
     else setNote(actionError(r.error, enabled ? "turn alerts back on" : "pause alerts"));
   };
@@ -286,12 +320,16 @@ function WatchPage() {
       return;
     }
     const u = watchUnavailable(r.error);
-    if (r.error.kind === "api" && r.error.status === 429) setNote({ tone: "neutral", text: "One test alert a minute. Try again shortly." });
+    if (r.error.kind === "api" && r.error.status === 429)
+      setNote({ tone: "neutral", text: "One test alert a minute. Try again shortly." });
     else if (isGone(r.error)) goneNow(watch);
     else if (u?.feature === "push" && u.retryAfterSec === null) setOff(u);
     else if (u?.feature === "push") {
       const min = Math.max(1, Math.ceil(u.retryAfterSec! / 60));
-      setNote({ tone: "neutral", text: `The push service did not take the test alert. Try again in ${min === 1 ? "a minute" : `${min} minutes`}.` });
+      setNote({
+        tone: "neutral",
+        text: `The push service did not take the test alert. Try again in ${min === 1 ? "a minute" : `${min} minutes`}.`,
+      });
     } else setNote(actionError(r.error, "send a test alert"));
   };
 
@@ -304,7 +342,11 @@ function WatchPage() {
     setConfirmDelete(false);
     if (r.ok || (r.error.kind === "api" && r.error.status === 404)) {
       const rest = (ids ?? []).filter((x) => x !== watch.watchId);
-      if (rest.length) put(watchKeys.states(rest), list.filter((w) => w.watchId !== watch.watchId));
+      if (rest.length)
+        put(
+          watchKeys.states(rest),
+          list.filter((w) => w.watchId !== watch.watchId),
+        );
       // Keep this wallet on screen (it may have come from the stored watch alone).
       setPicked(watch.subscription.address);
       forgetWatch(watch.watchId);
@@ -320,18 +362,34 @@ function WatchPage() {
         <div className="flex flex-col">
           <span className="text-body font-medium text-fg-1">Alerts for this wallet</span>
           <span className="text-footnote text-fg-2" data-testid="watch-status">
-            {watch.subscription.enabled ? `On · we check every ${watch.checkEveryMinutes} ${watch.checkEveryMinutes === 1 ? "minute" : "minutes"}` : "Paused"}
+            {watch.subscription.enabled
+              ? `On · we check every ${watch.checkEveryMinutes} ${watch.checkEveryMinutes === 1 ? "minute" : "minutes"}`
+              : "Paused"}
           </span>
         </div>
-        <Toggle checked={watch.subscription.enabled} onChange={(v) => void setEnabled(v)} label="Alerts for this wallet" disabled={busy !== null} />
+        <Toggle
+          checked={watch.subscription.enabled}
+          onChange={(v) => void setEnabled(v)}
+          label="Alerts for this wallet"
+          disabled={busy !== null}
+        />
       </div>
-      {device === "denied" || device === "unsupported" || device === "ios_install" || device === "ios_update" ? <DeviceBlocked device={device} /> : null}
+      {device === "denied" || device === "unsupported" || device === "ios_install" || device === "ios_update" ? (
+        <DeviceBlocked device={device} />
+      ) : null}
       {off?.feature === "push" ? <NotConfigured /> : null}
       {confirmDelete ? (
         <div className="flex flex-col gap-3 rounded-tile bg-surface-2 p-4" data-testid="confirm-delete">
-          <p className="text-callout text-fg-1">Stop watching {name}? This deletes the watch, its rules and its alerts.</p>
+          <p className="text-callout text-fg-1">
+            Stop watching {name}? This deletes the watch, its rules and its alerts.
+          </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void remove()} disabled={busy !== null} className={buttonClass("primary", "chip")}>
+            <button
+              type="button"
+              onClick={() => void remove()}
+              disabled={busy !== null}
+              className={buttonClass("primary", "chip")}
+            >
               {busy === "delete" ? <Spinner /> : null}
               Delete the watch
             </button>
@@ -342,11 +400,21 @@ function WatchPage() {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void sendTest()} disabled={busy !== null || !watch.subscription.enabled} className={buttonClass("secondary", "chip")}>
+          <button
+            type="button"
+            onClick={() => void sendTest()}
+            disabled={busy !== null || !watch.subscription.enabled}
+            className={buttonClass("secondary", "chip")}
+          >
             {busy === "test" ? <Spinner /> : null}
             Send a test alert
           </button>
-          <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy !== null} className={buttonClass("ghost", "chip")}>
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            disabled={busy !== null}
+            className={buttonClass("ghost", "chip")}
+          >
             Stop watching
           </button>
         </div>
@@ -354,7 +422,9 @@ function WatchPage() {
     </div>
   ) : config.status === "error" && config.error && !cfg ? (
     <div className="flex flex-col items-start gap-2" data-testid="watch-config-error">
-      <p className="text-callout text-fg-2">We could not check whether alerts are on. {config.error.kind === "network" ? "You seem to be offline." : ""}</p>
+      <p className="text-callout text-fg-2">
+        We could not check whether alerts are on. {config.error.kind === "network" ? "You seem to be offline." : ""}
+      </p>
       <button type="button" onClick={config.reload} className={buttonClass("secondary", "chip")}>
         Try again
       </button>
@@ -378,7 +448,11 @@ function WatchPage() {
       <SourceHealthSlot />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="flex flex-col gap-6">
-          <section aria-labelledby="watching-h" className="flex flex-col gap-4 rounded-card bg-surface-1 p-6" data-testid="watch-card">
+          <section
+            aria-labelledby="watching-h"
+            className="flex flex-col gap-4 rounded-card bg-surface-1 p-6"
+            data-testid="watch-card"
+          >
             <div className="flex flex-col items-center gap-4 text-center lg:flex-row lg:text-left">
               {report && !partial ? (
                 <Vessel
@@ -396,22 +470,42 @@ function WatchPage() {
                   {watch ? "Watching" : "Watch"} {name}
                 </h2>
                 <p className="text-callout text-fg-2">
-                  {word ? `${word} real right now. We tell you when that changes.` : "We tell you when its % real changes."}
+                  {word
+                    ? `${word} real right now. We tell you when that changes.`
+                    : "We tell you when its % real changes."}
                 </p>
-                {partial && !res.error ? <ProgressLabel report={report} className="justify-center lg:justify-start" /> : null}
+                {partial && !res.error ? (
+                  <ProgressLabel report={report} className="justify-center lg:justify-start" />
+                ) : null}
               </div>
             </div>
             <div className="flex flex-col gap-3 border-t border-hairline pt-4">
               {control}
-              <NoteLine note={note ?? (!watch && gone && (gone.address === null || gone.address === address) ? { tone: "neutral", text: GONE_TEXT } : null)} />
+              <NoteLine
+                note={
+                  note ??
+                  (!watch && gone && (gone.address === null || gone.address === address)
+                    ? { tone: "neutral", text: GONE_TEXT }
+                    : null)
+                }
+              />
             </div>
           </section>
 
           {res.status === "error" && res.error && !report ? (
-            <LoadErrorState error={res.error} what={name} onRetry={res.reload} offerExample={address !== EXAMPLE_ADDRESS} />
+            <LoadErrorState
+              error={res.error}
+              what={name}
+              onRetry={res.reload}
+              offerExample={address !== EXAMPLE_ADDRESS}
+            />
           ) : null}
 
-          <section aria-labelledby="alerts-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4" data-testid="alerts">
+          <section
+            aria-labelledby="alerts-h"
+            className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4"
+            data-testid="alerts"
+          >
             <div className="flex min-h-chip flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-hairline pb-3">
               <h2 id="alerts-h" className="text-headline text-fg-1">
                 Recent alerts
@@ -433,7 +527,8 @@ function WatchPage() {
             ) : (
               <>
                 <p className="pt-4 text-callout text-fg-2">
-                  {watch ? "Nothing yet. Changes we see show here." : "Changes we see while you watch show here."} This is what they look like:
+                  {watch ? "Nothing yet. Changes we see show here." : "Changes we see while you watch show here."} This
+                  is what they look like:
                 </p>
                 <ul>
                   <ExampleAlertRows />
@@ -443,7 +538,11 @@ function WatchPage() {
           </section>
 
           {report && report.holdings.length ? (
-            <section aria-labelledby="watched-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4" data-testid="watched-tokens">
+            <section
+              aria-labelledby="watched-h"
+              className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4"
+              data-testid="watched-tokens"
+            >
               <div className="flex min-h-chip items-center justify-between gap-4 border-b border-hairline pb-3">
                 <h2 id="watched-h" className="text-headline text-fg-1">
                   {watch?.subscription.enabled ? "Tokens we watch" : "Tokens we would watch"}
@@ -470,7 +569,11 @@ function WatchPage() {
         </div>
 
         <div className="flex flex-col gap-6">
-          <section aria-labelledby="rules-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-4 pt-4" data-testid="rules">
+          <section
+            aria-labelledby="rules-h"
+            className="flex flex-col rounded-card bg-surface-1 px-6 pb-4 pt-4"
+            data-testid="rules"
+          >
             <div className="flex min-h-chip items-center justify-between gap-4">
               <h2 id="rules-h" className="text-headline text-fg-1">
                 Alert me when
@@ -481,7 +584,11 @@ function WatchPage() {
                 </span>
               ) : null}
             </div>
-            <RulesList rules={rules} onChange={(r) => (watch ? setPending(r) : setDraft(r))} disabled={!rulesEditable} />
+            <RulesList
+              rules={rules}
+              onChange={(r) => (watch ? setPending(r) : setDraft(r))}
+              disabled={!rulesEditable}
+            />
             <p className="pt-2 text-footnote text-fg-2">
               {watch
                 ? "Changes save on their own."
@@ -495,7 +602,11 @@ function WatchPage() {
             </p>
           </section>
           {others.length ? (
-            <section aria-labelledby="others-h" className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4" data-testid="other-watches">
+            <section
+              aria-labelledby="others-h"
+              className="flex flex-col rounded-card bg-surface-1 px-6 pb-2 pt-4"
+              data-testid="other-watches"
+            >
               <h2 id="others-h" className="text-headline text-fg-1">
                 Also watched on this device
               </h2>

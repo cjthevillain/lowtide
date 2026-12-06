@@ -10,7 +10,15 @@
  * (120 ms), then the new one fades in and rises 8 (200 ms). Under reduced motion the tabs switch instantly. Without
  * JavaScript the selected tab draws its own pill.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "@/components/app/data/report";
@@ -38,7 +46,16 @@ const TABS: { id: Tab; label: string }[] = [
 
 function WalletIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    >
       <rect x="2" y="4" width="12" height="9" rx="2.5" />
       <path d="M10.5 8.5h1.5" />
     </svg>
@@ -47,7 +64,17 @@ function WalletIcon() {
 
 export function ShareIcon({ size = 15 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M8 10V2.5M5 5.2L8 2.2l3 3" />
       <path d="M3 9v3.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V9" />
     </svg>
@@ -64,7 +91,11 @@ function FeeLine({ report }: { report: Live<WalletReport> }) {
   return (
     <p className="sg-fee sg-only-m" data-testid="s4-fee">
       Network fee on top:{" "}
-      {report.state === "loading" ? <span className="sg-skel" style={{ width: 150 }} /> : <>{fee === null ? NOT_AVAILABLE : `${fee} per sale`}.</>}
+      {report.state === "loading" ? (
+        <span className="sg-skel" style={{ width: 150 }} />
+      ) : (
+        <>{fee === null ? NOT_AVAILABLE : `${fee} per sale`}.</>
+      )}
     </p>
   );
 }
@@ -80,14 +111,18 @@ function Breakdown({ report }: { report: Live<WalletReport> }) {
           <i className="sg-dot-s" aria-hidden="true" />
           {GAP_LABEL.priceSlips}
         </dt>
-        <dd>{report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(shown?.priceSlips)}</dd>
+        <dd>
+          {report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(shown?.priceSlips)}
+        </dd>
       </div>
       <div>
         <dt>
           <i className="sg-dot-n" aria-hidden="true" />
           {GAP_LABEL.noBuyers}
         </dt>
-        <dd>{report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(shown?.noBuyers)}</dd>
+        <dd>
+          {report.state === "loading" ? <span className="sg-skel" style={{ width: 64 }} /> : loss(shown?.noBuyers)}
+        </dd>
       </div>
     </dl>
   );
@@ -112,7 +147,10 @@ function WalletView({ report, onShare }: { report: Live<WalletReport>; onShare?:
       {shareLabel}
     </button>
   ) : pct ? (
-    <a className="sg-btn sg-btn-ink sg-share-btn" href={shareHref({ pct: wholePct(pct.pct), example: true, about: pct.about })}>
+    <a
+      className="sg-btn sg-btn-ink sg-share-btn"
+      href={shareHref({ pct: wholePct(pct.pct), example: true, about: pct.about })}
+    >
       {shareLabel}
     </a>
   ) : report.state === "loading" ? (
@@ -236,9 +274,15 @@ export function SeaApp() {
   const r = report.state === "ready" ? report.data : null;
   const pct = sharePct(r);
   const host = origin.replace(/^https?:\/\//, "");
-  const path = tab === "wallet" ? `/w/${EXAMPLE_ADDRESS}` : pct ? shareHref({ pct: wholePct(pct.pct), example: true, about: pct.about }) : "/s/";
+  const path =
+    tab === "wallet"
+      ? `/w/${EXAMPLE_ADDRESS}`
+      : pct
+        ? shareHref({ pct: wholePct(pct.pct), example: true, about: pct.about })
+        : "/s/";
 
-  const panelClass = (t: Tab) => `sg-panel${view === t && leaving ? " is-out" : ""}${view === t && switched ? " is-in" : ""}`;
+  const panelClass = (t: Tab) =>
+    `sg-panel${view === t && leaving ? " is-out" : ""}${view === t && switched ? " is-in" : ""}`;
   const pick = (t: Tab, focus = false) => {
     setTab(t);
     if (focus) refs.current[t]?.focus();
@@ -261,7 +305,15 @@ export function SeaApp() {
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const i = TABS.findIndex((t) => t.id === tab);
     const next =
-      e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
+      e.key === "ArrowRight"
+        ? (i + 1) % TABS.length
+        : e.key === "ArrowLeft"
+          ? (i - 1 + TABS.length) % TABS.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? TABS.length - 1
+              : -1;
     const to = TABS[next];
     if (!to) return;
     e.preventDefault();
@@ -277,7 +329,9 @@ export function SeaApp() {
           Your whole wallet, at low tide.
         </h2>
         <p className="sg-lead" data-ri="2">
-          <span className="sg-only-d">One number you can trust, and the reason behind every token. In your browser, on desktop and phone.</span>
+          <span className="sg-only-d">
+            One number you can trust, and the reason behind every token. In your browser, on desktop and phone.
+          </span>
           <span className="sg-only-m">One number you can trust, and the reason behind every token.</span>
         </p>
       </div>
@@ -332,11 +386,24 @@ export function SeaApp() {
         </div>
         {S4_TABS ? (
           <>
-            <div role="tabpanel" id="sg-panel-wallet" aria-labelledby="sg-tab-wallet" hidden={view !== "wallet"} className={`${panelClass("wallet")} sg-live`} aria-busy={busy}>
+            <div
+              role="tabpanel"
+              id="sg-panel-wallet"
+              aria-labelledby="sg-tab-wallet"
+              hidden={view !== "wallet"}
+              className={`${panelClass("wallet")} sg-live`}
+              aria-busy={busy}
+            >
               <WalletView report={report} onShare={() => pick("share", true)} />
               <NoScriptLine />
             </div>
-            <div role="tabpanel" id="sg-panel-share" aria-labelledby="sg-tab-share" hidden={view !== "share"} className={panelClass("share")}>
+            <div
+              role="tabpanel"
+              id="sg-panel-share"
+              aria-labelledby="sg-tab-share"
+              hidden={view !== "share"}
+              className={panelClass("share")}
+            >
               <ShareView report={report} />
             </div>
           </>

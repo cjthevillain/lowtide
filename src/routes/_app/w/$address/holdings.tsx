@@ -17,7 +17,11 @@ import { useIsDesktop } from "@/components/app/ui/motion";
 
 export const Route = createFileRoute("/_app/w/$address/holdings")({
   head: ({ params }) => ({
-    meta: [{ title: `Holdings · ${params.address === EXAMPLE_ADDRESS ? "Example basket" : shortAddress(params.address)} · Lowtide` }],
+    meta: [
+      {
+        title: `Holdings · ${params.address === EXAMPLE_ADDRESS ? "Example basket" : shortAddress(params.address)} · Lowtide`,
+      },
+    ],
     scripts: isWalletAddress(params.address) ? [{ children: earlyWalletScript(params.address) }] : [],
   }),
   component: HoldingsPage,
@@ -46,22 +50,38 @@ function HoldingsPage() {
       </header>
       <SourceHealthSlot />
       <div className="flex flex-col gap-2 px-2">
-        <h1 className="text-title text-fg-1">{count === null ? "Holdings" : `${count} ${count === 1 ? "token" : "tokens"}`}</h1>
+        <h1 className="text-title text-fg-1">
+          {count === null ? "Holdings" : `${count} ${count === 1 ? "token" : "tokens"}`}
+        </h1>
         <p className="text-callout text-fg-2">Biggest gap first. The value is what a sale pays right now.</p>
         {report && !report.progress.complete && !res.error ? <ProgressLabel report={report} /> : null}
       </div>
       {report ? (
         <>
-          {res.error ? <RefreshError error={res.error} onRetry={res.reload} partial={!report.progress.complete} /> : null}
+          {res.error ? (
+            <RefreshError error={res.error} onRetry={res.reload} partial={!report.progress.complete} />
+          ) : null}
           {desktop ? (
-            <HoldingsTable report={report} meta={report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : ""} />
+            <HoldingsTable
+              report={report}
+              meta={
+                report.quotedFrom && report.quotedTo
+                  ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}`
+                  : ""
+              }
+            />
           ) : (
             <HoldingsList report={report} />
           )}
           <OutOfTotals report={report} />
         </>
       ) : res.status === "error" && res.error ? (
-        <LoadErrorState error={res.error} what="this wallet" onRetry={res.reload} offerExample={address !== EXAMPLE_ADDRESS} />
+        <LoadErrorState
+          error={res.error}
+          what="this wallet"
+          onRetry={res.reload}
+          offerExample={address !== EXAMPLE_ADDRESS}
+        />
       ) : (
         <ReportSkeleton />
       )}

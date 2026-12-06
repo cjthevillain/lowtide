@@ -42,7 +42,10 @@ export function Sheet({
       }}
     >
       {open ? (
-        <div className="lt-sheet-panel flex flex-col gap-4 rounded-sheet bg-surface-2 px-6 pb-6 pt-3" data-wide={wide || undefined}>
+        <div
+          className="lt-sheet-panel flex flex-col gap-4 rounded-sheet bg-surface-2 px-6 pb-6 pt-3"
+          data-wide={wide || undefined}
+        >
           <div className="flex justify-center lg:hidden" aria-hidden>
             <span className="h-1 w-10 rounded-pill bg-control" />
           </div>
@@ -90,5 +93,7 @@ export function ProtectList({ yes, no, columns = false }: { yes: string[]; no: s
       </div>
     );
   }
-  return <ul className="flex flex-col gap-3">{[...yes.map((t) => item(true, t)), ...no.map((t) => item(false, t))]}</ul>;
+  return (
+    <ul className="flex flex-col gap-3">{[...yes.map((t) => item(true, t)), ...no.map((t) => item(false, t))]}</ul>
+  );
 }

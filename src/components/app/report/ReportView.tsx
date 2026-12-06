@@ -86,7 +86,9 @@ export function ReportBody({
     const y = takeWalletScroll(address);
     if (y !== null) window.scrollTo(0, y);
   }, [address]);
-  const freshness = <ReportFreshness report={report} refreshing={refreshing} error={error} onRefresh={onRetry} onSources={onSources} />;
+  const freshness = (
+    <ReportFreshness report={report} refreshing={refreshing} error={error} onRefresh={onRetry} onSources={onSources} />
+  );
   if (!report.holdings.length) {
     return (
       <>
@@ -101,7 +103,8 @@ export function ReportBody({
     );
   }
   const rows = listRows(report);
-  const meta = report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : "";
+  const meta =
+    report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : "";
   const layout = wide ? "wide" : desktop ? "strip" : "phone";
   return (
     <>

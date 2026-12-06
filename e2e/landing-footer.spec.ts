@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page, Route } from '@playwright/test';
-import { COINGECKO_API_URL } from '../src/contracts/constants';
-import { expect, readOut, settled, test } from './fixtures';
-import { PENDING_ROWS, fixture, mockLanding, unexpected } from './landing-mock';
+import AxeBuilder from "@axe-core/playwright";
+import type { Page, Route } from "@playwright/test";
+import { COINGECKO_API_URL } from "../src/contracts/constants";
+import { expect, readOut, settled, test } from "./fixtures";
+import { PENDING_ROWS, fixture, mockLanding, unexpected } from "./landing-mock";
 
 /**
  * The landing footer, F1 "Waterline" (chosen 4 Dec 2026): the links and the live "Low tide now" line, then one big
@@ -19,31 +19,56 @@ const SIZES = {
   390: { font: 112, clip: 96, strip: 28, top: 26, shift: 2, side: 16 },
 } as const;
 type Width = keyof typeof SIZES;
-const widthsFor = (project: string): Width[] => (project === 'mobile' ? [390] : [1440, 1280, 1024, 768]);
+const widthsFor = (project: string): Width[] => (project === "mobile" ? [390] : [1440, 1280, 1024, 768]);
 
 const COLOURS = {
-  light: { ink: 'rgb(16, 17, 20)', learn: 'rgb(91, 96, 108)', live: 'rgb(15, 118, 110)', top: 'rgb(228, 228, 224)', band: 'rgb(221, 243, 236)', line: 'rgb(15, 118, 110)', glass: 'rgb(15, 118, 110)', credit: 'rgb(11, 94, 87)' },
-  dark: { ink: 'rgb(243, 244, 241)', learn: 'rgb(164, 170, 181)', live: 'rgb(95, 211, 189)', top: 'rgb(42, 46, 53)', band: 'rgb(15, 39, 34)', line: 'rgb(59, 196, 160)', glass: 'rgb(95, 211, 189)', credit: 'rgb(127, 224, 196)' },
+  light: {
+    ink: "rgb(16, 17, 20)",
+    learn: "rgb(91, 96, 108)",
+    live: "rgb(15, 118, 110)",
+    top: "rgb(228, 228, 224)",
+    band: "rgb(221, 243, 236)",
+    line: "rgb(15, 118, 110)",
+    glass: "rgb(15, 118, 110)",
+    credit: "rgb(11, 94, 87)",
+  },
+  dark: {
+    ink: "rgb(243, 244, 241)",
+    learn: "rgb(164, 170, 181)",
+    live: "rgb(95, 211, 189)",
+    top: "rgb(42, 46, 53)",
+    band: "rgb(15, 39, 34)",
+    line: "rgb(59, 196, 160)",
+    glass: "rgb(95, 211, 189)",
+    credit: "rgb(127, 224, 196)",
+  },
 } as const;
 
-const PRODUCT = ['Check a wallet', 'Check before you buy', 'Watch', 'Share'];
-const LEARN = ['How we calculate', 'What we found', 'Questions'];
+const PRODUCT = ["Check a wallet", "Check before you buy", "Watch", "Share"];
+const LEARN = ["How we calculate", "What we found", "Questions"];
 const PCT = Math.floor(fixture.totals.pctReal.value!);
 /** The snapshot's quote time in UTC, read straight from the ISO string. */
 const HHMM = (fixture.quotedTo ?? fixture.snapshotAt).slice(11, 16);
 const LIVE_LINE = `Low tide now: the example basket is ${PCT}% real · ${HHMM} UTC`;
-const isFirst = (u: URL) => u.pathname === '/api/wallet/example-basket' && !u.searchParams.has('snapshot');
-const isPoll = (u: URL) => u.pathname === '/api/wallet/example-basket' && u.searchParams.has('snapshot');
+const isFirst = (u: URL) => u.pathname === "/api/wallet/example-basket" && !u.searchParams.has("snapshot");
+const isPoll = (u: URL) => u.pathname === "/api/wallet/example-basket" && u.searchParams.has("snapshot");
 
 /** Where the footer's parts sit, relative to the footer's top, and each letter of the two copies of the word. */
 const geometry = (page: Page) =>
   page.evaluate(() => {
-    const foot = document.querySelector('footer.sg-foot')!;
+    const foot = document.querySelector("footer.sg-foot")!;
     const f = foot.getBoundingClientRect();
     const box = (el: Element | null) => {
       if (!el) return null;
       const b = el.getBoundingClientRect();
-      return { left: b.left, right: b.right, top: b.top - f.top, bottom: b.bottom - f.top, width: b.width, height: b.height };
+      return {
+        left: b.left,
+        right: b.right,
+        top: b.top - f.top,
+        bottom: b.bottom - f.top,
+        width: b.width,
+        height: b.height,
+      };
     };
     const letters = (el: Element) => {
       const t = el.firstChild as Text;
@@ -60,13 +85,13 @@ const geometry = (page: Page) =>
      * same box (a probe with the same classes, its own ::before off), read its letters, and take it out again.
      */
     const inWater = (glass: Element) => {
-      const off = document.createElement('style');
-      off.textContent = '.sg-wl-glass[data-probe]::before{content:none}';
+      const off = document.createElement("style");
+      off.textContent = ".sg-wl-glass[data-probe]::before{content:none}";
       document.head.append(off);
-      const probe = document.createElement('span');
+      const probe = document.createElement("span");
       probe.className = glass.className;
-      probe.dataset.probe = '';
-      probe.textContent = 'lowtide';
+      probe.dataset.probe = "";
+      probe.textContent = "lowtide";
       glass.after(probe);
       const same = JSON.stringify(box(probe)) === JSON.stringify(box(glass));
       const out = letters(probe).map((l) => ({ ...l, same }));
@@ -74,43 +99,55 @@ const geometry = (page: Page) =>
       off.remove();
       return out;
     };
-    const links = [...foot.querySelectorAll('.sg-foot-nav a')].map((a) => box(a)!);
+    const links = [...foot.querySelectorAll(".sg-foot-nav a")].map((a) => box(a)!);
     return {
       vw: document.documentElement.clientWidth,
       scroll: document.documentElement.scrollWidth,
-      nav: box(foot.querySelector('.sg-foot-nav')),
+      nav: box(foot.querySelector(".sg-foot-nav")),
       links,
-      now: box(foot.querySelector('.sg-wl-now')),
-      clip: box(foot.querySelector('.sg-wl-clip'))!,
-      water: box(foot.querySelector('.sg-wl-water'))!,
-      strip: box(foot.querySelector('.sg-wl-strip'))!,
-      credits: box(foot.querySelector('.sg-wl-credits'))!,
+      now: box(foot.querySelector(".sg-wl-now")),
+      clip: box(foot.querySelector(".sg-wl-clip"))!,
+      water: box(foot.querySelector(".sg-wl-water"))!,
+      strip: box(foot.querySelector(".sg-wl-strip"))!,
+      credits: box(foot.querySelector(".sg-wl-credits"))!,
       /** The two copies' boxes: each is its line box (line height = font size). */
-      inkBox: box(foot.querySelector('.sg-wl-ink'))!,
-      glassBox: box(foot.querySelector('.sg-wl-glass'))!,
-      ink: letters(foot.querySelector('.sg-wl-ink')!),
-      glass: inWater(foot.querySelector('.sg-wl-glass')!),
+      inkBox: box(foot.querySelector(".sg-wl-ink"))!,
+      glassBox: box(foot.querySelector(".sg-wl-glass"))!,
+      ink: letters(foot.querySelector(".sg-wl-ink")!),
+      glass: inWater(foot.querySelector(".sg-wl-glass")!),
     };
   });
 
 /** The word's size, and the two copies joined at the waterline (the same baseline, the letters shifted by the table's shift). */
 async function expectWaterline(page: Page, width: Width, at: string) {
   const s = SIZES[width];
-  await expect(page.locator('.sg-wl-ink'), at).toHaveText('lowtide');
+  await expect(page.locator(".sg-wl-ink"), at).toHaveText("lowtide");
   // The copy in the water is the same word, drawn by CSS with the same type.
   const type = (sel: string, pseudo?: string) =>
     page.locator(sel).evaluate((el, pseudo) => {
       const cs = getComputedStyle(el, pseudo);
-      return [cs.fontFamily, cs.fontSize, cs.fontWeight, cs.letterSpacing, cs.lineHeight, cs.textAlign, cs.whiteSpace, cs.fontKerning, cs.fontFeatureSettings].join(' | ');
+      return [
+        cs.fontFamily,
+        cs.fontSize,
+        cs.fontWeight,
+        cs.letterSpacing,
+        cs.lineHeight,
+        cs.textAlign,
+        cs.whiteSpace,
+        cs.fontKerning,
+        cs.fontFeatureSettings,
+      ].join(" | ");
     }, pseudo);
-  expect(await page.locator('.sg-wl-glass').evaluate((el) => getComputedStyle(el, '::before').content), at).toBe('"lowtide" / ""');
-  expect(await type('.sg-wl-glass', '::before'), `${at}: the same type in the water`).toBe(await type('.sg-wl-ink'));
-  for (const sel of ['.sg-wl-ink', '.sg-wl-glass']) {
+  expect(await page.locator(".sg-wl-glass").evaluate((el) => getComputedStyle(el, "::before").content), at).toBe(
+    '"lowtide" / ""',
+  );
+  expect(await type(".sg-wl-glass", "::before"), `${at}: the same type in the water`).toBe(await type(".sg-wl-ink"));
+  for (const sel of [".sg-wl-ink", ".sg-wl-glass"]) {
     const word = page.locator(sel);
-    await expect(word, `${at} ${sel}`).toHaveCSS('font-size', `${s.font}px`);
-    await expect(word, `${at} ${sel}`).toHaveCSS('line-height', `${s.font}px`);
-    await expect(word, `${at} ${sel}`).toHaveCSS('font-weight', '600');
-    await expect(word, `${at} ${sel}`).toHaveCSS('letter-spacing', `${+(s.font * -0.06).toFixed(2)}px`);
+    await expect(word, `${at} ${sel}`).toHaveCSS("font-size", `${s.font}px`);
+    await expect(word, `${at} ${sel}`).toHaveCSS("line-height", `${s.font}px`);
+    await expect(word, `${at} ${sel}`).toHaveCSS("font-weight", "600");
+    await expect(word, `${at} ${sel}`).toHaveCSS("letter-spacing", `${+(s.font * -0.06).toFixed(2)}px`);
   }
   const g = await geometry(page);
   expect(g.clip.height, `${at}: clip`).toBeCloseTo(s.clip, 1);
@@ -143,10 +180,10 @@ async function expectWaterline(page: Page, width: Width, at: string) {
   return g;
 }
 
-const waitForLine = (page: Page) => expect(page.getByTestId('tide-now')).toHaveAttribute('data-state', 'ready');
+const waitForLine = (page: Page) => expect(page.getByTestId("tide-now")).toHaveAttribute("data-state", "ready");
 
-test.describe('landing footer: F1 Waterline', () => {
-  test('at 1440, 1280, 1024, 768 and 390, light and dark: the word at the table size, both copies joined at the waterline, the water colours, the links and the live line, no sideways scroll, axe clean', async ({
+test.describe("landing footer: F1 Waterline", () => {
+  test("at 1440, 1280, 1024, 768 and 390, light and dark: the word at the table size, both copies joined at the waterline, the water colours, the links and the live line, no sideways scroll, axe clean", async ({
     page,
     errors,
   }, testInfo) => {
@@ -155,57 +192,66 @@ test.describe('landing footer: F1 Waterline', () => {
     for (const width of widthsFor(testInfo.project.name)) {
       const s = SIZES[width];
       await page.setViewportSize({ width, height: 900 });
-      for (const scheme of ['light', 'dark'] as const) {
+      for (const scheme of ["light", "dark"] as const) {
         const at = `${width} ${scheme}`;
         const c = COLOURS[scheme];
-        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-        await page.goto('/');
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+        await page.goto("/");
         await waitForLine(page);
-        const foot = page.getByTestId('s11');
+        const foot = page.getByTestId("s11");
         await foot.scrollIntoViewIfNeeded();
         const g = await expectWaterline(page, width, at);
 
         // Colours: the top line, the word in text-1, the water, the waterline, the teal at 22%, the credits.
-        await expect(foot, at).toHaveCSS('border-top-color', c.top);
-        await expect(page.locator('.sg-wl-ink'), at).toHaveCSS('color', c.ink);
-        await expect(page.locator('.sg-wl-glass'), at).toHaveCSS('color', c.glass);
-        await expect(page.locator('.sg-wl-glass'), at).toHaveCSS('opacity', '0.22');
-        const water = page.getByTestId('wl-water');
-        await expect(water, at).toHaveCSS('background-color', c.band);
-        expect(await water.evaluate((el) => getComputedStyle(el, '::before').backgroundColor), `${at}: waterline`).toBe(c.line);
-        const credits = page.locator('.sg-wl-credits');
-        await expect(credits, at).toHaveCSS('color', c.credit);
-        await expect(credits, at).toHaveCSS('font-size', '13px');
-        await expect(credits, at).toHaveCSS('line-height', '18px');
+        await expect(foot, at).toHaveCSS("border-top-color", c.top);
+        await expect(page.locator(".sg-wl-ink"), at).toHaveCSS("color", c.ink);
+        await expect(page.locator(".sg-wl-glass"), at).toHaveCSS("color", c.glass);
+        await expect(page.locator(".sg-wl-glass"), at).toHaveCSS("opacity", "0.22");
+        const water = page.getByTestId("wl-water");
+        await expect(water, at).toHaveCSS("background-color", c.band);
+        expect(await water.evaluate((el) => getComputedStyle(el, "::before").backgroundColor), `${at}: waterline`).toBe(
+          c.line,
+        );
+        const credits = page.locator(".sg-wl-credits");
+        await expect(credits, at).toHaveCSS("color", c.credit);
+        await expect(credits, at).toHaveCSS("font-size", "13px");
+        await expect(credits, at).toHaveCSS("line-height", "18px");
         // The credits sit in the water.
         expect(g.credits.top, `${at}: credits in the water`).toBeGreaterThanOrEqual(g.strip.bottom - 0.5);
         expect(g.credits.bottom, `${at}: credits in the water`).toBeLessThanOrEqual(g.water.bottom + 0.5);
-        expect(await credits.innerText(), at).toMatch(/^Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana\s+Estimates only\. Not advice\.$/);
-        const cg = credits.getByRole('link', { name: 'CoinGecko API' });
-        await expect(cg, at).toHaveAttribute('href', COINGECKO_API_URL);
-        await expect(cg, at).toHaveCSS('text-decoration-line', 'underline');
+        expect(await credits.innerText(), at).toMatch(
+          /^Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana\s+Estimates only\. Not advice\.$/,
+        );
+        const cg = credits.getByRole("link", { name: "CoinGecko API" });
+        await expect(cg, at).toHaveAttribute("href", COINGECKO_API_URL);
+        await expect(cg, at).toHaveCSS("text-decoration-line", "underline");
 
         // The links: Product in text-1, Learn in text-3, 15/20, from the page's side padding.
-        const nav = foot.getByRole('navigation', { name: 'Footer' });
-        await expect(nav.getByRole('link'), at).toHaveText([...PRODUCT, ...LEARN]);
-        for (const name of PRODUCT) await expect(nav.getByRole('link', { name, exact: true }), `${at} ${name}`).toHaveCSS('color', c.ink);
-        for (const name of LEARN) await expect(nav.getByRole('link', { name, exact: true }), `${at} ${name}`).toHaveCSS('color', c.learn);
-        await expect(nav.getByRole('link').first(), at).toHaveCSS('font-size', '15px');
+        const nav = foot.getByRole("navigation", { name: "Footer" });
+        await expect(nav.getByRole("link"), at).toHaveText([...PRODUCT, ...LEARN]);
+        for (const name of PRODUCT)
+          await expect(nav.getByRole("link", { name, exact: true }), `${at} ${name}`).toHaveCSS("color", c.ink);
+        for (const name of LEARN)
+          await expect(nav.getByRole("link", { name, exact: true }), `${at} ${name}`).toHaveCSS("color", c.learn);
+        await expect(nav.getByRole("link").first(), at).toHaveCSS("font-size", "15px");
         expect(g.nav!.left, `${at}: side padding`).toBeCloseTo(s.side, 0);
         expect(g.credits.left, `${at}: credits side padding`).toBeCloseTo(s.side, 0);
 
         // The live line, from the hero's snapshot: the % rounded down and the quote time in UTC, 13/18 in the accent.
-        const live = page.getByTestId('tide-now');
+        const live = page.getByTestId("tide-now");
         await expect(live, at).toHaveText(LIVE_LINE);
-        await expect(live, at).toHaveCSS('color', c.live);
-        await expect(live, at).toHaveCSS('font-size', '13px');
-        await expect(live, at).toHaveCSS('line-height', '18px');
-        await expect(live.locator('.sg-wl-dot'), at).toHaveCSS('width', '6px');
-        await expect(live.locator('.sg-wl-dot'), at).toHaveCSS('background-color', c.live);
+        await expect(live, at).toHaveCSS("color", c.live);
+        await expect(live, at).toHaveCSS("font-size", "13px");
+        await expect(live, at).toHaveCSS("line-height", "18px");
+        await expect(live.locator(".sg-wl-dot"), at).toHaveCSS("width", "6px");
+        await expect(live.locator(".sg-wl-dot"), at).toHaveCSS("background-color", c.live);
         const lastWord = g.links[PRODUCT.length - 1]!;
         if (width >= 1280) {
           // One row: the links on the left, the live line on the right edge of the content.
-          expect(Math.abs(g.now!.top + g.now!.height / 2 - (g.nav!.top + g.nav!.height / 2)), `${at}: one row`).toBeLessThanOrEqual(1);
+          expect(
+            Math.abs(g.now!.top + g.now!.height / 2 - (g.nav!.top + g.nav!.height / 2)),
+            `${at}: one row`,
+          ).toBeLessThanOrEqual(1);
           expect(g.now!.right, `${at}: live line on the right`).toBeCloseTo(width - s.side, 0);
           expect(g.nav!.top, `${at}: 56 above the links`).toBeCloseTo(1 + 56, 0);
         } else if (width >= 1024) {
@@ -216,7 +262,8 @@ test.describe('landing footer: F1 Waterline', () => {
           // Tablets and phones (mock-up T1 and M1): Product and Learn in two columns 24 apart (200 px wide on tablets),
           // each link a 44 px tap row with no gap between rows; the live line 28 under the last word.
           for (const l of g.links) expect(l.height, `${at}: tap row`).toBeGreaterThanOrEqual(44);
-          for (let i = 1; i < PRODUCT.length; i++) expect(g.links[i]!.top - g.links[i - 1]!.top, `${at}: rows`).toBeCloseTo(44, 0);
+          for (let i = 1; i < PRODUCT.length; i++)
+            expect(g.links[i]!.top - g.links[i - 1]!.top, `${at}: rows`).toBeCloseTo(44, 0);
           expect(g.links[PRODUCT.length]!.left, `${at}: Learn column`).toBeGreaterThan(g.links[0]!.right);
           expect(g.links[PRODUCT.length]!.left - g.links[0]!.right, `${at}: 24 between the columns`).toBeCloseTo(24, 0);
           if (width === 768) expect(g.links[0]!.width, `${at}: 200 px columns`).toBeCloseTo(200, 0);
@@ -228,25 +275,39 @@ test.describe('landing footer: F1 Waterline', () => {
         expect(g.clip.top, `${at}: the clip under the link row`).toBeCloseTo(Math.max(g.now!.bottom, g.nav!.bottom), 0);
 
         // Read out once: the copy in the water is hidden from screen readers.
-        await expect(page.locator('.sg-wl-glass').locator('xpath=ancestor-or-self::*[@aria-hidden="true"]'), at).toHaveCount(1);
-        await expect(page.locator('.sg-wl-ink').locator('xpath=ancestor-or-self::*[@aria-hidden="true"]'), at).toHaveCount(0);
-        expect(await readOut(page, 'footer.sg-foot', 'lowtide'), `${at}: read out once`).toEqual([1]);
+        await expect(
+          page.locator(".sg-wl-glass").locator('xpath=ancestor-or-self::*[@aria-hidden="true"]'),
+          at,
+        ).toHaveCount(1);
+        await expect(
+          page.locator(".sg-wl-ink").locator('xpath=ancestor-or-self::*[@aria-hidden="true"]'),
+          at,
+        ).toHaveCount(0);
+        expect(await readOut(page, "footer.sg-foot", "lowtide"), `${at}: read out once`).toEqual([1]);
 
         // Nothing sticks out sideways.
         expect(g.scroll, `${at}: sideways scroll`).toBeLessThanOrEqual(g.vw);
-        const { violations } = await new AxeBuilder({ page: page as never }).include('footer.sg-foot').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-        expect(violations.map((v) => `${v.impact}: ${v.id} ${v.nodes[0]?.target.join(' ')}`), `${at}: axe`).toEqual([]);
+        const { violations } = await new AxeBuilder({ page: page as never })
+          .include("footer.sg-foot")
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(
+          violations.map((v) => `${v.impact}: ${v.id} ${v.nodes[0]?.target.join(" ")}`),
+          `${at}: axe`,
+        ).toEqual([]);
       }
     }
     // The old footer's parts are gone.
-    const foot = page.getByTestId('s11');
-    await expect(foot.locator('.sg-lockup, .sg-foot-h, .sg-foot-brand, .sg-foot-word')).toHaveCount(0);
-    await expect(foot.getByText('Real sell quotes for any Solana wallet')).toHaveCount(0);
-    for (const h of ['Product', 'Learn']) await expect(foot.getByText(h, { exact: true })).toHaveCount(0);
+    const foot = page.getByTestId("s11");
+    await expect(foot.locator(".sg-lockup, .sg-foot-h, .sg-foot-brand, .sg-foot-word")).toHaveCount(0);
+    await expect(foot.getByText("Real sell quotes for any Solana wallet")).toHaveCount(0);
+    for (const h of ["Product", "Learn"]) await expect(foot.getByText(h, { exact: true })).toHaveCount(0);
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test("matches the mock-up's S11 frames (4 Dec) at 1440, 768 and 390: where each part starts, the gaps and the footer's height", async ({ page }, testInfo) => {
+  test("matches the mock-up's S11 frames (4 Dec) at 1440, 768 and 390: where each part starts, the gaps and the footer's height", async ({
+    page,
+  }, testInfo) => {
     /**
      * From the top of the footer (its 1 px top line included), as the mock-up's D1, T1 and M1 lay them out: the first link
      * box, the live line, the clip, the water (the 1.5 px line, then the strip), the credits, the whole footer.
@@ -257,20 +318,20 @@ test.describe('landing footer: F1 Waterline', () => {
       390: { link: 29, now: 221, clip: 239, water: 335, credits: 380.5, height: 472.5 },
     } as const;
     await mockLanding(page);
-    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-    for (const width of testInfo.project.name === 'mobile' ? ([390] as const) : ([1440, 768] as const)) {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    for (const width of testInfo.project.name === "mobile" ? ([390] as const) : ([1440, 768] as const)) {
       const at = `${width}`;
       const p = MOCKUP[width];
       await page.setViewportSize({ width, height: 900 });
-      await page.goto('/');
+      await page.goto("/");
       await waitForLine(page);
       const g = await geometry(page);
-      const f = await page.getByTestId('s11').evaluate((el) => {
+      const f = await page.getByTestId("s11").evaluate((el) => {
         const top = el.getBoundingClientRect().top;
         return {
           height: el.getBoundingClientRect().height,
-          wrap: getComputedStyle(el.querySelector('.sg-foot-top')!).flexWrap,
-          credits: [...el.querySelectorAll('.sg-wl-credits > p')].map((c) => {
+          wrap: getComputedStyle(el.querySelector(".sg-foot-top")!).flexWrap,
+          credits: [...el.querySelectorAll(".sg-wl-credits > p")].map((c) => {
             const b = c.getBoundingClientRect();
             return { top: b.top - top, bottom: b.bottom - top, left: b.left, right: b.right };
           }),
@@ -285,8 +346,9 @@ test.describe('landing footer: F1 Waterline', () => {
       const side = SIZES[width].side;
       if (width === 1440) {
         // One row that wraps when it doesn't fit; the links 28 apart, 15/20.
-        expect(f.wrap, at).toBe('wrap');
-        for (let i = 1; i < g.links.length; i++) expect(g.links[i]!.left - g.links[i - 1]!.right, `${at}: 28 between links`).toBeCloseTo(28, 0);
+        expect(f.wrap, at).toBe("wrap");
+        for (let i = 1; i < g.links.length; i++)
+          expect(g.links[i]!.left - g.links[i - 1]!.right, `${at}: 28 between links`).toBeCloseTo(28, 0);
         for (const l of g.links) expect(l.height, `${at}: 20 px line`).toBeCloseTo(20, 1);
       } else {
         // The Learn column 24 after the Product column: 200 px columns on tablets, two equal columns on phones.
@@ -306,182 +368,223 @@ test.describe('landing footer: F1 Waterline', () => {
     }
   });
 
-  test('the live line rounds the % down', async ({ page }) => {
+  test("the live line rounds the % down", async ({ page }) => {
     await page.route(isFirst, (r) => {
       const report = structuredClone(fixture);
       report.totals.pctReal = { ...report.totals.pctReal, value: 79.996, raw: 79.996 } as typeof report.totals.pctReal;
-      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(report) });
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(report) });
     });
-    await page.goto('/');
-    await expect(page.getByTestId('tide-now')).toHaveText(`Low tide now: the example basket is 79% real · ${HHMM} UTC`);
+    await page.goto("/");
+    await expect(page.getByTestId("tide-now")).toHaveText(`Low tide now: the example basket is 79% real · ${HHMM} UTC`);
   });
 
-  test('while the snapshot loads the live line keeps its height at opacity 0, and nothing in the footer shifts when it arrives (motion on)', async ({ page }, testInfo) => {
-    const sizes: [number, number][] = testInfo.project.name === 'mobile' ? [[390, 18], [360, 36]] : [[1440, 18], [1024, 18], [768, 18]];
+  test("while the snapshot loads the live line keeps its height at opacity 0, and nothing in the footer shifts when it arrives (motion on)", async ({
+    page,
+  }, testInfo) => {
+    const sizes: [number, number][] =
+      testInfo.project.name === "mobile"
+        ? [
+            [390, 18],
+            [360, 36],
+          ]
+        : [
+            [1440, 18],
+            [1024, 18],
+            [768, 18],
+          ];
     await mockLanding(page);
     for (const [width, reserved] of sizes) {
       const at = `${width}`;
       await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       const held: Route[] = [];
       const hold = (r: Route) => void held.push(r);
       await page.route(isFirst, hold);
       // A fresh load at the top (going to the same address again would reload it at the old scroll position).
-      await page.goto('about:blank');
-      await page.goto('/');
+      await page.goto("about:blank");
+      await page.goto("/");
       await expect.poll(() => held.length).toBeGreaterThan(0);
-      await expect(page.locator('html')).toHaveClass(/lt-motion/);
+      await expect(page.locator("html")).toHaveClass(/lt-motion/);
       // The first scroll arms the word; then down to the footer, its top at 60% of the viewport (past the 90% line,
       // and not at the very end of the page), and let the word rise and settle.
       await page.mouse.move(100, 100);
       await page.mouse.wheel(0, 60);
-      await expect(page.getByTestId('s11'), at).toHaveAttribute('data-rw', 'wait');
+      await expect(page.getByTestId("s11"), at).toHaveAttribute("data-rw", "wait");
       await page.evaluate(() => {
-        const f = document.querySelector('footer')!;
+        const f = document.querySelector("footer")!;
         window.scrollTo(0, f.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.6);
       });
-      await expect(page.getByTestId('s11'), at).toHaveAttribute('data-rw', 'in');
+      await expect(page.getByTestId("s11"), at).toHaveAttribute("data-rw", "in");
       await settled(page);
-      const live = page.getByTestId('tide-now');
-      await expect(live, at).toHaveAttribute('data-state', 'wait');
-      await expect(live, at).toHaveAttribute('aria-hidden', 'true');
-      await expect(live, at).toHaveCSS('opacity', '0');
-      await expect(live, at).toHaveText('');
+      const live = page.getByTestId("tide-now");
+      await expect(live, at).toHaveAttribute("data-state", "wait");
+      await expect(live, at).toHaveAttribute("aria-hidden", "true");
+      await expect(live, at).toHaveCSS("opacity", "0");
+      await expect(live, at).toHaveText("");
       const before = await geometry(page);
       expect(before.now!.height, `${at}: kept height`).toBeCloseTo(reserved, 1);
       await page.evaluate(() => {
         const w = window as unknown as { __shifts: { value: number; inFoot: boolean }[] };
         w.__shifts = [];
-        const foot = document.querySelector('footer')!;
+        const foot = document.querySelector("footer")!;
         new PerformanceObserver((list) => {
           for (const e of list.getEntries() as (PerformanceEntry & { value: number; sources: { node?: Node }[] })[]) {
             // Inside the footer: any of its parts moving within it (the footer moving as a whole is counted in view).
-            w.__shifts.push({ value: e.value, inFoot: e.sources.some((s) => !!s.node && s.node !== foot && foot.contains(s.node)) });
+            w.__shifts.push({
+              value: e.value,
+              inFoot: e.sources.some((s) => !!s.node && s.node !== foot && foot.contains(s.node)),
+            });
           }
-        }).observe({ type: 'layout-shift' });
+        }).observe({ type: "layout-shift" });
       });
       await page.unroute(isFirst, hold);
       for (const r of held) await r.fallback();
       await expect(live, at).toHaveText(LIVE_LINE);
-      await expect(live, at).toHaveCSS('opacity', '1');
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 300)))));
-      const shifts = await page.evaluate(() => (window as unknown as { __shifts: { value: number; inFoot: boolean }[] }).__shifts);
+      await expect(live, at).toHaveCSS("opacity", "1");
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 300)))),
+      );
+      const shifts = await page.evaluate(
+        () => (window as unknown as { __shifts: { value: number; inFoot: boolean }[] }).__shifts,
+      );
       const footCls = shifts.filter((s) => s.inFoot).reduce((sum, s) => sum + s.value, 0);
       const allCls = shifts.reduce((sum, s) => sum + s.value, 0);
-      testInfo.annotations.push({ type: 'footer CLS', description: `${at}: footer ${footCls.toFixed(4)}, in view ${allCls.toFixed(4)}` });
+      testInfo.annotations.push({
+        type: "footer CLS",
+        description: `${at}: footer ${footCls.toFixed(4)}, in view ${allCls.toFixed(4)}`,
+      });
       // Inside the footer nothing moves. (The footer as a whole can move by a few px here: the S4 window and the S8
       // receipt change height above it when the snapshot lands; that is outside the footer and reported, not tested.)
       expect(footCls, `${at}: footer CLS`).toBe(0);
       const after = await geometry(page);
-      for (const k of ['now', 'clip', 'water', 'credits', 'inkBox', 'glassBox'] as const) expect(after[k]!.top, `${at}: ${k} stays`).toBeCloseTo(before[k]!.top, 1);
+      for (const k of ["now", "clip", "water", "credits", "inkBox", "glassBox"] as const)
+        expect(after[k]!.top, `${at}: ${k} stays`).toBeCloseTo(before[k]!.top, 1);
       expect(after.now!.height, `${at}: the line's height`).toBeCloseTo(before.now!.height, 1);
     }
   });
 
-  test('when the snapshot fails, the live line says nothing, keeps its height and never shows a 0', async ({ page, errors }) => {
-    await mockLanding(page, 'down');
-    await page.goto('/');
-    await expect(page.getByTestId('peek')).toContainText('CoinGecko API is not answering right now.');
-    const live = page.getByTestId('tide-now');
-    await expect(live).toHaveAttribute('data-state', 'wait');
-    await expect(live).toHaveAttribute('aria-hidden', 'true');
+  test("when the snapshot fails, the live line says nothing, keeps its height and never shows a 0", async ({
+    page,
+    errors,
+  }) => {
+    await mockLanding(page, "down");
+    await page.goto("/");
+    await expect(page.getByTestId("peek")).toContainText("CoinGecko API is not answering right now.");
+    const live = page.getByTestId("tide-now");
+    await expect(live).toHaveAttribute("data-state", "wait");
+    await expect(live).toHaveAttribute("aria-hidden", "true");
     await expect(live).toBeHidden();
-    await expect(live).toHaveText('');
+    await expect(live).toHaveText("");
     expect((await live.boundingBox())!.height).toBeCloseTo(18, 1);
-    const text = await page.getByTestId('s11').innerText();
-    expect(text).not.toContain('Low tide now');
+    const text = await page.getByTestId("s11").innerText();
+    expect(text).not.toContain("Low tide now");
     expect(text).not.toMatch(/\d\s*%/);
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test('with no % in the snapshot the live line stays hidden', async ({ page }) => {
+  test("with no % in the snapshot the live line stays hidden", async ({ page }) => {
     await page.route(isFirst, (r) => {
       const report = structuredClone(fixture);
       report.totals.pctReal = { ...report.totals.pctReal, value: null } as unknown as typeof report.totals.pctReal;
-      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(report) });
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(report) });
     });
-    await page.goto('/');
-    await expect(page.getByTestId('app-value')).not.toHaveText(/Asking/);
-    const live = page.getByTestId('tide-now');
-    await expect(live).toHaveAttribute('data-state', 'wait');
+    await page.goto("/");
+    await expect(page.getByTestId("app-value")).not.toHaveText(/Asking/);
+    const live = page.getByTestId("tide-now");
+    await expect(live).toHaveAttribute("data-state", "wait");
     await expect(live).toBeHidden();
-    expect(await page.getByTestId('s11').innerText()).not.toMatch(/\d\s*%/);
+    expect(await page.getByTestId("s11").innerText()).not.toMatch(/\d\s*%/);
   });
 
-  test('a partial snapshot leaves the live line hidden until every quote is in', async ({ page }) => {
-    await mockLanding(page, 'partial');
+  test("a partial snapshot leaves the live line hidden until every quote is in", async ({ page }) => {
+    await mockLanding(page, "partial");
     const held: Route[] = [];
     await page.route(isPoll, (r) => void held.push(r));
-    await page.goto('/');
+    await page.goto("/");
     const total = fixture.progress.rowsToQuote;
-    await expect(page.getByTestId('peek')).toContainText(`${total - PENDING_ROWS} of ${total} quotes in`);
-    await expect(page.getByTestId('tide-now')).toHaveAttribute('data-state', 'wait');
-    await expect(page.getByTestId('tide-now')).toBeHidden();
+    await expect(page.getByTestId("peek")).toContainText(`${total - PENDING_ROWS} of ${total} quotes in`);
+    await expect(page.getByTestId("tide-now")).toHaveAttribute("data-state", "wait");
+    await expect(page.getByTestId("tide-now")).toBeHidden();
     await expect.poll(() => held.length).toBeGreaterThan(0);
     await page.unroute(isPoll);
     for (const r of held) await r.fallback();
-    await expect(page.getByTestId('tide-now')).toHaveText(LIVE_LINE);
+    await expect(page.getByTestId("tide-now")).toHaveText(LIVE_LINE);
   });
 
-  test('reduced motion: the word is at rest from the start, also after scrolling to the footer', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test("reduced motion: the word is at rest from the start, also after scrolling to the footer", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await mockLanding(page);
-    await page.goto('/');
+    await page.goto("/");
     await page.mouse.move(100, 100);
     await page.mouse.wheel(0, 60);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await waitForLine(page);
-    const foot = page.getByTestId('s11');
-    await expect(foot).not.toHaveAttribute('data-rw', /.*/);
-    for (const sel of ['.sg-wl-ink', '.sg-wl-glass']) await expect(page.locator(sel)).toHaveCSS('translate', 'none');
+    const foot = page.getByTestId("s11");
+    await expect(foot).not.toHaveAttribute("data-rw", /.*/);
+    for (const sel of [".sg-wl-ink", ".sg-wl-glass"]) await expect(page.locator(sel)).toHaveCSS("translate", "none");
     expect(await foot.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   });
 
-  test('with motion, both copies rise together from 40% (30% on phones) over 1000 ms when the footer top passes 90% of the viewport; the water does not move', async ({
+  test("with motion, both copies rise together from 40% (30% on phones) over 1000 ms when the footer top passes 90% of the viewport; the water does not move", async ({
     page,
     errors,
   }, testInfo) => {
-    const phone = testInfo.project.name === 'mobile';
+    const phone = testInfo.project.name === "mobile";
     const s = SIZES[phone ? 390 : 1440];
     const from = phone ? 0.3 : 0.4;
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await mockLanding(page);
-    await page.goto('/');
+    await page.goto("/");
     await waitForLine(page);
     await settled(page);
     await page.mouse.move(100, 100);
     await page.mouse.wheel(0, 60);
-    const foot = page.getByTestId('s11');
-    await expect(foot).toHaveAttribute('data-rw', 'wait');
+    const foot = page.getByTestId("s11");
+    await expect(foot).toHaveAttribute("data-rw", "wait");
     // Armed: both copies sit 40% (30%) of the line box lower in their clips; the water band is where it rests.
     const placeFootTop = (share: number) =>
       page.evaluate((share) => {
-        const f = document.querySelector('footer')!;
+        const f = document.querySelector("footer")!;
         window.scrollTo(0, f.getBoundingClientRect().top + window.scrollY - window.innerHeight * share);
         return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       }, share);
     await placeFootTop(0.95);
     const armed = await geometry(page);
-    expect(armed.inkBox.top - armed.clip.top, 'armed: lower by the rise').toBeCloseTo(s.top + s.font * from, 0);
-    expect(armed.glassBox.top - armed.inkBox.top, 'armed: still joined').toBeCloseTo(0, 0);
+    expect(armed.inkBox.top - armed.clip.top, "armed: lower by the rise").toBeCloseTo(s.top + s.font * from, 0);
+    expect(armed.glassBox.top - armed.inkBox.top, "armed: still joined").toBeCloseTo(0, 0);
     // Below the 90% line it waits (checked before the 400 ms safety net).
-    await expect(foot).toHaveAttribute('data-rw', 'wait');
+    await expect(foot).toHaveAttribute("data-rw", "wait");
     await placeFootTop(0.85);
-    await expect(foot).toHaveAttribute('data-rw', 'in');
+    await expect(foot).toHaveAttribute("data-rw", "in");
     const anim = await page.evaluate(() => {
       const one = (sel: string) => {
         const a = document.querySelector(sel)!.getAnimations()[0] as CSSAnimation | undefined;
         if (!a) return null;
         const k = (a.effect as KeyframeEffect).getKeyframes()[0]!;
-        return { name: a.animationName, start: a.startTime, duration: a.effect!.getTiming().duration, easing: k.easing, translate: k.translate };
+        return {
+          name: a.animationName,
+          start: a.startTime,
+          duration: a.effect!.getTiming().duration,
+          easing: k.easing,
+          translate: k.translate,
+        };
       };
-      return { ink: one('.sg-wl-ink'), glass: one('.sg-wl-glass'), water: document.querySelector('.sg-wl-water')!.getAnimations({ subtree: false }).length };
+      return {
+        ink: one(".sg-wl-ink"),
+        glass: one(".sg-wl-glass"),
+        water: document.querySelector(".sg-wl-water")!.getAnimations({ subtree: false }).length,
+      };
     });
-    for (const k of ['ink', 'glass'] as const) {
-      expect(anim[k], k).toMatchObject({ name: 'sg-word', duration: 1000, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', translate: `0px ${from * 100}%` });
+    for (const k of ["ink", "glass"] as const) {
+      expect(anim[k], k).toMatchObject({
+        name: "sg-word",
+        duration: 1000,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        translate: `0px ${from * 100}%`,
+      });
     }
-    expect(anim.glass!.start, 'together').toBe(anim.ink!.start);
-    expect(anim.water, 'the water band does not move').toBe(0);
+    expect(anim.glass!.start, "together").toBe(anim.ink!.start);
+    expect(anim.water, "the water band does not move").toBe(0);
     // While it rises the two copies stay joined, and the water band stays put.
     for (let i = 0; i < 4; i++) {
       const g = await geometry(page);
@@ -491,38 +594,51 @@ test.describe('landing footer: F1 Waterline', () => {
     }
     await settled(page);
     const rest = await geometry(page);
-    expect(rest.inkBox.top - rest.clip.top, 'at rest').toBeCloseTo(s.top, 0);
+    expect(rest.inkBox.top - rest.clip.top, "at rest").toBeCloseTo(s.top, 0);
     expect(rest.water.top).toBeCloseTo(armed.water.top, 1);
-    for (const sel of ['.sg-wl-ink', '.sg-wl-glass']) expect(await page.locator(sel).evaluate((el) => el.getAnimations().length)).toBe(0);
+    for (const sel of [".sg-wl-ink", ".sg-wl-glass"])
+      expect(await page.locator(sel).evaluate((el) => el.getAnimations().length)).toBe(0);
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test.describe('without JavaScript', () => {
+  test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
-    test('the footer is at rest and complete: links, the word joined at the waterline, the credits; no live line and none of the old parts', async ({ page }, testInfo) => {
-      const widths: Width[] = testInfo.project.name === 'mobile' ? [390] : [1440, 1024, 768];
+    test("the footer is at rest and complete: links, the word joined at the waterline, the credits; no live line and none of the old parts", async ({
+      page,
+    }, testInfo) => {
+      const widths: Width[] = testInfo.project.name === "mobile" ? [390] : [1440, 1024, 768];
       for (const width of widths) {
         const at = `${width} without JavaScript`;
         await page.setViewportSize({ width, height: 900 });
-        await page.goto('/');
-        const foot = page.getByTestId('s11');
+        await page.goto("/");
+        const foot = page.getByTestId("s11");
         await foot.scrollIntoViewIfNeeded();
-        await expect(foot, at).not.toHaveAttribute('data-rw', /.*/);
-        await expect(page.locator('html'), at).not.toHaveClass(/lt-motion/);
-        const live = page.getByTestId('tide-now');
-        await expect(live, at).toHaveCSS('display', 'none');
+        await expect(foot, at).not.toHaveAttribute("data-rw", /.*/);
+        await expect(page.locator("html"), at).not.toHaveClass(/lt-motion/);
+        const live = page.getByTestId("tide-now");
+        await expect(live, at).toHaveCSS("display", "none");
         await expect(live, at).toBeHidden();
-        expect(await foot.innerText(), at).not.toContain('Low tide now');
-        await expect(foot.getByRole('navigation', { name: 'Footer' }).getByRole('link'), at).toHaveText([...PRODUCT, ...LEARN]);
-        for (const l of await foot.getByRole('link').all()) await expect(l, at).toBeVisible();
-        await expect(page.locator('.sg-wl-ink'), at).toBeVisible();
-        for (const sel of ['.sg-wl-ink', '.sg-wl-glass']) await expect(page.locator(sel), at).toHaveCSS('translate', 'none');
+        expect(await foot.innerText(), at).not.toContain("Low tide now");
+        await expect(foot.getByRole("navigation", { name: "Footer" }).getByRole("link"), at).toHaveText([
+          ...PRODUCT,
+          ...LEARN,
+        ]);
+        for (const l of await foot.getByRole("link").all()) await expect(l, at).toBeVisible();
+        await expect(page.locator(".sg-wl-ink"), at).toBeVisible();
+        for (const sel of [".sg-wl-ink", ".sg-wl-glass"])
+          await expect(page.locator(sel), at).toHaveCSS("translate", "none");
         await expectWaterline(page, width, at);
-        await expect(page.locator('.sg-wl-credits'), at).toBeVisible();
-        await expect(page.locator('.sg-wl-credits').getByRole('link', { name: 'CoinGecko API' }), at).toHaveAttribute('href', COINGECKO_API_URL);
-        await expect(page.locator('.sg-wl-credits'), at).toContainText('Estimates only. Not advice.');
-        await expect(foot.locator('.sg-lockup, .sg-foot-h, .sg-foot-brand, .sg-foot-word'), at).toHaveCount(0);
-        const { scroll, vw } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));
+        await expect(page.locator(".sg-wl-credits"), at).toBeVisible();
+        await expect(page.locator(".sg-wl-credits").getByRole("link", { name: "CoinGecko API" }), at).toHaveAttribute(
+          "href",
+          COINGECKO_API_URL,
+        );
+        await expect(page.locator(".sg-wl-credits"), at).toContainText("Estimates only. Not advice.");
+        await expect(foot.locator(".sg-lockup, .sg-foot-h, .sg-foot-brand, .sg-foot-word"), at).toHaveCount(0);
+        const { scroll, vw } = await page.evaluate(() => ({
+          scroll: document.documentElement.scrollWidth,
+          vw: document.documentElement.clientWidth,
+        }));
         expect(scroll, `${at}: sideways scroll`).toBeLessThanOrEqual(vw);
       }
     });

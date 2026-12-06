@@ -74,25 +74,44 @@ export function ReviewSellSheet({
   const feeRows: [string, string][] = !inQuote
     ? []
     : [
-        ["Pool fees, inside the quote", !whole ? "Included" : inQuote.poolUsd.value === null ? NOT_AVAILABLE : `About ${formatUsd(inQuote.poolUsd.value)}`],
+        [
+          "Pool fees, inside the quote",
+          !whole
+            ? "Included"
+            : inQuote.poolUsd.value === null
+              ? NOT_AVAILABLE
+              : `About ${formatUsd(inQuote.poolUsd.value)}`,
+        ],
         ...(transferBps === null || transferBps > 0
           ? ([
               [
                 "Transfer fee, inside the quote",
-                !whole ? "Included" : inQuote.transferUsd.value === null ? NOT_AVAILABLE : `About ${formatUsd(inQuote.transferUsd.value)}`,
+                !whole
+                  ? "Included"
+                  : inQuote.transferUsd.value === null
+                    ? NOT_AVAILABLE
+                    : `About ${formatUsd(inQuote.transferUsd.value)}`,
               ],
             ] as [string, string][])
           : []),
       ];
   const feeWords = networkFeeWords(fee, networkFeeUsd);
-  const routeWords = review.route ? `Jupiter · ${stepsWords(review.route)}` : legs ? `Jupiter · ${legs} ${legs === 1 ? "step" : "steps"}` : "Jupiter";
+  const routeWords = review.route
+    ? `Jupiter · ${stepsWords(review.route)}`
+    : legs
+      ? `Jupiter · ${legs} ${legs === 1 ? "step" : "steps"}`
+      : "Jupiter";
   const above: [string, string][] = [
     ["You sell", `${formatRawAmount(review.sizeRaw, review.decimals)} ${review.token.symbol}`],
     ["You get about", `${formatUsd(review.receivedUsd)}${outSymbol}`],
     [atLeastLabel(review.minReceived), atLeast === null ? NOT_AVAILABLE : `${formatUsd(atLeast)}${outSymbol}`],
     ["On screen value", formatUsd(review.onScreenUsd)],
   ];
-  const below: [string, string][] = [...feeRows, ["Network fee", feeWords === null ? NOT_AVAILABLE : capitalise(feeWords)], ["Lowtide fee", "None"]];
+  const below: [string, string][] = [
+    ...feeRows,
+    ["Network fee", feeWords === null ? NOT_AVAILABLE : capitalise(feeWords)],
+    ["Lowtide fee", "None"],
+  ];
   return (
     <Sheet open={open} onClose={onClose} title="Review sell" testId="review-sell">
       <div className="flex flex-col">
@@ -117,9 +136,14 @@ export function ReviewSellSheet({
         <Rows rows={below} />
       </div>
       <p className="text-footnote text-fg-2">
-        Plus any priority fee your wallet adds. <span className="whitespace-nowrap">Jupiter quote · {formatUtc(review.at)}</span>
+        Plus any priority fee your wallet adds.{" "}
+        <span className="whitespace-nowrap">Jupiter quote · {formatUtc(review.at)}</span>
       </p>
-      <ProtectList columns yes={["Show you this quote", "Open the same sale on Jupiter"]} no={["Ask you to sign", "Move your tokens"]} />
+      <ProtectList
+        columns
+        yes={["Show you this quote", "Open the same sale on Jupiter"]}
+        no={["Ask you to sign", "Move your tokens"]}
+      />
       {mode === "example" ? (
         <p className="rounded-tile bg-surface-1 p-4 text-center text-callout text-fg-2" data-testid="sell-example">
           This is the example basket, so there is nothing to sell here.
@@ -136,7 +160,10 @@ function Rows({ rows, first = false }: { rows: [string, string][]; first?: boole
   return (
     <dl className="flex flex-col">
       {rows.map(([k, v], i) => (
-        <div key={k} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 ${i || !first ? "border-t border-hairline" : ""}`}>
+        <div
+          key={k}
+          className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 ${i || !first ? "border-t border-hairline" : ""}`}
+        >
           <dt className="flex min-h-10 items-center py-2 text-callout text-fg-2">{k}</dt>
           <dd className="text-right text-callout font-semibold text-fg-1" data-row={k}>
             {v}
@@ -163,7 +190,9 @@ function SellOnJupiter({ review }: { review: SellReview }) {
         Sell on Jupiter
         <Icon name="external" size={20} strokeWidth={2} />
       </a>
-      <p className="text-center text-footnote text-fg-2">Opens Jupiter in a new tab with this amount. You sign there, in your own wallet.</p>
+      <p className="text-center text-footnote text-fg-2">
+        Opens Jupiter in a new tab with this amount. You sign there, in your own wallet.
+      </p>
     </div>
   );
 }

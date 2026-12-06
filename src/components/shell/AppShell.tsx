@@ -22,10 +22,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const address = params.address && isWalletAddress(params.address) ? params.address : inView;
   return (
     <SourceHealthProvider>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-fg-1 focus:px-4 focus:py-2 focus:text-on-light">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-fg-1 focus:px-4 focus:py-2 focus:text-on-light"
+      >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-sidebar flex-col gap-8 border-r border-hairline bg-bg px-4 py-6 lg:flex" aria-label="Sidebar">
+      <aside
+        className="fixed inset-y-0 left-0 z-20 hidden w-sidebar flex-col gap-8 border-r border-hairline bg-bg px-4 py-6 lg:flex"
+        aria-label="Sidebar"
+      >
         <Link to="/" className="px-3" aria-label="Lowtide home">
           <Logo lazy />
         </Link>
@@ -38,7 +44,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="app-page lg:pl-sidebar">
-        <main id="main" className="app-main mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 lg:px-8 lg:pt-6">
+        <main
+          id="main"
+          className="app-main mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 lg:px-8 lg:pt-6"
+        >
           {children}
         </main>
         <AppearanceRow />

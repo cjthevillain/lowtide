@@ -10,7 +10,15 @@ import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { healthWords } from "@/components/SourceHealthBanner";
 import { formatAgo } from "@/lib/format";
-import { sourceMeta, sourcePill, sourcesModel, usedForSentence, worstRowFreshness, type SourceRow, type SourcesInput } from "../data/sources";
+import {
+  sourceMeta,
+  sourcePill,
+  sourcesModel,
+  usedForSentence,
+  worstRowFreshness,
+  type SourceRow,
+  type SourcesInput,
+} from "../data/sources";
 import { useNow } from "../ui/motion";
 import { Sheet } from "../ui/Sheet";
 import { Pill } from "../ui/primitives";
@@ -36,10 +44,19 @@ export function SourcesSheet({
   const refresh = model.example?.recordedAt ? undefined : onRefresh;
   const stale = now > 0 && worstRowFreshness(model.rows, now) === "stale";
   return (
-    <Sheet open={open} onClose={onClose} title="Where this data came from" sub="What fed this screen, and how fresh it is." testId="sources" wide>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Where this data came from"
+      sub="What fed this screen, and how fresh it is."
+      testId="sources"
+      wide
+    >
       {model.example ? (
         <p className="flex items-center gap-2 text-footnote text-fg-2" data-testid="sources-example">
-          <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-surface-3 px-2 font-semibold text-fg-1">Example</span>
+          <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-surface-3 px-2 font-semibold text-fg-1">
+            Example
+          </span>
           <span>{model.example.label}</span>
         </p>
       ) : null}
@@ -91,9 +108,7 @@ function SourceTile({ row, now, onRetry }: { row: SourceRow; now: number; onRetr
   return (
     <li className="flex flex-col gap-2 rounded-tile bg-surface-1 p-4" data-testid={`source-${row.source}`}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-body font-semibold text-fg-1">
-          {SOURCE_LABEL[row.source]}
-        </h3>
+        <h3 className="text-body font-semibold text-fg-1">{SOURCE_LABEL[row.source]}</h3>
         <Pill tone={pill.tone} data-testid="source-pill">
           {pill.text}
         </Pill>
@@ -102,7 +117,10 @@ function SourceTile({ row, now, onRetry }: { row: SourceRow; now: number; onRetr
         {sourceMeta(row, now)}
       </p>
       {problem ? (
-        <div className={`flex items-center gap-2 rounded-tile py-1 pl-3 pr-1 ${PROBLEM_TONE[problem.status === "slow" ? "warn" : "down"]}`} data-testid="source-problem">
+        <div
+          className={`flex items-center gap-2 rounded-tile py-1 pl-3 pr-1 ${PROBLEM_TONE[problem.status === "slow" ? "warn" : "down"]}`}
+          data-testid="source-problem"
+        >
           <span aria-hidden className="size-1.5 shrink-0 rounded-pill bg-current" />
           <p className="flex-1 py-1 text-footnote">{healthWords(problem, now)}</p>
           {onRetry && !keyProblem ? (
@@ -122,7 +140,10 @@ function SourceTile({ row, now, onRetry }: { row: SourceRow; now: number; onRetr
           <div className="hidden flex-wrap items-center gap-1 lg:flex" data-testid="source-chips">
             <span className="mr-1 text-footnote text-fg-3">Used here for</span>
             {row.usedFor.map((item) => (
-              <span key={item} className="inline-flex h-6 items-center rounded-pill bg-surface-3 px-2 text-footnote text-fg-2">
+              <span
+                key={item}
+                className="inline-flex h-6 items-center rounded-pill bg-surface-3 px-2 text-footnote text-fg-2"
+              >
                 {item}
               </span>
             ))}

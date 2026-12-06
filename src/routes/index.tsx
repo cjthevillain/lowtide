@@ -40,7 +40,10 @@ export const Route = createFileRoute("/")({
         { name: "twitter:image", content: image },
         { name: "twitter:image:alt", content: CARD_ALT },
       ],
-      links: [{ rel: "canonical", href: `${origin}/` }, { rel: "stylesheet", href: seaCss }],
+      links: [
+        { rel: "canonical", href: `${origin}/` },
+        { rel: "stylesheet", href: seaCss },
+      ],
       scripts: [{ children: MOTION_HEAD_SCRIPT }],
     };
   },

@@ -13,7 +13,10 @@ export function useMountedOnce(open: boolean): boolean {
 
 /** Run `fn` when the browser is idle (or after a short wait where there is no idle callback). */
 export function whenIdle(fn: () => void): () => void {
-  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
   if (w.requestIdleCallback) {
     const id = w.requestIdleCallback(fn, { timeout: 3000 });
     return () => w.cancelIdleCallback?.(id);
@@ -26,7 +29,9 @@ export function whenIdle(fn: () => void): () => void {
  * A component whose code loads on first use, with `preload()` to start loading it early. Once loaded it renders
  * straight away (no Suspense fallback flash), as if it had been imported normally.
  */
-export function preloadable<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> & { preload: () => Promise<unknown> } {
+export function preloadable<P extends object>(
+  load: () => Promise<ComponentType<P>>,
+): ComponentType<P> & { preload: () => Promise<unknown> } {
   let loaded: ComponentType<P> | null = null;
   let pending: Promise<ComponentType<P>> | null = null;
   const preload = () =>

@@ -14,13 +14,22 @@ export function WhatWeSeeCard({ report, layout }: { report: WalletReport; layout
   const dot = (t: SeeTone) => <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-pill ${DOT[t]}`} />;
   if (layout === "phone") {
     return (
-      <section aria-labelledby="wws-h" className="flex flex-col rounded-card bg-surface-1 px-5 pb-2 pt-5" data-testid="what-we-see">
+      <section
+        aria-labelledby="wws-h"
+        className="flex flex-col rounded-card bg-surface-1 px-5 pb-2 pt-5"
+        data-testid="what-we-see"
+      >
         <h2 id="wws-h" className="text-body font-medium text-fg-1">
           What we see
         </h2>
         <ul>
           {sentences.map((s, i) => (
-            <li key={s.key} className={`flex items-start gap-3 py-3.5 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`} data-testid="see-line" data-tone={s.tone}>
+            <li
+              key={s.key}
+              className={`flex items-start gap-3 py-3.5 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}
+              data-testid="see-line"
+              data-tone={s.tone}
+            >
               {dot(s.tone)}
               <span>{s.text}</span>
             </li>

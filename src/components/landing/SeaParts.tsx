@@ -74,7 +74,19 @@ function drawCount(el: HTMLElement, t: CountText) {
  * moves, and screen readers get the final value. The moving number is written straight into its element frame by
  * frame (no re-render per frame); at the end React prints the final value again.
  */
-export function Count({ value, format, duration = 1100, observe = "half", end = false }: { value: number; format: (v: number) => CountText; duration?: number; observe?: ObserverKey; end?: boolean }) {
+export function Count({
+  value,
+  format,
+  duration = 1100,
+  observe = "half",
+  end = false,
+}: {
+  value: number;
+  format: (v: number) => CountText;
+  duration?: number;
+  observe?: ObserverKey;
+  end?: boolean;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef<HTMLSpanElement>(null);
   const [phase, finish] = useArmed(ref, observe);
@@ -126,12 +138,25 @@ const C = 37.7; // circumference of the r 6 ring
 /** The pill icons: ring with a tick, ring filled to the number, empty ring, slashed ring, a turning arc, a "!" ring. */
 export function PillIcon({ facts, size = 16 }: { facts: Pick<PillFacts, "status" | "pct">; size?: number }) {
   const { status, pct } = facts;
-  const common = { width: size, height: size, viewBox: "0 0 16 16", "aria-hidden": true, className: "sg-pill-ic" } as const;
+  const common = {
+    width: size,
+    height: size,
+    viewBox: "0 0 16 16",
+    "aria-hidden": true,
+    className: "sg-pill-ic",
+  } as const;
   if (status === "sells_in_full")
     return (
       <svg {...common}>
         <circle cx="8" cy="8" r="6" fill="none" stroke="var(--ring)" strokeWidth="2.5" />
-        <path d="M5.2 8.2l1.9 1.9 3.7-3.9" fill="none" stroke="var(--ring)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M5.2 8.2l1.9 1.9 3.7-3.9"
+          fill="none"
+          stroke="var(--ring)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   if (status === "price_slips")
@@ -139,7 +164,16 @@ export function PillIcon({ facts, size = 16 }: { facts: Pick<PillFacts, "status"
       <svg {...common}>
         <circle cx="8" cy="8" r="6" fill="none" stroke="var(--bd)" strokeWidth="2.5" />
         {pct === null ? null : (
-          <circle cx="8" cy="8" r="6" transform="rotate(-90 8 8)" fill="none" stroke="var(--ring)" strokeWidth="2.5" strokeDasharray={`${((C * Math.max(0, Math.min(100, pct))) / 100).toFixed(2)} ${C}`} />
+          <circle
+            cx="8"
+            cy="8"
+            r="6"
+            transform="rotate(-90 8 8)"
+            fill="none"
+            stroke="var(--ring)"
+            strokeWidth="2.5"
+            strokeDasharray={`${((C * Math.max(0, Math.min(100, pct))) / 100).toFixed(2)} ${C}`}
+          />
         )}
       </svg>
     );
@@ -162,7 +196,17 @@ export function PillIcon({ facts, size = 16 }: { facts: Pick<PillFacts, "status"
     return (
       <svg {...common}>
         <circle cx="8" cy="8" r="6" fill="none" stroke="var(--bd)" strokeWidth="2.5" />
-        <circle cx="8" cy="8" r="6" transform="rotate(-90 8 8)" fill="none" stroke="var(--ring)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={`9.4 ${C}`} />
+        <circle
+          cx="8"
+          cy="8"
+          r="6"
+          transform="rotate(-90 8 8)"
+          fill="none"
+          stroke="var(--ring)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray={`9.4 ${C}`}
+        />
       </svg>
     );
   // no buyers, not available, not checked: the empty ring
@@ -193,15 +237,47 @@ const TRACK = CIRC * 0.75; // 108.4: an open arc of 270 degrees
  * The open-arc gauge from the app's summary card: track 108.4 of 144.5, rotated 135 degrees, filled to the % real.
  * The whole number sits inside; an unknown value draws the track only, with a dash.
  */
-export function ArcGauge({ pct, about = false, size = 56, stroke = 5, className = "" }: { pct: number | null; about?: boolean; size?: number; stroke?: number; className?: string }) {
+export function ArcGauge({
+  pct,
+  about = false,
+  size = 56,
+  stroke = 5,
+  className = "",
+}: {
+  pct: number | null;
+  about?: boolean;
+  size?: number;
+  stroke?: number;
+  className?: string;
+}) {
   const w = (stroke * 56) / size;
   const v = pct === null ? 0 : Math.max(0, Math.min(100, pct));
   return (
     <span className={`sg-gauge ${className}`} style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true">
-        <circle cx="28" cy="28" r={R} transform="rotate(135 28 28)" fill="none" stroke="var(--g-track)" strokeWidth={w} strokeLinecap="round" strokeDasharray={`${TRACK.toFixed(1)} ${CIRC.toFixed(1)}`} />
+        <circle
+          cx="28"
+          cy="28"
+          r={R}
+          transform="rotate(135 28 28)"
+          fill="none"
+          stroke="var(--g-track)"
+          strokeWidth={w}
+          strokeLinecap="round"
+          strokeDasharray={`${TRACK.toFixed(1)} ${CIRC.toFixed(1)}`}
+        />
         {pct === null || v === 0 ? null : (
-          <circle cx="28" cy="28" r={R} transform="rotate(135 28 28)" fill="none" stroke="var(--g-value)" strokeWidth={w} strokeLinecap="round" strokeDasharray={`${((TRACK * v) / 100).toFixed(2)} ${CIRC.toFixed(1)}`} />
+          <circle
+            cx="28"
+            cy="28"
+            r={R}
+            transform="rotate(135 28 28)"
+            fill="none"
+            stroke="var(--g-value)"
+            strokeWidth={w}
+            strokeLinecap="round"
+            strokeDasharray={`${((TRACK * v) / 100).toFixed(2)} ${CIRC.toFixed(1)}`}
+          />
         )}
       </svg>
       <span className="sg-gauge-n" aria-hidden="true">
@@ -212,17 +288,30 @@ export function ArcGauge({ pct, about = false, size = 56, stroke = 5, className 
 }
 
 /** "81% real", "≈100% real" or "Not available". */
-export const pctRealWords = (pct: number | null, about = false) => (pct === null ? NOT_AVAILABLE : `${about ? "≈" : ""}${wholePct(pct)}% real`);
+export const pctRealWords = (pct: number | null, about = false) =>
+  pct === null ? NOT_AVAILABLE : `${about ? "≈" : ""}${wholePct(pct)}% real`;
 
 // ---------------------------------------------------------------- logos
 
 /** A token logo from its public image URL, or its first letter when there is none (or it fails to load). */
-export function Logo({ token, size = 28, className = "" }: { token: Pick<TokenRef, "logoUrl" | "symbol"> | null; size?: number; className?: string }) {
+export function Logo({
+  token,
+  size = 28,
+  className = "",
+}: {
+  token: Pick<TokenRef, "logoUrl" | "symbol"> | null;
+  size?: number;
+  className?: string;
+}) {
   const [failed, setFailed] = useState(false);
   const style = { width: size, height: size };
   if (!token?.logoUrl || failed) {
     return (
-      <span aria-hidden="true" className={`sg-logo sg-logo-letter ${className}`} style={{ ...style, fontSize: Math.round(size * 0.42) }}>
+      <span
+        aria-hidden="true"
+        className={`sg-logo sg-logo-letter ${className}`}
+        style={{ ...style, fontSize: Math.round(size * 0.42) }}
+      >
         {token?.symbol.trim().charAt(0).toUpperCase() || ""}
       </span>
     );
@@ -257,13 +346,20 @@ const WORD_PATHS: [number, string][] = [
   [392.2, "M-2 -131a11.5 11.5 0 1 0 23 0a11.5 11.5 0 1 0 -23 0Z"],
   [435.2, "M0 -50a52 52 0 1 0 104 0a52 52 0 1 0 -104 0ZM17 -50a35 35 0 1 1 70 0a35 35 0 1 1 -70 0Z"],
   [435.2, "M85 -144H104V0H85Z"],
-  [560.2, "M96.44 -23A52 52 0 1 1 103.12 -40.5H18.31A35 35 0 0 0 74.27 -23ZM18.31 -59.5H85.69A35 35 0 0 0 18.31 -59.5Z"],
+  [
+    560.2,
+    "M96.44 -23A52 52 0 1 1 103.12 -40.5H18.31A35 35 0 0 0 74.27 -23ZM18.31 -59.5H85.69A35 35 0 0 0 18.31 -59.5Z",
+  ],
 ];
 
 export function SeaMark({ size = 22, className = "" }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" className={className}>
-      <path fill="var(--t1)" fillRule="evenodd" d="M42 256a214 214 0 1 0 428 0a214 214 0 1 0 -428 0ZM82 256a174 174 0 1 1 348 0a174 174 0 1 1 -348 0Z" />
+      <path
+        fill="var(--t1)"
+        fillRule="evenodd"
+        d="M42 256a214 214 0 1 0 428 0a214 214 0 1 0 -428 0ZM82 256a174 174 0 1 1 348 0a174 174 0 1 1 -348 0Z"
+      />
       <path fill="var(--water)" d="M96.31 330H415.69A176 176 0 0 1 96.31 330Z" />
     </svg>
   );
@@ -275,9 +371,25 @@ export function SeaMark({ size = 22, className = "" }: { size?: number; classNam
  * The keyframes are in sea.css, armed by html.lt-motion; the last frame is the static lockup. The water is then a
  * rectangle cut by the inner circle, which draws the same shape as the static path.
  */
-export function SeaLockup({ width = 112, title = "Lowtide", intro = false }: { width?: number; title?: string; intro?: boolean }) {
+export function SeaLockup({
+  width = 112,
+  title = "Lowtide",
+  intro = false,
+}: {
+  width?: number;
+  title?: string;
+  intro?: boolean;
+}) {
   return (
-    <svg className={intro ? "sg-lockup sg-lv" : "sg-lockup"} viewBox="0 0 561 160" width={width} height={(width * 160) / 561} role="img" aria-label={title} focusable="false">
+    <svg
+      className={intro ? "sg-lockup sg-lv" : "sg-lockup"}
+      viewBox="0 0 561 160"
+      width={width}
+      height={(width * 160) / 561}
+      role="img"
+      aria-label={title}
+      focusable="false"
+    >
       {intro ? (
         <defs>
           <clipPath id="sg-lv-c">
@@ -288,7 +400,11 @@ export function SeaLockup({ width = 112, title = "Lowtide", intro = false }: { w
       <g transform="translate(0 16) scale(0.25)">
         <g className="lv-mark">
           <g className="lv-appear">
-            <path fill="var(--t1)" fillRule="evenodd" d="M42 256a214 214 0 1 0 428 0a214 214 0 1 0 -428 0ZM82 256a174 174 0 1 1 348 0a174 174 0 1 1 -348 0Z" />
+            <path
+              fill="var(--t1)"
+              fillRule="evenodd"
+              d="M42 256a214 214 0 1 0 428 0a214 214 0 1 0 -428 0ZM82 256a174 174 0 1 1 348 0a174 174 0 1 1 -348 0Z"
+            />
             {intro ? (
               <g clipPath="url(#sg-lv-c)">
                 <rect className="lv-level" x="0" y="330" width="512" height="200" fill="var(--water)" />
@@ -314,7 +430,17 @@ export function SeaLockup({ width = 112, title = "Lowtide", intro = false }: { w
 
 export function ArrowIcon({ size = 16 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M3 8h10M9 4l4 4-4 4" />
     </svg>
   );
@@ -322,7 +448,18 @@ export function ArrowIcon({ size = 16 }: { size?: number }) {
 
 export function CheckIcon({ size = 18 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="sg-check">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="sg-check"
+    >
       <path d="M3.5 8.3l2.8 2.8 6.2-6.4" />
     </svg>
   );
@@ -333,7 +470,15 @@ export function CheckIcon({ size = 18 }: { size?: number }) {
  * While the hero peek drains (`drain`, 0 to 1), the If sold now part starts over the whole bar and shrinks back to its
  * size (a scale from the left, so only transform moves), which uncovers the losses growing from the right end.
  */
-export function GapBar({ weights, className = "", drain }: { weights: { kept: number; slips: number; noBuyers: number } | null; className?: string; drain?: number }) {
+export function GapBar({
+  weights,
+  className = "",
+  drain,
+}: {
+  weights: { kept: number; slips: number; noBuyers: number } | null;
+  className?: string;
+  drain?: number;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const [cover, setCover] = useState<number | null>(null);
   const draining = drain !== undefined;
@@ -347,7 +492,22 @@ export function GapBar({ weights, className = "", drain }: { weights: { kept: nu
   const k = draining && cover !== null ? 1 + (cover - 1) * (1 - drain) : null;
   return (
     <span className={`sg-bar ${className}`} aria-hidden="true" ref={ref}>
-      {weights.kept > 0 ? <i className="sg-bar-k" style={k === null ? { flexGrow: weights.kept } : { flexGrow: weights.kept, transform: `scaleX(${k})`, transformOrigin: "0 50%", position: "relative", zIndex: 1 }} /> : null}
+      {weights.kept > 0 ? (
+        <i
+          className="sg-bar-k"
+          style={
+            k === null
+              ? { flexGrow: weights.kept }
+              : {
+                  flexGrow: weights.kept,
+                  transform: `scaleX(${k})`,
+                  transformOrigin: "0 50%",
+                  position: "relative",
+                  zIndex: 1,
+                }
+          }
+        />
+      ) : null}
       {weights.slips > 0 ? <i className="sg-bar-s" style={{ flexGrow: weights.slips }} /> : null}
       {weights.noBuyers > 0 ? <i className="sg-bar-n" style={{ flexGrow: weights.noBuyers }} /> : null}
     </span>

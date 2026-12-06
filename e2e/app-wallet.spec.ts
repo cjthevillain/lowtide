@@ -2,388 +2,451 @@
  * Start screen and wallet report, phone and desktop. Every /api answer is a route mock with TEST DATA from
  * app-data.ts (built from the recorded example basket), an error body, a dropped connection or a request left open.
  */
-import type { Page } from '@playwright/test';
-import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { apiError, emptyReport, exampleReport, marketLists, nothingQuotedReport, partialReport, retotal, roundTrip, slowReport, staleReport, statesReport, tokenDetail, tokenInfo, walletReport } from './app-data';
-import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from './app-mock';
-import { acrossDesktopLine, framesSince, watchCountedNumbers } from './app-motion';
-import { formatUsd, formatUsdWhole, pctRealWhole } from '../src/lib/format';
-import type { WalletReport } from '../src/contracts';
-import { NO_SCRIPT_LINE } from '../src/components/landing/NoScript';
+import type { Page } from "@playwright/test";
+import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
+import {
+  apiError,
+  emptyReport,
+  exampleReport,
+  marketLists,
+  nothingQuotedReport,
+  partialReport,
+  retotal,
+  roundTrip,
+  slowReport,
+  staleReport,
+  statesReport,
+  tokenDetail,
+  tokenInfo,
+  walletReport,
+} from "./app-data";
+import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from "./app-mock";
+import { acrossDesktopLine, framesSince, watchCountedNumbers } from "./app-motion";
+import { formatUsd, formatUsdWhole, pctRealWhole } from "../src/lib/format";
+import type { WalletReport } from "../src/contracts";
+import { NO_SCRIPT_LINE } from "../src/components/landing/NoScript";
 
-const visible = (page: Page, testId: string) => page.getByTestId(testId).locator('visible=true').first();
+const visible = (page: Page, testId: string) => page.getByTestId(testId).locator("visible=true").first();
 const pctOf = (r: WalletReport) => `${pctRealWhole(r.totals.pctReal.value!)}%`;
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 
 /** The gap card's History option (desktop): the history body it keeps from the History card. */
 async function showHistory(page: Page) {
-  await page.getByTestId('gap-switch').getByRole('tab', { name: /^History/ }).click();
-  await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'history');
+  await page
+    .getByTestId("gap-switch")
+    .getByRole("tab", { name: /^History/ })
+    .click();
+  await expect(page.getByTestId("gap-card")).toHaveAttribute("data-view", "history");
 }
 
-test.describe('start', () => {
-  test('a bad address turns the field red and keeps Check off; a good one opens the report', async ({ page, errors }) => {
+test.describe("start", () => {
+  test("a bad address turns the field red and keeps Check off; a good one opens the report", async ({
+    page,
+    errors,
+  }) => {
     await mockWallet(page, TEST_WALLET, walletReport());
-    await page.goto('/w');
-    const field = page.getByRole('textbox', { name: 'Solana address' });
-    const go = page.getByRole('button', { name: 'Check wallet' });
+    await page.goto("/w");
+    const field = page.getByRole("textbox", { name: "Solana address" });
+    const go = page.getByRole("button", { name: "Check wallet" });
     await expect(go).toBeDisabled();
-    await field.fill('0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl');
-    await expect(page.getByRole('alert')).toHaveText(/That is not a Solana address/);
-    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await field.fill("0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl");
+    await expect(page.getByRole("alert")).toHaveText(/That is not a Solana address/);
+    await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(go).toBeDisabled();
     await expectNoSeriousA11y(page);
     await field.fill(TEST_WALLET);
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole("alert")).toHaveCount(0);
     await go.click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
-    await expect(visible(page, 'hero-value')).toBeVisible();
+    await expect(visible(page, "hero-value")).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('a token address pasted as a wallet opens Check with that token, from the field, a link or a token page (test data)', async ({ page, errors }) => {
-    const DELIA = mintOf('DELIA');
+  test("a token address pasted as a wallet opens Check with that token, from the field, a link or a token page (test data)", async ({
+    page,
+    errors,
+  }) => {
+    const DELIA = mintOf("DELIA");
     await mockWallet(page, DELIA, apiError.notAWallet);
-    await mockToken(page, mintOf('JUP'), apiError.notAWallet);
-    await mockTokenInfo(page, DELIA, tokenInfo('DELIA'));
+    await mockToken(page, mintOf("JUP"), apiError.notAWallet);
+    await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
     await mockMarketLists(page, marketLists());
-    const note = page.getByTestId('mint-note');
+    const note = page.getByTestId("mint-note");
     const onCheck = async () => {
       await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}$`));
-      await expect(page.getByTestId('token-info')).toBeVisible();
-      await expect(page.getByTestId('empty-state')).toHaveCount(0);
+      await expect(page.getByTestId("token-info")).toBeVisible();
+      await expect(page.getByTestId("empty-state")).toHaveCount(0);
       // On the redirected visit only: why this is Check, under the title, not announced.
       await expect(note).toHaveText("That's a token address, not a wallet, so here it is in Check.");
-      await expect(note).not.toHaveAttribute('role');
-      await expect(note).not.toHaveAttribute('aria-live');
+      await expect(note).not.toHaveAttribute("role");
+      await expect(note).not.toHaveAttribute("aria-live");
     };
     // Pasted in the field: Check replaces the wallet URL, so Back returns to the field.
-    await page.goto('/w');
-    await page.getByRole('textbox', { name: 'Solana address' }).fill(DELIA);
-    await page.getByRole('button', { name: 'Check wallet' }).click();
+    await page.goto("/w");
+    await page.getByRole("textbox", { name: "Solana address" }).fill(DELIA);
+    await page.getByRole("button", { name: "Check wallet" }).click();
     await onCheck();
     await page.goBack();
     await expect(page).toHaveURL(/\/w$/);
     // A wallet link to it, and a token page under it.
     await page.goto(`/w/${DELIA}`);
     await onCheck();
-    await page.goto(`/w/${DELIA}/t/${mintOf('JUP')}`);
+    await page.goto(`/w/${DELIA}/t/${mintOf("JUP")}`);
     await onCheck();
     await expectNoSeriousA11y(page);
     // The next check takes it away, and an ordinary visit to the same token never shows it.
     await mockCheck(page, (usd: number) => roundTrip(usd));
-    await page.getByTestId('review').click();
+    await page.getByTestId("review").click();
     await expect(page).toHaveURL(/usd=/);
     await expect(note).toHaveCount(0);
     await page.goto(`/check?mint=${DELIA}`);
-    await expect(page.getByTestId('token-info')).toBeVisible();
+    await expect(page.getByTestId("token-info")).toBeVisible();
     await expect(note).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
-  test('the mint note: an accent-tint row as wide as the column, the info icon in accent (test data)', async ({ page }, info) => {
-    const DELIA = mintOf('DELIA');
+  test("the mint note: an accent-tint row as wide as the column, the info icon in accent (test data)", async ({
+    page,
+  }, info) => {
+    const DELIA = mintOf("DELIA");
     await mockWallet(page, DELIA, apiError.notAWallet);
-    await mockTokenInfo(page, DELIA, tokenInfo('DELIA'));
+    await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
     await page.goto(`/w/${DELIA}`);
-    const note = page.getByTestId('mint-note');
+    const note = page.getByTestId("mint-note");
     await expect(note).toBeVisible();
     await expect(note).toHaveClass(/bg-accent-tint/);
-    await expect(note).toHaveCSS('font-size', '15px');
-    await expect(note.locator('svg')).toHaveClass(/text-accent/);
-    expect(await note.locator('svg').getAttribute('width')).toBe('20');
+    await expect(note).toHaveCSS("font-size", "15px");
+    await expect(note.locator("svg")).toHaveClass(/text-accent/);
+    expect(await note.locator("svg").getAttribute("width")).toBe("20");
     const n = (await note.boundingBox())!;
-    const col = (await page.getByRole('region', { name: 'Amount' }).boundingBox())!;
+    const col = (await page.getByRole("region", { name: "Amount" }).boundingBox())!;
     // Under the title, as wide as the column below it (the left column from 1024 px).
     expect(Math.round(n.width)).toBe(Math.round(col.width));
     expect(n.y + n.height).toBeLessThanOrEqual(col.y);
-    if (info.project.name === 'desktop') expect(n.width).toBeLessThanOrEqual(440);
+    if (info.project.name === "desktop") expect(n.width).toBeLessThanOrEqual(440);
   });
 
-  test('another address that is not a wallet (a token account) says so, with Check another wallet (test data)', async ({ page, errors }) => {
+  test("another address that is not a wallet (a token account) says so, with Check another wallet (test data)", async ({
+    page,
+    errors,
+  }) => {
     // TEST DATA: the test key answered as a token account.
     const account = TEST_WALLET;
     await mockWallet(page, account, apiError.notAWalletAccount);
     await page.goto(`/w/${account}`);
-    const state = page.getByTestId('empty-state');
-    await expect(state.getByRole('heading')).toHaveText("That's not a wallet address");
-    await expect(state).toContainText("It's a Solana address, but not one that holds tokens like a wallet. Check it and paste again.");
-    await expect(state.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    const state = page.getByTestId("empty-state");
+    await expect(state.getByRole("heading")).toHaveText("That's not a wallet address");
+    await expect(state).toContainText(
+      "It's a Solana address, but not one that holds tokens like a wallet. Check it and paste again.",
+    );
+    await expect(state.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/w/${account}$`));
     await expectNoSeriousA11y(page);
-    await state.getByRole('link', { name: 'Check another wallet' }).click();
+    await state.getByRole("link", { name: "Check another wallet" }).click();
     await expect(page).toHaveURL(/\/w$/);
     expect(errors).toEqual([]);
   });
 
-  test('the example link and the protect sheet', async ({ page }) => {
-    await page.goto('/w');
-    await expect(page.getByText('Read-only, no sign-up.')).toBeVisible();
+  test("the example link and the protect sheet", async ({ page }) => {
+    await page.goto("/w");
+    await expect(page.getByText("Read-only, no sign-up.")).toBeVisible();
     // The sample figure is dated research, labelled as such (not live data).
-    await expect(page.getByTestId('research-stat')).toContainText('Research, 2 Dec 2026 · 40 real wallets');
-    await expect(page.getByTestId('research-stat')).toContainText('the middle wallet was 26.5% real');
-    await page.getByRole('button', { name: 'How we protect you' }).click();
-    const sheet = page.getByRole('dialog', { name: 'How we protect you' });
-    await expect(sheet).toContainText('Ask you to sign anything');
-    await expect(sheet).not.toContainText('without your signature');
+    await expect(page.getByTestId("research-stat")).toContainText("Research, 2 Dec 2026 · 40 real wallets");
+    await expect(page.getByTestId("research-stat")).toContainText("the middle wallet was 26.5% real");
+    await page.getByRole("button", { name: "How we protect you" }).click();
+    const sheet = page.getByRole("dialog", { name: "How we protect you" });
+    await expect(sheet).toContainText("Ask you to sign anything");
+    await expect(sheet).not.toContainText("without your signature");
     await expectNoSeriousA11y(page);
-    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await sheet.getByRole("button", { name: "Got it" }).click();
     await expect(sheet).toBeHidden();
-    await page.getByRole('link', { name: 'Try an example basket' }).click();
+    await page.getByRole("link", { name: "Try an example basket" }).click();
     await expect(page).toHaveURL(/\/w\/example-basket$/);
   });
 });
 
-test.describe('wallet page without JavaScript', () => {
+test.describe("wallet page without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test('says the landing’s line in the landing’s look, in place of the loading words', async ({ page }) => {
+  test("says the landing’s line in the landing’s look, in place of the loading words", async ({ page }) => {
     await page.goto(`/w/${TEST_WALLET}`);
-    const line = page.getByTestId('report-noscript');
+    const line = page.getByTestId("report-noscript");
     await expect(line).toHaveText(NO_SCRIPT_LINE);
     await expect(line).toBeVisible();
-    for (const [prop, value] of [['font-size', '15px'], ['line-height', '22px'], ['font-weight', '400'], ['text-align', 'center']]) await expect(line).toHaveCSS(prop!, value!);
-    await expect(page.getByTestId('report-loading-words')).toBeHidden();
+    for (const [prop, value] of [
+      ["font-size", "15px"],
+      ["line-height", "22px"],
+      ["font-weight", "400"],
+      ["text-align", "center"],
+    ])
+      await expect(line).toHaveCSS(prop!, value!);
+    await expect(page.getByTestId("report-loading-words")).toBeHidden();
   });
 
-  test('shows the header, If sold now, the line and the credit; no skeleton cards that never fill', async ({ page }) => {
+  test("shows the header, If sold now, the line and the credit; no skeleton cards that never fill", async ({
+    page,
+  }) => {
     for (const [width, height] of [
       [390, 844],
       [1440, 900],
     ]) {
       await page.setViewportSize({ width: width!, height: height! });
       await page.goto(`/w/${TEST_WALLET}`);
-      await expect(page.getByTestId('report-noscript')).toBeVisible();
-      await expect(page.getByText('If sold now', { exact: true }).first()).toBeVisible();
-      for (const card of await page.getByTestId('skeleton-card').all()) await expect(card).toBeHidden();
-      await expect(page.locator('main .lt-skeleton:visible')).toHaveCount(0);
-      const credit = page.locator('main').getByTestId('attribution');
+      await expect(page.getByTestId("report-noscript")).toBeVisible();
+      await expect(page.getByText("If sold now", { exact: true }).first()).toBeVisible();
+      for (const card of await page.getByTestId("skeleton-card").all()) await expect(card).toBeHidden();
+      await expect(page.locator("main .lt-skeleton:visible")).toHaveCount(0);
+      const credit = page.locator("main").getByTestId("attribution");
       await expect(credit).toBeVisible();
-      await expect(credit).toContainText('Powered by CoinGecko API');
-      await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', /coingecko\.com/);
+      await expect(credit).toContainText("Powered by CoinGecko API");
+      await expect(credit.getByRole("link", { name: "CoinGecko API" })).toHaveAttribute("href", /coingecko\.com/);
     }
   });
 });
 
-test.describe('wallet report', () => {
-  test('shows the live totals, % real, the gap and the rows from the payload', async ({ page, errors }, info) => {
+test.describe("wallet report", () => {
+  test("shows the live totals, % real, the gap and the rows from the payload", async ({ page, errors }, info) => {
     const r = walletReport();
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
-    const summary = visible(page, 'summary');
-    await expect(summary.getByTestId('hero-value')).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
-    await expect(summary.getByTestId('on-screen-line')).toContainText(`On screen ${formatUsd(r.totals.onScreenUsd.value!)}`);
+    const summary = visible(page, "summary");
+    await expect(summary.getByTestId("hero-value")).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await expect(summary.getByTestId("on-screen-line")).toContainText(
+      `On screen ${formatUsd(r.totals.onScreenUsd.value!)}`,
+    );
     // The gap is a loss, written with a real minus sign.
-    await expect(summary.getByTestId('on-screen-line')).toContainText('−$');
+    await expect(summary.getByTestId("on-screen-line")).toContainText("−$");
     await expect(
       summary
-        .getByRole('img', { name: `${pctOf(r)} real` })
-        .locator('visible=true')
+        .getByRole("img", { name: `${pctOf(r)} real` })
+        .locator("visible=true")
         .first(),
     ).toBeVisible();
-    await expect(summary).toContainText('Price slips as you sell');
-    await expect(summary).toContainText('No buyers right now');
-    await expect(summary.getByTestId('fee-line')).toContainText('Network fee on top: under $0.01 per sale.');
-    await expect(visible(page, 'freshness')).toHaveAttribute('data-state', 'live');
-    await expect(visible(page, 'freshness')).toContainText('Live · updated');
-    await expect(page.getByTestId('example-label')).toHaveCount(0);
+    await expect(summary).toContainText("Price slips as you sell");
+    await expect(summary).toContainText("No buyers right now");
+    await expect(summary.getByTestId("fee-line")).toContainText("Network fee on top: under $0.01 per sale.");
+    await expect(visible(page, "freshness")).toHaveAttribute("data-state", "live");
+    await expect(visible(page, "freshness")).toContainText("Live · updated");
+    await expect(page.getByTestId("example-label")).toHaveCount(0);
 
-    const rows = page.getByTestId('holding-row').locator('visible=true');
-    if (info.project.name === 'mobile') {
+    const rows = page.getByTestId("holding-row").locator("visible=true");
+    if (info.project.name === "mobile") {
       // Phones show five rows and a link to the rest.
       await expect(rows).toHaveCount(5);
-      await expect(page.getByRole('link', { name: 'See all 6' })).toBeVisible();
+      await expect(page.getByRole("link", { name: "See all 6" })).toBeVisible();
     } else {
       await expect(rows).toHaveCount(6);
       // Under 3 checks the gap card opens on By token; its History option shows the latest values.
-      await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'token');
+      await expect(page.getByTestId("gap-card")).toHaveAttribute("data-view", "token");
       await showHistory(page);
-      await expect(page.getByTestId('history-card').getByTestId('history-values')).toBeVisible();
-      await expect(page.getByTestId('gap-switch')).toContainText('History · 1 check');
+      await expect(page.getByTestId("history-card").getByTestId("history-values")).toBeVisible();
+      await expect(page.getByTestId("gap-switch")).toContainText("History · 1 check");
     }
-    await expect(rows.first()).toContainText('Ted Crypto');
-    await expect(rows.first()).toContainText('No buyers');
-    await expect(page.getByTestId('cleanup-card')).toContainText('3');
-    await expect(page.getByTestId('attribution').locator('visible=true').first()).toContainText('Powered by CoinGecko API');
+    await expect(rows.first()).toContainText("Ted Crypto");
+    await expect(rows.first()).toContainText("No buyers");
+    await expect(page.getByTestId("cleanup-card")).toContainText("3");
+    await expect(page.getByTestId("attribution").locator("visible=true").first()).toContainText(
+      "Powered by CoinGecko API",
+    );
     await expectNoSeriousA11y(page);
     expect(errors).toEqual([]);
   });
 
-  test('phone: See all lists every token', async ({ page }, info) => {
-    test.skip(info.project.name !== 'mobile', 'phone list');
+  test("phone: See all lists every token", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "phone list");
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
-    await page.getByRole('link', { name: 'See all 6' }).click();
+    await page.getByRole("link", { name: "See all 6" }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}/holdings$`));
-    await expect(page.getByTestId('holding-row')).toHaveCount(6);
+    await expect(page.getByTestId("holding-row")).toHaveCount(6);
     await expectNoSeriousA11y(page);
   });
 
-  test('desktop: the table sorts by column and a row opens the token panel', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'desktop table');
+  test("desktop: the table sorts by column and a row opens the token panel", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "desktop table");
     const r = walletReport();
     await mockWallet(page, TEST_WALLET, r);
-    await mockToken(page, mintOf('DELIA'), tokenDetail(r, 'DELIA'));
+    await mockToken(page, mintOf("DELIA"), tokenDetail(r, "DELIA"));
     await page.goto(`/w/${TEST_WALLET}`);
-    const table = page.getByTestId('holdings-table');
-    const first = table.getByTestId('holding-row').first();
-    const real = table.getByRole('columnheader', { name: '% real' });
-    await expect(real).toHaveAttribute('aria-sort', 'ascending');
-    await expect(first).toContainText('Ted Crypto');
-    await real.getByRole('button').click();
-    await expect(real).toHaveAttribute('aria-sort', 'descending');
-    await expect(first).toContainText('Wrapped SOL');
-    await table.getByRole('button', { name: 'If sold now' }).click();
-    await expect(table.getByRole('columnheader', { name: 'If sold now' })).toHaveAttribute('aria-sort', 'descending');
-    await expect(first).toContainText('Delia');
+    const table = page.getByTestId("holdings-table");
+    const first = table.getByTestId("holding-row").first();
+    const real = table.getByRole("columnheader", { name: "% real" });
+    await expect(real).toHaveAttribute("aria-sort", "ascending");
+    await expect(first).toContainText("Ted Crypto");
+    await real.getByRole("button").click();
+    await expect(real).toHaveAttribute("aria-sort", "descending");
+    await expect(first).toContainText("Wrapped SOL");
+    await table.getByRole("button", { name: "If sold now" }).click();
+    await expect(table.getByRole("columnheader", { name: "If sold now" })).toHaveAttribute("aria-sort", "descending");
+    await expect(first).toContainText("Delia");
 
-    await table.getByRole('link', { name: 'Delia' }).click();
-    await expect(page).toHaveURL(new RegExp(`/t/${mintOf('DELIA')}$`));
-    const panel = page.getByRole('complementary', { name: 'Token' });
-    await expect(panel.getByTestId('exit-chart')).toBeVisible();
-    await expect(page.getByTestId('holdings-compact')).toBeVisible();
+    await table.getByRole("link", { name: "Delia" }).click();
+    await expect(page).toHaveURL(new RegExp(`/t/${mintOf("DELIA")}$`));
+    const panel = page.getByRole("complementary", { name: "Token" });
+    await expect(panel.getByTestId("exit-chart")).toBeVisible();
+    await expect(page.getByTestId("holdings-compact")).toBeVisible();
     await expectNoSeriousA11y(page);
-    await panel.getByRole('link', { name: /Close/ }).click();
+    await panel.getByRole("link", { name: /Close/ }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
   });
 
-  test('the example basket is labelled and dated, with real tokens', async ({ page }) => {
+  test("the example basket is labelled and dated, with real tokens", async ({ page }) => {
     const r = exampleReport();
-    await mockWallet(page, 'example-basket', r);
-    await page.goto('/w/example-basket');
-    await expect(page.getByTestId('example-label')).toContainText(r.example!.label);
-    await expect(visible(page, 'freshness')).toContainText('Recorded');
-    await expect(visible(page, 'hero-value')).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await mockWallet(page, "example-basket", r);
+    await page.goto("/w/example-basket");
+    await expect(page.getByTestId("example-label")).toContainText(r.example!.label);
+    await expect(visible(page, "freshness")).toContainText("Recorded");
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
     await expectNoSeriousA11y(page);
   });
 
-  test('the live example basket (no recording date) is labelled and keeps a history like any wallet', async ({ page }, info) => {
+  test("the live example basket (no recording date) is labelled and keeps a history like any wallet", async ({
+    page,
+  }, info) => {
     // Shaped like the engine's live example run: example amounts, live sources, no recordedAt. Test data.
     const r = walletReport();
-    r.address = 'example-basket';
-    r.example = { label: 'Real tokens, live quotes, example amounts.', recordedAt: null };
-    for (const h of r.holdings) h.amount.source = 'example';
-    await mockWallet(page, 'example-basket', r);
-    await page.goto('/w/example-basket');
-    await expect(page.getByTestId('example-label')).toContainText('Real tokens, live quotes, example amounts.');
-    await expect(visible(page, 'freshness')).toContainText('Live · updated');
-    if (info.project.name !== 'mobile') {
+    r.address = "example-basket";
+    r.example = { label: "Real tokens, live quotes, example amounts.", recordedAt: null };
+    for (const h of r.holdings) h.amount.source = "example";
+    await mockWallet(page, "example-basket", r);
+    await page.goto("/w/example-basket");
+    await expect(page.getByTestId("example-label")).toContainText("Real tokens, live quotes, example amounts.");
+    await expect(visible(page, "freshness")).toContainText("Live · updated");
+    if (info.project.name !== "mobile") {
       await showHistory(page);
-      await expect(page.getByTestId('gap-switch')).toContainText('History · 1 check');
-      await expect(page.getByTestId('history-card').getByTestId('history-values')).toBeVisible();
-      await expect(page.getByTestId('gap-card')).not.toContainText('recorded');
+      await expect(page.getByTestId("gap-switch")).toContainText("History · 1 check");
+      await expect(page.getByTestId("history-card").getByTestId("history-values")).toBeVisible();
+      await expect(page.getByTestId("gap-card")).not.toContainText("recorded");
     }
   });
 
-  test('rows out of the total keep their reason, and nothing unknown is shown as 0 (test data)', async ({ page }) => {
+  test("rows out of the total keep their reason, and nothing unknown is shown as 0 (test data)", async ({ page }) => {
     const r = statesReport();
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
-    const out = page.getByTestId('out-of-totals');
-    await expect(out.getByRole('heading', { name: 'Not in the total' })).toBeVisible();
-    const jup = out.getByTestId('out-row').filter({ hasText: 'Jupiter' });
-    await expect(jup).toContainText('This is not the same as no buyers.');
-    await expect(jup).toContainText('Not available');
-    await expect(jup).not.toContainText('$0');
-    await expect(out).toContainText('2 more token accounts have no price we can read');
-    const rows = page.getByTestId('holding-row').locator('visible=true');
-    await expect(rows.filter({ hasText: 'FORTNITE INFINITE' })).toHaveAttribute('data-status', 'lookalike');
-    await expect(rows.filter({ hasText: 'Ted Crypto' })).toHaveAttribute('data-status', 'dead');
-    await expect(visible(page, 'hero-value')).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    const out = page.getByTestId("out-of-totals");
+    await expect(out.getByRole("heading", { name: "Not in the total" })).toBeVisible();
+    const jup = out.getByTestId("out-row").filter({ hasText: "Jupiter" });
+    await expect(jup).toContainText("This is not the same as no buyers.");
+    await expect(jup).toContainText("Not available");
+    await expect(jup).not.toContainText("$0");
+    await expect(out).toContainText("2 more token accounts have no price we can read");
+    const rows = page.getByTestId("holding-row").locator("visible=true");
+    await expect(rows.filter({ hasText: "FORTNITE INFINITE" })).toHaveAttribute("data-status", "lookalike");
+    await expect(rows.filter({ hasText: "Ted Crypto" })).toHaveAttribute("data-status", "dead");
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
     await expectNoSeriousA11y(page);
   });
 
-  test('a slow source shows the banner with the age of the value', async ({ page }) => {
+  test("a slow source shows the banner with the age of the value", async ({ page }) => {
     await mockWallet(page, TEST_WALLET, slowReport());
     await page.goto(`/w/${TEST_WALLET}`);
-    const banner = page.getByTestId('source-health-banner');
-    await expect(banner).toContainText('Sell quotes are slow right now');
-    await expect(banner).toContainText('showing the last value from');
+    const banner = page.getByTestId("source-health-banner");
+    await expect(banner).toContainText("Sell quotes are slow right now");
+    await expect(banner).toContainText("showing the last value from");
     await expectNoSeriousA11y(page);
   });
 
-  test('stale numbers say so and Refresh gets new ones', async ({ page }, info) => {
+  test("stale numbers say so and Refresh gets new ones", async ({ page }, info) => {
     let calls = 0;
     // The refresh is a new snapshot, so the history gets a second check.
     const second = walletReport(1);
-    second.snapshotId = 'snap_e2e_wallet_0002';
+    second.snapshotId = "snap_e2e_wallet_0002";
     for (const h of second.holdings) h.snapshotId = second.snapshotId;
     await page.route(`**/api/wallet/${TEST_WALLET}`, (route) => {
       calls += 1;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(calls === 1 ? staleReport() : second) });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(calls === 1 ? staleReport() : second),
+      });
     });
     await page.goto(`/w/${TEST_WALLET}`);
-    const fresh = visible(page, 'freshness');
-    await expect(fresh).toHaveAttribute('data-state', 'stale');
-    await expect(fresh).toContainText('Updated 10 min ago');
-    await fresh.getByRole('button', { name: 'Refresh' }).click();
-    await expect(visible(page, 'freshness')).toHaveAttribute('data-state', 'live');
+    const fresh = visible(page, "freshness");
+    await expect(fresh).toHaveAttribute("data-state", "stale");
+    await expect(fresh).toContainText("Updated 10 min ago");
+    await fresh.getByRole("button", { name: "Refresh" }).click();
+    await expect(visible(page, "freshness")).toHaveAttribute("data-state", "live");
     expect(calls).toBe(2);
-    if (info.project.name !== 'desktop') return;
+    if (info.project.name !== "desktop") return;
     // Two checks: the line chart in the card from 1280 px; the strip (1024 to 1279 px) shows the latest values with
     // their change and a spark (board C1).
     await showHistory(page);
-    const card = page.getByTestId('history-card');
-    await expect(page.getByTestId('gap-switch')).toContainText('History · 2 checks');
-    await expect(card).not.toContainText('On screen vs if sold now');
-    await expect(card.getByTestId('history-chart').locator('svg')).toHaveCount(1);
+    const card = page.getByTestId("history-card");
+    await expect(page.getByTestId("gap-switch")).toContainText("History · 2 checks");
+    await expect(card).not.toContainText("On screen vs if sold now");
+    await expect(card.getByTestId("history-chart").locator("svg")).toHaveCount(1);
     await page.setViewportSize({ width: 1024, height: 900 });
-    const strip = page.getByTestId('history-strip');
-    await expect(strip.getByTestId('history-change')).toHaveText([/ since \d\d:\d\d$/, / since \d\d:\d\d$/]);
-    await expect(strip.getByTestId('history-values')).toContainText(formatUsdWhole(second.totals.ifSoldNowUsd.value!));
-    await expect(strip.getByTestId('history-spark').locator('svg')).toHaveCount(1);
+    const strip = page.getByTestId("history-strip");
+    await expect(strip.getByTestId("history-change")).toHaveText([/ since \d\d:\d\d$/, / since \d\d:\d\d$/]);
+    await expect(strip.getByTestId("history-values")).toContainText(formatUsdWhole(second.totals.ifSoldNowUsd.value!));
+    await expect(strip.getByTestId("history-spark").locator("svg")).toHaveCount(1);
     await expectNoSeriousA11y(page);
   });
 
-  test('a wallet with no tokens says so and still offers the clean-up (test data)', async ({ page }) => {
+  test("a wallet with no tokens says so and still offers the clean-up (test data)", async ({ page }) => {
     await mockWallet(page, TEST_WALLET, emptyReport());
     await page.goto(`/w/${TEST_WALLET}`);
-    const state = page.getByTestId('empty-state');
-    await expect(state.getByRole('heading')).toHaveText('No tokens to price here');
-    await expect(state).toContainText('This address holds no tokens we can price. It may be new, emptied, or mistyped.');
-    await expect(state.getByRole('link', { name: 'Check another wallet' })).toHaveAttribute('href', '/w');
-    await expect(page.getByTestId('cleanup-card')).toBeVisible();
-    await expect(page.getByTestId('hero-value')).toHaveCount(0);
+    const state = page.getByTestId("empty-state");
+    await expect(state.getByRole("heading")).toHaveText("No tokens to price here");
+    await expect(state).toContainText(
+      "This address holds no tokens we can price. It may be new, emptied, or mistyped.",
+    );
+    await expect(state.getByRole("link", { name: "Check another wallet" })).toHaveAttribute("href", "/w");
+    await expect(page.getByTestId("cleanup-card")).toBeVisible();
+    await expect(page.getByTestId("hero-value")).toHaveCount(0);
     await expectNoSeriousA11y(page);
   });
 
   const failures: [string, unknown, RegExp, boolean][] = [
-    ['busy (429)', apiError.rateLimited, /Busy right now.*Try again in 30 seconds/s, true],
-    ['a source down (503)', apiError.jupiterDown, /Sell quotes are down right now.*This is not the same as no buyers/s, true],
-    ['offline', 'network', /You seem to be offline/, true],
-    ['our side failed (500)', apiError.internal, /Something went wrong/, true],
+    ["busy (429)", apiError.rateLimited, /Busy right now.*Try again in 30 seconds/s, true],
+    [
+      "a source down (503)",
+      apiError.jupiterDown,
+      /Sell quotes are down right now.*This is not the same as no buyers/s,
+      true,
+    ],
+    ["offline", "network", /You seem to be offline/, true],
+    ["our side failed (500)", apiError.internal, /Something went wrong/, true],
   ];
   for (const [name, reply, words, retry] of failures) {
     test(`a failed load reads as its own state: ${name}`, async ({ page, errors }) => {
       await mockWallet(page, TEST_WALLET, reply);
       await page.goto(`/w/${TEST_WALLET}`);
-      const state = page.getByTestId('empty-state');
+      const state = page.getByTestId("empty-state");
       await expect(state).toContainText(words);
-      await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(retry ? 1 : 0);
-      await expect(page.getByTestId('hero-value')).toHaveCount(0);
-      await expect(page.getByText('No buyers', { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(retry ? 1 : 0);
+      await expect(page.getByTestId("hero-value")).toHaveCount(0);
+      await expect(page.getByText("No buyers", { exact: true })).toHaveCount(0);
       await expectNoSeriousA11y(page);
       expect(errors).toEqual([]);
     });
   }
 
   // Each in the neutral tone: the icon in fg-2 on the surface-3 circle, and no Try again (asking again changes nothing).
-  const states: [string, unknown, string, string, 'info' | 'warning', boolean][] = [
+  const states: [string, unknown, string, string, "info" | "warning", boolean][] = [
     [
-      'too many accounts (422)',
+      "too many accounts (422)",
       apiError.tooManyAccounts,
-      'Too big to read here',
+      "Too big to read here",
       "This wallet has 2,803 token accounts, and Lowtide reads up to 500 on the public Solana RPC. It's a size limit, not an outage.",
-      'info',
+      "info",
       true,
     ],
-    ['no CoinGecko key (local run)', apiError.keyMissing, 'No CoinGecko API key', 'Prices need a CoinGecko API key. Add one to .env.local and restart. The README shows how.', 'info', false],
     [
-      'a CoinGecko key turned down (local run)',
+      "no CoinGecko key (local run)",
+      apiError.keyMissing,
+      "No CoinGecko API key",
+      "Prices need a CoinGecko API key. Add one to .env.local and restart. The README shows how.",
+      "info",
+      false,
+    ],
+    [
+      "a CoinGecko key turned down (local run)",
       apiError.keyRejected,
       "CoinGecko didn't accept the key",
-      'Check the key in .env.local. Demo and Pro keys go on different lines: the README shows which.',
-      'warning',
+      "Check the key in .env.local. Demo and Pro keys go on different lines: the README shows which.",
+      "warning",
       false,
     ],
   ];
@@ -391,38 +454,41 @@ test.describe('wallet report', () => {
     test(`a wallet that cannot be read says why: ${name}`, async ({ page, errors }) => {
       await mockWallet(page, TEST_WALLET, reply);
       await page.goto(`/w/${TEST_WALLET}`);
-      const state = page.getByTestId('empty-state');
-      await expect(state.getByRole('heading')).toHaveText(title);
+      const state = page.getByTestId("empty-state");
+      await expect(state.getByRole("heading")).toHaveText(title);
       await expect(state).toContainText(body);
-      await expect(state.getByRole('button', { name: 'Try again' })).toHaveCount(0);
-      await expect(state.getByRole('link', { name: 'Check another wallet' })).toHaveCount(another ? 1 : 0);
-      const circle = state.locator('span').first();
+      await expect(state.getByRole("button", { name: "Try again" })).toHaveCount(0);
+      await expect(state.getByRole("link", { name: "Check another wallet" })).toHaveCount(another ? 1 : 0);
+      const circle = state.locator("span").first();
       await expect(circle).toHaveClass(/bg-surface-3/);
       await expect(circle).toHaveClass(/text-fg-2/);
-      const iconPath = await state.locator('svg path').first().getAttribute('d');
-      expect(iconPath).toBe(icon === 'info' ? 'M12 11v5M12 8v.1' : 'M12 4 3 19h18z');
-      await expect(page.getByTestId('hero-value')).toHaveCount(0);
+      const iconPath = await state.locator("svg path").first().getAttribute("d");
+      expect(iconPath).toBe(icon === "info" ? "M12 11v5M12 8v.1" : "M12 4 3 19h18z");
+      await expect(page.getByTestId("hero-value")).toHaveCount(0);
       await expectNoSeriousA11y(page);
       expect(errors).toEqual([]);
     });
   }
 
-  test('Try again after a failure loads the report', async ({ page }) => {
+  test("Try again after a failure loads the report", async ({ page }) => {
     let calls = 0;
     await page.route(`**/api/wallet/${TEST_WALLET}`, (route) => {
       calls += 1;
       const r = calls === 1 ? apiError.rateLimited : { status: 200, body: walletReport() };
-      return route.fulfill({ status: r.status, contentType: 'application/json', body: JSON.stringify(r.body) });
+      return route.fulfill({ status: r.status, contentType: "application/json", body: JSON.stringify(r.body) });
     });
     await page.goto(`/w/${TEST_WALLET}`);
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(visible(page, 'hero-value')).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(visible(page, "hero-value")).toBeVisible();
   });
 
-  test('the page asks for the report once: the HTML sends the request, the app uses that answer', async ({ page, errors }) => {
+  test("the page asks for the report once: the HTML sends the request, the app uses that answer", async ({
+    page,
+    errors,
+  }) => {
     const urls = await mockWalletSequence(page, TEST_WALLET, [walletReport()], 200);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(visible(page, 'hero-value')).toBeVisible();
+    await expect(visible(page, "hero-value")).toBeVisible();
     await page.waitForTimeout(500);
     expect(urls.map((u) => new URL(u).pathname)).toEqual([`/api/wallet/${TEST_WALLET}`]);
     // A reload of the data (Try again, refresh) asks again; the early answer is used once only.
@@ -430,144 +496,182 @@ test.describe('wallet report', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a short busy wait is tried again by itself', async ({ page }) => {
+  test("a short busy wait is tried again by itself", async ({ page }) => {
     await mockWalletSequence(page, TEST_WALLET, [apiError.pollBusy, walletReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(page.getByTestId('empty-state')).toContainText('Too many checks at once. Trying again in 1 second.');
-    await expect(visible(page, 'hero-value')).toBeVisible();
+    await expect(page.getByTestId("empty-state")).toContainText("Too many checks at once. Trying again in 1 second.");
+    await expect(visible(page, "hero-value")).toBeVisible();
   });
 
-  test('while loading, the skeleton holds the shape and says so, in the server HTML too', async ({ page }) => {
-    await mockWallet(page, TEST_WALLET, 'hang');
+  test("while loading, the skeleton holds the shape and says so, in the server HTML too", async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, "hang");
     const res = await page.goto(`/w/${TEST_WALLET}`);
-    expect(await res!.text()).toContain('Getting prices and live sell quotes for each token in this wallet');
-    await expect(page.getByTestId('report-loading')).toBeVisible();
-    await expect(page.getByTestId('report-loading')).toHaveAttribute('aria-busy', 'true');
-    await expect(page.getByTestId('report-loading-words')).toHaveText('Getting prices and live sell quotes for each token in this wallet');
-    await expect(page.getByTestId('report-loading-words')).toBeVisible();
+    expect(await res!.text()).toContain("Getting prices and live sell quotes for each token in this wallet");
+    await expect(page.getByTestId("report-loading")).toBeVisible();
+    await expect(page.getByTestId("report-loading")).toHaveAttribute("aria-busy", "true");
+    await expect(page.getByTestId("report-loading-words")).toHaveText(
+      "Getting prices and live sell quotes for each token in this wallet",
+    );
+    await expect(page.getByTestId("report-loading-words")).toBeVisible();
     // The no-JavaScript line is in the server HTML, never drawn with JavaScript on.
     await expect(page.getByText(NO_SCRIPT_LINE)).toHaveCount(0);
-    await expect(page.getByTestId('hero-value')).toHaveCount(0);
+    await expect(page.getByTestId("hero-value")).toHaveCount(0);
     await expectNoSeriousA11y(page);
   });
 
-  test('a partial report shows the quoted rows, Checking for the rest, then fills in from the same snapshot (test data)', async ({ page, errors }, info) => {
+  test("a partial report shows the quoted rows, Checking for the rest, then fills in from the same snapshot (test data)", async ({
+    page,
+    errors,
+  }, info) => {
     const partial = partialReport(2);
     const full = walletReport();
     full.snapshotId = partial.snapshotId;
     const urls = await mockWalletSequence(page, TEST_WALLET, [partial, full], 300);
     await page.goto(`/w/${TEST_WALLET}`);
-    const progress = visible(page, 'progress');
-    await expect(progress).toContainText('Checking sell quotes · 2 of 6');
-    await expect(progress).toContainText('Checking sell quotes, 2 of 6');
-    const rows = page.getByTestId('holding-row').locator('visible=true');
+    const progress = visible(page, "progress");
+    await expect(progress).toContainText("Checking sell quotes · 2 of 6");
+    await expect(progress).toContainText("Checking sell quotes, 2 of 6");
+    const rows = page.getByTestId("holding-row").locator("visible=true");
     const checking = rows.and(page.locator('[data-status="pending"]'));
-    await expect(checking).toHaveCount(info.project.name === 'mobile' ? 3 : 4);
-    await expect(checking.first()).toContainText('Checking');
-    await expect(checking.first()).toContainText('Getting a sell quote');
+    await expect(checking).toHaveCount(info.project.name === "mobile" ? 3 : 4);
+    await expect(checking.first()).toContainText("Checking");
+    await expect(checking.first()).toContainText("Getting a sell quote");
     // The words live on the rows they are about: no note under the hero that would jump away.
-    await expect(page.getByTestId('partial-note')).toHaveCount(0);
-    await expect(visible(page, 'on-screen-line')).toContainText(' so far');
-    await expect(visible(page, 'gap-card').locator('[data-kind="checking"]').first()).toContainText('At screen price for now');
+    await expect(page.getByTestId("partial-note")).toHaveCount(0);
+    await expect(visible(page, "on-screen-line")).toContainText(" so far");
+    await expect(visible(page, "gap-card").locator('[data-kind="checking"]').first()).toContainText(
+      "At screen price for now",
+    );
     // A partial % real is not shared, and rows still checking are not "not in the total".
-    await expect(page.getByRole('button', { name: /^Share/ })).toHaveCount(0);
-    await expect(page.getByTestId('out-of-totals')).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Share/ })).toHaveCount(0);
+    await expect(page.getByTestId("out-of-totals")).toHaveCount(0);
     await expectNoSeriousA11y(page);
     // The poll asks for the same snapshot, and the full report replaces the partial one.
-    await expect(page.getByTestId('progress')).toHaveCount(0);
+    await expect(page.getByTestId("progress")).toHaveCount(0);
     await expect(checking).toHaveCount(0);
-    await expect(visible(page, 'hero-value')).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
-    await expect(visible(page, 'freshness')).toContainText('Live · updated');
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
+    await expect(visible(page, "freshness")).toContainText("Live · updated");
     expect(urls.length).toBe(2);
     expect(urls[1]).toContain(`?snapshot=${partial.snapshotId}`);
-    await expect(page.getByRole('button', { name: /^Share/ }).locator('visible=true').first()).toBeVisible();
+    await expect(
+      page
+        .getByRole("button", { name: /^Share/ })
+        .locator("visible=true")
+        .first(),
+    ).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('with no quote in yet, the hero shows the screen value under On screen, never Not available or a made-up 0 (test data)', async ({ page }, info) => {
+  test("with no quote in yet, the hero shows the screen value under On screen, never Not available or a made-up 0 (test data)", async ({
+    page,
+  }, info) => {
     const none = nothingQuotedReport();
-    await mockWalletSequence(page, TEST_WALLET, [none, 'hang']);
+    await mockWalletSequence(page, TEST_WALLET, [none, "hang"]);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(visible(page, 'progress')).toContainText('Checking sell quotes · 0 of 6');
-    const screen = none.holdings.filter((h) => h.status === 'checking').reduce((a, h) => a + h.onScreenUsd.value!, 0);
-    await expect(visible(page, 'hero-value').locator('[aria-hidden]')).toHaveText(formatUsd(screen));
-    await expect(page.locator('#sold-now').locator('visible=true')).toHaveAccessibleName('On screen');
-    await expect(page.getByTestId('hero-pending')).toHaveCount(0);
-    await expect(visible(page, 'summary').getByTestId('on-screen-line')).toBeHidden();
-    await expect(visible(page, 'summary')).not.toContainText('Not available');
-    await expect(visible(page, 'summary').getByRole('img', { name: '% real: still checking' }).locator('visible=true')).toHaveText('–');
-    if (info.project.name === 'mobile') await expect(visible(page, 'score-row')).toContainText('Checkingsell quotes on the way');
-    else await expect(visible(page, 'summary')).toContainText('% real so far');
+    await expect(visible(page, "progress")).toContainText("Checking sell quotes · 0 of 6");
+    const screen = none.holdings.filter((h) => h.status === "checking").reduce((a, h) => a + h.onScreenUsd.value!, 0);
+    await expect(visible(page, "hero-value").locator("[aria-hidden]")).toHaveText(formatUsd(screen));
+    await expect(page.locator("#sold-now").locator("visible=true")).toHaveAccessibleName("On screen");
+    await expect(page.getByTestId("hero-pending")).toHaveCount(0);
+    await expect(visible(page, "summary").getByTestId("on-screen-line")).toBeHidden();
+    await expect(visible(page, "summary")).not.toContainText("Not available");
+    await expect(
+      visible(page, "summary").getByRole("img", { name: "% real: still checking" }).locator("visible=true"),
+    ).toHaveText("–");
+    if (info.project.name === "mobile")
+      await expect(visible(page, "score-row")).toContainText("Checkingsell quotes on the way");
+    else await expect(visible(page, "summary")).toContainText("% real so far");
     await expectNoSeriousA11y(page);
   });
 
-  test('polls that keep failing stop, keep the rows quoted so far and offer Try again (test data)', async ({ page }) => {
+  test("polls that keep failing stop, keep the rows quoted so far and offer Try again (test data)", async ({
+    page,
+  }) => {
     const partial = partialReport(2);
     const full = walletReport();
     full.snapshotId = partial.snapshotId;
-    const urls = await mockWalletSequence(page, TEST_WALLET, [partial, apiError.pollBusy, apiError.pollBusy, apiError.pollBusy, apiError.pollBusy, full]);
+    const urls = await mockWalletSequence(page, TEST_WALLET, [
+      partial,
+      apiError.pollBusy,
+      apiError.pollBusy,
+      apiError.pollBusy,
+      apiError.pollBusy,
+      full,
+    ]);
     await page.goto(`/w/${TEST_WALLET}`);
-    const stopped = page.getByTestId('refresh-error');
-    await expect(stopped).toContainText('Sell quotes stopped coming in', { timeout: 15_000 });
-    await expect(stopped).toContainText('Showing the tokens checked so far.');
-    await expect(page.getByTestId('holding-row').locator('visible=true').and(page.locator('[data-status="pending"]')).first()).toBeVisible();
-    await stopped.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByTestId('refresh-error')).toHaveCount(0);
-    await expect(visible(page, 'hero-value')).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
+    const stopped = page.getByTestId("refresh-error");
+    await expect(stopped).toContainText("Sell quotes stopped coming in", { timeout: 15_000 });
+    await expect(stopped).toContainText("Showing the tokens checked so far.");
+    await expect(
+      page.getByTestId("holding-row").locator("visible=true").and(page.locator('[data-status="pending"]')).first(),
+    ).toBeVisible();
+    await stopped.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByTestId("refresh-error")).toHaveCount(0);
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
     // Try again picks up the same snapshot.
     expect(urls.at(-1)).toContain(`?snapshot=${partial.snapshotId}`);
   });
 
   const asDust = (r: WalletReport, symbol: string) =>
-    Object.assign(r.holdings.find((h) => h.token.symbol === symbol)!, {
-      quote: { kind: 'not_quoted', reason: 'dust' },
-      status: 'not_checked',
-      sellNowUsd: { value: null, reason: 'not_requested', source: 'jupiter' },
-      pctReal: { value: null, reason: 'not_requested' },
-      exitDoor: { kind: 'unknown', reason: 'not_requested' },
-      crossCheck: { kind: 'not_checked', reason: 'not_requested' },
-      feesInQuote: null,
-      inTotals: false,
-      notInTotalsReason: 'not_quoted',
-    });
+    Object.assign(
+      r.holdings.find((h) => h.token.symbol === symbol)!,
+      {
+        quote: { kind: "not_quoted", reason: "dust" },
+        status: "not_checked",
+        sellNowUsd: { value: null, reason: "not_requested", source: "jupiter" },
+        pctReal: { value: null, reason: "not_requested" },
+        exitDoor: { kind: "unknown", reason: "not_requested" },
+        crossCheck: { kind: "not_checked", reason: "not_requested" },
+        feesInQuote: null,
+        inTotals: false,
+        notInTotalsReason: "not_quoted",
+      },
+    );
 
-  test('rows we chose not to quote are listed apart with the reason (test data)', async ({ page }) => {
+  test("rows we chose not to quote are listed apart with the reason (test data)", async ({ page }) => {
     const r = walletReport();
-    asDust(r, 'Bonk');
+    asDust(r, "Bonk");
     await mockWallet(page, TEST_WALLET, retotal(r));
     await page.goto(`/w/${TEST_WALLET}`);
-    const row = page.getByTestId('out-of-totals').getByTestId('out-row').filter({ hasText: 'Bonk' });
-    await expect(row).toContainText('Worth under $0.01 on screen, so we did not ask for a quote.');
-    await expect(row).toContainText('Not checked');
+    const row = page.getByTestId("out-of-totals").getByTestId("out-row").filter({ hasText: "Bonk" });
+    await expect(row).toContainText("Worth under $0.01 on screen, so we did not ask for a quote.");
+    await expect(row).toContainText("Not checked");
   });
 
-  test('many dust rows fold into one line that opens on request (test data)', async ({ page }) => {
+  test("many dust rows fold into one line that opens on request (test data)", async ({ page }) => {
     const r = walletReport();
-    for (const s of ['Bonk', 'SOL', 'JUP']) asDust(r, s);
+    for (const s of ["Bonk", "SOL", "JUP"]) asDust(r, s);
     await mockWallet(page, TEST_WALLET, retotal(r));
     await page.goto(`/w/${TEST_WALLET}`);
-    const group = page.getByTestId('dust-group');
-    const toggle = group.getByRole('button', { name: /3 tokens worth under \$0\.01 each/ });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByTestId('dust-row')).toHaveCount(0);
+    const group = page.getByTestId("dust-group");
+    const toggle = group.getByRole("button", { name: /3 tokens worth under \$0\.01 each/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("dust-row")).toHaveCount(0);
     await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByTestId('dust-row')).toHaveCount(3);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("dust-row")).toHaveCount(3);
     await expectNoSeriousA11y(page);
   });
 
-  test('If sold now and % real count up once: not again on a resize across 1024 px, nor on the way back from a token', async ({ page }) => {
+  test("If sold now and % real count up once: not again on a resize across 1024 px, nor on the way back from a token", async ({
+    page,
+  }) => {
     const r = walletReport();
     const sold = formatUsd(r.totals.ifSoldNowUsd.value!);
     const pct = String(pctRealWhole(r.totals.pctReal.value!));
     await watchCountedNumbers(page);
     await mockWallet(page, TEST_WALLET, r);
-    await mockToken(page, mintOf('DELIA'), tokenDetail(r, 'DELIA'));
+    await mockToken(page, mintOf("DELIA"), tokenDetail(r, "DELIA"));
     await page.goto(`/w/${TEST_WALLET}`);
-    const summary = visible(page, 'summary');
-    await expect(summary.getByTestId('hero-value').locator('[aria-hidden]').first()).toHaveText(sold);
-    await expect(summary.getByRole('img', { name: `${pct}% real` }).locator('visible=true').first()).toHaveText(pct);
-    const first = await framesSince(page, 'summary');
+    const summary = visible(page, "summary");
+    await expect(summary.getByTestId("hero-value").locator("[aria-hidden]").first()).toHaveText(sold);
+    await expect(
+      summary
+        .getByRole("img", { name: `${pct}% real` })
+        .locator("visible=true")
+        .first(),
+    ).toHaveText(pct);
+    const first = await framesSince(page, "summary");
     // The first time, it counts up from below.
     expect(first.hero.length).toBeGreaterThan(1);
 
@@ -575,154 +679,181 @@ test.describe('wallet report', () => {
     for (const width of [acrossDesktopLine(size.width), size.width]) {
       await page.setViewportSize({ width, height: size.height });
       await page.waitForTimeout(700);
-      expect(await framesSince(page, 'summary'), `after a resize to ${width} px`).toEqual({ hero: [sold], gauge: [pct] });
+      expect(await framesSince(page, "summary"), `after a resize to ${width} px`).toEqual({
+        hero: [sold],
+        gauge: [pct],
+      });
     }
     // A full-page screenshot (the page grows to its whole height, then back).
     await page.screenshot({ fullPage: true });
     await page.waitForTimeout(300);
-    expect(await framesSince(page, 'summary'), 'after a full-page screenshot').toEqual({ hero: [sold], gauge: [pct] });
+    expect(await framesSince(page, "summary"), "after a full-page screenshot").toEqual({ hero: [sold], gauge: [pct] });
 
     // To a token and back: the report is shown again with the same numbers, so nothing moves.
-    await page.getByRole('link', { name: 'Delia' }).locator('visible=true').first().click();
-    await expect(page).toHaveURL(new RegExp(`/t/${mintOf('DELIA')}$`));
-    const token = tokenDetail(r, 'DELIA');
-    await expect(page.getByTestId('token-hero').getByTestId('hero-value').locator('[aria-hidden]')).toHaveText(formatUsd(token.holding.sellNowUsd.value!));
+    await page.getByRole("link", { name: "Delia" }).locator("visible=true").first().click();
+    await expect(page).toHaveURL(new RegExp(`/t/${mintOf("DELIA")}$`));
+    const token = tokenDetail(r, "DELIA");
+    await expect(page.getByTestId("token-hero").getByTestId("hero-value").locator("[aria-hidden]")).toHaveText(
+      formatUsd(token.holding.sellNowUsd.value!),
+    );
     await framesSince(page); // the token's own count-up
     await page.goBack();
-    await expect(visible(page, 'summary').getByTestId('hero-value').locator('[aria-hidden]').first()).toHaveText(sold);
+    await expect(visible(page, "summary").getByTestId("hero-value").locator("[aria-hidden]").first()).toHaveText(sold);
     await page.waitForTimeout(700);
-    const back = await framesSince(page, 'summary');
-    expect(back.hero, 'If sold now, shown again').toEqual([sold]);
-    expect(back.gauge, '% real, shown again').toEqual([pct]);
+    const back = await framesSince(page, "summary");
+    expect(back.hero, "If sold now, shown again").toEqual([sold]);
+    expect(back.gauge, "% real, shown again").toEqual([pct]);
   });
 
-  test('with reduced motion the numbers appear at once', async ({ page }) => {
+  test("with reduced motion the numbers appear at once", async ({ page }) => {
     const r = walletReport();
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await watchCountedNumbers(page);
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(visible(page, 'summary').getByTestId('hero-value')).toBeVisible();
+    await expect(visible(page, "summary").getByTestId("hero-value")).toBeVisible();
     await page.waitForTimeout(300);
-    expect(await framesSince(page, 'summary')).toEqual({ hero: [formatUsd(r.totals.ifSoldNowUsd.value!)], gauge: [String(pctRealWhole(r.totals.pctReal.value!))] });
+    expect(await framesSince(page, "summary")).toEqual({
+      hero: [formatUsd(r.totals.ifSoldNowUsd.value!)],
+      gauge: [String(pctRealWhole(r.totals.pctReal.value!))],
+    });
   });
 
-  test('the share sheet shows the percentage only, square or wide', async ({ page }) => {
+  test("the share sheet shows the percentage only, square or wide", async ({ page }) => {
     const r = walletReport();
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
     await page
-      .getByRole('button', { name: `Share ${pctOf(r)}` })
-      .locator('visible=true')
+      .getByRole("button", { name: `Share ${pctOf(r)}` })
+      .locator("visible=true")
       .first()
       .click();
-    const sheet = page.getByRole('dialog', { name: `Share ${pctOf(r)}` });
-    await expect(sheet).toContainText('Only the percentage is shared. No amounts, no address.');
-    const card = sheet.getByTestId('share-card');
+    const sheet = page.getByRole("dialog", { name: `Share ${pctOf(r)}` });
+    await expect(sheet).toContainText("Only the percentage is shared. No amounts, no address.");
+    const card = sheet.getByTestId("share-card");
     await expect(card).toContainText(pctOf(r));
-    await expect(card).not.toContainText('$');
+    await expect(card).not.toContainText("$");
     await expect(sheet).not.toContainText(TEST_WALLET);
-    await expect(sheet).not.toContainText(TEST_WALLET.slice(0, 4) + '…');
-    await expect(sheet.getByTestId('share-text')).toContainText(`My wallet is ${pctOf(r)} real.`);
-    await expect(sheet.getByRole('radio', { name: 'Square' })).toBeChecked();
-    await sheet.getByRole('radio', { name: 'Wide' }).click();
-    await expect(sheet.getByRole('radio', { name: 'Wide' })).toBeChecked();
+    await expect(sheet).not.toContainText(TEST_WALLET.slice(0, 4) + "…");
+    await expect(sheet.getByTestId("share-text")).toContainText(`My wallet is ${pctOf(r)} real.`);
+    await expect(sheet.getByRole("radio", { name: "Square" })).toBeChecked();
+    await sheet.getByRole("radio", { name: "Wide" }).click();
+    await expect(sheet.getByRole("radio", { name: "Wide" })).toBeChecked();
     await expectNoSeriousA11y(page);
     // The copied text links the share page for the server's percentage, nothing else.
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await sheet.getByRole('button', { name: 'Copy text' }).click();
-    await expect(sheet).toContainText('Copied.');
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await sheet.getByRole("button", { name: "Copy text" }).click();
+    await expect(sheet).toContainText("Copied.");
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toMatch(new RegExp(`^My wallet is ${r.share!.pctReal}% real\\. Check yours on Lowtide\\. https?://[^/]+/s/${r.share!.pctReal}$`));
-    await page.keyboard.press('Escape');
+    expect(copied).toMatch(
+      new RegExp(
+        `^My wallet is ${r.share!.pctReal}% real\\. Check yours on Lowtide\\. https?://[^/]+/s/${r.share!.pctReal}$`,
+      ),
+    );
+    await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
   });
 
-  test('Share follows the server: the sheet shows its payload, and no payload means no Share (test data)', async ({ page }) => {
+  test("Share follows the server: the sheet shows its payload, and no payload means no Share (test data)", async ({
+    page,
+  }) => {
     const r = walletReport();
     // The server's payload is what is shared, even where the page could work out its own.
     r.share = { ...r.share!, pctReal: 84, logos: [] };
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
-    await page.getByRole('button', { name: 'Share 84%' }).locator('visible=true').first().click();
-    await expect(page.getByRole('dialog', { name: 'Share 84%' }).getByTestId('share-card')).toContainText('84');
-    await page.keyboard.press('Escape');
+    await page.getByRole("button", { name: "Share 84%" }).locator("visible=true").first().click();
+    await expect(page.getByRole("dialog", { name: "Share 84%" }).getByTestId("share-card")).toContainText("84");
+    await page.keyboard.press("Escape");
     const none = walletReport();
     none.share = null;
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await mockWallet(page, TEST_WALLET, none);
     await page.reload();
-    await expect(visible(page, 'hero-value')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Share/ })).toHaveCount(0);
+    await expect(visible(page, "hero-value")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Share/ })).toHaveCount(0);
   });
 
-  test('the network fee and the rent back in dollars at SOL’s price; in SOL when that price is not known (test data)', async ({ page }) => {
+  test("the network fee and the rent back in dollars at SOL’s price; in SOL when that price is not known (test data)", async ({
+    page,
+  }) => {
     const r = walletReport();
     // TEST DATA: the fixture's rent at a made-up SOL price of $200; a network fee of $0.034 a sale.
     const c = r.cleanup as Extract<typeof r.cleanup, { emptyAccounts: number }>;
-    c.reclaimableUsd = { value: (Number(c.reclaimableLamports) / 1e9) * 200, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: r.snapshotAt };
-    r.totals.fees.networkFeePerSaleUsd = { value: 0.034, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: r.snapshotAt };
+    c.reclaimableUsd = {
+      value: (Number(c.reclaimableLamports) / 1e9) * 200,
+      source: "lowtide",
+      from: ["solana_rpc", "coingecko"],
+      at: r.snapshotAt,
+    };
+    r.totals.fees.networkFeePerSaleUsd = {
+      value: 0.034,
+      source: "lowtide",
+      from: ["solana_rpc", "coingecko"],
+      at: r.snapshotAt,
+    };
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(visible(page, 'fee-line')).toContainText('Network fee on top: about $0.03 per sale.');
+    await expect(visible(page, "fee-line")).toContainText("Network fee on top: about $0.03 per sale.");
     const closable = c.accounts!.filter((a) => !a.hasWithheldFees).reduce((s, a) => s + Number(a.lamports), 0);
     const money = (lamports: number) => `$${((lamports / 1e9) * 200).toFixed(2)}`;
-    await expect(page.getByTestId('cleanup-card')).toContainText(`About ${money(Number(c.reclaimableLamports))} back`);
-    await page.getByTestId('cleanup-card').click();
+    await expect(page.getByTestId("cleanup-card")).toContainText(`About ${money(Number(c.reclaimableLamports))} back`);
+    await page.getByTestId("cleanup-card").click();
     // The sheet's line counts the accounts a plain close can close (the one holding fees is left out).
-    await expect(page.getByTestId('cleanup-back')).toHaveText(`Close 2 empty accounts · about ${money(closable)} back`);
-    await page.keyboard.press('Escape');
+    await expect(page.getByTestId("cleanup-back")).toHaveText(`Close 2 empty accounts · about ${money(closable)} back`);
+    await page.keyboard.press("Escape");
     // No SOL price: the SOL words, as before.
     const sol = walletReport();
-    sol.totals.fees.networkFeePerSaleUsd = { value: null, reason: 'no_price', source: 'coingecko' };
-    sol.totals.fees.networkFeeUsd = { value: null, reason: 'no_price', source: 'coingecko' };
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    sol.totals.fees.networkFeePerSaleUsd = { value: null, reason: "no_price", source: "coingecko" };
+    sol.totals.fees.networkFeeUsd = { value: null, reason: "no_price", source: "coingecko" };
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await mockWallet(page, TEST_WALLET, sol);
     await page.reload();
-    await expect(visible(page, 'fee-line')).toContainText('Network fee on top: about 0.000005 SOL per sale.');
-    await expect(page.getByTestId('cleanup-card')).toContainText('SOL back');
+    await expect(visible(page, "fee-line")).toContainText("Network fee on top: about 0.000005 SOL per sale.");
+    await expect(page.getByTestId("cleanup-card")).toContainText("SOL back");
   });
 
-  test('the clean-up sheet shows the empty accounts and never asks to sign', async ({ page }) => {
+  test("the clean-up sheet shows the empty accounts and never asks to sign", async ({ page }) => {
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
-    await page.getByTestId('cleanup-card').click();
-    const sheet = page.getByRole('dialog', { name: 'Clean up' });
-    await expect(sheet).toContainText('A small extra, not a payout.');
+    await page.getByTestId("cleanup-card").click();
+    const sheet = page.getByRole("dialog", { name: "Clean up" });
+    await expect(sheet).toContainText("A small extra, not a payout.");
     // Each account with its own rent; the Token-2022 account that still holds withheld fees is left out of the close.
-    const card = sheet.getByTestId('light-cleanup');
-    await expect(card.getByRole('heading')).toHaveText('Empty accounts');
-    await expect(card).toContainText('Close 2 empty accounts · about 0.004078 SOL back');
-    await expect(sheet.getByTestId('withheld-note')).toContainText('1 account is left out');
+    const card = sheet.getByTestId("light-cleanup");
+    await expect(card.getByRole("heading")).toHaveText("Empty accounts");
+    await expect(card).toContainText("Close 2 empty accounts · about 0.004078 SOL back");
+    await expect(sheet.getByTestId("withheld-note")).toContainText("1 account is left out");
     // The rents grouped are the fold's first line, not on the card.
-    await expect(card.getByTestId('rent-groups')).toHaveCount(0);
-    const list = sheet.getByTestId('cleanup-accounts');
-    await list.locator('summary').click();
-    await expect(list.getByTestId('rent-groups')).toHaveText('2 accounts × 0.00203928 SOL');
-    expect(await list.evaluate((d) => d.querySelector('summary + *')?.getAttribute('data-testid'))).toBe('rent-groups');
-    await expect(list.getByTestId('cleanup-account')).toHaveCount(3);
-    await expect(list.getByTestId('cleanup-account').first()).toContainText('0.0021576 SOL');
-    await expect(list.getByTestId('cleanup-account').first()).toContainText('Holds fees, left out');
-    await expect(list.getByTestId('cleanup-account').nth(1)).toContainText('JUP');
+    await expect(card.getByTestId("rent-groups")).toHaveCount(0);
+    const list = sheet.getByTestId("cleanup-accounts");
+    await list.locator("summary").click();
+    await expect(list.getByTestId("rent-groups")).toHaveText("2 accounts × 0.00203928 SOL");
+    expect(await list.evaluate((d) => d.querySelector("summary + *")?.getAttribute("data-testid"))).toBe("rent-groups");
+    await expect(list.getByTestId("cleanup-account")).toHaveCount(3);
+    await expect(list.getByTestId("cleanup-account").first()).toContainText("0.0021576 SOL");
+    await expect(list.getByTestId("cleanup-account").first()).toContainText("Holds fees, left out");
+    await expect(list.getByTestId("cleanup-account").nth(1)).toContainText("JUP");
     // Nothing to burn, connect or sign here.
-    await expect(sheet.getByTestId('cleanup-sign-note')).toHaveText(
-      'Closing accounts takes a signature in your wallet app. Lowtide shows this only and never asks you to sign.',
+    await expect(sheet.getByTestId("cleanup-sign-note")).toHaveText(
+      "Closing accounts takes a signature in your wallet app. Lowtide shows this only and never asks you to sign.",
     );
-    await expect(sheet.getByRole('switch')).toHaveCount(0);
-    await expect(sheet.getByRole('button', { name: /Connect|Review clean-up/ })).toHaveCount(0);
-    for (const gone of ['Deep clean-up', 'burns', 'Connect to clean up', 'Light clean-up']) await expect(sheet).not.toContainText(gone);
+    await expect(sheet.getByRole("switch")).toHaveCount(0);
+    await expect(sheet.getByRole("button", { name: /Connect|Review clean-up/ })).toHaveCount(0);
+    for (const gone of ["Deep clean-up", "burns", "Connect to clean up", "Light clean-up"])
+      await expect(sheet).not.toContainText(gone);
     // A plain card: no accent border.
-    expect(await card.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
+    expect(await card.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
     await expectNoSeriousA11y(page);
   });
 
-  test('phone: the wallet menu says the wallet is read-only', async ({ page }, info) => {
-    test.skip(info.project.name !== 'mobile', 'phone chip');
+  test("phone: the wallet menu says the wallet is read-only", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "phone chip");
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
-    await page.getByTestId('wallet-chip').click();
-    const menu = page.getByRole('dialog');
-    await expect(menu).toContainText('Read-only');
+    await page.getByTestId("wallet-chip").click();
+    const menu = page.getByRole("dialog");
+    await expect(menu).toContainText("Read-only");
     await expectNoSeriousA11y(page);
   });
 });

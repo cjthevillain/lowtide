@@ -15,10 +15,13 @@ export const Route = createFileRoute("/api/og/share/$pct")({
     handlers: {
       GET: ({ params, request }) => {
         const pct = parseSharePct(params.pct);
-        if (pct === null) return apiError({ code: "not_found", message: "A share card is a whole percentage from 0 to 100." });
+        if (pct === null)
+          return apiError({ code: "not_found", message: "A share card is a whole percentage from 0 to 100." });
         const marks = parseShareMarks(pct, Object.fromEntries(new URL(request.url).searchParams));
         const facts = { pct, ...marks };
-        return pngResponse(`share-${pct}${marks.example ? "-example" : ""}${marks.about ? "-about" : ""}`, () => createElement(ShareCard, { facts }));
+        return pngResponse(`share-${pct}${marks.example ? "-example" : ""}${marks.about ? "-about" : ""}`, () =>
+          createElement(ShareCard, { facts }),
+        );
       },
     },
   },

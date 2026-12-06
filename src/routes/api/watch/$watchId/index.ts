@@ -1,8 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { handleDelete, handleGet, handleUpdate } from '@/server/watch/service';
+import { createFileRoute } from "@tanstack/react-router";
+import { handleDelete, handleGet, handleUpdate } from "@/server/watch/service";
 
 /** One watch by its id: GET WatchState, PATCH { enabled?, rules? }, DELETE (204). */
-export const Route = createFileRoute('/api/watch/$watchId/')({
+export const Route = createFileRoute("/api/watch/$watchId/")({
   server: {
     handlers: {
       GET: ({ params, request }) => handleGet(params.watchId, request),

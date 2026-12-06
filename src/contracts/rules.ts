@@ -39,11 +39,16 @@ export const CROSS_CHECK_MIN_BAG_USD = CROSS_CHECK_PROBE_USD;
  * The cross-check verdict from two unit prices (USD per whole token), shared by the engine and the contract checks.
  * `abovePct` is how much higher the higher price is than the lower one (null when the probe got nothing at all).
  */
-export function crossCheckVerdict(coingeckoUnitUsd: number, probeUnitUsd: number): { kind: 'agree' | 'screen_above' | 'quote_above'; abovePct: number | null } {
+export function crossCheckVerdict(
+  coingeckoUnitUsd: number,
+  probeUnitUsd: number,
+): { kind: "agree" | "screen_above" | "quote_above"; abovePct: number | null } {
   const line = 1 + CROSS_CHECK_LINE_PCT / 100;
-  if (coingeckoUnitUsd > probeUnitUsd * line) return { kind: 'screen_above', abovePct: probeUnitUsd > 0 ? (coingeckoUnitUsd / probeUnitUsd - 1) * 100 : null };
-  if (probeUnitUsd > coingeckoUnitUsd * line) return { kind: 'quote_above', abovePct: (probeUnitUsd / coingeckoUnitUsd - 1) * 100 };
-  return { kind: 'agree', abovePct: null };
+  if (coingeckoUnitUsd > probeUnitUsd * line)
+    return { kind: "screen_above", abovePct: probeUnitUsd > 0 ? (coingeckoUnitUsd / probeUnitUsd - 1) * 100 : null };
+  if (probeUnitUsd > coingeckoUnitUsd * line)
+    return { kind: "quote_above", abovePct: (probeUnitUsd / coingeckoUnitUsd - 1) * 100 };
+  return { kind: "agree", abovePct: null };
 }
 
 /**
@@ -80,7 +85,7 @@ export const CROSS_CHECK_RULE_PARTS = {
   },
   quoteAbove: {
     head: `The tiny sale more than ${CROSS_CHECK_LINE_PCT}% above CoinGecko`,
-    body: 'The screen price is behind, and a sale that beats it shows as about 100%.',
+    body: "The screen price is behind, and a sale that beats it shows as about 100%.",
   },
   note:
     `A bag worth less than $${CROSS_CHECK_MIN_BAG_USD} on screen is not flagged: its whole sale is the tiny sale, and its ` +
@@ -188,9 +193,9 @@ export const WATCH_PCT_MAX_UNCHECKED_PCT = 5;
 /** Test pushes: at most one per watch in this many seconds. */
 export const WATCH_TEST_EVERY_SEC = 60;
 /** The test push's body (spec). */
-export const WATCH_TEST_TEXT = 'Test alert: alerts from Lowtide will look like this.';
+export const WATCH_TEST_TEXT = "Test alert: alerts from Lowtide will look like this.";
 /** Every push is titled this (spec). */
-export const WATCH_PUSH_TITLE = 'Lowtide';
+export const WATCH_PUSH_TITLE = "Lowtide";
 
 /** The alert rules in plain English, for the Watch screen and the "How we calculate" page. Built from the constants. */
 export const WATCH_RULE_TEXT = {
@@ -200,11 +205,11 @@ export const WATCH_RULE_TEXT = {
   poolDropsByHalf:
     `When the money in a token's pools falls by ${WATCH_POOL_DROP_PCT}% or more within ${WATCH_POOL_WINDOW_MINUTES} minutes ` +
     `(CoinGecko). Under $${WATCH_POOL_EMPTY_USD} counts as almost empty.`,
-  pctRealBelow: 'When the share of your screen value that a sale gets right now falls under your line.',
+  pctRealBelow: "When the share of your screen value that a sale gets right now falls under your line.",
   tokensLeave:
     `When a token you held leaves this wallet (none of it is left), and when the whole wallet drops from at least ` +
     `$${WATCH_EMPTIED_FROM_USD} to under $${WATCH_MIN_BAG_USD} on screen. It must hold for ${WATCH_CONFIRM_CHECKS} checks in a row.`,
-  quietHours: 'During quiet hours (UTC) alerts still appear in your list, but no notification is sent.',
+  quietHours: "During quiet hours (UTC) alerts still appear in your list, but no notification is sent.",
   common:
     `Only tokens worth at least $${WATCH_MIN_BAG_USD} on screen. The first check sets the starting point; the same alert ` +
     `is not repeated within ${WATCH_COOL_DOWN_MINUTES / 60} hours.`,
@@ -216,23 +221,28 @@ export const WATCH_RULE_TEXT = {
 export const MARKET_LIST_ROWS = 6;
 /** Base tokens the market lists leave out: wrapped SOL, USDC and USDT (the money side of most pools). */
 export const MARKET_LIST_SKIP_MINTS: ReadonlySet<string> = new Set([
-  'So11111111111111111111111111111111111111112',
-  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+  "So11111111111111111111111111111111111111112",
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
 ]);
 /** The same three by symbol, so a copy under another address is left out too. */
-export const MARKET_LIST_SKIP_SYMBOLS: ReadonlySet<string> = new Set(['sol', 'wsol', 'usdc', 'usdt']);
+export const MARKET_LIST_SKIP_SYMBOLS: ReadonlySet<string> = new Set(["sol", "wsol", "usdc", "usdt"]);
 
 /**
  * A token name or symbol that reads as a number or a percentage ("34%", "100", "$5", "1,000"): the lists leave such
  * tokens out, since the name would read like one of our own figures.
  */
 export function readsAsNumber(s: string): boolean {
-  const t = s.normalize('NFKC').trim();
+  const t = s.normalize("NFKC").trim();
   return /^[+\-−$\s]*\d[\d,.\s]*%?$/.test(t) || /^%+$/.test(t);
 }
 
 /** Whether a market list leaves this base token out (SOL, USDC, USDT, or a name that reads as a number). */
 export function marketListSkips(t: { mint: string; symbol: string; name: string }): boolean {
-  return MARKET_LIST_SKIP_MINTS.has(t.mint) || MARKET_LIST_SKIP_SYMBOLS.has(t.symbol.trim().toLowerCase()) || readsAsNumber(t.symbol) || readsAsNumber(t.name);
+  return (
+    MARKET_LIST_SKIP_MINTS.has(t.mint) ||
+    MARKET_LIST_SKIP_SYMBOLS.has(t.symbol.trim().toLowerCase()) ||
+    readsAsNumber(t.symbol) ||
+    readsAsNumber(t.name)
+  );
 }

@@ -1,4 +1,4 @@
-import '@tanstack/react-start/server-only';
+import "@tanstack/react-start/server-only";
 /**
  * The watcher: one loop in the server process that checks every enabled watch about every `checkEveryMinutes`.
  *
@@ -12,12 +12,12 @@ import '@tanstack/react-start/server-only';
  *    a check that read the wallet.
  * The loop never runs when the engine is offline (CI) or push is not configured.
  */
-import { randomBytes } from 'node:crypto';
-import { WATCH_PUSH_TITLE, type WatchPushPayload } from '@/contracts';
-import type { EngineResult, WatchView } from '@/engine/engine';
-import { evaluate, inQuietHours, seenIn, withNewAlerts } from './rules';
-import type { StoredWatch, WatchStore } from './store';
-import type { PushSender } from './push';
+import { randomBytes } from "node:crypto";
+import { WATCH_PUSH_TITLE, type WatchPushPayload } from "@/contracts";
+import type { EngineResult, WatchView } from "@/engine/engine";
+import { evaluate, inQuietHours, seenIn, withNewAlerts } from "./rules";
+import type { StoredWatch, WatchStore } from "./store";
+import type { PushSender } from "./push";
 
 const MINUTE = 60_000;
 /** How often the loop looks for due wallets. */
@@ -32,9 +32,18 @@ export type WatcherDeps = {
   log?: (msg: string) => void;
 };
 
-export type CheckOutcome = { address: string; ok: boolean; watches: number; alerts: number; pushed: number; quiet: number; gone: number; reused: boolean };
+export type CheckOutcome = {
+  address: string;
+  ok: boolean;
+  watches: number;
+  alerts: number;
+  pushed: number;
+  quiet: number;
+  gone: number;
+  reused: boolean;
+};
 
-export const newAlertId = () => `al_${randomBytes(12).toString('base64url')}`;
+export const newAlertId = () => `al_${randomBytes(12).toString("base64url")}`;
 
 export class Watcher {
   private failures = new Map<string, { count: number; until: number }>();
@@ -62,16 +71,31 @@ export class Watcher {
 
   /** Checks one wallet for all its enabled watches: rules, save, push. */
   async checkAddress(address: string): Promise<CheckOutcome> {
-    const out: CheckOutcome = { address, ok: false, watches: 0, alerts: 0, pushed: 0, quiet: 0, gone: 0, reused: false };
+    const out: CheckOutcome = {
+      address,
+      ok: false,
+      watches: 0,
+      alerts: 0,
+      pushed: 0,
+      quiet: 0,
+      gone: 0,
+      reused: false,
+    };
     const r: EngineResult<WatchView> = await this.d.view(address).catch((e: unknown) => ({
       ok: false as const,
-      error: { code: 'internal' as const, message: String((e as Error)?.message ?? e).slice(0, 200) || 'check failed', requestId: null },
+      error: {
+        code: "internal" as const,
+        message: String((e as Error)?.message ?? e).slice(0, 200) || "check failed",
+        requestId: null,
+      },
     }));
     const now = this.d.now();
     if (!r.ok) {
       const count = (this.failures.get(address)?.count ?? 0) + 1;
       this.failures.set(address, { count, until: now + Math.min(this.d.everyMinutes, 2 ** (count - 1)) * MINUTE });
-      this.d.log?.(`check failed (${r.error.code}); next try in ${Math.min(this.d.everyMinutes, 2 ** (count - 1))} min`);
+      this.d.log?.(
+        `check failed (${r.error.code}); next try in ${Math.min(this.d.everyMinutes, 2 ** (count - 1))} min`,
+      );
       return out;
     }
     this.failures.delete(address);
@@ -84,7 +108,12 @@ export class Watcher {
       if (!w || !w.enabled) continue;
       out.watches++;
       const { memory, alerts } = evaluate({ address, rules: w.rules, memory: w.memory, seen, newId: newAlertId });
-      const next: StoredWatch = { ...w, memory, lastCheckedAt: new Date(now).toISOString(), alerts: withNewAlerts(w.alerts, alerts) };
+      const next: StoredWatch = {
+        ...w,
+        memory,
+        lastCheckedAt: new Date(now).toISOString(),
+        alerts: withNewAlerts(w.alerts, alerts),
+      };
       await this.d.store.put(next);
       out.alerts += alerts.length;
       if (!alerts.length) continue;
@@ -93,7 +122,7 @@ export class Watcher {
         continue;
       }
       for (const a of alerts) {
-        const payload: WatchPushPayload = { title: WATCH_PUSH_TITLE, body: a.text, url: '/watch', tag: a.id };
+        const payload: WatchPushPayload = { title: WATCH_PUSH_TITLE, body: a.text, url: "/watch", tag: a.id };
         const sent = await this.d.send(w.push, payload);
         if (sent.ok) out.pushed++;
         else if (sent.gone) {
@@ -128,7 +157,10 @@ export class Watcher {
         this.running = this.round();
         const outcomes = (await this.running) as CheckOutcome[];
         const alerts = outcomes.reduce((s, o) => s + o.alerts, 0);
-        if (outcomes.length) this.d.log?.(`checked ${outcomes.length} wallet(s), ${outcomes.filter((o) => o.ok).length} ok, ${alerts} alert(s)`);
+        if (outcomes.length)
+          this.d.log?.(
+            `checked ${outcomes.length} wallet(s), ${outcomes.filter((o) => o.ok).length} ok, ${alerts} alert(s)`,
+          );
       } catch (e) {
         this.d.log?.(`round failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       } finally {

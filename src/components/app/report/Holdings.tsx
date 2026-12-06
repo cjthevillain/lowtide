@@ -7,17 +7,43 @@
  */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { DUST_LINE_USD, EXIT_DOOR_LABEL, NOT_AVAILABLE, STATUS_LABEL, type Holding, type WalletReport } from "@/contracts/client";
+import {
+  DUST_LINE_USD,
+  EXIT_DOOR_LABEL,
+  NOT_AVAILABLE,
+  STATUS_LABEL,
+  type Holding,
+  type WalletReport,
+} from "@/contracts/client";
 import { Icon } from "@/components/Icon";
-import { formatPctChange, formatTokenAmount, formatTokenAmountShort, formatUsd, formatUsdWhole, pctRealWhole } from "@/lib/format";
+import {
+  formatPctChange,
+  formatTokenAmount,
+  formatTokenAmountShort,
+  formatUsd,
+  formatUsdWhole,
+  pctRealWhole,
+} from "@/lib/format";
 import { countPills, type CountPill } from "../data/insights";
-import { TONE_FILL, isQuotePending, listRows, notInTotalsWords, outRows, sortRows, toneOf, type SortKey } from "../data/report";
+import {
+  TONE_FILL,
+  isQuotePending,
+  listRows,
+  notInTotalsWords,
+  outRows,
+  sortRows,
+  toneOf,
+  type SortKey,
+} from "../data/report";
 import { setTableSort, useTableSort } from "../data/session";
 import { useIsWide } from "../ui/motion";
 import { Pill, StatusPill, TokenLogo, type PillSize } from "../ui/primitives";
 import { Wash } from "../ui/Vessel";
 
-const tokenLink = (address: string, mint: string) => ({ to: "/w/$address/t/$mint" as const, params: { address, mint } });
+const tokenLink = (address: string, mint: string) => ({
+  to: "/w/$address/t/$mint" as const,
+  params: { address, mint },
+});
 
 /** What the row sells for now, or "Not available" (never 0 for an unknown). */
 function sellNowText(h: Holding): string {
@@ -43,7 +69,10 @@ function Meter({ h }: { h: Holding }) {
   return (
     <span aria-hidden className="relative block h-1 w-8 shrink-0 overflow-hidden rounded-pill bg-surface-3">
       {v !== null && v > 0 ? (
-        <span className={`absolute inset-y-0 left-0 rounded-pill ${TONE_FILL[toneOf(h.status)]}`} style={{ width: `${Math.max(8, v)}%` }} />
+        <span
+          className={`absolute inset-y-0 left-0 rounded-pill ${TONE_FILL[toneOf(h.status)]}`}
+          style={{ width: `${Math.max(8, v)}%` }}
+        />
       ) : null}
     </span>
   );
@@ -78,7 +107,11 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
             </>
           ) : (
             <>
-              <span className={`text-body font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : dim ? "text-fg-2" : "text-fg-1"}`}>{sellNowText(h)}</span>
+              <span
+                className={`text-body font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : dim ? "text-fg-2" : "text-fg-1"}`}
+              >
+                {sellNowText(h)}
+              </span>
               <span className="flex items-center gap-2">
                 <Meter h={h} />
                 <StatusPill status={h.status} />
@@ -144,8 +177,8 @@ export function OutOfTotals({ report }: { report: WalletReport }) {
       {grouped ? <DustGroup rows={dust} address={report.address} /> : null}
       {unpriced ? (
         <p className="px-2 text-footnote text-fg-2">
-          {unpriced === 1 ? "1 more token account has" : `${unpriced} more token accounts have`} no price we can read, so{" "}
-          {unpriced === 1 ? "it is" : "they are"} not counted.
+          {unpriced === 1 ? "1 more token account has" : `${unpriced} more token accounts have`} no price we can read,
+          so {unpriced === 1 ? "it is" : "they are"} not counted.
         </p>
       ) : null}
     </section>
@@ -191,7 +224,9 @@ function DustGroup({ rows, address }: { rows: Holding[]; address: string }) {
               >
                 <TokenLogo token={h.token} size={28} />
                 <span className="min-w-0 flex-1 truncate font-medium text-fg-1">{h.token.name}</span>
-                <span className="shrink-0 text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</span>
+                <span className="shrink-0 text-fg-2">
+                  {h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}
+                </span>
               </Link>
             </li>
           ))}
@@ -246,9 +281,17 @@ export function CountPills({ report, className = "" }: { report: WalletReport; c
   const pills = countPills(report);
   if (!pills.length) return null;
   return (
-    <ul className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="Tokens by status" data-testid="count-pills">
+    <ul
+      className={`flex flex-wrap items-center gap-1.5 ${className}`}
+      aria-label="Tokens by status"
+      data-testid="count-pills"
+    >
       {pills.map((p) => (
-        <li key={p.status} className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 text-footnote font-medium ${COUNT_PILL[p.status]}`} data-status={p.status}>
+        <li
+          key={p.status}
+          className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 text-footnote font-medium ${COUNT_PILL[p.status]}`}
+          data-status={p.status}
+        >
           <span aria-hidden className={`size-1.5 rounded-pill ${p.status === "dead" ? "bg-fg-3" : "bg-current"}`} />
           {p.text}
         </li>
@@ -262,7 +305,9 @@ function OnScreenCell({ h }: { h: Holding }) {
   const change = h.change24hPct.value;
   return (
     <span className="flex flex-col items-end gap-0.5">
-      <span className="text-callout text-fg-2">{h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}</span>
+      <span className="text-callout text-fg-2">
+        {h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}
+      </span>
       {change !== null ? (
         <span className="text-footnote text-fg-3" data-testid="change-24h">
           {formatPctChange(change)} in 24h
@@ -278,9 +323,17 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
   const rows = sortRows(listRows(report), sort.key, sort.dir);
   const cols = columns(wide);
   const toggle = (key: SortKey) =>
-    setTableSort(sort.key === key ? { key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "pctReal" ? "asc" : "desc" });
+    setTableSort(
+      sort.key === key
+        ? { key, dir: sort.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "pctReal" ? "asc" : "desc" },
+    );
   return (
-    <section aria-labelledby="holdings-h" className="rounded-card bg-surface-1 px-6 pb-2 pt-2" data-testid="holdings-table">
+    <section
+      aria-labelledby="holdings-h"
+      className="rounded-card bg-surface-1 px-6 pb-2 pt-2"
+      data-testid="holdings-table"
+    >
       <div className="flex min-h-control items-center justify-between gap-6">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <h2 id="holdings-h" className="text-headline text-fg-1">
@@ -293,7 +346,8 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
       {/* Fits its card at every desktop width (no inside scroll): at 1024 px the fixed columns take 408 of 672 px. */}
       <table className="w-full table-fixed border-collapse text-callout">
         <caption className="sr-only">
-          Holdings, sorted by {cols.find((c) => c.key === sort.key)?.label}, {sort.dir === "asc" ? "lowest first" : "highest first"}
+          Holdings, sorted by {cols.find((c) => c.key === sort.key)?.label},{" "}
+          {sort.dir === "asc" ? "lowest first" : "highest first"}
         </caption>
         <colgroup>
           {cols.map((c) => (
@@ -318,7 +372,12 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                       className={`-mx-2 inline-flex min-h-chip items-center gap-1 rounded-tile px-2 hover:text-fg-1 ${active ? "font-semibold" : ""}`}
                     >
                       {c.label}
-                      <Icon name={active ? (sort.dir === "asc" ? "up" : "down") : "up"} size={14} strokeWidth={2} className={active ? "" : "opacity-0"} />
+                      <Icon
+                        name={active ? (sort.dir === "asc" ? "up" : "down") : "up"}
+                        size={14}
+                        strokeWidth={2}
+                        className={active ? "" : "opacity-0"}
+                      />
                     </button>
                   ) : (
                     c.label
@@ -372,7 +431,11 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                   </>
                 ) : (
                   <>
-                    <td className={`text-right font-semibold ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>{sellNowText(h)}</td>
+                    <td
+                      className={`text-right font-semibold ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}
+                    >
+                      {sellNowText(h)}
+                    </td>
                     {wide ? <td className="truncate pl-2 text-right text-fg-2">{exitDoorText(h)}</td> : null}
                   </>
                 )}
@@ -393,7 +456,11 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
 export function CompactHoldings({ report, selected }: { report: WalletReport; selected: string }) {
   const rows = listRows(report);
   return (
-    <section aria-labelledby="holdings-compact" className="flex flex-col rounded-card bg-surface-1 px-3 pb-3 pt-2" data-testid="holdings-compact">
+    <section
+      aria-labelledby="holdings-compact"
+      className="flex flex-col rounded-card bg-surface-1 px-3 pb-3 pt-2"
+      data-testid="holdings-compact"
+    >
       <div className="flex min-h-control items-center justify-between gap-4 px-3">
         <h2 id="holdings-compact" className="text-headline text-fg-1">
           Holdings
@@ -424,7 +491,9 @@ export function CompactHoldings({ report, selected }: { report: WalletReport; se
                   </>
                 ) : (
                   <>
-                    <span className={`font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>{sellNowText(h)}</span>
+                    <span className={`font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>
+                      {sellNowText(h)}
+                    </span>
                     <span className="flex w-28 shrink-0 justify-end">
                       <StatusPill status={h.status} />
                     </span>

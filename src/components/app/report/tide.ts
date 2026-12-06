@@ -136,7 +136,16 @@ export function tideRows(report: WalletReport): TideRow[] {
       name: g.map((h) => h.token.name).join(", "),
     };
     if (checking) {
-      return { ...base, checking, reason: CHECKING_WORDS, tone: "neutral", lossUsd: 0, kind: "zero", sharePct: null, fillPct: 0 };
+      return {
+        ...base,
+        checking,
+        reason: CHECKING_WORDS,
+        tone: "neutral",
+        lossUsd: 0,
+        kind: "zero",
+        sharePct: null,
+        fillPct: 0,
+      };
     }
     const c = lossCents[i]!;
     const words = merged ? groupWords(g) : null;

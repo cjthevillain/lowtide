@@ -13,14 +13,24 @@ import { shortAddress } from "@/lib/format";
 import { saveWalletScroll, useHistory } from "@/components/app/data/session";
 import { useMintRedirect } from "@/components/app/data/mint-redirect";
 import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
-import { ReportFooter, ReportHeader, ShareButton, reportTitle, useWalletReport } from "@/components/app/report/ReportParts";
+import {
+  ReportFooter,
+  ReportHeader,
+  ShareButton,
+  reportTitle,
+  useWalletReport,
+} from "@/components/app/report/ReportParts";
 import { useIsDesktop } from "@/components/app/ui/motion";
 import { preloadable, useMountedOnce, whenIdle } from "@/components/app/ui/lazy";
 import { useGuide } from "@/components/app/guide/state";
 
 export const Route = createFileRoute("/_app/w/$address/")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.address === EXAMPLE_ADDRESS ? "Example basket" : `Wallet ${shortAddress(params.address)}`} · Lowtide` }],
+    meta: [
+      {
+        title: `${params.address === EXAMPLE_ADDRESS ? "Example basket" : `Wallet ${shortAddress(params.address)}`} · Lowtide`,
+      },
+    ],
     // Ask for the report from the HTML itself, while the app's code loads (see earlyWalletScript).
     scripts: isWalletAddress(params.address) ? [{ children: earlyWalletScript(params.address) }] : [],
   }),
@@ -38,9 +48,13 @@ const loadCleanup = () => import("@/components/app/sheets/CleanupSheet");
 const ShareSheet = lazy(() => loadShare().then((m) => ({ default: m.ShareSheet })));
 const CleanupSheet = lazy(() => loadCleanup().then((m) => ({ default: m.CleanupSheet })));
 // "Where this data came from" loads only when it is first opened.
-const SourcesSheet = lazy(() => import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })));
+const SourcesSheet = lazy(() =>
+  import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })),
+);
 // The first-visit guide loads only when it is about to show: a returning visitor never loads it.
-const FirstVisitGuide = lazy(() => import("@/components/app/guide/FirstVisitGuide").then((m) => ({ default: m.FirstVisitGuide })));
+const FirstVisitGuide = lazy(() =>
+  import("@/components/app/guide/FirstVisitGuide").then((m) => ({ default: m.FirstVisitGuide })),
+);
 
 function WalletReportPage() {
   const { address } = Route.useParams();
@@ -89,7 +103,13 @@ function WalletReportPage() {
   // While quotes fill in, the progress takes the freshness label's place.
   const freshness = report ? (
     <Suspense fallback={null}>
-      <ReportFreshness report={report} refreshing={res.refreshing} error={res.error} onRefresh={res.reload} onSources={openSources} />
+      <ReportFreshness
+        report={report}
+        refreshing={res.refreshing}
+        error={res.error}
+        onRefresh={res.reload}
+        onSources={openSources}
+      />
     </Suspense>
   ) : null;
 
@@ -143,7 +163,9 @@ function WalletReportPage() {
       {body}
       {report ? (
         <Suspense fallback={null}>
-          {shareMounted ? <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} payload={report.share ?? null} /> : null}
+          {shareMounted ? (
+            <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} payload={report.share ?? null} />
+          ) : null}
           {cleanupMounted ? (
             <CleanupSheet open={sheet === "cleanup"} onClose={() => setSheet(null)} cleanup={report.cleanup} />
           ) : null}

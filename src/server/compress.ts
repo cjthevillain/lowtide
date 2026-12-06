@@ -20,5 +20,9 @@ export function compressResponse(request: Request, res: Response): Response {
   headers.set("content-encoding", "gzip");
   headers.delete("content-length");
   headers.append("vary", "Accept-Encoding");
-  return new Response(res.body.pipeThrough(new CompressionStream("gzip")), { status: res.status, statusText: res.statusText, headers });
+  return new Response(res.body.pipeThrough(new CompressionStream("gzip")), {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 }

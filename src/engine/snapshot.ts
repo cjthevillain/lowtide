@@ -25,18 +25,26 @@
  * fee and no pool fees are read; quotes may start up to WATCH_QUOTE_DEADLINE_MS after the snapshot began. A watch
  * snapshot is never served to a visitor.
  */
-import { WALLET_HOLDINGS_MAX, type ExitDoor, type TokenRef } from '@/contracts/client';
-import { usdOf } from './amounts';
-import { bestPool, isDust, noRouteStatus, probeRaw } from './classify';
-import type { Budget, EngineContext } from './context';
-import { EXAMPLE_BASKET, EXAMPLE_FACTS_CHECKED_AT, exampleFacts } from './example-basket';
-import { findLookalike, type LookalikeHit } from './lookalike';
-import type { CgPoolMeta, CoinGecko, CoinIndex } from './sources/coingecko';
-import type { Jupiter, QuoteResult } from './sources/jupiter';
-import { activeTransferFee, SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM, WSOL_MINT, type MintFacts, type NetworkFee, type SolanaRpc } from './sources/rpc';
-import { cleanLabel } from './words';
+import { WALLET_HOLDINGS_MAX, type ExitDoor, type TokenRef } from "@/contracts/client";
+import { usdOf } from "./amounts";
+import { bestPool, isDust, noRouteStatus, probeRaw } from "./classify";
+import type { Budget, EngineContext } from "./context";
+import { EXAMPLE_BASKET, EXAMPLE_FACTS_CHECKED_AT, exampleFacts } from "./example-basket";
+import { findLookalike, type LookalikeHit } from "./lookalike";
+import type { CgPoolMeta, CoinGecko, CoinIndex } from "./sources/coingecko";
+import type { Jupiter, QuoteResult } from "./sources/jupiter";
+import {
+  activeTransferFee,
+  SPL_TOKEN_PROGRAM,
+  TOKEN_2022_PROGRAM,
+  WSOL_MINT,
+  type MintFacts,
+  type NetworkFee,
+  type SolanaRpc,
+} from "./sources/rpc";
+import { cleanLabel } from "./words";
 
-export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const USDC_DECIMALS = 6;
 export const WSOL_DECIMALS = 9;
 
@@ -50,7 +58,7 @@ export type SnapshotOptions = {
   budget?: Budget | null;
 };
 
-export type Plan = 'quote' | 'dust' | 'frozen' | 'unpriced';
+export type Plan = "quote" | "dust" | "frozen" | "unpriced";
 
 export type PoolFeeEstimate = { usd: number | null; withFee: number; total: number; at: number };
 
@@ -59,7 +67,7 @@ export type Row = {
   token: TokenRef;
   facts: MintFacts;
   amountRaw: bigint;
-  amountSource: 'solana_rpc' | 'example';
+  amountSource: "solana_rpc" | "example";
   amountAt: number;
   frozen: boolean;
   /** Part of the balance in frozen accounts when other accounts of the same mint are not frozen (not counted). */
@@ -67,7 +75,7 @@ export type Row = {
   /** Token-2022 transfer fee in force; null when the epoch could not be read. */
   transfer: { bps: number; maxFee: bigint } | null;
   factsAt: number;
-  price: { usd: number | null; change24hPct: number | null; at: number; status: 'ok' | 'not_listed' | 'error' };
+  price: { usd: number | null; change24hPct: number | null; at: number; status: "ok" | "not_listed" | "error" };
   topPools: CgPoolMeta[];
   /** CoinGecko's total reserve across the token's pools (tokens/multi total_reserve_in_usd); null when unknown. */
   totalReserve: { usd: number; at: number } | null;
@@ -90,12 +98,24 @@ export type Row = {
   curveDoor: ExitDoor | null;
 };
 
-export type EmptyAccount = { account: string; mint: string; program: 'spl_token' | 'token_2022'; lamports: bigint; withheld: boolean };
-export type Cleanup = { emptyAccounts: number; frozenSkipped: number; reclaimableLamports: bigint; accounts: EmptyAccount[]; at: number } | null;
+export type EmptyAccount = {
+  account: string;
+  mint: string;
+  program: "spl_token" | "token_2022";
+  lamports: bigint;
+  withheld: boolean;
+};
+export type Cleanup = {
+  emptyAccounts: number;
+  frozenSkipped: number;
+  reclaimableLamports: bigint;
+  accounts: EmptyAccount[];
+  at: number;
+} | null;
 
 export class BaseError extends Error {
   constructor(
-    readonly source: 'solana_rpc' | 'coingecko',
+    readonly source: "solana_rpc" | "coingecko",
     readonly retryAfterSec: number | null,
     message: string,
   ) {
@@ -111,7 +131,7 @@ export class BaseError extends Error {
  */
 export class WalletUnreadable extends Error {
   constructor(
-    readonly kind: 'not_a_wallet' | 'too_many_accounts',
+    readonly kind: "not_a_wallet" | "too_many_accounts",
     readonly found = 0,
     readonly isMint = false,
   ) {
@@ -124,8 +144,10 @@ type Sources = { rpc: SolanaRpc; cg: CoinGecko; jup: Jupiter };
 let counter = 0;
 export function newSnapshotId(now: number, random: () => number): string {
   counter = (counter + 1) % 1296;
-  const rand = Math.floor(random() * 36 ** 6).toString(36).padStart(6, '0');
-  return `snap_${now.toString(36)}${counter.toString(36).padStart(2, '0')}${rand}`;
+  const rand = Math.floor(random() * 36 ** 6)
+    .toString(36)
+    .padStart(6, "0");
+  return `snap_${now.toString(36)}${counter.toString(36).padStart(2, "0")}${rand}`;
 }
 
 export class WalletSnapshot {
@@ -161,7 +183,7 @@ export class WalletSnapshot {
   ) {
     this.createdAt = ctx.now();
     this.id = newSnapshotId(this.createdAt, ctx.random);
-    this.example = address === 'example-basket';
+    this.example = address === "example-basket";
     this.budget = opts.budget ?? null;
     this.probes = !this.budget;
     this.ready = this.load();
@@ -170,7 +192,7 @@ export class WalletSnapshot {
   }
 
   get complete(): boolean {
-    return this.rows.every((r) => r.plan !== 'quote' || r.done);
+    return this.rows.every((r) => r.plan !== "quote" || r.done);
   }
 
   /** Resolves when every row is done, or after `ms`. */
@@ -238,27 +260,41 @@ export class WalletSnapshot {
       ]);
       // A token mint or a token account pasted as a wallet. When its kind could not be read, it is read as a wallet,
       // as before.
-      if (kind.ok && kind.value !== 'other') throw new WalletUnreadable('not_a_wallet', 0, kind.value === 'mint');
+      if (kind.ok && kind.value !== "other") throw new WalletUnreadable("not_a_wallet", 0, kind.value === "mint");
       for (const r of [bal, spl, t22]) {
-        if (!r.ok) throw new BaseError('solana_rpc', r.retryAfterMs ? Math.max(1, Math.ceil(r.retryAfterMs / 1000)) : null, r.message);
+        if (!r.ok)
+          throw new BaseError(
+            "solana_rpc",
+            r.retryAfterMs ? Math.max(1, Math.ceil(r.retryAfterMs / 1000)) : null,
+            r.message,
+          );
       }
-      if (!bal.ok || !spl.ok || !t22.ok) throw new Error('unreachable');
+      if (!bal.ok || !spl.ok || !t22.ok) throw new Error("unreachable");
       this.holdingsAt = Math.max(bal.at, spl.at, t22.at);
       let empties = 0;
       let frozenEmpties = 0;
       let reclaim = 0n;
       const emptyAccounts: EmptyAccount[] = [];
-      const tagged = [...spl.value.map((a) => [a, 'spl_token'] as const), ...t22.value.map((a) => [a, 'token_2022'] as const)];
+      const tagged = [
+        ...spl.value.map((a) => [a, "spl_token"] as const),
+        ...t22.value.map((a) => [a, "token_2022"] as const),
+      ];
       for (const [a, program] of tagged) {
         const info = a.account.data.parsed.info;
         const amount = BigInt(info.tokenAmount.amount);
-        const frozen = info.state === 'frozen';
+        const frozen = info.state === "frozen";
         if (amount === 0n) {
           if (frozen) frozenEmpties++;
           else {
             empties++;
             reclaim += BigInt(a.account.lamports);
-            emptyAccounts.push({ account: a.pubkey, mint: info.mint, program, lamports: BigInt(a.account.lamports), withheld: program === 'token_2022' && hasWithheldFees(info.extensions) });
+            emptyAccounts.push({
+              account: a.pubkey,
+              mint: info.mint,
+              program,
+              lamports: BigInt(a.account.lamports),
+              withheld: program === "token_2022" && hasWithheldFees(info.extensions),
+            });
           }
           continue;
         }
@@ -266,8 +302,16 @@ export class WalletSnapshot {
         if (frozen) e.frozenRaw += amount;
         else e.raw += amount;
       }
-      emptyAccounts.sort((x, y) => (y.lamports > x.lamports ? 1 : y.lamports < x.lamports ? -1 : x.account < y.account ? -1 : 1));
-      this.cleanup = { emptyAccounts: empties, frozenSkipped: frozenEmpties, reclaimableLamports: reclaim, accounts: emptyAccounts, at: this.holdingsAt };
+      emptyAccounts.sort((x, y) =>
+        y.lamports > x.lamports ? 1 : y.lamports < x.lamports ? -1 : x.account < y.account ? -1 : 1,
+      );
+      this.cleanup = {
+        emptyAccounts: empties,
+        frozenSkipped: frozenEmpties,
+        reclaimableLamports: reclaim,
+        accounts: emptyAccounts,
+        at: this.holdingsAt,
+      };
       if (bal.value > 0) {
         nativeRaw = BigInt(bal.value);
         entry(WSOL_MINT).raw += nativeRaw;
@@ -287,12 +331,24 @@ export class WalletSnapshot {
       budget ? Promise.resolve(null) : src.rpc.networkFee(deadline),
     ]);
     // The example basket falls back on its fixed facts when the RPC cannot give them (example-basket.ts).
-    const facts = !factsRead.ok && this.example ? { ok: true as const, value: exampleFacts(), at: Date.parse(EXAMPLE_FACTS_CHECKED_AT) } : factsRead;
-    if (!facts.ok) throw new BaseError('solana_rpc', facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null, facts.message);
-    const priceErrors = [...prices.values()].filter((p) => p.kind === 'error');
+    const facts =
+      !factsRead.ok && this.example
+        ? { ok: true as const, value: exampleFacts(), at: Date.parse(EXAMPLE_FACTS_CHECKED_AT) }
+        : factsRead;
+    if (!facts.ok)
+      throw new BaseError(
+        "solana_rpc",
+        facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null,
+        facts.message,
+      );
+    const priceErrors = [...prices.values()].filter((p) => p.kind === "error");
     if (mints.length && priceErrors.length === prices.size) {
       const e = priceErrors[0];
-      throw new BaseError('coingecko', e?.kind === 'error' && e.error.retryAfterMs ? Math.ceil(e.error.retryAfterMs / 1000) : null, 'CoinGecko prices could not be read.');
+      throw new BaseError(
+        "coingecko",
+        e?.kind === "error" && e.error.retryAfterMs ? Math.ceil(e.error.retryAfterMs / 1000) : null,
+        "CoinGecko prices could not be read.",
+      );
     }
     if (fee?.ok) this.networkFee = { value: fee.value, at: fee.at };
     for (const [mint, decimals] of [
@@ -300,7 +356,8 @@ export class WalletSnapshot {
       [WSOL_MINT, WSOL_DECIMALS],
     ] as const) {
       const p = prices.get(mint);
-      if (p?.kind === 'ok' && p.value.priceUsd !== null) this.quoteCurrency.set(mint, { usd: p.value.priceUsd, at: p.value.at, decimals });
+      if (p?.kind === "ok" && p.value.priceUsd !== null)
+        this.quoteCurrency.set(mint, { usd: p.value.priceUsd, at: p.value.at, decimals });
     }
     const coinIndex: CoinIndex | null = index.ok ? index.value : null;
     this.coinIndex = coinIndex;
@@ -314,13 +371,15 @@ export class WalletSnapshot {
         continue;
       }
       const t = tokens.get(mint);
-      const meta = t?.kind === 'ok' ? t.value : null;
+      const meta = t?.kind === "ok" ? t.value : null;
       // The SOL row is mostly native SOL: it reads Solana, not CoinGecko's "Wrapped SOL" (kept when wrapped SOL is most of it).
       const native = mint === WSOL_MINT && nativeRaw > 0n && nativeRaw * 2n >= e.raw;
-      const symbol = native ? 'SOL' : (cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40));
-      const name = native ? 'Solana' : (cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol);
+      const symbol = native
+        ? "SOL"
+        : (cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40));
+      const name = native ? "Solana" : (cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol);
       const p = prices.get(mint);
-      const priceUsd = p?.kind === 'ok' ? p.value.priceUsd : null;
+      const priceUsd = p?.kind === "ok" ? p.value.priceUsd : null;
       const lookalike = coinIndex ? findLookalike(coinIndex, mint, symbol, name) : null;
       const frozen = e.raw === 0n && e.frozenRaw > 0n;
       const amountRaw = frozen ? e.frozenRaw : e.raw;
@@ -329,24 +388,30 @@ export class WalletSnapshot {
         continue;
       }
       const onScreenCg = priceUsd !== null ? usdOf(amountRaw, f.decimals, priceUsd) : null;
-      const plan: Plan = frozen ? 'frozen' : priceUsd === null ? 'unpriced' : isDust(onScreenCg!) ? 'dust' : 'quote';
-      const small = plan === 'quote' && this.probes ? probeRaw(amountRaw, f.decimals, priceUsd!) : null;
+      const plan: Plan = frozen ? "frozen" : priceUsd === null ? "unpriced" : isDust(onScreenCg!) ? "dust" : "quote";
+      const small = plan === "quote" && this.probes ? probeRaw(amountRaw, f.decimals, priceUsd!) : null;
       rows.push({
         mint,
         token: { mint, symbol, name, logoUrl: meta?.logoUrl ?? null, tokenProgram: f.program },
         facts: f,
         amountRaw,
-        amountSource: this.example ? 'example' : 'solana_rpc',
+        amountSource: this.example ? "example" : "solana_rpc",
         amountAt: this.holdingsAt,
         frozen,
         frozenPartRaw: frozen ? 0n : e.frozenRaw,
-        transfer: !f.transferFeeReadable ? null : f.transferFee === null ? { bps: 0, maxFee: 0n } : epoch.ok ? activeTransferFee(f.transferFee, epoch.value) : null,
+        transfer: !f.transferFeeReadable
+          ? null
+          : f.transferFee === null
+            ? { bps: 0, maxFee: 0n }
+            : epoch.ok
+              ? activeTransferFee(f.transferFee, epoch.value)
+              : null,
         factsAt: facts.at,
         price: {
           usd: priceUsd,
-          change24hPct: p?.kind === 'ok' ? p.value.change24hPct : null,
-          at: p?.kind === 'ok' ? p.value.at : p?.kind === 'not_listed' ? p.at : ctx.now(),
-          status: p?.kind === 'ok' ? 'ok' : p?.kind === 'not_listed' ? 'not_listed' : 'error',
+          change24hPct: p?.kind === "ok" ? p.value.change24hPct : null,
+          at: p?.kind === "ok" ? p.value.at : p?.kind === "not_listed" ? p.at : ctx.now(),
+          status: p?.kind === "ok" ? "ok" : p?.kind === "not_listed" ? "not_listed" : "error",
         },
         topPools: meta?.topPools ?? [],
         totalReserve: meta && meta.totalReserveUsd !== null ? { usd: meta.totalReserveUsd, at: meta.at } : null,
@@ -359,18 +424,20 @@ export class WalletSnapshot {
         full: null,
         small: null,
         poolFees: null,
-        done: plan !== 'quote',
+        done: plan !== "quote",
         curveDoor: null,
       });
     }
     rows.sort((a, b) => (b.onScreenCg ?? -1) - (a.onScreenCg ?? -1));
     // More rows than one report carries: say so before any quote is asked.
-    if (rows.length > WALLET_HOLDINGS_MAX) throw new WalletUnreadable('too_many_accounts', rows.length);
+    if (rows.length > WALLET_HOLDINGS_MAX) throw new WalletUnreadable("too_many_accounts", rows.length);
     this.rows = rows;
 
     // 4. Quotes, biggest first. Not awaited: the report can be served while they arrive.
     const quoteDeadline = this.createdAt + (budget ? WATCH_QUOTE_DEADLINE_MS : QUOTE_DEADLINE_MS);
-    this.allDone = Promise.all(rows.filter((r) => r.plan === 'quote').map((r) => this.quoteRow(r, quoteDeadline))).then(() => {});
+    this.allDone = Promise.all(rows.filter((r) => r.plan === "quote").map((r) => this.quoteRow(r, quoteDeadline))).then(
+      () => {},
+    );
   }
 
   private async quoteRow(r: Row, deadline: number): Promise<void> {
@@ -384,19 +451,25 @@ export class WalletSnapshot {
       ]);
       r.full = full;
       r.small = small;
-      if (full.kind === 'route' && !budget) {
+      if (full.kind === "route" && !budget) {
         const keys = [...new Set(full.legs.map((l) => l.ammKey))];
         const pools = await cg.poolDataSoon(keys, deadline);
         r.poolFees = poolFeeEstimate(full.legs, pools, (m) => this.priceOf(m), this.ctx.now());
       }
-      if (full.kind === 'no_route' && noRouteStatus(bestPool(r.topPools)) === 'dead') {
+      if (full.kind === "no_route" && noRouteStatus(bestPool(r.topPools)) === "dead") {
         // tokens/multi names one top pool; before calling the token Dead, look at every pool CoinGecko lists for it.
         const list = await cg.tokenPools(r.mint, deadline, budget);
         if (list.ok) r.poolList = list.value ?? [];
       }
     } catch {
       // Quote clients never throw; this guards against a bug turning into a row stuck on "Checking".
-      r.full ??= { kind: 'error', at: this.ctx.now(), error: 'bad_response', message: 'Something went wrong while asking for a quote.', retryAfterMs: null };
+      r.full ??= {
+        kind: "error",
+        at: this.ctx.now(),
+        error: "bad_response",
+        message: "Something went wrong while asking for a quote.",
+        retryAfterMs: null,
+      };
     } finally {
       r.done = true;
       this.changed();
@@ -419,11 +492,15 @@ export function poolFeeEstimate(
   let withFee = 0;
   for (const leg of legs) {
     const p = pools.get(leg.ammKey);
-    const fee = p?.kind === 'ok' ? p.value!.feePct : null;
+    const fee = p?.kind === "ok" ? p.value!.feePct : null;
     if (fee === null || fee === undefined) continue;
     const pin = priceOf(leg.inputMint);
     const pout = priceOf(leg.outputMint);
-    const value = pin ? usdOf(leg.inAmount, pin.decimals, pin.usd) : pout ? usdOf(leg.outAmount, pout.decimals, pout.usd) : null;
+    const value = pin
+      ? usdOf(leg.inAmount, pin.decimals, pin.usd)
+      : pout
+        ? usdOf(leg.outAmount, pout.decimals, pout.usd)
+        : null;
     if (value === null) continue;
     usd += (value * fee) / 100;
     withFee++;
@@ -436,10 +513,10 @@ export function poolFeeEstimate(
  * account cannot be closed until they are harvested to the mint. An extension we cannot read counts as holding some.
  */
 export function hasWithheldFees(extensions: { extension: string; state?: unknown }[] | undefined): boolean {
-  const ext = extensions?.find((e) => e.extension === 'transferFeeAmount');
+  const ext = extensions?.find((e) => e.extension === "transferFeeAmount");
   if (!ext) return false;
   const w = (ext.state as { withheldAmount?: unknown } | undefined)?.withheldAmount;
-  if (typeof w === 'number') return w > 0;
-  if (typeof w === 'string' && /^\d+$/.test(w)) return BigInt(w) > 0n;
+  if (typeof w === "number") return w > 0;
+  if (typeof w === "string" && /^\d+$/.test(w)) return BigInt(w) > 0n;
   return true;
 }

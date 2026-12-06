@@ -2,15 +2,24 @@
  * "Where this data came from": the rows, status pills and meta lines, on the recorded example basket
  * (fixtures/example-basket.json) with its read times and source health changed. Test inputs, not market data.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { WalletReport, type SourceHealth } from '@/contracts';
-import { EXAMPLE_RPC_NOTE, NOT_USED, USED_FOR, sourceMeta, sourcePill, sourcesModel, usedForSentence, worstRowFreshness } from './sources';
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { WalletReport, type SourceHealth } from "@/contracts";
+import {
+  EXAMPLE_RPC_NOTE,
+  NOT_USED,
+  USED_FOR,
+  sourceMeta,
+  sourcePill,
+  sourcesModel,
+  usedForSentence,
+  worstRowFreshness,
+} from "./sources";
 
-const FIXTURE = path.resolve(import.meta.dirname, '../../../../fixtures/example-basket.json');
-const example = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE, 'utf8')));
-const NOW = Date.parse('2026-12-05T12:00:00Z');
+const FIXTURE = path.resolve(import.meta.dirname, "../../../../fixtures/example-basket.json");
+const example = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE, "utf8")));
+const NOW = Date.parse("2026-12-05T12:00:00Z");
 const ago = (sec: number) => new Date(NOW - sec * 1000).toISOString();
 
 /** A wallet (not the example) with every source read `sec` seconds before NOW. */
@@ -22,7 +31,7 @@ function wallet(sec = 5): WalletReport {
   return r;
 }
 
-const health = (h: Partial<SourceHealth> & Pick<SourceHealth, 'source' | 'status'>): SourceHealth => ({
+const health = (h: Partial<SourceHealth> & Pick<SourceHealth, "source" | "status">): SourceHealth => ({
   checkedAt: ago(1),
   lastOkAt: ago(60),
   message: null,
@@ -31,76 +40,96 @@ const health = (h: Partial<SourceHealth> & Pick<SourceHealth, 'source' | 'status
   ...h,
 });
 
-const row = (r: WalletReport, source: 'coingecko' | 'jupiter' | 'solana_rpc') => sourcesModel({ screen: 'wallet', report: r }).rows.find((x) => x.source === source)!;
+const row = (r: WalletReport, source: "coingecko" | "jupiter" | "solana_rpc") =>
+  sourcesModel({ screen: "wallet", report: r }).rows.find((x) => x.source === source)!;
 
-describe('status pill: health first, then freshness', () => {
-  it('reads Live, Recent and Out of date against each refresh target', () => {
+describe("status pill: health first, then freshness", () => {
+  it("reads Live, Recent and Out of date against each refresh target", () => {
     const r = wallet();
     r.freshness.jupiter.fetchedAt = ago(21);
     r.freshness.solana_rpc.fetchedAt = ago(151);
-    expect(sourcePill(row(r, 'coingecko'), NOW)).toEqual({ text: 'Live', tone: 'up' });
-    expect(sourcePill(row(r, 'jupiter'), NOW)).toEqual({ text: 'Recent', tone: 'warn' });
-    expect(sourcePill(row(r, 'solana_rpc'), NOW)).toEqual({ text: 'Out of date', tone: 'warn' });
+    expect(sourcePill(row(r, "coingecko"), NOW)).toEqual({ text: "Live", tone: "up" });
+    expect(sourcePill(row(r, "jupiter"), NOW)).toEqual({ text: "Recent", tone: "warn" });
+    expect(sourcePill(row(r, "solana_rpc"), NOW)).toEqual({ text: "Out of date", tone: "warn" });
   });
 
-  it('puts down, partly down and slow before freshness', () => {
+  it("puts down, partly down and slow before freshness", () => {
     const r = wallet();
     r.sourceHealth = [
-      health({ source: 'coingecko', status: 'slow', message: 'Prices are slow right now' }),
-      health({ source: 'jupiter', status: 'down', message: 'Sell quotes are down right now' }),
-      health({ source: 'solana_rpc', status: 'degraded', message: 'Some balances failed' }),
+      health({ source: "coingecko", status: "slow", message: "Prices are slow right now" }),
+      health({ source: "jupiter", status: "down", message: "Sell quotes are down right now" }),
+      health({ source: "solana_rpc", status: "degraded", message: "Some balances failed" }),
     ];
-    expect(sourcePill(row(r, 'coingecko'), NOW)).toEqual({ text: 'Slow right now', tone: 'warn' });
-    expect(sourcePill(row(r, 'jupiter'), NOW)).toEqual({ text: 'Down right now', tone: 'down' });
-    expect(sourcePill(row(r, 'solana_rpc'), NOW)).toEqual({ text: 'Partly down', tone: 'down' });
+    expect(sourcePill(row(r, "coingecko"), NOW)).toEqual({ text: "Slow right now", tone: "warn" });
+    expect(sourcePill(row(r, "jupiter"), NOW)).toEqual({ text: "Down right now", tone: "down" });
+    expect(sourcePill(row(r, "solana_rpc"), NOW)).toEqual({ text: "Partly down", tone: "down" });
   });
 });
 
-describe('meta line', () => {
-  it('says when it was read and the refresh target, with rate limited', () => {
+describe("meta line", () => {
+  it("says when it was read and the refresh target, with rate limited", () => {
     const r = wallet(12);
-    r.sourceHealth = [health({ source: 'coingecko', status: 'slow', message: 'Prices are slow right now', rateLimited: true })];
-    expect(sourceMeta(row(r, 'coingecko'), NOW)).toBe('Read 12s ago · refresh target 60s · rate limited');
-    expect(sourceMeta(row(r, 'jupiter'), NOW)).toBe('Read 12s ago · refresh target 20s');
+    r.sourceHealth = [
+      health({ source: "coingecko", status: "slow", message: "Prices are slow right now", rateLimited: true }),
+    ];
+    expect(sourceMeta(row(r, "coingecko"), NOW)).toBe("Read 12s ago · refresh target 60s · rate limited");
+    expect(sourceMeta(row(r, "jupiter"), NOW)).toBe("Read 12s ago · refresh target 20s");
   });
 
-  it('gives the last quote’s age when Jupiter is down and a cached quote is shown', () => {
+  it("gives the last quote’s age when Jupiter is down and a cached quote is shown", () => {
     const r = wallet();
-    r.sourceHealth = [health({ source: 'jupiter', status: 'down', message: 'Sell quotes are down right now', showingCachedFrom: ago(120) })];
-    expect(sourceMeta(row(r, 'jupiter'), NOW)).toBe('Last quote 2 min ago · refresh target 20s');
+    r.sourceHealth = [
+      health({
+        source: "jupiter",
+        status: "down",
+        message: "Sell quotes are down right now",
+        showingCachedFrom: ago(120),
+      }),
+    ];
+    expect(sourceMeta(row(r, "jupiter"), NOW)).toBe("Last quote 2 min ago · refresh target 20s");
   });
 
-  it('example basket: Solana RPC adds that no balances were read, and lists only what it read', () => {
+  it("example basket: Solana RPC adds that no balances were read, and lists only what it read", () => {
     const r = wallet(10);
-    r.example = { label: 'Real tokens, live quotes, example amounts.', recordedAt: null };
-    const rpc = row(r, 'solana_rpc');
+    r.example = { label: "Real tokens, live quotes, example amounts.", recordedAt: null };
+    const rpc = row(r, "solana_rpc");
     expect(sourceMeta(rpc, NOW)).toBe(`Read 10s ago · refresh target 30s · ${EXAMPLE_RPC_NOTE}`);
     expect(rpc.usedFor).toEqual(USED_FOR.wallet.exampleRpc);
   });
 });
 
-describe('Check', () => {
-  it('before a check: the lists from CoinGecko; Jupiter and Solana RPC not used yet', () => {
-    const lists = { kind: 'market_lists', schemaVersion: 1, at: ago(24), trending: { value: null, reason: 'source_error', source: 'coingecko' }, new: { value: null, reason: 'source_error', source: 'coingecko' }, sourceHealth: [], attribution: example().attribution } as never;
-    const m = sourcesModel({ screen: 'check', lists, info: null, check: null });
-    expect(m.rows.map((x) => sourcePill(x, NOW).text)).toEqual(['Live', 'Not used yet', 'Not used yet']);
+describe("Check", () => {
+  it("before a check: the lists from CoinGecko; Jupiter and Solana RPC not used yet", () => {
+    const lists = {
+      kind: "market_lists",
+      schemaVersion: 1,
+      at: ago(24),
+      trending: { value: null, reason: "source_error", source: "coingecko" },
+      new: { value: null, reason: "source_error", source: "coingecko" },
+      sourceHealth: [],
+      attribution: example().attribution,
+    } as never;
+    const m = sourcesModel({ screen: "check", lists, info: null, check: null });
+    expect(m.rows.map((x) => sourcePill(x, NOW).text)).toEqual(["Live", "Not used yet", "Not used yet"]);
     expect(sourceMeta(m.rows[1]!, NOW)).toBe(NOT_USED.jupiter);
     expect(sourceMeta(m.rows[2]!, NOW)).toBe(NOT_USED.solana_rpc);
     expect(m.rows[0]!.usedFor).toEqual(USED_FOR.checkBefore.coingecko);
   });
 });
 
-describe('Used here for, phone sentence', () => {
-  it('lower case, acronyms kept, joined, with a full stop', () => {
-    expect(usedForSentence(USED_FOR.wallet.coingecko)).toBe('token prices, 24 h change, pool sizes, 24 h volume, top pool, USDC price, top 500 coins (lookalike check).');
+describe("Used here for, phone sentence", () => {
+  it("lower case, acronyms kept, joined, with a full stop", () => {
+    expect(usedForSentence(USED_FOR.wallet.coingecko)).toBe(
+      "token prices, 24 h change, pool sizes, 24 h volume, top pool, USDC price, top 500 coins (lookalike check).",
+    );
   });
 });
 
-describe('the out-of-date banner', () => {
-  it('shows when the worst source is out of date', () => {
+describe("the out-of-date banner", () => {
+  it("shows when the worst source is out of date", () => {
     const r = wallet(5);
-    expect(worstRowFreshness(sourcesModel({ screen: 'wallet', report: r }).rows, NOW)).toBe('live');
+    expect(worstRowFreshness(sourcesModel({ screen: "wallet", report: r }).rows, NOW)).toBe("live");
     r.freshness.coingecko.fetchedAt = ago(301);
-    expect(worstRowFreshness(sourcesModel({ screen: 'wallet', report: r }).rows, NOW)).toBe('stale');
+    expect(worstRowFreshness(sourcesModel({ screen: "wallet", report: r }).rows, NOW)).toBe("stale");
   });
 });

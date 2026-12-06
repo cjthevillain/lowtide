@@ -1,13 +1,13 @@
-import '@tanstack/react-start/server-only';
-import pkg from '../../package.json';
-import { Health, type SourceHealth } from '@/contracts';
-import { getEngine } from '@/engine/engine';
-import { json } from './http';
-import { API_LIMITS, clientIp, IpRateLimiter } from './rate-limit';
+import "@tanstack/react-start/server-only";
+import pkg from "../../package.json";
+import { Health, type SourceHealth } from "@/contracts";
+import { getEngine } from "@/engine/engine";
+import { json } from "./http";
+import { API_LIMITS, clientIp, IpRateLimiter } from "./rate-limit";
 
 /** Commit SHA from the usual build/deploy env vars, or null when unknown. */
 function commit(): string | null {
-  const c = process.env.SOURCE_COMMIT || process.env.GIT_COMMIT || process.env.COMMIT_SHA || '';
+  const c = process.env.SOURCE_COMMIT || process.env.GIT_COMMIT || process.env.COMMIT_SHA || "";
   return c.trim() ? c.trim() : null;
 }
 
@@ -26,12 +26,12 @@ const probes = new IpRateLimiter(API_LIMITS.work);
  */
 export async function GET(request?: Request): Promise<Response> {
   let sources = currentSourceHealth();
-  if (request && new URL(request.url).searchParams.get('probe') === '1' && probes.take(clientIp(request)) === 0) {
+  if (request && new URL(request.url).searchParams.get("probe") === "1" && probes.take(clientIp(request)) === 0) {
     sources = await getEngine().probe();
   }
   const body = Health.parse({
     ok: true,
-    name: 'lowtide',
+    name: "lowtide",
     version: pkg.version,
     commit: commit(),
     uptimeSec: Math.round(process.uptime()),

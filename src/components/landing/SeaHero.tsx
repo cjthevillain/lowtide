@@ -9,7 +9,16 @@
  * number first shows the on-screen value and drains at 900 ms (once 30% of the card is in view). Otherwise the real
  * value simply shows, at rest.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { useCountUp } from "@/components/app/ui/motion";
 import { EXAMPLE_ADDRESS, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
@@ -101,7 +110,9 @@ export function SeaHero() {
         </h1>
         <p className="sg-sub">
           <span className="sg-only-d">Paste any Solana address. See what each token would really sell for.</span>
-          <span className="sg-only-m">Paste any Solana address. See what each token would really sell for, right now.</span>
+          <span className="sg-only-m">
+            Paste any Solana address. See what each token would really sell for, right now.
+          </span>
         </p>
         <AskBox id="sg-ask-hero" />
         <p className="sg-hcredit">
@@ -135,7 +146,15 @@ export function quoteMeta(report: Live<WalletReport>): string {
  * The summary block shared by the hero peek and the app window: "If sold now", the big number, on screen and gap.
  * `drain` is the number to draw while the peek drains; screen readers get the real value.
  */
-export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletReport>; idPrefix: string; drain?: number }) {
+export function SummaryHead({
+  report,
+  idPrefix,
+  drain,
+}: {
+  report: Live<WalletReport>;
+  idPrefix: string;
+  drain?: number;
+}) {
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
   // On screen − If sold now = the gap, to the cent as shown.
@@ -147,7 +166,10 @@ export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletRe
         <span className="sg-sum-label" id={`${idPrefix}-label`}>
           If sold now
         </span>
-        <span className="sg-sum-meta" data-state={report.state === "ready" ? (r?.progress.complete ? "live" : "filling") : report.state}>
+        <span
+          className="sg-sum-meta"
+          data-state={report.state === "ready" ? (r?.progress.complete ? "live" : "filling") : report.state}
+        >
           <i aria-hidden="true" />
           {/* One line: below 390 it ends in an ellipsis where it does not fit, and the loading words are shorter. */}
           {loading ? (
@@ -160,7 +182,10 @@ export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletRe
           )}
         </span>
       </div>
-      <p className={`sg-sum-big${t && t.ifSoldNowUsd.value !== null ? "" : " is-na"}`} data-testid={`${idPrefix}-value`}>
+      <p
+        className={`sg-sum-big${t && t.ifSoldNowUsd.value !== null ? "" : " is-na"}`}
+        data-testid={`${idPrefix}-value`}
+      >
         {loading ? (
           <span className="sg-skel sg-skel-big" />
         ) : drain !== undefined ? (
@@ -195,7 +220,17 @@ export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletRe
  * While the peek drains, `drain` holds the % real to draw (100 down to the real one) and how far along it is (0 to 1).
  * The app window (`vessel`) shows the app's own % real Vessel, at rest; the hero's peek keeps the arc.
  */
-export function GaugeCard({ report, share, drain, vessel = false }: { report: Live<WalletReport>; share?: ReactNode; drain?: { pct: number; p: number }; vessel?: boolean }) {
+export function GaugeCard({
+  report,
+  share,
+  drain,
+  vessel = false,
+}: {
+  report: Live<WalletReport>;
+  share?: ReactNode;
+  drain?: { pct: number; p: number };
+  vessel?: boolean;
+}) {
   const r = report.state === "ready" ? report.data : null;
   const p = r?.totals.pctReal;
   const pct = p?.value ?? null;
@@ -233,7 +268,10 @@ export function GaugeCard({ report, share, drain, vessel = false }: { report: Li
 function PeekLine({ row, delay }: { row: PeekRow; delay: number | null }) {
   const many = row.tokens.length > 1;
   return (
-    <li className={delay === null ? "sg-prow" : "sg-prow is-in"} style={delay === null ? undefined : ({ "--pd": `${Math.round(delay)}ms` } as CSSProperties)}>
+    <li
+      className={delay === null ? "sg-prow" : "sg-prow is-in"}
+      style={delay === null ? undefined : ({ "--pd": `${Math.round(delay)}ms` } as CSSProperties)}
+    >
       <span className={many ? "sg-stack" : "sg-prow-logo"} aria-hidden="true">
         {row.tokens.slice(0, 3).map((t) => (
           <Logo key={t.mint} token={t} size={many ? 28 : 28} />
@@ -386,7 +424,15 @@ function usePeekDrain(report: Live<WalletReport>, ref: RefObject<HTMLDivElement 
 }
 
 /** The left of the peek while it holds or drains: the number from the on-screen value down to If sold now. */
-function Draining({ report, going, onDone }: { report: Live<WalletReport> & { state: "ready" }; going: boolean; onDone: () => void }) {
+function Draining({
+  report,
+  going,
+  onDone,
+}: {
+  report: Live<WalletReport> & { state: "ready" };
+  going: boolean;
+  onDone: () => void;
+}) {
   const t = report.data.totals;
   const sold = t.ifSoldNowUsd.value ?? 0;
   const [on] = useState(() => t.onScreenUsd.value ?? sold);
@@ -409,7 +455,14 @@ function PeekCard({ report }: { report: Live<WalletReport> }) {
   const ref = useRef<HTMLDivElement>(null);
   const [phase, rest] = usePeekDrain(report, ref);
   return (
-    <div className="sg-peek sg-live" data-testid="peek" aria-busy={busy} role="group" aria-label="Example basket, live" ref={ref}>
+    <div
+      className="sg-peek sg-live"
+      data-testid="peek"
+      aria-busy={busy}
+      role="group"
+      aria-label="Example basket, live"
+      ref={ref}
+    >
       <div className="sg-peek-l">
         {phase !== "rest" && report.state === "ready" ? (
           <Draining report={report} going={phase === "drain"} onDone={rest} />

@@ -26,7 +26,7 @@
  * the last WATCH_COOL_DOWN_MINUTES; a change held back by the cool-down alerts once it is over, if it still holds.
  * Every number in an alert is a value read in a check, with its source and time. Quiet hours (UTC) only stop the push.
  */
-import { z } from 'zod';
+import { z } from "zod";
 import {
   Decimals,
   IsoUtc,
@@ -46,16 +46,21 @@ import {
   type WalletReport,
   type WatchAlert,
   type WatchRules,
-} from '@/contracts';
-import { pctWords, usdWords } from '@/engine/words';
-import { formatTokenAmountShort } from '@/lib/format';
+} from "@/contracts";
+import { pctWords, usdWords } from "@/engine/words";
+import { formatTokenAmountShort } from "@/lib/format";
 
 const MINUTE = 60_000;
 
 // ---------------------------------------------------------------- what a check saw
 
 /** A value read in a check, with its source and time (the contract's Known shape, numbers only). */
-const Seen = z.object({ value: z.number().nonnegative(), source: SourceId, at: IsoUtc, from: z.array(SourceId).optional() });
+const Seen = z.object({
+  value: z.number().nonnegative(),
+  source: SourceId,
+  at: IsoUtc,
+  from: z.array(SourceId).optional(),
+});
 export type Seen = z.infer<typeof Seen>;
 
 /** A balance as read: the raw amount (a u64 string) and the mint's decimals. */
@@ -70,7 +75,7 @@ export type TokenSeen = {
   /** The bag at the CoinGecko price (null when there was no price). */
   screen: Seen | null;
   /** The full sale: a route and what it gets, no route (gets 0, Jupiter said so), or null when we could not tell. */
-  sale: { kind: 'route' | 'no_route'; gets: Seen } | null;
+  sale: { kind: "route" | "no_route"; gets: Seen } | null;
   /** The money in all the token's pools (CoinGecko total reserve), null when unknown. */
   pools: { usd: number; at: number } | null;
 };
@@ -93,29 +98,39 @@ export type WalletSeen = {
 };
 
 const known = (v: { value: number | null; source?: string; at?: string; from?: string[] }): Seen | null =>
-  v.value === null || v.source === undefined || v.at === undefined ? null : Seen.parse({ value: v.value, source: v.source, at: v.at, ...(v.from ? { from: v.from } : {}) });
+  v.value === null || v.source === undefined || v.at === undefined
+    ? null
+    : Seen.parse({ value: v.value, source: v.source, at: v.at, ...(v.from ? { from: v.from } : {}) });
 
 /** What one finished report says, in the terms the rules use. `held`: every mint the balances showed (Engine.watchView). */
-export function seenIn(report: WalletReport, pools: Map<string, { usd: number; at: number }>, now: number, held: ReadonlySet<string> | null = null): WalletSeen {
+export function seenIn(
+  report: WalletReport,
+  pools: Map<string, { usd: number; at: number }>,
+  now: number,
+  held: ReadonlySet<string> | null = null,
+): WalletSeen {
   const tokens: TokenSeen[] = report.holdings.map((h) => ({
     mint: h.token.mint,
     token: h.token,
     amount: { raw: h.amount.raw, decimals: h.amount.decimals },
     screen: known(h.onScreenUsd),
     sale:
-      h.quote.kind === 'quoted' || h.quote.kind === 'no_route'
+      h.quote.kind === "quoted" || h.quote.kind === "no_route"
         ? (() => {
             const gets = known(h.sellNowUsd);
-            return gets ? { kind: h.quote.kind === 'quoted' ? ('route' as const) : ('no_route' as const), gets } : null;
+            return gets ? { kind: h.quote.kind === "quoted" ? ("route" as const) : ("no_route" as const), gets } : null;
           })()
         : null,
     pools: pools.get(h.token.mint) ?? null,
   }));
   // % real is judged only on a complete check where the rows we could not quote are a small part of the screen value.
-  const priced = report.holdings.filter((h) => h.onScreenUsd.value !== null && (h.inTotals || h.notInTotalsReason === 'quote_failed'));
+  const priced = report.holdings.filter(
+    (h) => h.onScreenUsd.value !== null && (h.inTotals || h.notInTotalsReason === "quote_failed"),
+  );
   const screenAll = priced.reduce((s, h) => s + h.onScreenUsd.value!, 0);
   const unchecked = priced.filter((h) => !h.inTotals).reduce((s, h) => s + h.onScreenUsd.value!, 0);
-  const judged = report.progress.complete && screenAll > 0 && (unchecked / screenAll) * 100 < WATCH_PCT_MAX_UNCHECKED_PCT;
+  const judged =
+    report.progress.complete && screenAll > 0 && (unchecked / screenAll) * 100 < WATCH_PCT_MAX_UNCHECKED_PCT;
   const pct = report.totals.pctReal;
   return {
     at: now,
@@ -130,7 +145,7 @@ export function seenIn(report: WalletReport, pools: Map<string, { usd: number; a
 
 // ---------------------------------------------------------------- what a watch remembers
 
-const SaleState = z.enum(['route', 'no_route']);
+const SaleState = z.enum(["route", "no_route"]);
 const TokenMemory = z.object({
   /** Route or no route, as last alerted (or as first seen). */
   sale: SaleState.nullable(),
@@ -148,14 +163,21 @@ const TokenMemory = z.object({
    * The last check that had this token as a row: the token, the balance and the bag on screen (the "before" of
    * token_left). Added on 3 Dec: a watch saved before reads as null until its next check.
    */
-  last: z.object({ token: TokenRefSchema, amount: Amount.nullable(), screen: Seen.nullable() }).nullable().default(null),
+  last: z
+    .object({ token: TokenRefSchema, amount: Amount.nullable(), screen: Seen.nullable() })
+    .nullable()
+    .default(null),
   /** Complete checks in a row whose balances showed none of it (token_left at WATCH_CONFIRM_CHECKS). */
   gone: z.number().int().nonnegative().default(0),
 });
 export type TokenMemory = z.infer<typeof TokenMemory>;
 
 /** One reading of the whole wallet: the screen value of every token held (USD), how many tokens, when (ms). */
-const WalletReading = z.object({ usd: z.number().nonnegative(), tokens: z.number().int().nonnegative(), at: z.number() });
+const WalletReading = z.object({
+  usd: z.number().nonnegative(),
+  tokens: z.number().int().nonnegative(),
+  at: z.number(),
+});
 type WalletReading = z.infer<typeof WalletReading>;
 
 export const WatchMemory = z.object({
@@ -168,7 +190,10 @@ export const WatchMemory = z.object({
    * The wallet_emptied state: the last judged reading at or above WATCH_MIN_BAG_USD (the "before"), the judged checks
    * in a row under it since, and whether the wallet is empty as last alerted (or as first seen). Added on 3 Dec.
    */
-  wallet: z.object({ before: WalletReading.nullable(), under: z.number().int().nonnegative(), empty: z.boolean() }).nullable().default(null),
+  wallet: z
+    .object({ before: WalletReading.nullable(), under: z.number().int().nonnegative(), empty: z.boolean() })
+    .nullable()
+    .default(null),
 });
 export type WatchMemory = z.infer<typeof WatchMemory>;
 
@@ -179,7 +204,7 @@ export const emptyMemory = (): WatchMemory => ({ tokens: {}, pct: null, sent: {}
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 /** Whether `now` falls in the quiet hours (UTC, from inclusive, to exclusive; 22:00 to 07:00 wraps midnight; from = to is none). */
-export function inQuietHours(q: WatchRules['quietHours'], now: number): boolean {
+export function inQuietHours(q: WatchRules["quietHours"], now: number): boolean {
   if (!q) return false;
   const from = minutesOf(q.from);
   const to = minutesOf(q.to);
@@ -193,8 +218,8 @@ export function inQuietHours(q: WatchRules['quietHours'], now: number): boolean 
 
 /** "1 minute", "50 minutes", "one hour", "3 hours", "2 days". */
 export function minutesWords(min: number): string {
-  if (min < 60) return `${min} minute${min === 1 ? '' : 's'}`;
-  if (min === 60) return 'one hour';
+  if (min < 60) return `${min} minute${min === 1 ? "" : "s"}`;
+  if (min === 60) return "one hour";
   const h = Math.round(min / 60);
   if (h < 48) return `${h} hours`;
   return `${Math.round(h / 24)} days`;
@@ -204,21 +229,27 @@ const label = (t: TokenRef) => t.symbol;
 
 export const ALERT_TEXT = {
   no_buyers: (t: TokenRef, screen: Seen | null) =>
-    `${label(t)}: no buyers right now. A sale of your whole bag finds no route${screen ? `; on screen it shows ${usdWords(screen.value)}` : ''}.`,
-  buyers_returned: (t: TokenRef, gets: Seen) => `${label(t)}: buyers are back. A sale of your whole bag gets about ${usdWords(gets.value)} right now.`,
+    `${label(t)}: no buyers right now. A sale of your whole bag finds no route${screen ? `; on screen it shows ${usdWords(screen.value)}` : ""}.`,
+  buyers_returned: (t: TokenRef, gets: Seen) =>
+    `${label(t)}: buyers are back. A sale of your whole bag gets about ${usdWords(gets.value)} right now.`,
   pool_down: (t: TokenRef, from: number, to: number, min: number) =>
     `${label(t)}: the money in its pools fell ${pctWords((1 - to / from) * 100)}, from ${usdWords(from)} to ${usdWords(to)} in ${minutesWords(min)}.`,
-  pool_emptied: (t: TokenRef, from: number, to: number, min: number) => `${label(t)}: its pools are almost empty, from ${usdWords(from)} to ${usdWords(to)} in ${minutesWords(min)}.`,
+  pool_emptied: (t: TokenRef, from: number, to: number, min: number) =>
+    `${label(t)}: its pools are almost empty, from ${usdWords(from)} to ${usdWords(to)} in ${minutesWords(min)}.`,
   pct_real_below: (pct: number, line: number, sell: number | null, screen: number | null) =>
     `Your wallet is now ${Math.floor(pct)}% real, under your ${line}% line` +
-    (sell !== null && screen !== null ? `: selling everything now gets about ${usdWords(sell)} of the ${usdWords(screen)} on screen.` : '.'),
+    (sell !== null && screen !== null
+      ? `: selling everything now gets about ${usdWords(sell)} of the ${usdWords(screen)} on screen.`
+      : "."),
   token_left: (t: TokenRef, amount: Amount | null, screen: number) =>
     `${label(t)} left this wallet. The last check that saw it found ` +
-    (amount ? `${formatTokenAmountShort(amount.raw, amount.decimals)} ${label(t)}, about ${usdWords(screen)} on screen` : `about ${usdWords(screen)} of it on screen`) +
-    '; now there is none.',
+    (amount
+      ? `${formatTokenAmountShort(amount.raw, amount.decimals)} ${label(t)}, about ${usdWords(screen)} on screen`
+      : `about ${usdWords(screen)} of it on screen`) +
+    "; now there is none.",
   wallet_emptied: (before: WalletReading) =>
     `This wallet is now empty: it holds under $${WATCH_MIN_BAG_USD} on screen. The check before it emptied found about ${usdWords(before.usd)} ` +
-    `across ${before.tokens} token${before.tokens === 1 ? '' : 's'}.`,
+    `across ${before.tokens} token${before.tokens === 1 ? "" : "s"}.`,
 };
 
 // ---------------------------------------------------------------- one check
@@ -237,22 +268,39 @@ export type EvaluateInput = {
 const iso = (ms: number) => new Date(ms).toISOString();
 const minutesBetween = (a: number, b: number) => Math.max(1, Math.round(Math.abs(b - a) / MINUTE));
 const atMs = (s: Seen) => Date.parse(s.at);
-const knownOf = (s: Seen) => ({ value: s.value, source: s.source, at: s.at, ...(s.from ? { from: s.from.filter((f) => f !== 'lowtide') } : {}) }) as WatchAlert['from'];
+const knownOf = (s: Seen) =>
+  ({
+    value: s.value,
+    source: s.source,
+    at: s.at,
+    ...(s.from ? { from: s.from.filter((f) => f !== "lowtide") } : {}),
+  }) as WatchAlert["from"];
 
 /** One check for one watch: the alerts it makes (newest last) and what the watch remembers next. */
 export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput): Evaluation {
   const now = seen.at;
-  const sent = Object.fromEntries(Object.entries(memory.sent).filter(([, at]) => now - at < WATCH_COOL_DOWN_MINUTES * MINUTE));
+  const sent = Object.fromEntries(
+    Object.entries(memory.sent).filter(([, at]) => now - at < WATCH_COOL_DOWN_MINUTES * MINUTE),
+  );
   const cooled = (key: string) => sent[key] === undefined;
   const alerts: WatchAlert[] = [];
-  const add = (key: string, a: Omit<WatchAlert, 'id' | 'example' | 'address' | 'at'>) => {
+  const add = (key: string, a: Omit<WatchAlert, "id" | "example" | "address" | "at">) => {
     sent[key] = now;
     alerts.push({ id: newId(), example: false, address, at: iso(now), ...a } as WatchAlert);
   };
 
   const tokens: Record<string, TokenMemory> = {};
   for (const t of seen.tokens) {
-    const m: TokenMemory = structuredClone(memory.tokens[t.mint]) ?? { sale: null, pending: null, lastRoute: null, lastNoRoute: null, pools: [], screenUsd: null, last: null, gone: 0 };
+    const m: TokenMemory = structuredClone(memory.tokens[t.mint]) ?? {
+      sale: null,
+      pending: null,
+      lastRoute: null,
+      lastNoRoute: null,
+      pools: [],
+      screenUsd: null,
+      last: null,
+      gone: 0,
+    };
     if (t.screen) m.screenUsd = t.screen.value;
     // Seen as a row: it is held. This is the "before" if it leaves.
     m.last = { token: t.token, amount: t.amount, screen: t.screen };
@@ -262,8 +310,8 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
     // No buyers / buyers back.
     if (t.sale) {
       const s = t.sale.kind;
-      const before = s === 'no_route' ? m.lastRoute : m.lastNoRoute;
-      if (s === 'route') m.lastRoute = t.sale.gets;
+      const before = s === "no_route" ? m.lastRoute : m.lastNoRoute;
+      if (s === "route") m.lastRoute = t.sale.gets;
       else m.lastNoRoute = t.sale.gets;
       if (m.sale === null || m.sale === s) {
         m.sale = s;
@@ -271,7 +319,7 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
       } else {
         m.pending = { sale: s, count: m.pending?.sale === s ? m.pending.count + 1 : 1 };
         if (m.pending.count >= WATCH_CONFIRM_CHECKS) {
-          const kind = s === 'no_route' ? 'no_buyers' : 'buyers_returned';
+          const kind = s === "no_route" ? "no_buyers" : "buyers_returned";
           const key = `${kind}:${t.mint}`;
           if (!rules.noBuyers || !bigEnough || !before) {
             m.sale = s;
@@ -284,8 +332,11 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
               to: knownOf(t.sale.gets),
               changePct: null,
               windowMinutes: minutesBetween(atMs(before), atMs(t.sale.gets)),
-              text: kind === 'no_buyers' ? ALERT_TEXT.no_buyers(t.token, t.screen) : ALERT_TEXT.buyers_returned(t.token, t.sale.gets),
-              source: 'jupiter',
+              text:
+                kind === "no_buyers"
+                  ? ALERT_TEXT.no_buyers(t.token, t.screen)
+                  : ALERT_TEXT.buyers_returned(t.token, t.sale.gets),
+              source: "jupiter",
             });
             m.sale = s;
             m.pending = null;
@@ -302,20 +353,29 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
         const high = window.reduce<{ usd: number; at: number } | null>((h, p) => (!h || p.usd > h.usd ? p : h), null);
         const cur = t.pools;
         let restart = false;
-        if (rules.poolDropsByHalf && bigEnough && high && high.usd >= WATCH_POOL_EMPTY_USD && cur.usd <= high.usd * (1 - WATCH_POOL_DROP_PCT / 100)) {
-          const kind = cur.usd < WATCH_POOL_EMPTY_USD ? 'pool_emptied' : 'pool_down';
+        if (
+          rules.poolDropsByHalf &&
+          bigEnough &&
+          high &&
+          high.usd >= WATCH_POOL_EMPTY_USD &&
+          cur.usd <= high.usd * (1 - WATCH_POOL_DROP_PCT / 100)
+        ) {
+          const kind = cur.usd < WATCH_POOL_EMPTY_USD ? "pool_emptied" : "pool_down";
           const key = `${kind}:${t.mint}`;
           if (cooled(key)) {
             const min = minutesBetween(high.at, cur.at);
             add(key, {
               kind,
               token: t.token,
-              from: { value: high.usd, source: 'coingecko', at: iso(high.at) },
-              to: { value: cur.usd, source: 'coingecko', at: iso(cur.at) },
+              from: { value: high.usd, source: "coingecko", at: iso(high.at) },
+              to: { value: cur.usd, source: "coingecko", at: iso(cur.at) },
               changePct: (cur.usd / high.usd - 1) * 100,
               windowMinutes: min,
-              text: kind === 'pool_emptied' ? ALERT_TEXT.pool_emptied(t.token, high.usd, cur.usd, min) : ALERT_TEXT.pool_down(t.token, high.usd, cur.usd, min),
-              source: 'coingecko',
+              text:
+                kind === "pool_emptied"
+                  ? ALERT_TEXT.pool_emptied(t.token, high.usd, cur.usd, min)
+                  : ALERT_TEXT.pool_down(t.token, high.usd, cur.usd, min),
+              source: "coingecko",
             });
             // The next drop is measured from here.
             restart = true;
@@ -331,7 +391,7 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
 
   // Tokens that are no longer rows: held still (a row we could not show), or gone from the wallet.
   const held = seen.held ? new Set([...seen.held, ...seen.tokens.map((t) => t.mint)]) : null;
-  const left: { key: string; alert: Omit<WatchAlert, 'id' | 'example' | 'address' | 'at'> }[] = [];
+  const left: { key: string; alert: Omit<WatchAlert, "id" | "example" | "address" | "at"> }[] = [];
   for (const [mint, before] of Object.entries(memory.tokens)) {
     if (tokens[mint]) continue;
     const m: TokenMemory = structuredClone(before);
@@ -362,14 +422,14 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
     left.push({
       key,
       alert: {
-        kind: 'token_left',
+        kind: "token_left",
         token: last.token,
         from: knownOf(last.screen),
-        to: { value: 0, source: 'solana_rpc', at: iso(now) },
+        to: { value: 0, source: "solana_rpc", at: iso(now) },
         changePct: null,
         windowMinutes: minutesBetween(atMs(last.screen), now),
         text: ALERT_TEXT.token_left(last.token, last.amount, last.screen.value),
-        source: 'solana_rpc',
+        source: "solana_rpc",
       },
     });
   }
@@ -391,24 +451,25 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
     else if (!wallet) wallet = { before: null, under: 0, empty: true };
     else if (!wallet.empty) {
       const under = wallet.under + 1;
-      const key = 'wallet_emptied:wallet';
+      const key = "wallet_emptied:wallet";
       const before = wallet.before;
       if (under < WATCH_CONFIRM_CHECKS) wallet = { ...wallet, under };
-      else if (!rules.tokensLeave || !before || before.usd < WATCH_EMPTIED_FROM_USD) wallet = { before: null, under: 0, empty: true };
+      else if (!rules.tokensLeave || !before || before.usd < WATCH_EMPTIED_FROM_USD)
+        wallet = { before: null, under: 0, empty: true };
       else if (!cooled(key)) {
         // The wallet alert comes once the cool-down is over, if it is still empty; not one alert per token meanwhile.
         wallet = { ...wallet, under };
         emptied = true;
       } else {
         add(key, {
-          kind: 'wallet_emptied',
+          kind: "wallet_emptied",
           token: null,
-          from: { value: before.usd, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(before.at) },
-          to: { value: reading.usd, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: iso(now) },
+          from: { value: before.usd, source: "lowtide", from: ["solana_rpc", "coingecko"], at: iso(before.at) },
+          to: { value: reading.usd, source: "lowtide", from: ["solana_rpc", "coingecko"], at: iso(now) },
           changePct: null,
           windowMinutes: minutesBetween(before.at, now),
           text: ALERT_TEXT.wallet_emptied(before),
-          source: 'lowtide',
+          source: "lowtide",
         });
         wallet = { before: null, under: 0, empty: true };
         emptied = true;
@@ -428,17 +489,17 @@ export function evaluate({ address, rules, memory, seen, newId }: EvaluateInput)
     const below = cur.value < line;
     if (!pct || pct.line !== line) pct = { line, below, seen: cur };
     else if (below && !pct.below) {
-      const key = 'pct_real_below:wallet';
+      const key = "pct_real_below:wallet";
       if (cooled(key)) {
         add(key, {
-          kind: 'pct_real_below',
+          kind: "pct_real_below",
           token: null,
           from: knownOf(pct.seen),
           to: knownOf(cur),
           changePct: null,
           windowMinutes: minutesBetween(atMs(pct.seen), atMs(cur)),
           text: ALERT_TEXT.pct_real_below(cur.value, line, seen.sellUsd, seen.screenUsd),
-          source: 'lowtide',
+          source: "lowtide",
         });
         pct = { line, below: true, seen: cur };
       } else pct = { line, below: false, seen: pct.seen };

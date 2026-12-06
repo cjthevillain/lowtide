@@ -51,7 +51,9 @@ export function WalletChipButton({ address }: { address: string }) {
         data-testid="wallet-chip"
       >
         {mode === "example" ? <ExampleMark /> : <WalletAvatar />}
-        <span className="truncate text-body font-medium text-fg-1">{mode === "example" ? "Example basket" : shortAddress(address)}</span>
+        <span className="truncate text-body font-medium text-fg-1">
+          {mode === "example" ? "Example basket" : shortAddress(address)}
+        </span>
         <span className="sr-only">{mode === "example" ? "" : ` ${MODE_WORD[mode]}`}, wallet menu</span>
         <Icon name="down" size={16} className="shrink-0 text-fg-2" strokeWidth={2} />
       </button>
@@ -86,7 +88,9 @@ export function SidebarWallet({ address }: { address: string | null }) {
       >
         {mode === "example" ? <ExampleMark /> : <WalletAvatar />}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-callout font-medium text-fg-1">{mode === "example" ? "Example basket" : shortAddress(address)}</span>
+          <span className="truncate text-callout font-medium text-fg-1">
+            {mode === "example" ? "Example basket" : shortAddress(address)}
+          </span>
           <span className="text-footnote text-fg-2">{mode === "example" ? "Example amounts" : MODE_WORD[mode]}</span>
         </span>
         <span className="sr-only">, wallet menu</span>
@@ -99,7 +103,10 @@ export function SidebarWallet({ address }: { address: string | null }) {
 
 function ExampleMark() {
   return (
-    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-accent">
+    <span
+      aria-hidden
+      className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-accent"
+    >
       <Icon name="wallet" size={16} />
     </span>
   );

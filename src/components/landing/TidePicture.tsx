@@ -23,4 +23,3 @@ export function TidePicture({ priority = false }: { name: TideName; priority?: b
     </picture>
   );
 }
-

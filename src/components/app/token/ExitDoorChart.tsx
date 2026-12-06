@@ -74,7 +74,8 @@ export function xAxisLabels(
 }
 
 /** One decimal, rounded down, so a share is never overstated ("keep 96.1%"). */
-export const keepPct = (p: number) => `${(Math.floor(p * 10) / 10).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+export const keepPct = (p: number) =>
+  `${(Math.floor(p * 10) / 10).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
 /** What one point says in words: "Sell $725, keep 96.1%". */
 export function pointWords(p: CurvePoint): { size: string; result: string } {
@@ -120,7 +121,11 @@ function smooth(pts: [number, number][]): string {
   }
   const t: number[] = [m[0]!];
   for (let i = 1; i < n - 1; i++)
-    t.push(m[i - 1]! * m[i]! <= 0 ? 0 : (3 * (dx[i - 1]! + dx[i]!)) / ((2 * dx[i]! + dx[i - 1]!) / m[i - 1]! + (dx[i]! + 2 * dx[i - 1]!) / m[i]!));
+    t.push(
+      m[i - 1]! * m[i]! <= 0
+        ? 0
+        : (3 * (dx[i - 1]! + dx[i]!)) / ((2 * dx[i]! + dx[i - 1]!) / m[i - 1]! + (dx[i]! + 2 * dx[i - 1]!) / m[i]!),
+    );
   t.push(m[n - 2]!);
   let d = `M${pts[0]![0].toFixed(1)} ${pts[0]![1].toFixed(1)}`;
   for (let i = 0; i < n - 1; i++) {
@@ -186,7 +191,8 @@ export function ExitDoorChart({
   }
   if (cur.length) segments.push(cur);
 
-  const doorX = door.kind === "whole_bag" ? right : door.kind === "part_of_bag" && door.measured ? x(door.measured.usd) : null;
+  const doorX =
+    door.kind === "whole_bag" ? right : door.kind === "part_of_bag" && door.measured ? x(door.measured.usd) : null;
   const doorText =
     door.kind === "whole_bag"
       ? "The whole bag"
@@ -264,7 +270,10 @@ export function ExitDoorChart({
   const labelY = BOTTOM - 34;
 
   return (
-    <div className={`flex min-w-0 flex-col rounded-card ${wide ? "gap-4 p-6" : "gap-2 py-4"} ${card}`} data-testid="exit-chart">
+    <div
+      className={`flex min-w-0 flex-col rounded-card ${wide ? "gap-4 p-6" : "gap-2 py-4"} ${card}`}
+      data-testid="exit-chart"
+    >
       <h2 className={`text-callout font-medium text-fg-1 ${wide ? "" : "px-6"}`} id="exit-chart-h">
         What you keep as you sell more
       </h2>
@@ -309,7 +318,9 @@ export function ExitDoorChart({
           {doorX !== null ? (
             <>
               <rect x={padL} y={TOP} width={Math.max(0, doorX - padL)} height={BOTTOM - TOP} fill="url(#door-shade)" />
-              {door.kind === "part_of_bag" ? <line x1={doorX} x2={doorX} y1={TOP} y2={BOTTOM} stroke="var(--color-accent-line)" /> : null}
+              {door.kind === "part_of_bag" ? (
+                <line x1={doorX} x2={doorX} y1={TOP} y2={BOTTOM} stroke="var(--color-accent-line)" />
+              ) : null}
             </>
           ) : null}
           {doorText ? (
@@ -324,12 +335,36 @@ export function ExitDoorChart({
           ) : null}
           {segments.map((s, i) => (
             <g key={i}>
-              <path d={smooth(s)} fill="none" stroke="var(--color-accent-glow)" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
-              <path d={smooth(s)} fill="none" stroke="var(--color-accent)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d={smooth(s)}
+                fill="none"
+                stroke="var(--color-accent-glow)"
+                strokeWidth={9}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={smooth(s)}
+                fill="none"
+                stroke="var(--color-accent)"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </g>
           ))}
           {sorted.map((p, i) =>
-            p.outcome === "error" ? <circle key={i} cx={x(p.sizeUsd)} cy={BOTTOM} r={3} fill="none" stroke="var(--color-fg-3)" strokeDasharray="2 2" /> : null,
+            p.outcome === "error" ? (
+              <circle
+                key={i}
+                cx={x(p.sizeUsd)}
+                cy={BOTTOM}
+                r={3}
+                fill="none"
+                stroke="var(--color-fg-3)"
+                strokeDasharray="2 2"
+              />
+            ) : null,
           )}
           <text x={padL} y={H - 8} fontSize={X_LABEL_SIZE} fill="var(--color-fg-3)">
             {formatUsdWhole(0)}
@@ -344,7 +379,9 @@ export function ExitDoorChart({
           </text>
           {sel ? (
             <g>
-              {selected !== sorted.length - 1 ? <line x1={x(sel.sizeUsd)} x2={x(sel.sizeUsd)} y1={TOP} y2={BOTTOM} stroke="var(--color-scrub)" /> : null}
+              {selected !== sorted.length - 1 ? (
+                <line x1={x(sel.sizeUsd)} x2={x(sel.sizeUsd)} y1={TOP} y2={BOTTOM} stroke="var(--color-scrub)" />
+              ) : null}
               <circle
                 cx={x(sel.sizeUsd)}
                 cy={sel.pctReceived === null ? BOTTOM : y(sel.pctReceived)}

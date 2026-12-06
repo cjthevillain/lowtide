@@ -26,7 +26,12 @@ import { isObject, requestJson, type LoadError, type Loaded } from "../data/api"
 
 export type { WatchConfig, WatchState };
 
-const isState = (b: unknown) => isObject(b) && typeof b.watchId === "string" && WATCH_ID_PATTERN.test(b.watchId) && isObject(b.subscription) && Array.isArray(b.alerts);
+const isState = (b: unknown) =>
+  isObject(b) &&
+  typeof b.watchId === "string" &&
+  WATCH_ID_PATTERN.test(b.watchId) &&
+  isObject(b.subscription) &&
+  Array.isArray(b.alerts);
 const enc = encodeURIComponent;
 /** A WatchState answer, with its wallet noted (see markGone). */
 const state = async (p: Promise<Loaded<WatchState>>): Promise<Loaded<WatchState>> => {
@@ -36,7 +41,11 @@ const state = async (p: Promise<Loaded<WatchState>>): Promise<Loaded<WatchState>
 };
 
 /** What a build with no Watch API at all answers for its config: alerts are not switched on there. */
-const NOT_CONFIGURED: WatchConfig = { push: "not_configured", vapidPublicKey: null, checkEveryMinutes: WATCH_CHECK_EVERY_MINUTES };
+const NOT_CONFIGURED: WatchConfig = {
+  push: "not_configured",
+  vapidPublicKey: null,
+  checkEveryMinutes: WATCH_CHECK_EVERY_MINUTES,
+};
 
 export const watchApi = {
   /**
@@ -44,16 +53,24 @@ export const watchApi = {
    * alerts not switched on (no button), never as an error.
    */
   config: async (signal?: AbortSignal): Promise<Loaded<WatchConfig>> => {
-    const r = await requestJson<WatchConfig>("/api/watch/config", { signal, accept: (b) => isObject(b) && (b.push === "ready" || b.push === "not_configured") });
+    const r = await requestJson<WatchConfig>("/api/watch/config", {
+      signal,
+      accept: (b) => isObject(b) && (b.push === "ready" || b.push === "not_configured"),
+    });
     if (!r.ok && r.error.kind === "api" && r.error.status === 404) return { ok: true, data: NOT_CONFIGURED };
     return r;
   },
-  create: (body: WatchCreateRequest) => state(requestJson<WatchState>("/api/watch", { method: "POST", body, accept: isState })),
-  get: (id: string, signal?: AbortSignal) => state(requestJson<WatchState>(`/api/watch/${enc(id)}`, { signal, accept: isState })),
-  update: (id: string, body: WatchUpdateRequest) => state(requestJson<WatchState>(`/api/watch/${enc(id)}`, { method: "PATCH", body, accept: isState })),
-  remove: (id: string) => requestJson<null>(`/api/watch/${enc(id)}`, { method: "DELETE", accept: () => true, empty: true }),
+  create: (body: WatchCreateRequest) =>
+    state(requestJson<WatchState>("/api/watch", { method: "POST", body, accept: isState })),
+  get: (id: string, signal?: AbortSignal) =>
+    state(requestJson<WatchState>(`/api/watch/${enc(id)}`, { signal, accept: isState })),
+  update: (id: string, body: WatchUpdateRequest) =>
+    state(requestJson<WatchState>(`/api/watch/${enc(id)}`, { method: "PATCH", body, accept: isState })),
+  remove: (id: string) =>
+    requestJson<null>(`/api/watch/${enc(id)}`, { method: "DELETE", accept: () => true, empty: true }),
   /** 202 with the watch's WatchState after one test push. */
-  test: (id: string) => state(requestJson<WatchState>(`/api/watch/${enc(id)}/test`, { method: "POST", accept: isState })),
+  test: (id: string) =>
+    state(requestJson<WatchState>(`/api/watch/${enc(id)}/test`, { method: "POST", accept: isState })),
 };
 
 /** The server no longer has this watch (404): its subscription is gone, or the watch was deleted. */
@@ -61,7 +78,9 @@ export const isGone = (e: LoadError) => e.kind === "api" && e.status === 404 && 
 
 /** One of Watch's own features cannot serve right now (503 service_unavailable): push not switched on, or Watch full. */
 export function watchUnavailable(e: LoadError): { feature: "push" | "watch"; retryAfterSec: number | null } | null {
-  return e.kind === "api" && e.error.code === "service_unavailable" ? { feature: e.error.feature, retryAfterSec: e.error.retryAfterSec } : null;
+  return e.kind === "api" && e.error.code === "service_unavailable"
+    ? { feature: e.error.feature, retryAfterSec: e.error.retryAfterSec }
+    : null;
 }
 
 export const watchKeys = {
@@ -93,7 +112,8 @@ function read(): string[] {
   let ids: string[] = [];
   try {
     const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    if (Array.isArray(v)) ids = v.filter((x): x is string => typeof x === "string" && WATCH_ID_PATTERN.test(x)).slice(0, 10);
+    if (Array.isArray(v))
+      ids = v.filter((x): x is string => typeof x === "string" && WATCH_ID_PATTERN.test(x)).slice(0, 10);
   } catch {
     /* storage blocked or garbled: nothing stored */
   }
@@ -198,7 +218,13 @@ export function localToUtc(hhmm: string, today = new Date()): string {
 }
 
 /** The rules a new watch starts with: no buyers, pool drops and tokens leaving on; the % real line and quiet hours off. */
-export const DEFAULT_RULES: WatchRules = { noBuyers: true, poolDropsByHalf: true, tokensLeave: true, pctRealBelow: null, quietHours: null };
+export const DEFAULT_RULES: WatchRules = {
+  noBuyers: true,
+  poolDropsByHalf: true,
+  tokensLeave: true,
+  pctRealBelow: null,
+  quietHours: null,
+};
 /** Where the % real line starts when it is switched on, and the quiet hours (local time). */
 export const DEFAULT_PCT_REAL_BELOW = 60;
 export const DEFAULT_QUIET_LOCAL = { from: "22:00", to: "07:00" } as const;
@@ -217,9 +243,11 @@ export type DevicePush =
   | "default"
   | "granted";
 
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isIos = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isInstalled = () =>
-  (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia?.("(display-mode: standalone)").matches === true;
+  (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+  window.matchMedia?.("(display-mode: standalone)").matches === true;
 
 export function devicePush(): DevicePush {
   const capable = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -228,7 +256,11 @@ export function devicePush(): DevicePush {
     if (!capable) return "ios_update";
   }
   if (!capable) return "unsupported";
-  return Notification.permission === "denied" ? "denied" : Notification.permission === "granted" ? "granted" : "default";
+  return Notification.permission === "denied"
+    ? "denied"
+    : Notification.permission === "granted"
+      ? "granted"
+      : "default";
 }
 
 const pushListeners = new Set<() => void>();
@@ -256,11 +288,17 @@ export function useDevicePush(): DevicePush {
 }
 
 const b64urlBytes = (s: string) => {
-  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "="));
+  const b = atob(
+    s
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(s.length / 4) * 4, "="),
+  );
   return Uint8Array.from(b, (c) => c.charCodeAt(0));
 };
 
-export type PushResult = { ok: true; push: WatchCreateRequest["push"] } | { ok: false; reason: "denied" | "dismissed" | "failed" };
+export type PushResult =
+  { ok: true; push: WatchCreateRequest["push"] } | { ok: false; reason: "denied" | "dismissed" | "failed" };
 
 /**
  * Ask for permission (only ever from a tap) and get this device's push subscription for the server's VAPID key.
@@ -282,7 +320,8 @@ export async function subscribePush(vapidPublicKey: string): Promise<PushResult>
     if (sub) {
       // A subscription made for another server key cannot be reused: replace it.
       const had = sub.options?.applicationServerKey;
-      const same = had && new Uint8Array(had).every((b, i) => b === key[i]) && new Uint8Array(had).length === key.length;
+      const same =
+        had && new Uint8Array(had).every((b, i) => b === key[i]) && new Uint8Array(had).length === key.length;
       if (!same) {
         await sub.unsubscribe();
         sub = null;

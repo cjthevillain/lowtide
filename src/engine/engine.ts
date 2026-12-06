@@ -27,22 +27,29 @@ import {
   type ApiError,
   type CoinGeckoKeyStatus,
   type SourceHealth,
-} from '@/contracts';
-import { TtlCache } from './cache';
-import { roundTripOf } from './check';
-import { bestPool, noRouteStatus } from './classify';
-import { coingeckoPlanOf, createContext, type Budget, type CoinGeckoPlan, type ContextOverrides, type EngineContext } from './context';
-import { healthList } from './health';
-import { walletReportOf } from './report';
-import { CoinGecko } from './sources/coingecko';
-import { Jupiter } from './sources/jupiter';
-import { activeTransferFee, SolanaRpc, WSOL_MINT } from './sources/rpc';
-import { BaseError, USDC_MINT, WalletSnapshot, WalletUnreadable, WATCH_QUOTE_DEADLINE_MS } from './snapshot';
-import { findLookalike } from './lookalike';
-import { marketListsOf } from './market-lists';
-import { hasCurve, TOKEN_PAGE_PRIORITY, tokenDetailOf } from './token';
-import { tokenInfoOf } from './token-info';
-import { cleanLabel } from './words';
+} from "@/contracts";
+import { TtlCache } from "./cache";
+import { roundTripOf } from "./check";
+import { bestPool, noRouteStatus } from "./classify";
+import {
+  coingeckoPlanOf,
+  createContext,
+  type Budget,
+  type CoinGeckoPlan,
+  type ContextOverrides,
+  type EngineContext,
+} from "./context";
+import { healthList } from "./health";
+import { walletReportOf } from "./report";
+import { CoinGecko } from "./sources/coingecko";
+import { Jupiter } from "./sources/jupiter";
+import { activeTransferFee, SolanaRpc, WSOL_MINT } from "./sources/rpc";
+import { BaseError, USDC_MINT, WalletSnapshot, WalletUnreadable, WATCH_QUOTE_DEADLINE_MS } from "./snapshot";
+import { findLookalike } from "./lookalike";
+import { marketListsOf } from "./market-lists";
+import { hasCurve, TOKEN_PAGE_PRIORITY, tokenDetailOf } from "./token";
+import { tokenInfoOf } from "./token-info";
+import { cleanLabel } from "./words";
 
 export type EngineResult<T> = { ok: true; value: T } | { ok: false; error: ApiError };
 
@@ -51,7 +58,12 @@ export type EngineResult<T> = { ok: true; value: T } | { ok: false; error: ApiEr
  * the report itself does not carry), every mint the wallet holds any of (rows the report could not price or name
  * included), and whether a visitor's snapshot was reused (no new upstream calls).
  */
-export type WatchView = { report: WalletReport; reserves: Map<string, { usd: number; at: number }>; held: ReadonlySet<string>; reused: boolean };
+export type WatchView = {
+  report: WalletReport;
+  reserves: Map<string, { usd: number; at: number }>;
+  held: ReadonlySet<string>;
+  reused: boolean;
+};
 
 /** The watcher waits this long at most for a report to finish (its quotes start within WATCH_QUOTE_DEADLINE_MS). */
 export const WATCH_SETTLE_MS = WATCH_QUOTE_DEADLINE_MS + 30_000;
@@ -80,14 +92,18 @@ const TOKEN_INFO_TTL_MS = 60_000;
  * program account such as a token account. The messages are the Blink's words.
  */
 const NOT_A_WALLET = {
-  mint: { code: 'not_a_wallet', message: "That's a token address, not a wallet. Paste a wallet address to see how real it is.", isMint: true },
-  other: { code: 'not_a_wallet', message: "That's not a wallet address. Check it and paste again.", isMint: false },
+  mint: {
+    code: "not_a_wallet",
+    message: "That's a token address, not a wallet. Paste a wallet address to see how real it is.",
+    isMint: true,
+  },
+  other: { code: "not_a_wallet", message: "That's not a wallet address. Check it and paste again.", isMint: false },
 } as const satisfies Record<string, ApiError>;
 
-const SOURCE_DOWN: Record<'solana_rpc' | 'coingecko' | 'jupiter', string> = {
-  solana_rpc: 'We could not read the balances just now. Try again in a minute.',
-  coingecko: 'Prices are not available just now. Try again in a minute.',
-  jupiter: 'Sell quotes are not available just now. Try again in a minute.',
+const SOURCE_DOWN: Record<"solana_rpc" | "coingecko" | "jupiter", string> = {
+  solana_rpc: "We could not read the balances just now. Try again in a minute.",
+  coingecko: "Prices are not available just now. Try again in a minute.",
+  jupiter: "Sell quotes are not available just now. Try again in a minute.",
 };
 
 export class Engine {
@@ -112,7 +128,7 @@ export class Engine {
   }
 
   /** The CoinGecko plan in use ("pro", "demo", or "none" without a key), for /api/health. Never the key. */
-  coingeckoPlan(): CoinGeckoPlan | 'none' {
+  coingeckoPlan(): CoinGeckoPlan | "none" {
     return coingeckoPlanOf(this.ctx.config);
   }
 
@@ -121,12 +137,25 @@ export class Engine {
     return this.ctx.health.coingecko.keyStatus();
   }
 
-  private upstream(source: 'solana_rpc' | 'coingecko' | 'jupiter', retryAfterSec: number | null): EngineResult<never> {
+  private upstream(source: "solana_rpc" | "coingecko" | "jupiter", retryAfterSec: number | null): EngineResult<never> {
     const retry = retryAfterSec && retryAfterSec > 0 ? retryAfterSec : null;
     // Prices that fail because of the server's key say so: a missing or rejected key, not an outage.
-    const key = source === 'coingecko' && !this.ctx.offline ? this.coingeckoKey() : undefined;
-    if (key === 'missing' || key === 'rejected') return { ok: false, error: { code: 'upstream_unavailable', message: KEY_PROBLEM_WORDS[key], source, retryAfterSec: null, keyStatus: key } };
-    return { ok: false, error: { code: 'upstream_unavailable', message: SOURCE_DOWN[source], source, retryAfterSec: retry } };
+    const key = source === "coingecko" && !this.ctx.offline ? this.coingeckoKey() : undefined;
+    if (key === "missing" || key === "rejected")
+      return {
+        ok: false,
+        error: {
+          code: "upstream_unavailable",
+          message: KEY_PROBLEM_WORDS[key],
+          source,
+          retryAfterSec: null,
+          keyStatus: key,
+        },
+      };
+    return {
+      ok: false,
+      error: { code: "upstream_unavailable", message: SOURCE_DOWN[source], source, retryAfterSec: retry },
+    };
   }
 
   /**
@@ -136,8 +165,16 @@ export class Engine {
   private failed(e: unknown): EngineResult<never> {
     if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
     if (e instanceof WalletUnreadable) {
-      if (e.kind === 'not_a_wallet') return { ok: false, error: e.isMint ? NOT_A_WALLET.mint : NOT_A_WALLET.other };
-      return { ok: false, error: { code: 'too_many_accounts', message: tooManyAccountsWords(e.found, WALLET_HOLDINGS_MAX), limit: WALLET_HOLDINGS_MAX, found: e.found } };
+      if (e.kind === "not_a_wallet") return { ok: false, error: e.isMint ? NOT_A_WALLET.mint : NOT_A_WALLET.other };
+      return {
+        ok: false,
+        error: {
+          code: "too_many_accounts",
+          message: tooManyAccountsWords(e.found, WALLET_HOLDINGS_MAX),
+          limit: WALLET_HOLDINGS_MAX,
+          found: e.found,
+        },
+      };
     }
     throw e;
   }
@@ -145,8 +182,17 @@ export class Engine {
   private internal(what: string, issues: { path: PropertyKey[]; message: string }[]): EngineResult<never> {
     const requestId = `req_${this.ctx.now().toString(36)}${Math.floor(this.ctx.random() * 1e6).toString(36)}`;
     // Server log only: paths and rule messages, never keys or addresses.
-    console.error(`[engine] ${what} broke the contract (${requestId}):`, issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`).join(' | '));
-    return { ok: false, error: { code: 'internal', message: 'Something went wrong on our side. Try again.', requestId } };
+    console.error(
+      `[engine] ${what} broke the contract (${requestId}):`,
+      issues
+        .slice(0, 5)
+        .map((i) => `${i.path.join(".")}: ${i.message}`)
+        .join(" | "),
+    );
+    return {
+      ok: false,
+      error: { code: "internal", message: "Something went wrong on our side. Try again.", requestId },
+    };
   }
 
   /** A snapshot that a request would reuse (by id for polls, else the address's fresh one), without making one. */
@@ -162,21 +208,21 @@ export class Engine {
   /** Whether answering would start new upstream calls (for the per-IP work limit). Polls and cache hits do not. */
   startsWork(
     req:
-      | { kind: 'wallet'; address: string; snapshotId?: string | null }
-      | { kind: 'token'; address: string; mint: string; snapshotId?: string | null }
-      | { kind: 'check'; mint: string; usd: number }
-      | { kind: 'token_info'; mint: string }
-      | { kind: 'market_lists' },
+      | { kind: "wallet"; address: string; snapshotId?: string | null }
+      | { kind: "token"; address: string; mint: string; snapshotId?: string | null }
+      | { kind: "check"; mint: string; usd: number }
+      | { kind: "token_info"; mint: string }
+      | { kind: "market_lists" },
   ): boolean {
     if (this.ctx.offline) return false; // nothing goes out
-    if (req.kind === 'market_lists') return !this.cg.hasMarketLists();
-    if (req.kind === 'check') return !this.checks.fresh(`${req.mint}:${req.usd}`);
-    if (req.kind === 'token_info') return !this.infos.fresh(req.mint);
+    if (req.kind === "market_lists") return !this.cg.hasMarketLists();
+    if (req.kind === "check") return !this.checks.fresh(`${req.mint}:${req.usd}`);
+    if (req.kind === "token_info") return !this.infos.fresh(req.mint);
     const s = this.existing(req.address, req.snapshotId);
     if (!s) return true;
-    if (req.kind === 'wallet') return false;
+    if (req.kind === "wallet") return false;
     const row = s.rowFor(req.mint);
-    return !!row && row.plan === 'quote' && !hasCurve(row);
+    return !!row && row.plan === "quote" && !hasCurve(row);
   }
 
   /**
@@ -188,7 +234,7 @@ export class Engine {
     await Promise.allSettled([
       this.rpc.epoch(deadline),
       this.cg.tokenPrices([USDC_MINT], deadline),
-      this.jup.quote(WSOL_MINT, USDC_MINT, 100_000_000n, { priority: 1, deadline, tag: 'probe' }),
+      this.jup.quote(WSOL_MINT, USDC_MINT, 100_000_000n, { priority: 1, deadline, tag: "probe" }),
     ]);
     return this.health();
   }
@@ -218,7 +264,10 @@ export class Engine {
   }
 
   /** The wallet report for an address. A token mint or a token account is `not_a_wallet`. */
-  async wallet(address: string, opts: { snapshotId?: string | null; waitMs?: number } = {}): Promise<EngineResult<WalletReport>> {
+  async wallet(
+    address: string,
+    opts: { snapshotId?: string | null; waitMs?: number } = {},
+  ): Promise<EngineResult<WalletReport>> {
     const start = this.ctx.now();
     const s = this.snapshotFor(address, opts.snapshotId);
     try {
@@ -233,7 +282,7 @@ export class Engine {
     }
     const report = walletReportOf(s, this.health(), this.ctx.now());
     const parsed = WalletReport.safeParse(report);
-    return parsed.success ? { ok: true, value: parsed.data } : this.internal('wallet report', parsed.error.issues);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal("wallet report", parsed.error.issues);
   }
 
   /**
@@ -243,7 +292,8 @@ export class Engine {
    */
   async watchView(address: string, budget: Budget): Promise<EngineResult<WatchView>> {
     const visitor = this.existing(address);
-    const s = visitor ?? new WalletSnapshot(this.ctx, { rpc: this.rpc, cg: this.cg, jup: this.jup }, address, { budget });
+    const s =
+      visitor ?? new WalletSnapshot(this.ctx, { rpc: this.rpc, cg: this.cg, jup: this.jup }, address, { budget });
     try {
       await s.ready;
       await s.settle(WATCH_SETTLE_MS);
@@ -251,7 +301,7 @@ export class Engine {
       return this.failed(e);
     }
     const parsed = WalletReport.safeParse(walletReportOf(s, this.health(), this.ctx.now()));
-    if (!parsed.success) return this.internal('watch report', parsed.error.issues);
+    if (!parsed.success) return this.internal("watch report", parsed.error.issues);
     const reserves = new Map(s.rows.flatMap((r) => (r.totalReserve ? [[r.mint, r.totalReserve] as const] : [])));
     return { ok: true, value: { report: parsed.data, reserves, held: s.held, reused: visitor !== null } };
   }
@@ -260,7 +310,11 @@ export class Engine {
    * TokenDetail for one row. With `snapshotId` (the report the person came from) the page is served from that same
    * snapshot while it is kept (same balances, prices and quotes); otherwise from the address's fresh one, or a new one.
    */
-  async token(mint: string, address: string, opts: { waitMs?: number; snapshotId?: string | null } = {}): Promise<EngineResult<TokenDetail>> {
+  async token(
+    mint: string,
+    address: string,
+    opts: { waitMs?: number; snapshotId?: string | null } = {},
+  ): Promise<EngineResult<TokenDetail>> {
     const s = this.snapshotFor(address, opts.snapshotId);
     try {
       await s.ready;
@@ -268,15 +322,29 @@ export class Engine {
       return this.failed(e);
     }
     const row = s.rowFor(mint);
-    if (!row) return { ok: false, error: { code: 'not_found', message: s.example ? 'This token is not in the example basket.' : 'This wallet does not hold this token right now, or it has no price.' } };
-    if (row.plan === 'quote' && !row.done) {
+    if (!row)
+      return {
+        ok: false,
+        error: {
+          code: "not_found",
+          message: s.example
+            ? "This token is not in the example basket."
+            : "This wallet does not hold this token right now, or it has no price.",
+        },
+      };
+    if (row.plan === "quote" && !row.done) {
       this.jup.bump(row.mint, TOKEN_PAGE_PRIORITY);
       const until = this.ctx.now() + (opts.waitMs ?? 20_000);
       while (!row.done && this.ctx.now() < until) await s.nextChange(Math.min(1000, until - this.ctx.now()));
     }
-    const detail = await tokenDetailOf(s, row, { jup: this.jup, cg: this.cg, now: this.ctx.now, sourceHealth: () => this.health() });
+    const detail = await tokenDetailOf(s, row, {
+      jup: this.jup,
+      cg: this.cg,
+      now: this.ctx.now,
+      sourceHealth: () => this.health(),
+    });
     const parsed = TokenDetail.safeParse(detail);
-    return parsed.success ? { ok: true, value: parsed.data } : this.internal('token detail', parsed.error.issues);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal("token detail", parsed.error.issues);
   }
 
   async check(mint: string, usd: number): Promise<EngineResult<RoundTripCheck>> {
@@ -298,20 +366,27 @@ export class Engine {
       this.cg.tokenData([mint], deadline),
       this.rpc.epoch(deadline),
     ]);
-    if (!facts.ok) return this.upstream('solana_rpc', facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null);
+    if (!facts.ok) return this.upstream("solana_rpc", facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null);
     const f = facts.value.get(mint);
-    if (!f) return { ok: false, error: { code: 'not_found', message: 'That address is not a token.' } };
+    if (!f) return { ok: false, error: { code: "not_found", message: "That address is not a token." } };
     const p = prices.get(mint);
     const usdc = prices.get(USDC_MINT);
-    if (p?.kind === 'error' || usdc?.kind === 'error' || usdc?.kind !== 'ok' || usdc.value.priceUsd === null) return this.upstream('coingecko', null);
+    if (p?.kind === "error" || usdc?.kind === "error" || usdc?.kind !== "ok" || usdc.value.priceUsd === null)
+      return this.upstream("coingecko", null);
     const t = tokens.get(mint);
-    const meta = t?.kind === 'ok' ? t.value : null;
+    const meta = t?.kind === "ok" ? t.value : null;
     const symbol = cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40);
     const name = cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol;
-    if (p?.kind !== 'ok' || p.value.priceUsd === null || !symbol || !name) {
-      return { ok: false, error: { code: 'not_found', message: 'We could not find a price for this token.' } };
+    if (p?.kind !== "ok" || p.value.priceUsd === null || !symbol || !name) {
+      return { ok: false, error: { code: "not_found", message: "We could not find a price for this token." } };
     }
-    const transfer = !f.transferFeeReadable ? null : f.transferFee === null ? 0 : epoch.ok ? activeTransferFee(f.transferFee, epoch.value).bps : null;
+    const transfer = !f.transferFeeReadable
+      ? null
+      : f.transferFee === null
+        ? 0
+        : epoch.ok
+          ? activeTransferFee(f.transferFee, epoch.value).bps
+          : null;
     const check = await roundTripOf(
       this.jup,
       mint,
@@ -329,17 +404,17 @@ export class Engine {
     // No route for the amount asked: Dead or No buyers by the wallet rows' rule. tokens/multi names one top pool;
     // before calling the token Dead, look at every pool CoinGecko lists for it (as a wallet row does, snapshot.ts).
     const sel = check.rows.find((r) => r.putInUsd === check.selectedUsd);
-    if (sel && (sel.buy.kind === 'no_route' || sel.sell.kind === 'no_route')) {
-      const top = t?.kind === 'ok' ? t.value.topPools : null;
+    if (sel && (sel.buy.kind === "no_route" || sel.sell.kind === "no_route")) {
+      const top = t?.kind === "ok" ? t.value.topPools : null;
       let status = top ? noRouteStatus(bestPool(top)) : null;
-      if (status !== 'no_buyers') {
+      if (status !== "no_buyers") {
         const list = await this.cg.tokenPools(mint, this.ctx.now() + 5_000);
         if (list.ok) status = noRouteStatus(bestPool([...(top ?? []), ...(list.value ?? [])]));
       }
       if (status) check.noRouteStatus = status;
     }
     const parsed = RoundTripCheck.safeParse(check);
-    return parsed.success ? { ok: true, value: parsed.data } : this.internal('round trip', parsed.error.issues);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal("round trip", parsed.error.issues);
   }
 
   /**
@@ -366,19 +441,29 @@ export class Engine {
       this.cg.coinIndex(deadline),
       this.rpc.epoch(deadline),
     ]);
-    if (!facts.ok) return this.upstream('solana_rpc', facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null);
+    if (!facts.ok) return this.upstream("solana_rpc", facts.retryAfterMs ? Math.ceil(facts.retryAfterMs / 1000) : null);
     const f = facts.value.get(mint);
-    if (!f) return { ok: false, error: { code: 'not_found', message: 'That address is not a token.' } };
+    if (!f) return { ok: false, error: { code: "not_found", message: "That address is not a token." } };
     const price = prices.get(mint);
     const data = tokens.get(mint);
-    if (price?.kind === 'error' && data?.kind === 'error') {
-      return this.upstream('coingecko', price.error.retryAfterMs ? Math.ceil(price.error.retryAfterMs / 1000) : null);
+    if (price?.kind === "error" && data?.kind === "error") {
+      return this.upstream("coingecko", price.error.retryAfterMs ? Math.ceil(price.error.retryAfterMs / 1000) : null);
     }
-    const meta = data?.kind === 'ok' ? data.value : null;
+    const meta = data?.kind === "ok" ? data.value : null;
     const symbol = cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40);
     const name = cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol;
-    if (!symbol || !name) return { ok: false, error: { code: 'not_found', message: 'We could not find a name for this token on CoinGecko or on chain.' } };
-    const transferBps = !f.transferFeeReadable ? null : f.transferFee === null ? 0 : epoch.ok ? activeTransferFee(f.transferFee, epoch.value).bps : null;
+    if (!symbol || !name)
+      return {
+        ok: false,
+        error: { code: "not_found", message: "We could not find a name for this token on CoinGecko or on chain." },
+      };
+    const transferBps = !f.transferFeeReadable
+      ? null
+      : f.transferFee === null
+        ? 0
+        : epoch.ok
+          ? activeTransferFee(f.transferFee, epoch.value).bps
+          : null;
     const info = tokenInfoOf(
       {
         token: { mint, symbol, name, logoUrl: meta?.logoUrl ?? null, tokenProgram: f.program },
@@ -394,10 +479,9 @@ export class Engine {
       this.ctx.now(),
     );
     const parsed = TokenInfo.safeParse(info);
-    return parsed.success ? { ok: true, value: parsed.data } : this.internal('token info', parsed.error.issues);
+    return parsed.success ? { ok: true, value: parsed.data } : this.internal("token info", parsed.error.issues);
   }
 }
-
 
 /**
  * Check's market lists: CoinGecko's Solana trending and new pools, each cached 60 s and shared by every visitor, with
@@ -409,14 +493,16 @@ export async function marketListsFor(engine: Engine): Promise<EngineResult<Marke
   const now = engine.ctx.now;
   const deadline = now() + 10_000;
   const [trending, fresh, index] = await Promise.all([
-    engine.cg.marketList('trending', deadline),
-    engine.cg.marketList('new', deadline),
+    engine.cg.marketList("trending", deadline),
+    engine.cg.marketList("new", deadline),
     engine.cg.coinIndex(deadline),
   ]);
   const build = async (): Promise<EngineResult<MarketLists>> => {
     const idx = index.ok ? index.value : null;
     const draft = marketListsOf(trending, fresh, engine.health(), now(), idx);
-    const mints = [...new Set([draft.trending, draft.new].flatMap((l) => ('rows' in l ? l.rows.map((r) => r.token.mint) : [])))];
+    const mints = [
+      ...new Set([draft.trending, draft.new].flatMap((l) => ("rows" in l ? l.rows.map((r) => r.token.mint) : []))),
+    ];
     let feeOf: (mint: string) => number | null = () => null;
     if (mints.length) {
       const [facts, epoch] = await Promise.all([engine.rpc.mintFacts(mints, deadline), engine.rpc.epoch(deadline)]);
@@ -431,13 +517,22 @@ export async function marketListsFor(engine: Engine): Promise<EngineResult<Marke
     }
     const parsed = MarketLists.safeParse(marketListsOf(trending, fresh, engine.health(), now(), idx, feeOf));
     if (parsed.success) return { ok: true, value: parsed.data };
-    console.error('[engine] market lists broke the contract:', parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`).join(' | '));
-    return { ok: false, error: { code: 'internal', message: 'Something went wrong on our side. Try again.', requestId: null } };
+    console.error(
+      "[engine] market lists broke the contract:",
+      parsed.error.issues
+        .slice(0, 5)
+        .map((i) => `${i.path.join(".")}: ${i.message}`)
+        .join(" | "),
+    );
+    return {
+      ok: false,
+      error: { code: "internal", message: "Something went wrong on our side. Try again.", requestId: null },
+    };
   };
   // Only a pair of lists that both came back is shared; while one is down, each ask builds its own answer (the mints
   // already read stay cached for an hour, so that costs no new call).
   if (!trending.ok || !fresh.ok) return build();
-  const key = `${trending.value.at}|${fresh.value.at}|${index.ok ? 'i' : '-'}`;
+  const key = `${trending.value.at}|${fresh.value.at}|${index.ok ? "i" : "-"}`;
   const memo = marketMemo.get(engine);
   if (memo?.key === key) return memo.value;
   const value = build();
@@ -451,7 +546,7 @@ const marketMemo = new WeakMap<Engine, { key: string; value: Promise<EngineResul
 
 // One engine per process, even when the server bundle loads this module twice (the routes and the watcher plugin are
 // separate entry points): the caches, the limiters and the snapshots must be shared to keep the budgets.
-const ENGINE = Symbol.for('lowtide.engine');
+const ENGINE = Symbol.for("lowtide.engine");
 const holder = globalThis as { [ENGINE]?: Engine };
 
 /** The process-wide engine (server only). */

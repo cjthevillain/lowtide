@@ -36,13 +36,21 @@ const POLL_MAX_MS = 10_000;
 const OFFLINE = "You are offline. Live quotes load again when you reconnect.";
 const GENERIC = "Live quotes are not available right now. Try again in a minute.";
 
-const inSeconds = (s: number | null | undefined) => (s && s > 0 ? (s <= 90 ? `in ${s} seconds` : "in a few minutes") : "in a minute");
+const inSeconds = (s: number | null | undefined) =>
+  s && s > 0 ? (s <= 90 ? `in ${s} seconds` : "in a few minutes") : "in a minute";
 
 /** Plain words for an API error. 429 and 503 say when to try again, if the server said. */
-export function problemOf(status: number, err: Partial<ApiError> | null): { problem: Problem; message: string; waitSec: number | null } {
+export function problemOf(
+  status: number,
+  err: Partial<ApiError> | null,
+): { problem: Problem; message: string; waitSec: number | null } {
   if (status === 429) {
     const wait = err && "retryAfterSec" in err && typeof err.retryAfterSec === "number" ? err.retryAfterSec : null;
-    return { problem: "busy", message: `Too many checks from this connection. Try again ${inSeconds(wait)}.`, waitSec: wait };
+    return {
+      problem: "busy",
+      message: `Too many checks from this connection. Try again ${inSeconds(wait)}.`,
+      waitSec: wait,
+    };
   }
   if (status === 503 && err && "keyStatus" in err && err.keyStatus) {
     return {
@@ -67,11 +75,19 @@ type Got<T> = { ok: true; data: T } | { ok: false; problem: Problem; message: st
 
 function isWalletReport(x: unknown): x is WalletReport {
   const r = x as WalletReport | null;
-  return !!r && r.kind === "wallet_report" && Array.isArray(r.holdings) && !!r.totals && typeof r.snapshotId === "string" && !!r.progress;
+  return (
+    !!r &&
+    r.kind === "wallet_report" &&
+    Array.isArray(r.holdings) &&
+    !!r.totals &&
+    typeof r.snapshotId === "string" &&
+    !!r.progress
+  );
 }
 
 async function getJson<T>(url: string, guard: (x: unknown) => x is T, stop: AbortSignal): Promise<Got<T>> {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return { ok: false, problem: "offline", message: OFFLINE, waitSec: null };
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    return { ok: false, problem: "offline", message: OFFLINE, waitSec: null };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), REQUEST_TIMEOUT_MS);
   const onStop = () => ac.abort();
@@ -83,7 +99,15 @@ async function getJson<T>(url: string, guard: (x: unknown) => x is T, stop: Abor
     return guard(body) ? { ok: true, data: body } : { ok: false, problem: "error", message: GENERIC, waitSec: null };
   } catch {
     if (navigator.onLine === false) return { ok: false, problem: "offline", message: OFFLINE, waitSec: null };
-    return { ok: false, problem: "error", message: ac.signal.aborted && !stop.aborted ? "The live example took too long to answer. Try again in a minute." : GENERIC, waitSec: null };
+    return {
+      ok: false,
+      problem: "error",
+      message:
+        ac.signal.aborted && !stop.aborted
+          ? "The live example took too long to answer. Try again in a minute."
+          : GENERIC,
+      waitSec: null,
+    };
   } finally {
     clearTimeout(timer);
     stop.removeEventListener("abort", onStop);
@@ -100,12 +124,16 @@ function pause(ms: number, stop: AbortSignal): Promise<void> {
       resolve();
     };
     const onVis = () => document.visibilityState === "visible" && done();
-    const t = setTimeout(() => (document.visibilityState === "visible" ? done() : document.addEventListener("visibilitychange", onVis)), ms);
+    const t = setTimeout(
+      () => (document.visibilityState === "visible" ? done() : document.addEventListener("visibilitychange", onVis)),
+      ms,
+    );
     stop.addEventListener("abort", done, { once: true });
   });
 }
 
-const reportUrl = (snapshot?: string) => `/api/wallet/${EXAMPLE_ADDRESS}${snapshot ? `?snapshot=${encodeURIComponent(snapshot)}` : ""}`;
+const reportUrl = (snapshot?: string) =>
+  `/api/wallet/${EXAMPLE_ADDRESS}${snapshot ? `?snapshot=${encodeURIComponent(snapshot)}` : ""}`;
 
 export function LiveExampleProvider({ children }: { children: ReactNode }) {
   const [report, setReport] = useState<Live<WalletReport>>({ state: "loading" });
@@ -119,7 +147,8 @@ export function LiveExampleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const ac = new AbortController();
     const stop = ac.signal;
-    const fail = (g: { problem: Problem; message: string }) => setReport({ state: "unavailable", problem: g.problem, message: g.message });
+    const fail = (g: { problem: Problem; message: string }) =>
+      setReport({ state: "unavailable", problem: g.problem, message: g.message });
 
     (async () => {
       const first = await getJson(reportUrl(), isWalletReport, stop);

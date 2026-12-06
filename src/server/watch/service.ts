@@ -1,4 +1,4 @@
-import '@tanstack/react-start/server-only';
+import "@tanstack/react-start/server-only";
 /**
  * The Watch API (spec: 3 Dec 2026; docs/ARCHITECTURE.md, Watch). No accounts: creating a watch returns
  * a watchId, the only key to it. Errors use the ApiError contract.
@@ -15,7 +15,7 @@ import '@tanstack/react-start/server-only';
  * from a smaller one (5, then one every 2 minutes). Bodies are JSON, at most 8 KB. The push endpoint must be a known
  * browser push service. The log never gets a watch id, an address or a push endpoint.
  */
-import { createHash } from 'node:crypto';
+import { createHash } from "node:crypto";
 import {
   API_ERROR_STATUS,
   WATCH_CHECK_EVERY_MINUTES,
@@ -28,15 +28,23 @@ import {
   WatchState,
   WatchUpdateRequest,
   type ApiError,
-} from '@/contracts';
-import { createBudget, MEASURED_PER_10S, PUBLIC_RPC_URL } from '@/engine/context';
-import { getEngine, type Engine } from '@/engine/engine';
-import { apiError, json } from '../http';
-import { clientIp, IpRateLimiter } from '../rate-limit';
-import { createPushSender, isPushService, isUsableKey, pushSenderFor, vapidFromEnv, type PushSender, type Vapid } from './push';
-import { emptyMemory } from './rules';
-import { newWatchId, watchDir, WatchStore, type StoredWatch } from './store';
-import { Watcher } from './watcher';
+} from "@/contracts";
+import { createBudget, MEASURED_PER_10S, PUBLIC_RPC_URL } from "@/engine/context";
+import { getEngine, type Engine } from "@/engine/engine";
+import { apiError, json } from "../http";
+import { clientIp, IpRateLimiter } from "../rate-limit";
+import {
+  createPushSender,
+  isPushService,
+  isUsableKey,
+  pushSenderFor,
+  vapidFromEnv,
+  type PushSender,
+  type Vapid,
+} from "./push";
+import { emptyMemory } from "./rules";
+import { newWatchId, watchDir, WatchStore, type StoredWatch } from "./store";
+import { Watcher } from "./watcher";
 
 type Result<T> = { ok: true; status: number; value: T } | { ok: false; status: number; error: ApiError };
 
@@ -85,7 +93,7 @@ export type WatchDeps = {
   lastTest: Map<string, number>;
 };
 
-export function createWatchDeps(opts: Partial<WatchDeps> & Pick<WatchDeps, 'store'>): WatchDeps {
+export function createWatchDeps(opts: Partial<WatchDeps> & Pick<WatchDeps, "store">): WatchDeps {
   const now = opts.now ?? Date.now;
   return {
     vapid: null,
@@ -103,7 +111,7 @@ export function createWatchDeps(opts: Partial<WatchDeps> & Pick<WatchDeps, 'stor
 // ---------------------------------------------------------------- the process-wide service
 
 type Service = { deps: WatchDeps; watcher: Watcher | null };
-const SERVICE = Symbol.for('lowtide.watch');
+const SERVICE = Symbol.for("lowtide.watch");
 const holder = globalThis as { [SERVICE]?: Service };
 const log = (msg: string) => console.log(`[watch] ${msg}`);
 
@@ -122,7 +130,8 @@ export function watchService(): Service {
     // (LOWTIDE_E2E_PUSH_SINK, push.ts) sends every push to a local mock push service instead, and logs that it is on.
     send: pushSenderFor(vapid, { offline: engine.ctx.offline, log }),
     everyMinutes,
-    maxAddresses: Number.isInteger(max) && max > 0 ? max : watchCapacity(everyMinutes, engine.ctx.config.rpcUrl === PUBLIC_RPC_URL),
+    maxAddresses:
+      Number.isInteger(max) && max > 0 ? max : watchCapacity(everyMinutes, engine.ctx.config.rpcUrl === PUBLIC_RPC_URL),
   });
   holder[SERVICE] = { deps, watcher: null };
   return holder[SERVICE];
@@ -133,15 +142,25 @@ export function startWatcher(engine: Engine = getEngine()): Watcher | null {
   const svc = watchService();
   if (svc.watcher) return svc.watcher;
   if (engine.ctx.offline) {
-    log('offline: the watcher is off');
+    log("offline: the watcher is off");
     return null;
   }
   if (!svc.deps.send) {
-    log('push is not configured: the watcher is off');
+    log("push is not configured: the watcher is off");
     return null;
   }
-  const budget = createBudget('watch', WATCH_SHARE_PCT, engine.ctx.clock, { publicRpc: engine.ctx.config.rpcUrl === PUBLIC_RPC_URL, coingeckoPlan: engine.ctx.config.coingeckoPlan });
-  svc.watcher = new Watcher({ store: svc.deps.store, view: (a) => engine.watchView(a, budget), send: svc.deps.send, now: svc.deps.now, everyMinutes: svc.deps.everyMinutes, log });
+  const budget = createBudget("watch", WATCH_SHARE_PCT, engine.ctx.clock, {
+    publicRpc: engine.ctx.config.rpcUrl === PUBLIC_RPC_URL,
+    coingeckoPlan: engine.ctx.config.coingeckoPlan,
+  });
+  svc.watcher = new Watcher({
+    store: svc.deps.store,
+    view: (a) => engine.watchView(a, budget),
+    send: svc.deps.send,
+    now: svc.deps.now,
+    everyMinutes: svc.deps.everyMinutes,
+    log,
+  });
   svc.watcher.start();
   log(`checking each watched wallet every ${svc.deps.everyMinutes} min (up to ${svc.deps.maxAddresses} wallets)`);
   return svc.watcher;
@@ -150,24 +169,39 @@ export function startWatcher(engine: Engine = getEngine()): Watcher | null {
 // ---------------------------------------------------------------- results
 
 const fail = (error: ApiError): Result<never> => ({ ok: false, status: API_ERROR_STATUS[error.code], error });
-const NOT_FOUND = fail({ code: 'not_found', message: 'There is no watch with this id. It may have been deleted, or its notifications were switched off.' });
-const PUSH_OFF = fail({ code: 'service_unavailable', feature: 'push', message: "Alerts aren't switched on yet on this server.", retryAfterSec: null });
+const NOT_FOUND = fail({
+  code: "not_found",
+  message: "There is no watch with this id. It may have been deleted, or its notifications were switched off.",
+});
+const PUSH_OFF = fail({
+  code: "service_unavailable",
+  feature: "push",
+  message: "Alerts aren't switched on yet on this server.",
+  retryAfterSec: null,
+});
 
 function limited(d: WatchDeps, ip: string, create = false): Result<never> | null {
   const wait = d.requests.take(ip) || (create ? d.creates.take(ip) : 0);
-  return wait ? fail({ code: 'rate_limited', message: 'Too many Watch requests from this connection. Try again soon.', retryAfterSec: wait }) : null;
+  return wait
+    ? fail({
+        code: "rate_limited",
+        message: "Too many Watch requests from this connection. Try again soon.",
+        retryAfterSec: wait,
+      })
+    : null;
 }
 
-const invalid = (message: string, issues: { path: string; message: string }[]): Result<never> => fail({ code: 'invalid_request', message, issues: issues.slice(0, 20) });
+const invalid = (message: string, issues: { path: string; message: string }[]): Result<never> =>
+  fail({ code: "invalid_request", message, issues: issues.slice(0, 20) });
 
 function zodIssues(e: { issues: { path: PropertyKey[]; message: string }[] }) {
-  return e.issues.map((i) => ({ path: i.path.map(String).join('.') || '(body)', message: i.message }));
+  return e.issues.map((i) => ({ path: i.path.map(String).join(".") || "(body)", message: i.message }));
 }
 
 export function stateOf(w: StoredWatch, d: WatchDeps): WatchState {
   return WatchState.parse({
     watchId: w.watchId,
-    subscription: { address: w.address, enabled: w.enabled, rules: w.rules, push: 'on' },
+    subscription: { address: w.address, enabled: w.enabled, rules: w.rules, push: "on" },
     alerts: w.alerts,
     lastCheckedAt: w.lastCheckedAt,
     checkEveryMinutes: d.everyMinutes,
@@ -175,7 +209,11 @@ export function stateOf(w: StoredWatch, d: WatchDeps): WatchState {
 }
 
 export function configOf(d: WatchDeps): WatchConfig {
-  return WatchConfig.parse({ push: d.vapid ? 'ready' : 'not_configured', vapidPublicKey: d.vapid?.publicKey ?? null, checkEveryMinutes: d.everyMinutes });
+  return WatchConfig.parse({
+    push: d.vapid ? "ready" : "not_configured",
+    vapidPublicKey: d.vapid?.publicKey ?? null,
+    checkEveryMinutes: d.everyMinutes,
+  });
 }
 
 async function found(d: WatchDeps, id: string): Promise<StoredWatch | null> {
@@ -191,16 +229,32 @@ export async function createResult(body: unknown, ip: string, d: WatchDeps): Pro
   const parsed = WatchCreateRequest.safeParse(body);
   if (!parsed.success) {
     const issues = zodIssues(parsed.error);
-    if (issues.every((i) => i.path === 'address' || i.path.startsWith('address.'))) return fail({ code: 'invalid_address', message: 'That is not a Solana address. Check it and paste again.', field: 'address' });
-    return invalid('Check the watch settings and try again.', issues);
+    if (issues.every((i) => i.path === "address" || i.path.startsWith("address.")))
+      return fail({
+        code: "invalid_address",
+        message: "That is not a Solana address. Check it and paste again.",
+        field: "address",
+      });
+    return invalid("Check the watch settings and try again.", issues);
   }
   const req = parsed.data;
-  if (!isPushService(req.push.endpoint)) return invalid("This browser's push service is not one we can send to.", [{ path: 'push.endpoint', message: 'not a known browser push service' }]);
-  if (!isUsableKey(req.push.keys.p256dh)) return invalid("This browser's push key is not valid.", [{ path: 'push.keys.p256dh', message: 'not a P-256 public key' }]);
+  if (!isPushService(req.push.endpoint))
+    return invalid("This browser's push service is not one we can send to.", [
+      { path: "push.endpoint", message: "not a known browser push service" },
+    ]);
+  if (!isUsableKey(req.push.keys.p256dh))
+    return invalid("This browser's push key is not valid.", [
+      { path: "push.keys.p256dh", message: "not a P-256 public key" },
+    ]);
   await d.store.load();
   const watched = d.store.all().some((w) => w.address === req.address);
   if (d.store.size >= WATCH_MAX_WATCHES || (!watched && d.store.addresses() >= d.maxAddresses)) {
-    return fail({ code: 'service_unavailable', feature: 'watch', message: 'Watch is full right now: it checks only as many wallets as its share of the data limits allows.', retryAfterSec: null });
+    return fail({
+      code: "service_unavailable",
+      feature: "watch",
+      message: "Watch is full right now: it checks only as many wallets as its share of the data limits allows.",
+      retryAfterSec: null,
+    });
   }
   const w: StoredWatch = {
     v: 1,
@@ -229,7 +283,7 @@ export async function updateResult(id: string, body: unknown, ip: string, d: Wat
   const stop = limited(d, ip);
   if (stop) return stop;
   const parsed = WatchUpdateRequest.safeParse(body);
-  if (!parsed.success) return invalid('Check the watch settings and try again.', zodIssues(parsed.error));
+  if (!parsed.success) return invalid("Check the watch settings and try again.", zodIssues(parsed.error));
   const w = await found(d, id);
   if (!w) return NOT_FOUND;
   const enabled = parsed.data.enabled ?? w.enabled;
@@ -259,17 +313,31 @@ export async function testResult(id: string, ip: string, d: WatchDeps): Promise<
   const now = d.now();
   const last = d.lastTest.get(w.watchId);
   if (last !== undefined && now - last < WATCH_TEST_EVERY_SEC * 1000) {
-    return fail({ code: 'rate_limited', message: 'One test alert a minute. Try again soon.', retryAfterSec: Math.max(1, Math.ceil((last + WATCH_TEST_EVERY_SEC * 1000 - now) / 1000)) });
+    return fail({
+      code: "rate_limited",
+      message: "One test alert a minute. Try again soon.",
+      retryAfterSec: Math.max(1, Math.ceil((last + WATCH_TEST_EVERY_SEC * 1000 - now) / 1000)),
+    });
   }
   d.lastTest.set(w.watchId, now);
   if (d.lastTest.size > WATCH_MAX_WATCHES) d.lastTest.delete(d.lastTest.keys().next().value!);
-  const tag = `test_${createHash('sha256').update(w.watchId).digest('base64url').slice(0, 12)}`;
-  const sent = await d.send(w.push, { title: WATCH_PUSH_TITLE, body: WATCH_TEST_TEXT, url: '/watch', tag }, { ttlSec: TEST_TTL_SEC });
+  const tag = `test_${createHash("sha256").update(w.watchId).digest("base64url").slice(0, 12)}`;
+  const sent = await d.send(
+    w.push,
+    { title: WATCH_PUSH_TITLE, body: WATCH_TEST_TEXT, url: "/watch", tag },
+    { ttlSec: TEST_TTL_SEC },
+  );
   if (!sent.ok && sent.gone) {
     await d.store.remove(w.watchId);
     return NOT_FOUND;
   }
-  if (!sent.ok) return fail({ code: 'service_unavailable', feature: 'push', message: 'The push service did not take the test alert. Try again in a minute.', retryAfterSec: 60 });
+  if (!sent.ok)
+    return fail({
+      code: "service_unavailable",
+      feature: "push",
+      message: "The push service did not take the test alert. Try again in a minute.",
+      retryAfterSec: 60,
+    });
   return { ok: true, status: 202, value: stateOf(w, d) };
 }
 
@@ -277,10 +345,13 @@ export async function testResult(id: string, ip: string, d: WatchDeps): Promise<
 
 /** The JSON body, at most WATCH_BODY_MAX_BYTES; a Result error when it is not JSON or too big. */
 export async function readJson(request: Request): Promise<{ ok: true; body: unknown } | Result<never>> {
-  const type = request.headers.get('content-type') ?? '';
-  if (!/^application\/json\b/i.test(type.trim())) return invalid('Send the body as JSON.', [{ path: '(body)', message: 'content-type must be application/json' }]);
-  const tooBig = invalid('That request is too big.', [{ path: '(body)', message: `at most ${WATCH_BODY_MAX_BYTES} bytes` }]);
-  if (Number(request.headers.get('content-length') ?? 0) > WATCH_BODY_MAX_BYTES) return tooBig;
+  const type = request.headers.get("content-type") ?? "";
+  if (!/^application\/json\b/i.test(type.trim()))
+    return invalid("Send the body as JSON.", [{ path: "(body)", message: "content-type must be application/json" }]);
+  const tooBig = invalid("That request is too big.", [
+    { path: "(body)", message: `at most ${WATCH_BODY_MAX_BYTES} bytes` },
+  ]);
+  if (Number(request.headers.get("content-length") ?? 0) > WATCH_BODY_MAX_BYTES) return tooBig;
   const reader = request.body?.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -297,15 +368,15 @@ export async function readJson(request: Request): Promise<{ ok: true; body: unkn
     }
   }
   try {
-    return { ok: true, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) };
+    return { ok: true, body: JSON.parse(Buffer.concat(chunks).toString("utf8")) };
   } catch {
-    return invalid('Send the body as JSON.', [{ path: '(body)', message: 'not valid JSON' }]);
+    return invalid("Send the body as JSON.", [{ path: "(body)", message: "not valid JSON" }]);
   }
 }
 
 function respond<T>(r: Result<T>): Response {
   if (!r.ok) return apiError(r.error);
-  if (r.status === 204) return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+  if (r.status === 204) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
   return json(r.value, r.status);
 }
 
@@ -317,7 +388,7 @@ export function handleConfig(): Response {
 
 export async function handleCreate(request: Request): Promise<Response> {
   const body = await readJson(request);
-  return respond('body' in body ? await createResult(body.body, clientIp(request), deps()) : body);
+  return respond("body" in body ? await createResult(body.body, clientIp(request), deps()) : body);
 }
 
 export async function handleGet(id: string, request: Request): Promise<Response> {
@@ -326,7 +397,7 @@ export async function handleGet(id: string, request: Request): Promise<Response>
 
 export async function handleUpdate(id: string, request: Request): Promise<Response> {
   const body = await readJson(request);
-  return respond('body' in body ? await updateResult(id, body.body, clientIp(request), deps()) : body);
+  return respond("body" in body ? await updateResult(id, body.body, clientIp(request), deps()) : body);
 }
 
 export async function handleDelete(id: string, request: Request): Promise<Response> {

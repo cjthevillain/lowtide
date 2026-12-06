@@ -39,9 +39,29 @@ function BigGauge({ pct, about }: { pct: number | null; about: boolean }) {
   return (
     <span className="hw-gauge">
       <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={c} cy={c} r={r} transform={`rotate(135 ${c} ${c})`} fill="none" stroke="var(--g-track)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${track.toFixed(1)} ${circ.toFixed(1)}`} />
+        <circle
+          cx={c}
+          cy={c}
+          r={r}
+          transform={`rotate(135 ${c} ${c})`}
+          fill="none"
+          stroke="var(--g-track)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${track.toFixed(1)} ${circ.toFixed(1)}`}
+        />
         {pct === null || v === 0 ? null : (
-          <circle cx={c} cy={c} r={r} transform={`rotate(135 ${c} ${c})`} fill="none" stroke="var(--g-value)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${((track * v) / 100).toFixed(2)} ${circ.toFixed(1)}`} />
+          <circle
+            cx={c}
+            cy={c}
+            r={r}
+            transform={`rotate(135 ${c} ${c})`}
+            fill="none"
+            stroke="var(--g-value)"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${((track * v) / 100).toFixed(2)} ${circ.toFixed(1)}`}
+          />
         )}
       </svg>
       <span className="hw-gauge-t">
@@ -66,7 +86,14 @@ function BigGauge({ pct, about }: { pct: number | null; about: boolean }) {
  * One receipt line: the label and the figure on a line, the note under them (across the row below 1024). A missing
  * figure reads "Not available" in plain ink, never in a loss colour.
  */
-function Row(props: { kind: "total" | "slip" | "none"; label: string; note: string; testId: string; value: string; missing: boolean }) {
+function Row(props: {
+  kind: "total" | "slip" | "none";
+  label: string;
+  note: string;
+  testId: string;
+  value: string;
+  missing: boolean;
+}) {
   return (
     <div className={`hw-rc-row hw-rc-${props.kind}`}>
       <dt>{props.label}</dt>
@@ -91,9 +118,18 @@ export function WorkedExample() {
   const about = p && "priceLag" in p ? p.priceLag : false;
   const legend = legendPcts(r);
   const fee = r ? networkFeeWords(networkFeePerSale(r), networkFeePerSaleUsd(r)) : null;
-  const ratio = shown && shown.ifSoldNow !== null && shown.onScreen !== null ? `${money(shown.ifSoldNow)} ÷ ${money(shown.onScreen)}` : NOT_AVAILABLE;
+  const ratio =
+    shown && shown.ifSoldNow !== null && shown.onScreen !== null
+      ? `${money(shown.ifSoldNow)} ÷ ${money(shown.onScreen)}`
+      : NOT_AVAILABLE;
   return (
-    <section id="example" className="hw-sec hw-card hw-ex" aria-labelledby="example-title" aria-busy={busy} data-testid="how-example">
+    <section
+      id="example"
+      className="hw-sec hw-card hw-ex"
+      aria-labelledby="example-title"
+      aria-busy={busy}
+      data-testid="how-example"
+    >
       <div className="hw-ex-head">
         <h2 id="example-title" className="hw-h2">
           A worked example
@@ -104,10 +140,38 @@ export function WorkedExample() {
       </div>
       <p className="hw-tag hw-ex-tag">{r ? `Example basket · ${listRows(r).length} tokens` : "Example basket"}</p>
       <dl className="hw-rc">
-        <Row kind="total" label="On screen" note="Each amount × its CoinGecko price" testId="how-on-screen" value={money(shown?.onScreen ?? null)} missing={shown?.onScreen == null} />
-        <Row kind="slip" label="− Price slips as you sell" note={slipsNote(r)} testId="how-slips" value={loss(shown?.priceSlips)} missing={shown?.priceSlips == null} />
-        <Row kind="none" label="− No buyers right now" note={noBuyersNote(r)} testId="how-no-buyers" value={loss(shown?.noBuyers)} missing={shown?.noBuyers == null} />
-        <Row kind="total" label="= If sold now" note="Live Jupiter sell quotes for each whole amount" testId="how-if-sold" value={money(shown?.ifSoldNow ?? null)} missing={shown?.ifSoldNow == null} />
+        <Row
+          kind="total"
+          label="On screen"
+          note="Each amount × its CoinGecko price"
+          testId="how-on-screen"
+          value={money(shown?.onScreen ?? null)}
+          missing={shown?.onScreen == null}
+        />
+        <Row
+          kind="slip"
+          label="− Price slips as you sell"
+          note={slipsNote(r)}
+          testId="how-slips"
+          value={loss(shown?.priceSlips)}
+          missing={shown?.priceSlips == null}
+        />
+        <Row
+          kind="none"
+          label="− No buyers right now"
+          note={noBuyersNote(r)}
+          testId="how-no-buyers"
+          value={loss(shown?.noBuyers)}
+          missing={shown?.noBuyers == null}
+        />
+        <Row
+          kind="total"
+          label="= If sold now"
+          note="Live Jupiter sell quotes for each whole amount"
+          testId="how-if-sold"
+          value={money(shown?.ifSoldNow ?? null)}
+          missing={shown?.ifSoldNow == null}
+        />
       </dl>
       <div className="hw-ex-gauge" data-testid="how-gauge">
         <BigGauge pct={report.state === "ready" ? pct : null} about={about} />

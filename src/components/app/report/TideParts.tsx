@@ -60,7 +60,12 @@ export function TideLabel({ frame }: { frame: SummaryFrame }) {
   return (
     <span className="inline-grid h-5 overflow-hidden align-top" data-testid="hero-label">
       {(["screen", "sold"] as const).map((w) => (
-        <span key={w} className="col-start-1 row-start-1" style={style(w)} aria-hidden={w === frame.label ? undefined : true}>
+        <span
+          key={w}
+          className="col-start-1 row-start-1"
+          style={style(w)}
+          aria-hidden={w === frame.label ? undefined : true}
+        >
           {WORDS[w]}
         </span>
       ))}
@@ -121,11 +126,31 @@ export function vesselText(target: TideTarget, level: number, moving: boolean): 
 }
 
 /** The Vessel with the tide's water. */
-export function LiveVessel({ tide, target, size, numberClass, label }: { tide: Tide; target: TideTarget; size: number; numberClass: string; label: string }) {
+export function LiveVessel({
+  tide,
+  target,
+  size,
+  numberClass,
+  label,
+}: {
+  tide: Tide;
+  target: TideTarget;
+  size: number;
+  numberClass: string;
+  label: string;
+}) {
   const v = useTideVessel(tide);
   const text = vesselText(target, v.level, v.moving);
   return (
-    <Vessel size={size} level={target.available ? v.level : null} amp={v.amp} phase={v.phase} text={text} label={label} numberClass={numberClass} />
+    <Vessel
+      size={size}
+      level={target.available ? v.level : null}
+      amp={v.amp}
+      phase={v.phase}
+      text={text}
+      label={label}
+      numberClass={numberClass}
+    />
   );
 }
 
@@ -139,13 +164,17 @@ export function TideBar({ frame, label }: { frame: SummaryFrame; label: string }
   const t = frame.target.fig;
   // A part is drawn when the target has it (kept always).
   const has = [true, t.slips > 0, t.noBuyers > 0];
-  const raw = [Math.max(0, Math.min(f.sold, f.screen)), Math.max(0, f.slips), Math.max(0, f.noBuyers)].map((v, i) => (has[i] ? v : 0));
+  const raw = [Math.max(0, Math.min(f.sold, f.screen)), Math.max(0, f.slips), Math.max(0, f.noBuyers)].map((v, i) =>
+    has[i] ? v : 0,
+  );
   const sum = raw.reduce((a, v) => a + v, 0) || 1;
   const shares = raw.map((v) => v / sum);
   const ramp = (share: number) => unit(share / 0.01);
   const gaps = shares.map((share, i) => (i === 0 ? 0 : 4 * ramp(share)));
   const g = gaps.reduce((a, v) => a + v, 0);
-  const width = shares.map((share) => `max(${(8 * ramp(share)).toFixed(3)}px, ${(share * 100).toFixed(4)}% - ${(share * g).toFixed(3)}px)`);
+  const width = shares.map(
+    (share) => `max(${(8 * ramp(share)).toFixed(3)}px, ${(share * 100).toFixed(4)}% - ${(share * g).toFixed(3)}px)`,
+  );
   const tone = ["bg-accent", "bg-warn", "bg-down"];
   let left = "0px";
   return (

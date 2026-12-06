@@ -4,10 +4,10 @@
  * and in the sheet, and "· Token-2022" on an empty account's row, each clear of what is beside it. Every /api answer is a route mock with TEST DATA
  * from app-data.ts (the recorded example basket; a made-up SOL price for the rent in dollars).
  */
-import type { Locator, Page } from '@playwright/test';
-import { TEST_WALLET, expect, test } from './fixtures';
-import { tokenDetail, walletReport } from './app-data';
-import { mockToken, mockWallet } from './app-mock';
+import type { Locator, Page } from "@playwright/test";
+import { TEST_WALLET, expect, test } from "./fixtures";
+import { tokenDetail, walletReport } from "./app-data";
+import { mockToken, mockWallet } from "./app-mock";
 
 const WIDTHS = [390, 320] as const;
 
@@ -17,7 +17,7 @@ const WIDTHS = [390, 320] as const;
  */
 async function partBox(el: Locator, part: string): Promise<{ lines: number; right: number }> {
   return el.evaluate((root, part) => {
-    const text = root.textContent ?? '';
+    const text = root.textContent ?? "";
     const at = text.indexOf(part);
     if (at < 0) throw new Error(`"${part}" not in "${text}"`);
     const range = document.createRange();
@@ -50,49 +50,59 @@ async function expectWhole(el: Locator, part: string, width: number, edge: Locat
 
 const atWidth = (page: Page, width: number) => page.setViewportSize({ width, height: 900 });
 
-test.describe('narrow phones: short parts are never split across lines', () => {
-  test.skip(({ isMobile }) => !isMobile, 'phone widths');
+test.describe("narrow phones: short parts are never split across lines", () => {
+  test.skip(({ isMobile }) => !isMobile, "phone widths");
 
   test('Review sell: "Jupiter quote · <date, time> UTC" stays together', async ({ page, errors }) => {
     const r = walletReport();
-    const mint = r.holdings.find((h) => h.token.symbol === 'DELIA')!.token.mint;
+    const mint = r.holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
     await mockWallet(page, TEST_WALLET, r);
-    await mockToken(page, mint, tokenDetail(r, 'DELIA'));
+    await mockToken(page, mint, tokenDetail(r, "DELIA"));
     for (const width of WIDTHS) {
       await atWidth(page, width);
       await page.goto(`/w/${TEST_WALLET}/t/${mint}`);
-      await page.getByTestId('sell-action').click();
-      const note = page.getByRole('dialog', { name: 'Review sell' }).getByText('Plus any priority fee your wallet adds.');
+      await page.getByTestId("sell-action").click();
+      const note = page
+        .getByRole("dialog", { name: "Review sell" })
+        .getByText("Plus any priority fee your wallet adds.");
       const quote = (await note.textContent())!.match(/Jupiter quote · .+ UTC/)![0];
       await expectWhole(note, quote, width);
-      await page.keyboard.press('Escape');
+      await page.keyboard.press("Escape");
     }
     expect(errors).toEqual([]);
   });
 
-  test('clean-up: "about $x back" on the card and in the sheet, and "· Token-2022" on its account', async ({ page, errors }) => {
+  test('clean-up: "about $x back" on the card and in the sheet, and "· Token-2022" on its account', async ({
+    page,
+    errors,
+  }) => {
     const r = walletReport();
     // TEST DATA: the fixture's rent at a made-up SOL price of $200.
     const c = r.cleanup as Extract<typeof r.cleanup, { emptyAccounts: number }>;
-    c.reclaimableUsd = { value: (Number(c.reclaimableLamports) / 1e9) * 200, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at: r.snapshotAt };
+    c.reclaimableUsd = {
+      value: (Number(c.reclaimableLamports) / 1e9) * 200,
+      source: "lowtide",
+      from: ["solana_rpc", "coingecko"],
+      at: r.snapshotAt,
+    };
     await mockWallet(page, TEST_WALLET, r);
     for (const width of WIDTHS) {
       await atWidth(page, width);
       await page.goto(`/w/${TEST_WALLET}`);
-      const card = page.getByTestId('cleanup-card');
+      const card = page.getByTestId("cleanup-card");
       await expectWhole(card, (await card.textContent())!.match(/About \S+ back/)![0], width);
       await card.click();
-      const back = page.getByTestId('cleanup-back');
+      const back = page.getByTestId("cleanup-back");
       await expectWhole(back, (await back.textContent())!.match(/about \S+ back/)![0], width);
-      const list = page.getByTestId('cleanup-accounts');
-      await list.locator('summary').click();
-      const token2022 = list.getByTestId('cleanup-account').filter({ hasText: 'Token-2022' });
+      const list = page.getByTestId("cleanup-accounts");
+      await list.locator("summary").click();
+      const token2022 = list.getByTestId("cleanup-account").filter({ hasText: "Token-2022" });
       await expect(token2022).not.toHaveCount(0);
       for (const row of await token2022.all()) {
         // Clear of the rent and the "Holds fees" pill in the row's right column.
-        await expectWhole(row.getByText(/^Account /), '· Token-2022', width, row.locator(':scope > span').last());
+        await expectWhole(row.getByText(/^Account /), "· Token-2022", width, row.locator(":scope > span").last());
       }
-      await page.keyboard.press('Escape');
+      await page.keyboard.press("Escape");
     }
     expect(errors).toEqual([]);
   });

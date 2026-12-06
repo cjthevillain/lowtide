@@ -75,19 +75,22 @@ const KNOWN = [
     name: "Phantom",
     logo: phantomLogo,
     site: "https://phantom.app/",
-    browse: (url: string, ref: string) => `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
+    browse: (url: string, ref: string) =>
+      `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
   },
   {
     name: "Solflare",
     logo: solflareLogo,
     site: "https://solflare.com/",
-    browse: (url: string, ref: string) => `https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
+    browse: (url: string, ref: string) =>
+      `https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
   },
   {
     name: "Backpack",
     logo: backpackLogo,
     site: "https://backpack.app/",
-    browse: (url: string, ref: string) => `https://backpack.app/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
+    browse: (url: string, ref: string) =>
+      `https://backpack.app/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}`,
   },
 ] as const;
 
@@ -147,7 +150,9 @@ function ConnectSheet() {
     setError(null);
   };
 
-  const detected = wallets.filter((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable);
+  const detected = wallets.filter(
+    (w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable,
+  );
   const detectedNames = new Set(detected.map((w) => w.adapter.name as string));
   const missing = KNOWN.filter((k) => !detectedNames.has(k.name));
   const pageUrl = typeof location === "undefined" ? "" : location.href;
@@ -171,7 +176,9 @@ function ConnectSheet() {
               className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 text-left hover:brightness-125 disabled:opacity-70"
             >
               <WalletLogo name={w.adapter.name} icon={w.adapter.icon} />
-              <span className="flex-1 text-body font-medium text-fg-1">{w.adapter.name === MWA_NAME ? "Wallet app on this phone" : w.adapter.name}</span>
+              <span className="flex-1 text-body font-medium text-fg-1">
+                {w.adapter.name === MWA_NAME ? "Wallet app on this phone" : w.adapter.name}
+              </span>
               <span className="flex items-center gap-2 text-footnote text-fg-2">
                 {pending === w.adapter.name ? (
                   <>
@@ -189,7 +196,10 @@ function ConnectSheet() {
         {missing.map((k) =>
           where === "ios" ? (
             <li key={k.name}>
-              <a href={k.browse(pageUrl, origin)} className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 hover:brightness-125">
+              <a
+                href={k.browse(pageUrl, origin)}
+                className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 hover:brightness-125"
+              >
                 <WalletLogo name={k.name} />
                 <span className="flex-1 text-body font-medium text-fg-1">{k.name}</span>
                 <span className="flex items-center gap-1 text-footnote text-fg-2">
@@ -214,7 +224,9 @@ function ConnectSheet() {
         )}
       </ul>
       {where === "ios" && missing.length ? (
-        <p className="text-footnote text-fg-2">On iPhone, wallets connect inside their own app. The link opens Lowtide there.</p>
+        <p className="text-footnote text-fg-2">
+          On iPhone, wallets connect inside their own app. The link opens Lowtide there.
+        </p>
       ) : null}
       {error ? (
         <p role="alert" className="flex items-start gap-2 text-footnote text-down">
@@ -235,7 +247,9 @@ function ConnectSheet() {
           Paste an address instead
         </button>
       ) : null}
-      <p className="text-center text-footnote text-fg-2">Connecting reads your address only. Lowtide never asks you to sign.</p>
+      <p className="text-center text-footnote text-fg-2">
+        Connecting reads your address only. Lowtide never asks you to sign.
+      </p>
     </Sheet>
   );
 }
@@ -248,12 +262,24 @@ function ConnectSheet() {
 function WalletLogo({ name, icon }: { name: string; icon?: string }) {
   const src = icon || KNOWN.find((k) => k.name === name)?.logo;
   if (!src) return <WalletInitial name={name} />;
-  return <img src={src} alt="" width={32} height={32} decoding="async" className="lt-logo-ring size-8 shrink-0 rounded-tile bg-surface-1" />;
+  return (
+    <img
+      src={src}
+      alt=""
+      width={32}
+      height={32}
+      decoding="async"
+      className="lt-logo-ring size-8 shrink-0 rounded-tile bg-surface-1"
+    />
+  );
 }
 
 function WalletInitial({ name }: { name: string }) {
   return (
-    <span aria-hidden className="lt-logo-ring flex size-8 shrink-0 items-center justify-center rounded-tile bg-surface-1 text-callout font-semibold text-fg-1">
+    <span
+      aria-hidden
+      className="lt-logo-ring flex size-8 shrink-0 items-center justify-center rounded-tile bg-surface-1 text-callout font-semibold text-fg-1"
+    >
       {name.charAt(0)}
     </span>
   );

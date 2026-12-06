@@ -10,21 +10,26 @@
  * reports. The generated ones are TEST DATA: random raw amounts (BigInt, as the engine reads them), prices and sell
  * quotes, valued and summed the way the engine does (usdOf, then the same sums as report.ts).
  */
-import fs from 'node:fs';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { WalletReport, type Holding, type TokenDetail } from '@/contracts';
-import { pctRealOf } from '@/contracts/invariants';
-import { T1, testHolding, testReport } from '@/contracts/test-factory';
-import { gapRows } from '@/components/app/data/insights';
-import { usdOf } from '@/engine/amounts';
-import { FIXTURE_PATH } from '../../scripts/fixtures/build-example-basket';
-import { loadEngineRecording, newestEngineRecording, replayEngine, runGolden } from '../../scripts/fixtures/engine-golden';
-import { formatLoss, formatUsd, moneyShown, shownGap, splitUsd, toCents } from './format';
+import fs from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import { WalletReport, type Holding, type TokenDetail } from "@/contracts";
+import { pctRealOf } from "@/contracts/invariants";
+import { T1, testHolding, testReport } from "@/contracts/test-factory";
+import { gapRows } from "@/components/app/data/insights";
+import { usdOf } from "@/engine/amounts";
+import { FIXTURE_PATH } from "../../scripts/fixtures/build-example-basket";
+import {
+  loadEngineRecording,
+  newestEngineRecording,
+  replayEngine,
+  runGolden,
+} from "../../scripts/fixtures/engine-golden";
+import { formatLoss, formatUsd, moneyShown, shownGap, splitUsd, toCents } from "./format";
 
 /** Printed money back to whole cents: "$3,700.77" 370077, "−$509.30" −50930, "+$4.04" 404; "<$0.01" counts as 0. */
 function printedCents(text: string): number {
-  if (text.includes('<$0.01')) return 0;
-  const n = Number(text.replace(/[$,+]/g, '').replace('−', '-'));
+  if (text.includes("<$0.01")) return 0;
+  const n = Number(text.replace(/[$,+]/g, "").replace("−", "-"));
   if (!Number.isFinite(n)) throw new Error(`not money: ${text}`);
   return Math.round(n * 100) || 0;
 }
@@ -68,13 +73,17 @@ function checkWallet({ name, report }: Case): void {
 
   // The gap-by-token rows add up to the gap shown above them.
   const rows = gapRows(report).rows;
-  expect(rows.reduce((a, r) => a + lossCents(formatLoss(r.lossUsd)), 0), at).toBe(gap);
+  expect(
+    rows.reduce((a, r) => a + lossCents(formatLoss(r.lossUsd)), 0),
+    at,
+  ).toBe(gap);
 
   // The share payload carries no money at all (a percentage, a count, logos and a time).
   if (report.share) expect(JSON.stringify(report.share)).not.toMatch(/usd|\$/i);
 
   // The token page of every row: On screen − its hero (if sold now) = its gap.
-  for (const h of report.holdings) checkTokenPage(`${name} / ${h.token.symbol}`, h.onScreenUsd.value, h.sellNowUsd.value);
+  for (const h of report.holdings)
+    checkTokenPage(`${name} / ${h.token.symbol}`, h.onScreenUsd.value, h.sellNowUsd.value);
 }
 
 function checkTokenPage(at: string, onScreen: number | null, received: number | null): void {
@@ -103,7 +112,9 @@ const USDC_DECIMALS = 6;
 /** One holding the way the engine values it: a raw balance (BigInt) x the price; a sale's raw USDC x the USDC price. */
 function generatedHolding(n: number, rand: () => number, usdcPrice: number): Holding | null {
   const decimals = [0, 5, 6, 8, 9][Math.floor(rand() * 5)]!;
-  const raw = BigInt(1 + Math.floor(rand() * 999_999)) * 10n ** BigInt(Math.floor(rand() * (decimals + 5))) + BigInt(Math.floor(rand() * 1000));
+  const raw =
+    BigInt(1 + Math.floor(rand() * 999_999)) * 10n ** BigInt(Math.floor(rand() * (decimals + 5))) +
+    BigInt(Math.floor(rand() * 1000));
   const price = 10 ** (rand() * 10 - 8);
   const onScreen = usdOf(raw, decimals, price);
   if (!(onScreen >= 0.01 && onScreen < 5e7)) return null;
@@ -120,8 +131,11 @@ function generatedHolding(n: number, rand: () => number, usdcPrice: number): Hol
     onScreenUsd: { ...base.onScreenUsd, value: onScreen },
     sellNowUsd: { ...base.sellNowUsd, value: sell },
     pctReal: pct,
-    quote: base.quote.kind === 'quoted' ? { ...base.quote, inAmountRaw: raw.toString(), outAmountRaw: outRaw.toString(), outUsd: sell } : { ...base.quote, inAmountRaw: raw.toString() },
-    status: noRoute ? 'no_buyers' : pct.value !== null && pct.raw >= 95 ? 'sells_in_full' : 'price_slips',
+    quote:
+      base.quote.kind === "quoted"
+        ? { ...base.quote, inAmountRaw: raw.toString(), outAmountRaw: outRaw.toString(), outUsd: sell }
+        : { ...base.quote, inAmountRaw: raw.toString() },
+    status: noRoute ? "no_buyers" : pct.value !== null && pct.raw >= 95 ? "sells_in_full" : "price_slips",
   } as Holding;
 }
 
@@ -139,33 +153,41 @@ function generatedReport(seed: number): WalletReport {
 
 // ---------------------------------------------------------------- the checks
 
-describe('money adds up to the cent as shown', () => {
+describe("money adds up to the cent as shown", () => {
   let golden: { wallet: WalletReport; tokens: TokenDetail[] };
   beforeAll(async () => {
     const { manifest, exchanges } = loadEngineRecording(newestEngineRecording());
     golden = await runGolden(replayEngine(manifest.clockMs, exchanges, () => undefined));
   }, 30_000);
 
-  it('the recorded example basket', () => {
-    checkWallet({ name: 'example basket', report: WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'))) });
+  it("the recorded example basket", () => {
+    checkWallet({
+      name: "example basket",
+      report: WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE_PATH, "utf8"))),
+    });
   });
 
-  it('the engine’s golden run on recorded answers: the wallet and each token page', () => {
-    checkWallet({ name: 'golden wallet', report: golden.wallet });
-    for (const t of golden.tokens) checkTokenPage(`golden token ${t.token.symbol}`, t.holding.onScreenUsd.value, t.holding.sellNowUsd.value);
+  it("the engine’s golden run on recorded answers: the wallet and each token page", () => {
+    checkWallet({ name: "golden wallet", report: golden.wallet });
+    for (const t of golden.tokens)
+      checkTokenPage(`golden token ${t.token.symbol}`, t.holding.onScreenUsd.value, t.holding.sellNowUsd.value);
   });
 
-  it('400 generated reports (BigInt raw amounts valued like the engine): contract-valid, and every screen adds up', () => {
+  it("400 generated reports (BigInt raw amounts valued like the engine): contract-valid, and every screen adds up", () => {
     let partsDiffered = 0;
     for (let seed = 1; seed <= 400; seed++) {
       const report = generatedReport(seed);
       const parsed = WalletReport.safeParse(report);
-      expect(parsed.success, `seed ${seed}: ${parsed.success ? '' : parsed.error.issues[0]?.message}`).toBe(true);
+      expect(parsed.success, `seed ${seed}: ${parsed.success ? "" : parsed.error.issues[0]?.message}`).toBe(true);
       checkWallet({ name: `seed ${seed}`, report });
       // How often the parts, each rounded on its own, would not have added up (what the one rule above fixes).
       const t = report.totals;
       const alone = (v: number | null) => toCents(v ?? 0);
-      if (alone(t.onScreenUsd.value) - alone(t.ifSoldNowUsd.value) !== alone(t.gap.totalUsd.value) || alone(t.gap.priceSlipsUsd.value) + alone(t.gap.noBuyersUsd.value) !== alone(t.gap.totalUsd.value)) partsDiffered++;
+      if (
+        alone(t.onScreenUsd.value) - alone(t.ifSoldNowUsd.value) !== alone(t.gap.totalUsd.value) ||
+        alone(t.gap.priceSlipsUsd.value) + alone(t.gap.noBuyersUsd.value) !== alone(t.gap.totalUsd.value)
+      )
+        partsDiffered++;
     }
     // Rounding each figure on its own would have been a cent out in a good share of them.
     expect(partsDiffered).toBeGreaterThan(40);

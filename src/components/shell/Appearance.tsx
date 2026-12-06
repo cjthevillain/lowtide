@@ -50,7 +50,11 @@ export function AppearanceControl({ className = "", testId }: { className?: stri
 export function AppearanceRow() {
   return (
     <div className="app-foot mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-4 lg:hidden">
-      <Link to="/how" className="inline-flex min-h-chip items-center gap-1 self-start text-callout font-semibold text-accent" data-testid="foot-how">
+      <Link
+        to="/how"
+        className="inline-flex min-h-chip items-center gap-1 self-start text-callout font-semibold text-accent"
+        data-testid="foot-how"
+      >
         How we calculate
         <Icon name="arrow" size={18} />
       </Link>

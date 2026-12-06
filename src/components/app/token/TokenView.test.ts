@@ -10,7 +10,10 @@ const AT = "2026-12-04T04:21:00.000Z";
 const tile = (id: Tile["id"], value: number | null, unit: Tile["unit"]): Tile => ({
   id,
   label: id,
-  value: value === null ? { value: null, reason: "not_listed", source: "coingecko" } : { value, source: "coingecko", at: AT },
+  value:
+    value === null
+      ? { value: null, reason: "not_listed", source: "coingecko" }
+      : { value, source: "coingecko", at: AT },
   unit,
 });
 

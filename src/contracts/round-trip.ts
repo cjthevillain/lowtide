@@ -2,13 +2,13 @@
  * RoundTripCheck: "Check before you buy". Buy X USD of a token, then sell it straight back, both quoted now.
  * The copy always says "if the price stays the same". Served by GET /api/check?mint=...&usd=...
  */
-import { z } from 'zod';
-import { addIssues, checkRoundTrip } from './invariants';
-import { Attribution, IsoUtc, Reason, SnapshotId, SolanaAddress, TokenRef, Usd } from './primitives';
-import { QuoteOutcome } from './quote';
-import { SourceHealthList } from './source-health';
+import { z } from "zod";
+import { addIssues, checkRoundTrip } from "./invariants";
+import { Attribution, IsoUtc, Reason, SnapshotId, SolanaAddress, TokenRef, Usd } from "./primitives";
+import { QuoteOutcome } from "./quote";
+import { SourceHealthList } from "./source-health";
 
-import { ROUND_TRIP_ASSUMPTION_TEXT } from './constants';
+import { ROUND_TRIP_ASSUMPTION_TEXT } from "./constants";
 
 export { ROUND_TRIP_ASSUMPTION_TEXT };
 
@@ -32,7 +32,7 @@ export const RoundTripRow = z.object({
 export type RoundTripRow = z.infer<typeof RoundTripRow>;
 
 export const RoundTripCheckShape = z.object({
-  kind: z.literal('round_trip_check'),
+  kind: z.literal("round_trip_check"),
   schemaVersion: z.literal(1),
   snapshotId: SnapshotId,
   snapshotAt: IsoUtc,
@@ -47,7 +47,7 @@ export const RoundTripCheckShape = z.object({
    * Only when the selected amount found no route (to buy, or to sell back): Dead or No buyers, by the wallet rows'
    * rule (rules.ts) from the token's pools on CoinGecko. Absent when its pools could not be read.
    */
-  noRouteStatus: z.enum(['dead', 'no_buyers']).optional(),
+  noRouteStatus: z.enum(["dead", "no_buyers"]).optional(),
   sourceHealth: SourceHealthList,
   attribution: Attribution,
 });

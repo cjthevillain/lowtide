@@ -8,8 +8,8 @@
  *  degraded  some recent calls failed (for example rate limits)
  *  down      every recent call failed
  */
-import type { CoinGeckoKeyStatus, ExternalSource, SourceHealth, SourceStatus } from '@/contracts/client';
-import { KEY_PROBLEM_WORDS, SOURCE_NOUN } from '@/contracts/labels';
+import type { CoinGeckoKeyStatus, ExternalSource, SourceHealth, SourceStatus } from "@/contracts/client";
+import { KEY_PROBLEM_WORDS, SOURCE_NOUN } from "@/contracts/labels";
 
 const WINDOW_MS = 120_000;
 /** CoinGecko's error code for a call the key's plan does not include (sent with a 401). */
@@ -34,7 +34,7 @@ export class SourceHealthTracker {
     private readonly offline = false,
     keySet?: boolean,
   ) {
-    if (source === 'coingecko' && keySet === false) this.key = 'missing';
+    if (source === "coingecko" && keySet === false) this.key = "missing";
   }
 
   /**
@@ -42,14 +42,14 @@ export class SourceHealthTracker {
    * that says "Plan Restricted" (error code 10005) is a call outside the key's plan: the key itself was accepted.
    */
   keyAnswered(httpStatus: number, body?: unknown): void {
-    if (this.key === 'missing') return;
+    if (this.key === "missing") return;
     const code = (body as { status?: { error_code?: unknown } } | null)?.status?.error_code;
-    this.key = (httpStatus === 401 || httpStatus === 403) && code !== PLAN_RESTRICTED ? 'rejected' : 'ok';
+    this.key = (httpStatus === 401 || httpStatus === 403) && code !== PLAN_RESTRICTED ? "rejected" : "ok";
   }
 
   /** The key's status (CoinGecko only; undefined while not known). Never the key. */
   keyStatus(): CoinGeckoKeyStatus | undefined {
-    return this.source === 'coingecko' ? this.key : undefined;
+    return this.source === "coingecko" ? this.key : undefined;
   }
 
   record(ok: boolean, ms: number, rateLimited = false): void {
@@ -84,31 +84,48 @@ export class SourceHealthTracker {
     const iso = (t: number | null) => (t === null ? null : new Date(t).toISOString());
     const noun = SOURCE_NOUN[this.source];
     const key = this.keyStatus();
-    const base = { source: this.source, checkedAt: iso(this.checkedAt), lastOkAt: iso(this.lastOkAt), showingCachedFrom: iso(this.cachedFrom), ...(key ? { keyStatus: key } : {}) };
+    const base = {
+      source: this.source,
+      checkedAt: iso(this.checkedAt),
+      lastOkAt: iso(this.lastOkAt),
+      showingCachedFrom: iso(this.cachedFrom),
+      ...(key ? { keyStatus: key } : {}),
+    };
     const rateLimited = this.events.some((e) => e.rateLimited) || now < this.waitingUntil;
-    const make = (status: SourceStatus, message: string | null): SourceHealth => ({ ...base, status, message, rateLimited });
+    const make = (status: SourceStatus, message: string | null): SourceHealth => ({
+      ...base,
+      status,
+      message,
+      rateLimited,
+    });
 
-    if (this.offline) return make('unknown', 'Live data is off on this server.');
+    if (this.offline) return make("unknown", "Live data is off on this server.");
     // CoinGecko with no key, or a key it turned down: down until the key is fixed, whatever the last calls did.
-    if (key === 'missing' || key === 'rejected') return make('down', KEY_PROBLEM_WORDS[key]);
-    if (!this.events.length) return this.checkedAt === null ? make('unknown', 'Not checked yet.') : this.quiet(make);
+    if (key === "missing" || key === "rejected") return make("down", KEY_PROBLEM_WORDS[key]);
+    if (!this.events.length) return this.checkedAt === null ? make("unknown", "Not checked yet.") : this.quiet(make);
     const fails = this.events.filter((e) => !e.ok).length;
     const oks = this.events.length - fails;
-    if (fails && !oks) return make('down', `${noun} are down right now. Numbers that need them say Not available.`);
+    if (fails && !oks) return make("down", `${noun} are down right now. Numbers that need them say Not available.`);
     if (fails) {
-      return make('degraded', rateLimited ? `${noun} are busy right now. Some numbers say Not available.` : `${noun} are partly down. Some numbers say Not available.`);
+      return make(
+        "degraded",
+        rateLimited
+          ? `${noun} are busy right now. Some numbers say Not available.`
+          : `${noun} are partly down. Some numbers say Not available.`,
+      );
     }
     const times = this.events.map((e) => e.ms).sort((a, b) => a - b);
     const median = times[Math.floor(times.length / 2)]!;
-    if (this.cachedFrom !== null) return make('slow', `${noun} are slow right now. Some numbers are from a little earlier.`);
-    if (median > SLOW_MS[this.source] || now < this.waitingUntil) return make('slow', `${noun} are slow right now.`);
-    return make('ok', null);
+    if (this.cachedFrom !== null)
+      return make("slow", `${noun} are slow right now. Some numbers are from a little earlier.`);
+    if (median > SLOW_MS[this.source] || now < this.waitingUntil) return make("slow", `${noun} are slow right now.`);
+    return make("ok", null);
   }
 
   /** No call in the window: report the last known state as ok when the last call was fine. */
   private quiet(make: (s: SourceStatus, m: string | null) => SourceHealth): SourceHealth {
-    if (this.lastOkAt !== null && this.lastOkAt === this.checkedAt) return make('ok', null);
-    return make('unknown', 'Not checked lately.');
+    if (this.lastOkAt !== null && this.lastOkAt === this.checkedAt) return make("ok", null);
+    return make("unknown", "Not checked lately.");
   }
 }
 
@@ -116,10 +133,14 @@ export type HealthBoard = Record<ExternalSource, SourceHealthTracker>;
 
 export function createHealthBoard(now: () => number, offline: boolean, coingeckoKeySet = true): HealthBoard {
   return {
-    coingecko: new SourceHealthTracker('coingecko', now, offline, coingeckoKeySet),
-    jupiter: new SourceHealthTracker('jupiter', now, offline),
-    solana_rpc: new SourceHealthTracker('solana_rpc', now, offline),
+    coingecko: new SourceHealthTracker("coingecko", now, offline, coingeckoKeySet),
+    jupiter: new SourceHealthTracker("jupiter", now, offline),
+    solana_rpc: new SourceHealthTracker("solana_rpc", now, offline),
   };
 }
 
-export const healthList = (b: HealthBoard): SourceHealth[] => [b.coingecko.snapshot(), b.jupiter.snapshot(), b.solana_rpc.snapshot()];
+export const healthList = (b: HealthBoard): SourceHealth[] => [
+  b.coingecko.snapshot(),
+  b.jupiter.snapshot(),
+  b.solana_rpc.snapshot(),
+];

@@ -3,17 +3,35 @@
  * src/contracts/market-lists.ts). Pure: the engine reads the lists (cached 60 s), the coin list and the mints, this
  * file only picks and shapes.
  */
-import { ATTRIBUTION, MARKET_LIST_ROWS, MARKET_LIST_SKIP_MINTS, MARKET_LIST_SKIP_SYMBOLS, SolanaAddress, marketListSkips, type MarketList, type MarketListKind, type MarketListRow, type MarketLists, type SourceHealth, type Unknown, type Usd } from '@/contracts';
-import { findLookalike } from './lookalike';
-import { errorReason, iso } from './report';
-import type { CgListedPoolMeta, CgListedToken, CgMarketList, CoinIndex } from './sources/coingecko';
-import type { CallResult } from './upstream';
-import { cleanLabel } from './words';
+import {
+  ATTRIBUTION,
+  MARKET_LIST_ROWS,
+  MARKET_LIST_SKIP_MINTS,
+  MARKET_LIST_SKIP_SYMBOLS,
+  SolanaAddress,
+  marketListSkips,
+  type MarketList,
+  type MarketListKind,
+  type MarketListRow,
+  type MarketLists,
+  type SourceHealth,
+  type Unknown,
+  type Usd,
+} from "@/contracts";
+import { findLookalike } from "./lookalike";
+import { errorReason, iso } from "./report";
+import type { CgListedPoolMeta, CgListedToken, CgMarketList, CoinIndex } from "./sources/coingecko";
+import type { CallResult } from "./upstream";
+import { cleanLabel } from "./words";
 
-const usd = (v: number | null, at: number): Usd => (v !== null && Number.isFinite(v) && v >= 0 ? { value: v, source: 'coingecko', at: iso(at) } : { value: null, reason: 'not_listed', source: 'coingecko' });
+const usd = (v: number | null, at: number): Usd =>
+  v !== null && Number.isFinite(v) && v >= 0
+    ? { value: v, source: "coingecko", at: iso(at) }
+    : { value: null, reason: "not_listed", source: "coingecko" };
 
 /** True for SOL (wrapped SOL), USDC and USDT, by mint or by symbol: the sides a list never shows. */
-const isBaseCoin = (t: CgListedToken): boolean => MARKET_LIST_SKIP_MINTS.has(t.mint) || MARKET_LIST_SKIP_SYMBOLS.has((t.symbol ?? '').trim().toLowerCase());
+const isBaseCoin = (t: CgListedToken): boolean =>
+  MARKET_LIST_SKIP_MINTS.has(t.mint) || MARKET_LIST_SKIP_SYMBOLS.has((t.symbol ?? "").trim().toLowerCase());
 
 /**
  * The token a pool row lists: the side that is not SOL, USDC or USDT (the base token when both qualify). Null when
@@ -31,7 +49,12 @@ export type TransferFeeOf = (mint: string) => number | null;
  * The rows of one list: CoinGecko's order, the side of each pool that is not SOL, USDC or USDT, number-like names
  * left out, one row per token, six.
  */
-export function marketRowsOf(pools: CgListedPoolMeta[], at: number, index: CoinIndex | null = null, transferFee: TransferFeeOf = () => null): MarketListRow[] {
+export function marketRowsOf(
+  pools: CgListedPoolMeta[],
+  at: number,
+  index: CoinIndex | null = null,
+  transferFee: TransferFeeOf = () => null,
+): MarketListRow[] {
   const rows: MarketListRow[] = [];
   const seen = new Set<string>();
   for (const p of pools) {
@@ -44,11 +67,17 @@ export function marketRowsOf(pools: CgListedPoolMeta[], at: number, index: CoinI
     if (!SolanaAddress.safeParse(t.mint).success || !SolanaAddress.safeParse(p.address).success) continue;
     if (marketListSkips({ mint: t.mint, symbol, name })) continue;
     seen.add(t.mint);
-    const created = p.createdAt && Number.isFinite(Date.parse(p.createdAt)) ? new Date(p.createdAt).toISOString() : null;
+    const created =
+      p.createdAt && Number.isFinite(Date.parse(p.createdAt)) ? new Date(p.createdAt).toISOString() : null;
     const fee = transferFee(t.mint);
     rows.push({
       token: { mint: t.mint, symbol, name, logoUrl: t.logoUrl },
-      pool: { address: p.address, name: cleanLabel(p.name) ?? `${symbol} pool`, reserveUsd: usd(p.reserveUsd, at), createdAt: created },
+      pool: {
+        address: p.address,
+        name: cleanLabel(p.name) ?? `${symbol} pool`,
+        reserveUsd: usd(p.reserveUsd, at),
+        createdAt: created,
+      },
       volume24hUsd: usd(p.volume24hUsd, at),
       lookalike: index ? findLookalike(index, t.mint, symbol, name) !== null : null,
       transferFeeBps: fee !== null && Number.isInteger(fee) && fee >= 0 && fee <= 10_000 ? fee : null,
@@ -57,9 +86,25 @@ export function marketRowsOf(pools: CgListedPoolMeta[], at: number, index: CoinI
   return rows;
 }
 
-function listOf(kind: MarketListKind, r: CallResult<CgMarketList>, index: CoinIndex | null, transferFee: TransferFeeOf): MarketList | Unknown {
-  if (!r.ok) return { value: null, reason: errorReason(r.error), source: 'coingecko', note: 'CoinGecko’s list could not be read just now.' };
-  return { kind, source: 'coingecko', at: iso(r.value.at), rows: marketRowsOf(r.value.pools, r.value.at, index, transferFee) };
+function listOf(
+  kind: MarketListKind,
+  r: CallResult<CgMarketList>,
+  index: CoinIndex | null,
+  transferFee: TransferFeeOf,
+): MarketList | Unknown {
+  if (!r.ok)
+    return {
+      value: null,
+      reason: errorReason(r.error),
+      source: "coingecko",
+      note: "CoinGecko’s list could not be read just now.",
+    };
+  return {
+    kind,
+    source: "coingecko",
+    at: iso(r.value.at),
+    rows: marketRowsOf(r.value.pools, r.value.at, index, transferFee),
+  };
 }
 
 /**
@@ -75,11 +120,11 @@ export function marketListsOf(
   transferFee: TransferFeeOf = () => null,
 ): MarketLists {
   return {
-    kind: 'market_lists',
+    kind: "market_lists",
     schemaVersion: 1,
     at: iso(now),
-    trending: listOf('trending', trending, index, transferFee),
-    new: listOf('new', fresh, index, transferFee),
+    trending: listOf("trending", trending, index, transferFee),
+    new: listOf("new", fresh, index, transferFee),
     sourceHealth,
     attribution: { ...ATTRIBUTION },
   };

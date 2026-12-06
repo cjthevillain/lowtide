@@ -59,8 +59,12 @@ function StartPage() {
       <footer className="mt-auto flex flex-col items-center gap-2 px-2 pt-12 text-center">
         {/* Dated research, not live data: the wallet sweep of 2 Dec 2026 (40 wallets with priced tokens, median 26.5% real). */}
         <figure className="flex flex-col items-center gap-2" data-testid="research-stat">
-          <figcaption className="rounded-pill bg-surface-2 px-3 py-1 text-footnote font-medium text-fg-2">Research, 2 Dec 2026 · 40 real wallets</figcaption>
-          <p className="text-footnote text-fg-2">In a sample of 40 recent memecoin buyers’ wallets, the middle wallet was 26.5% real.</p>
+          <figcaption className="rounded-pill bg-surface-2 px-3 py-1 text-footnote font-medium text-fg-2">
+            Research, 2 Dec 2026 · 40 real wallets
+          </figcaption>
+          <p className="text-footnote text-fg-2">
+            In a sample of 40 recent memecoin buyers’ wallets, the middle wallet was 26.5% real.
+          </p>
         </figure>
         <Attribution className="text-center" />
       </footer>

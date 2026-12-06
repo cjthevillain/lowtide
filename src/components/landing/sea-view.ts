@@ -2,7 +2,14 @@
  * What the Sea glass landing's live blocks show, worked out from the one example-basket snapshot (live.tsx). Pure
  * functions, so they are unit-tested. An unknown value stays null here and the page prints "Not available", never 0.
  */
-import { EXIT_DOOR_LABEL, STATUS_LABEL, type Holding, type StatusPill, type TokenRef, type WalletReport } from "@/contracts/client";
+import {
+  EXIT_DOOR_LABEL,
+  STATUS_LABEL,
+  type Holding,
+  type StatusPill,
+  type TokenRef,
+  type WalletReport,
+} from "@/contracts/client";
 import { listRows } from "@/components/app/data/report";
 import { usdWords } from "@/engine/words";
 import { wholePct } from "./pct";
@@ -40,9 +47,19 @@ export function pillText(p: PillFacts): string {
 }
 
 /** Worst news first: the order the peek lists rows in. */
-const ORDER: StatusPill[] = ["dead", "no_buyers", "lookalike", "price_slips", "unavailable", "checking", "not_checked", "sells_in_full"];
+const ORDER: StatusPill[] = [
+  "dead",
+  "no_buyers",
+  "lookalike",
+  "price_slips",
+  "unavailable",
+  "checking",
+  "not_checked",
+  "sells_in_full",
+];
 
-const bySymbol = (a: Holding, b: Holding) => a.token.symbol.localeCompare(b.token.symbol, "en", { sensitivity: "base" });
+const bySymbol = (a: Holding, b: Holding) =>
+  a.token.symbol.localeCompare(b.token.symbol, "en", { sensitivity: "base" });
 
 /** Worst status first, then the lowest % real, then the bigger bag. */
 export function worstFirst(rows: Holding[]): Holding[] {
@@ -55,12 +72,27 @@ export function worstFirst(rows: Holding[]): Holding[] {
 }
 
 /** A peek row: one token, or the last few tokens of the same status together ("Bonk, JUP, SOL"). */
-export type PeekRow = { key: string; tokens: TokenRef[]; name: string; screen: number | null; sold: number | null; pill: PillFacts };
+export type PeekRow = {
+  key: string;
+  tokens: TokenRef[];
+  name: string;
+  screen: number | null;
+  sold: number | null;
+  pill: PillFacts;
+};
 
-const sumKnown = (xs: (number | null)[]) => (xs.some((x) => x === null) ? null : xs.reduce<number>((s, x) => s + (x ?? 0), 0));
+const sumKnown = (xs: (number | null)[]) =>
+  xs.some((x) => x === null) ? null : xs.reduce<number>((s, x) => s + (x ?? 0), 0);
 
 function single(h: Holding): PeekRow {
-  return { key: h.token.mint, tokens: [h.token], name: h.token.symbol, screen: h.onScreenUsd.value, sold: h.sellNowUsd.value, pill: pillOf(h) };
+  return {
+    key: h.token.mint,
+    tokens: [h.token],
+    name: h.token.symbol,
+    screen: h.onScreenUsd.value,
+    sold: h.sellNowUsd.value,
+    pill: pillOf(h),
+  };
 }
 
 function group(status: StatusPill, rows: Holding[]): PeekRow {
@@ -87,7 +119,8 @@ export function peekRows(r: WalletReport, slots = 4): PeekRow[] {
   if (rows.length <= slots) return rows.map(single);
   const rest = rows.slice(slots - 1);
   const status = rest[0]?.status;
-  if (status && rest.every((h) => h.status === status)) return [...rows.slice(0, slots - 1).map(single), group(status, rest)];
+  if (status && rest.every((h) => h.status === status))
+    return [...rows.slice(0, slots - 1).map(single), group(status, rest)];
   return rows.slice(0, slots).map(single);
 }
 
@@ -95,7 +128,9 @@ export function peekRows(r: WalletReport, slots = 4): PeekRow[] {
 export function stepRows(r: WalletReport): { key: string; name: string; pill: PillFacts }[] {
   const rows = worstFirst(listRows(r));
   const slips = rows.filter((h) => h.status === "price_slips").slice(0, 2);
-  const others = rows.filter((h) => !slips.includes(h) && h.status !== "dead" && h.status !== "no_buyers").sort(bySymbol);
+  const others = rows
+    .filter((h) => !slips.includes(h) && h.status !== "dead" && h.status !== "no_buyers")
+    .sort(bySymbol);
   return [...slips, ...others].slice(0, 3).map((h) => ({ key: h.token.mint, name: h.token.symbol, pill: pillOf(h) }));
 }
 
@@ -123,7 +158,8 @@ export function noBuyersAlert(symbol: string, screenUsd: number | null): string 
 }
 
 /** The chapter 3 push as designed (example basket at 16:37 UTC, 3 Dec 2026). */
-export const EXAMPLE_ALERT = "TED: no buyers right now. A sale of your whole bag finds no route; on screen it shows $401.74.";
+export const EXAMPLE_ALERT =
+  "TED: no buyers right now. A sale of your whole bag finds no route; on screen it shows $401.74.";
 export const EXAMPLE_ALERT_AT = "2026-12-03T16:37:00.000Z";
 
 /**
@@ -147,7 +183,9 @@ export function tokenBySymbol(r: WalletReport | null, symbol: string): TokenRef 
 }
 
 /** Exit door, by kind: "Bonk, JUP, SOL · Whole bag", "DELIA, INFINITE · Part of bag", "TED · None" (rows in the list). */
-export function exitDoorRows(r: WalletReport): { kind: "whole_bag" | "part_of_bag" | "none"; names: string; label: string }[] {
+export function exitDoorRows(
+  r: WalletReport,
+): { kind: "whole_bag" | "part_of_bag" | "none"; names: string; label: string }[] {
   const rows = listRows(r);
   return (["whole_bag", "part_of_bag", "none"] as const)
     .map((kind) => ({ kind, hs: rows.filter((h) => h.exitDoor.kind === kind).sort(bySymbol) }))

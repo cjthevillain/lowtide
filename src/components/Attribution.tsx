@@ -27,7 +27,12 @@ export function Attribution({
   const credit = (
     <>
       {LEAD}
-      <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer" className="text-fg-2 underline underline-offset-2 hover:text-fg-1">
+      <a
+        href={COINGECKO_API_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-fg-2 underline underline-offset-2 hover:text-fg-1"
+      >
         {PROVIDER}
       </a>
     </>

@@ -45,7 +45,7 @@ html:has(.sg) {
   --page: #fafaf7;
   --card: #ffffff;
   --chip: #f2f2ee;
-  --div: #ededE8;
+  --div: #edede8;
   --div2: #e4e4e0;
   --ctl: #e1e1dc;
   --strong: #d5d5cf;
@@ -82,7 +82,7 @@ html:has(.sg) {
   --a1: 168, 235, 221;
   --a2: 185, 198, 255;
   --a3: 255, 217, 176;
-  --g-track: #ededE8;
+  --g-track: #edede8;
   --g-value: #101114;
   --s6: #f6f6f2;
   --wl-band: #ddf3ec;
@@ -106,7 +106,7 @@ html:has(.sg) {
   --ch3-bd: #f8e0c6;
   --ch3-l: #8a4b00;
   --st1: linear-gradient(160deg, #e3f7f1, #f4fbf8);
-  --st2: linear-gradient(160deg, #eceFff, #f7f8ff);
+  --st2: linear-gradient(160deg, #ecefff, #f7f8ff);
   --st3: linear-gradient(160deg, #fff0e0, #fff9f2);
   --push-bg: #ffffffe6;
   --push-bd: #f0e2d2;
@@ -727,12 +727,14 @@ html:has(.sg) {
 }
 .sg-b1,
 .sg-b2 {
-  --bs: rgba(var(--bc), 0.907), rgba(var(--bc), 0.877) 10%, rgba(var(--bc), 0.787) 20%, rgba(var(--bc), 0.635) 30%,
+  --bs:
+    rgba(var(--bc), 0.907), rgba(var(--bc), 0.877) 10%, rgba(var(--bc), 0.787) 20%, rgba(var(--bc), 0.635) 30%,
     rgba(var(--bc), 0.451) 40%, rgba(var(--bc), 0.269) 50%, rgba(var(--bc), 0.134) 60%, rgba(var(--bc), 0.053) 70%,
     rgba(var(--bc), 0.016) 80%, rgba(var(--bc), 0) 100%;
 }
 .sg-b3 {
-  --bs: rgba(var(--bc), 0.847), rgba(var(--bc), 0.815) 10%, rgba(var(--bc), 0.723) 20%, rgba(var(--bc), 0.575) 30%,
+  --bs:
+    rgba(var(--bc), 0.847), rgba(var(--bc), 0.815) 10%, rgba(var(--bc), 0.723) 20%, rgba(var(--bc), 0.575) 30%,
     rgba(var(--bc), 0.403) 40%, rgba(var(--bc), 0.239) 50%, rgba(var(--bc), 0.119) 60%, rgba(var(--bc), 0.047) 70%,
     rgba(var(--bc), 0.015) 80%, rgba(var(--bc), 0) 100%;
 }
@@ -766,15 +768,29 @@ html:has(.sg) {
   background:
     radial-gradient(
       620px 570px at 520px 270px,
-      rgba(var(--a1), 0.863), rgba(var(--a1), 0.83) 10%, rgba(var(--a1), 0.733) 20%, rgba(var(--a1), 0.579) 30%,
-      rgba(var(--a1), 0.401) 40%, rgba(var(--a1), 0.235) 50%, rgba(var(--a1), 0.116) 60%, rgba(var(--a1), 0.046) 70%,
-      rgba(var(--a1), 0.014) 80%, rgba(var(--a1), 0) 100%
+      rgba(var(--a1), 0.863),
+      rgba(var(--a1), 0.83) 10%,
+      rgba(var(--a1), 0.733) 20%,
+      rgba(var(--a1), 0.579) 30%,
+      rgba(var(--a1), 0.401) 40%,
+      rgba(var(--a1), 0.235) 50%,
+      rgba(var(--a1), 0.116) 60%,
+      rgba(var(--a1), 0.046) 70%,
+      rgba(var(--a1), 0.014) 80%,
+      rgba(var(--a1), 0) 100%
     ),
     radial-gradient(
       620px 570px at 940px 330px,
-      rgba(var(--a2), 0.863), rgba(var(--a2), 0.83) 10%, rgba(var(--a2), 0.733) 20%, rgba(var(--a2), 0.579) 30%,
-      rgba(var(--a2), 0.401) 40%, rgba(var(--a2), 0.235) 50%, rgba(var(--a2), 0.116) 60%, rgba(var(--a2), 0.046) 70%,
-      rgba(var(--a2), 0.014) 80%, rgba(var(--a2), 0) 100%
+      rgba(var(--a2), 0.863),
+      rgba(var(--a2), 0.83) 10%,
+      rgba(var(--a2), 0.733) 20%,
+      rgba(var(--a2), 0.579) 30%,
+      rgba(var(--a2), 0.401) 40%,
+      rgba(var(--a2), 0.235) 50%,
+      rgba(var(--a2), 0.116) 60%,
+      rgba(var(--a2), 0.046) 70%,
+      rgba(var(--a2), 0.014) 80%,
+      rgba(var(--a2), 0) 100%
     );
 }
 
@@ -2513,15 +2529,31 @@ html:has(.sg) {
   background:
     radial-gradient(
       540px 510px at 1030px 440px,
-      rgba(var(--a3), 0.443), rgba(var(--a3), 0.422) 10%, rgba(var(--a3), 0.366) 20%, rgba(var(--a3), 0.282) 30%,
-      rgba(var(--a3), 0.191) 40%, rgba(var(--a3), 0.11) 50%, rgba(var(--a3), 0.054) 60%, rgba(var(--a3), 0.021) 70%,
-      rgba(var(--a3), 0.007) 80%, rgba(var(--a3), 0.002) 90%, rgba(var(--a3), 0) 100%
+      rgba(var(--a3), 0.443),
+      rgba(var(--a3), 0.422) 10%,
+      rgba(var(--a3), 0.366) 20%,
+      rgba(var(--a3), 0.282) 30%,
+      rgba(var(--a3), 0.191) 40%,
+      rgba(var(--a3), 0.11) 50%,
+      rgba(var(--a3), 0.054) 60%,
+      rgba(var(--a3), 0.021) 70%,
+      rgba(var(--a3), 0.007) 80%,
+      rgba(var(--a3), 0.002) 90%,
+      rgba(var(--a3), 0) 100%
     ),
     radial-gradient(
       590px 540px at 900px 130px,
-      rgba(var(--a2), 0.454), rgba(var(--a2), 0.439) 10%, rgba(var(--a2), 0.394) 20%, rgba(var(--a2), 0.318) 30%,
-      rgba(var(--a2), 0.226) 40%, rgba(var(--a2), 0.135) 50%, rgba(var(--a2), 0.067) 60%, rgba(var(--a2), 0.026) 70%,
-      rgba(var(--a2), 0.008) 80%, rgba(var(--a2), 0.002) 90%, rgba(var(--a2), 0) 100%
+      rgba(var(--a2), 0.454),
+      rgba(var(--a2), 0.439) 10%,
+      rgba(var(--a2), 0.394) 20%,
+      rgba(var(--a2), 0.318) 30%,
+      rgba(var(--a2), 0.226) 40%,
+      rgba(var(--a2), 0.135) 50%,
+      rgba(var(--a2), 0.067) 60%,
+      rgba(var(--a2), 0.026) 70%,
+      rgba(var(--a2), 0.008) 80%,
+      rgba(var(--a2), 0.002) 90%,
+      rgba(var(--a2), 0) 100%
     );
 }
 .sg-share-text {
@@ -2592,25 +2624,48 @@ html:has(.sg) {
   background:
     radial-gradient(
       360px 340px at 510px 250px,
-      rgba(var(--a3), 0.7), rgba(var(--a3), 0.674) 10%, rgba(var(--a3), 0.596) 20%, rgba(var(--a3), 0.473) 30%,
-      rgba(var(--a3), 0.328) 40%, rgba(var(--a3), 0.194) 50%, rgba(var(--a3), 0.094) 60%, rgba(var(--a3), 0.038) 70%,
-      rgba(var(--a3), 0.012) 80%, rgba(var(--a3), 0.002) 90%, rgba(var(--a3), 0) 100%
+      rgba(var(--a3), 0.7),
+      rgba(var(--a3), 0.674) 10%,
+      rgba(var(--a3), 0.596) 20%,
+      rgba(var(--a3), 0.473) 30%,
+      rgba(var(--a3), 0.328) 40%,
+      rgba(var(--a3), 0.194) 50%,
+      rgba(var(--a3), 0.094) 60%,
+      rgba(var(--a3), 0.038) 70%,
+      rgba(var(--a3), 0.012) 80%,
+      rgba(var(--a3), 0.002) 90%,
+      rgba(var(--a3), 0) 100%
     ),
     radial-gradient(
       360px 340px at 90px 40px,
-      rgba(var(--a1), 0.787), rgba(var(--a1), 0.759) 10%, rgba(var(--a1), 0.67) 20%, rgba(var(--a1), 0.532) 30%,
-      rgba(var(--a1), 0.369) 40%, rgba(var(--a1), 0.218) 50%, rgba(var(--a1), 0.106) 60%, rgba(var(--a1), 0.042) 70%,
-      rgba(var(--a1), 0.013) 80%, rgba(var(--a1), 0.003) 90%, rgba(var(--a1), 0) 100%
+      rgba(var(--a1), 0.787),
+      rgba(var(--a1), 0.759) 10%,
+      rgba(var(--a1), 0.67) 20%,
+      rgba(var(--a1), 0.532) 30%,
+      rgba(var(--a1), 0.369) 40%,
+      rgba(var(--a1), 0.218) 50%,
+      rgba(var(--a1), 0.106) 60%,
+      rgba(var(--a1), 0.042) 70%,
+      rgba(var(--a1), 0.013) 80%,
+      rgba(var(--a1), 0.003) 90%,
+      rgba(var(--a1), 0) 100%
     );
 }
 .sg-card-square .sg-card-glow {
-  background:
-    radial-gradient(
-      250px 240px at 50px 30px,
-      rgba(var(--a2), 0.677), rgba(var(--a2), 0.648) 10%, rgba(var(--a2), 0.568) 20%, rgba(var(--a2), 0.442) 30%,
-      rgba(var(--a2), 0.304) 40%, rgba(var(--a2), 0.174) 50%, rgba(var(--a2), 0.086) 60%, rgba(var(--a2), 0.034) 70%,
-      rgba(var(--a2), 0.01) 80%, rgba(var(--a2), 0.002) 90%, rgba(var(--a2), 0) 100%
-    );
+  background: radial-gradient(
+    250px 240px at 50px 30px,
+    rgba(var(--a2), 0.677),
+    rgba(var(--a2), 0.648) 10%,
+    rgba(var(--a2), 0.568) 20%,
+    rgba(var(--a2), 0.442) 30%,
+    rgba(var(--a2), 0.304) 40%,
+    rgba(var(--a2), 0.174) 50%,
+    rgba(var(--a2), 0.086) 60%,
+    rgba(var(--a2), 0.034) 70%,
+    rgba(var(--a2), 0.01) 80%,
+    rgba(var(--a2), 0.002) 90%,
+    rgba(var(--a2), 0) 100%
+  );
 }
 .sg-card-brand {
   position: relative;
@@ -3395,14 +3450,16 @@ html:has(.sg) {
   .sg-b2 {
     --brx: 308px;
     --bry: 298px;
-    --bs: rgba(var(--bc), 0.953), rgba(var(--bc), 0.93) 10%, rgba(var(--bc), 0.85) 20%, rgba(var(--bc), 0.709) 30%,
+    --bs:
+      rgba(var(--bc), 0.953), rgba(var(--bc), 0.93) 10%, rgba(var(--bc), 0.85) 20%, rgba(var(--bc), 0.709) 30%,
       rgba(var(--bc), 0.512) 40%, rgba(var(--bc), 0.314) 50%, rgba(var(--bc), 0.162) 60%, rgba(var(--bc), 0.063) 70%,
       rgba(var(--bc), 0.019) 80%, rgba(var(--bc), 0) 100%;
   }
   .sg-b3 {
     --brx: 318px;
     --bry: 268px;
-    --bs: rgba(var(--bc), 0.912), rgba(var(--bc), 0.887) 10%, rgba(var(--bc), 0.803) 20%, rgba(var(--bc), 0.663) 30%,
+    --bs:
+      rgba(var(--bc), 0.912), rgba(var(--bc), 0.887) 10%, rgba(var(--bc), 0.803) 20%, rgba(var(--bc), 0.663) 30%,
       rgba(var(--bc), 0.475) 40%, rgba(var(--bc), 0.291) 50%, rgba(var(--bc), 0.151) 60%, rgba(var(--bc), 0.059) 70%,
       rgba(var(--bc), 0.019) 80%, rgba(var(--bc), 0) 100%;
   }
@@ -3434,7 +3491,9 @@ html:has(.sg) {
   }
   .sg-ask {
     padding: 18px 14px 14px 18px;
-    box-shadow: 0 12px 32px #10111414, 0 1px 2px #1011140f;
+    box-shadow:
+      0 12px 32px #10111414,
+      0 1px 2px #1011140f;
   }
   .sg-ask input {
     font-size: 17px;
@@ -3465,7 +3524,9 @@ html:has(.sg) {
     margin-top: 44px;
     padding: 22px;
     border-radius: 24px;
-    box-shadow: 0 20px 48px #1011141a, 0 1px 2px #1011140f;
+    box-shadow:
+      0 20px 48px #1011141a,
+      0 1px 2px #1011140f;
   }
   /* The mock-up's columns are 2 px wider than the card's padding leaves (516 in 514 on tablet, 322 in 320 on phone): they
      run 2 px into the right padding. */
@@ -3810,18 +3871,32 @@ html:has(.sg) {
     top: 0;
     height: 1000px;
     background:
-    radial-gradient(
-      390px 390px at 426px 370px,
-      rgba(var(--a1), 0.832), rgba(var(--a1), 0.794) 10%, rgba(var(--a1), 0.692) 20%, rgba(var(--a1), 0.533) 30%,
-      rgba(var(--a1), 0.363) 40%, rgba(var(--a1), 0.207) 50%, rgba(var(--a1), 0.101) 60%, rgba(var(--a1), 0.039) 70%,
-      rgba(var(--a1), 0.012) 80%, rgba(var(--a1), 0) 100%
-    ),
-    radial-gradient(
-      390px 390px at 646px 450px,
-      rgba(var(--a2), 0.832), rgba(var(--a2), 0.794) 10%, rgba(var(--a2), 0.692) 20%, rgba(var(--a2), 0.533) 30%,
-      rgba(var(--a2), 0.363) 40%, rgba(var(--a2), 0.207) 50%, rgba(var(--a2), 0.101) 60%, rgba(var(--a2), 0.039) 70%,
-      rgba(var(--a2), 0.012) 80%, rgba(var(--a2), 0) 100%
-    );
+      radial-gradient(
+        390px 390px at 426px 370px,
+        rgba(var(--a1), 0.832),
+        rgba(var(--a1), 0.794) 10%,
+        rgba(var(--a1), 0.692) 20%,
+        rgba(var(--a1), 0.533) 30%,
+        rgba(var(--a1), 0.363) 40%,
+        rgba(var(--a1), 0.207) 50%,
+        rgba(var(--a1), 0.101) 60%,
+        rgba(var(--a1), 0.039) 70%,
+        rgba(var(--a1), 0.012) 80%,
+        rgba(var(--a1), 0) 100%
+      ),
+      radial-gradient(
+        390px 390px at 646px 450px,
+        rgba(var(--a2), 0.832),
+        rgba(var(--a2), 0.794) 10%,
+        rgba(var(--a2), 0.692) 20%,
+        rgba(var(--a2), 0.533) 30%,
+        rgba(var(--a2), 0.363) 40%,
+        rgba(var(--a2), 0.207) 50%,
+        rgba(var(--a2), 0.101) 60%,
+        rgba(var(--a2), 0.039) 70%,
+        rgba(var(--a2), 0.012) 80%,
+        rgba(var(--a2), 0) 100%
+      );
   }
 
   /* S5: each chapter has the text on the left (290) and the UI card on the right, bleeding off the bottom */
@@ -3971,15 +4046,31 @@ html:has(.sg) {
     background:
       radial-gradient(
         370px 360px at 90px 540px,
-        rgba(var(--a3), 0.393), rgba(var(--a3), 0.372) 10%, rgba(var(--a3), 0.317) 20%, rgba(var(--a3), 0.238) 30%,
-        rgba(var(--a3), 0.158) 40%, rgba(var(--a3), 0.089) 50%, rgba(var(--a3), 0.043) 60%, rgba(var(--a3), 0.017) 70%,
-        rgba(var(--a3), 0.006) 80%, rgba(var(--a3), 0.001) 90%, rgba(var(--a3), 0.0) 100%
+        rgba(var(--a3), 0.393),
+        rgba(var(--a3), 0.372) 10%,
+        rgba(var(--a3), 0.317) 20%,
+        rgba(var(--a3), 0.238) 30%,
+        rgba(var(--a3), 0.158) 40%,
+        rgba(var(--a3), 0.089) 50%,
+        rgba(var(--a3), 0.043) 60%,
+        rgba(var(--a3), 0.017) 70%,
+        rgba(var(--a3), 0.006) 80%,
+        rgba(var(--a3), 0.001) 90%,
+        rgba(var(--a3), 0) 100%
       ),
       radial-gradient(
         390px 380px at 270px 440px,
-        rgba(var(--a2), 0.407), rgba(var(--a2), 0.389) 10%, rgba(var(--a2), 0.338) 20%, rgba(var(--a2), 0.26) 30%,
-        rgba(var(--a2), 0.176) 40%, rgba(var(--a2), 0.101) 50%, rgba(var(--a2), 0.05) 60%, rgba(var(--a2), 0.019) 70%,
-        rgba(var(--a2), 0.006) 80%, rgba(var(--a2), 0.002) 90%, rgba(var(--a2), 0.0) 100%
+        rgba(var(--a2), 0.407),
+        rgba(var(--a2), 0.389) 10%,
+        rgba(var(--a2), 0.338) 20%,
+        rgba(var(--a2), 0.26) 30%,
+        rgba(var(--a2), 0.176) 40%,
+        rgba(var(--a2), 0.101) 50%,
+        rgba(var(--a2), 0.05) 60%,
+        rgba(var(--a2), 0.019) 70%,
+        rgba(var(--a2), 0.006) 80%,
+        rgba(var(--a2), 0.002) 90%,
+        rgba(var(--a2), 0) 100%
       );
   }
   .sg-share-text {
@@ -4034,15 +4125,31 @@ html:has(.sg) {
     background:
       radial-gradient(
         225px 215px at 270px 150px,
-        rgba(var(--a3), 0.674), rgba(var(--a3), 0.643) 10%, rgba(var(--a3), 0.555) 20%, rgba(var(--a3), 0.435) 30%,
-        rgba(var(--a3), 0.295) 40%, rgba(var(--a3), 0.17) 50%, rgba(var(--a3), 0.079) 60%, rgba(var(--a3), 0.033) 70%,
-        rgba(var(--a3), 0.01) 80%, rgba(var(--a3), 0.002) 90%, rgba(var(--a3), 0.0) 100%
+        rgba(var(--a3), 0.674),
+        rgba(var(--a3), 0.643) 10%,
+        rgba(var(--a3), 0.555) 20%,
+        rgba(var(--a3), 0.435) 30%,
+        rgba(var(--a3), 0.295) 40%,
+        rgba(var(--a3), 0.17) 50%,
+        rgba(var(--a3), 0.079) 60%,
+        rgba(var(--a3), 0.033) 70%,
+        rgba(var(--a3), 0.01) 80%,
+        rgba(var(--a3), 0.002) 90%,
+        rgba(var(--a3), 0) 100%
       ),
       radial-gradient(
         225px 215px at 50px 20px,
-        rgba(var(--a1), 0.758), rgba(var(--a1), 0.724) 10%, rgba(var(--a1), 0.625) 20%, rgba(var(--a1), 0.49) 30%,
-        rgba(var(--a1), 0.332) 40%, rgba(var(--a1), 0.192) 50%, rgba(var(--a1), 0.089) 60%, rgba(var(--a1), 0.037) 70%,
-        rgba(var(--a1), 0.012) 80%, rgba(var(--a1), 0.003) 90%, rgba(var(--a1), 0.0) 100%
+        rgba(var(--a1), 0.758),
+        rgba(var(--a1), 0.724) 10%,
+        rgba(var(--a1), 0.625) 20%,
+        rgba(var(--a1), 0.49) 30%,
+        rgba(var(--a1), 0.332) 40%,
+        rgba(var(--a1), 0.192) 50%,
+        rgba(var(--a1), 0.089) 60%,
+        rgba(var(--a1), 0.037) 70%,
+        rgba(var(--a1), 0.012) 80%,
+        rgba(var(--a1), 0.003) 90%,
+        rgba(var(--a1), 0) 100%
       );
   }
   .sg-card-wide .sg-card-mid {

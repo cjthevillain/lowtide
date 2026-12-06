@@ -89,7 +89,16 @@ export function recentOf(check: RoundTripCheck): RecentCheck | null {
   const row = check.rows.find((r) => r.putInUsd === check.selectedUsd);
   if (!row || row.backOutUsd.value === null || row.comesBackPct.value === null) return null;
   const t = check.token;
-  const entry: RecentCheck = { mint: t.mint, name: t.name, symbol: t.symbol, logoUrl: t.logoUrl, inUsd: row.putInUsd, backUsd: row.backOutUsd.value, pct: row.comesBackPct.value, at: check.snapshotAt };
+  const entry: RecentCheck = {
+    mint: t.mint,
+    name: t.name,
+    symbol: t.symbol,
+    logoUrl: t.logoUrl,
+    inUsd: row.putInUsd,
+    backUsd: row.backOutUsd.value,
+    pct: row.comesBackPct.value,
+    at: check.snapshotAt,
+  };
   return check.noRouteStatus ? { ...entry, status: check.noRouteStatus } : entry;
 }
 

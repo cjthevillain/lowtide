@@ -6,14 +6,14 @@
 // a VAPID pair made here in memory (passed to that server through its environment only: never written, never
 // printed), a temporary data folder that is deleted afterwards, and the push test hook pointing at a local mock push
 // service (push-sink.mjs), so no push ever reaches a real push service.
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { spawn } from 'node:child_process';
-import webpush from 'web-push';
-import { ciServerEnv } from './config.mjs';
-import { freePort, root, startServer, waitForUrl } from './lib.mjs';
-import { startPushSink } from './push-sink.mjs';
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import webpush from "web-push";
+import { ciServerEnv } from "./config.mjs";
+import { freePort, root, startServer, waitForUrl } from "./lib.mjs";
+import { startPushSink } from "./push-sink.mjs";
 
 const port = await freePort();
 const server = startServer(port, ciServerEnv);
@@ -25,25 +25,34 @@ try {
   const sinkPort = await freePort();
   sink = await startPushSink(sinkPort);
   const watchPort = await freePort();
-  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lowtide-e2e-watch-'));
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "lowtide-e2e-watch-"));
   const vapid = webpush.generateVAPIDKeys();
   watchServer = startServer(watchPort, {
     ...ciServerEnv,
     VAPID_PUBLIC_KEY: vapid.publicKey,
     VAPID_PRIVATE_KEY: vapid.privateKey,
-    VAPID_SUBJECT: 'https://lowtide.test/e2e',
+    VAPID_SUBJECT: "https://lowtide.test/e2e",
     LOWTIDE_DATA_DIR: dataDir,
     LOWTIDE_E2E_PUSH_SINK: sink.url,
   });
   await waitForUrl(`http://127.0.0.1:${port}/api/health`);
   await waitForUrl(`http://127.0.0.1:${watchPort}/api/health`);
   code = await new Promise((resolve) => {
-    const t = spawn(process.execPath, [path.join(root, 'node_modules/@playwright/test/cli.js'), 'test', ...process.argv.slice(2)], {
-      cwd: root,
-      stdio: 'inherit',
-      env: { ...process.env, E2E_BASE_URL: `http://127.0.0.1:${port}`, E2E_WATCH_BASE_URL: `http://127.0.0.1:${watchPort}`, E2E_PUSH_SINK_URL: sink.url },
-    });
-    t.on('exit', (c) => resolve(c ?? 1));
+    const t = spawn(
+      process.execPath,
+      [path.join(root, "node_modules/@playwright/test/cli.js"), "test", ...process.argv.slice(2)],
+      {
+        cwd: root,
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          E2E_BASE_URL: `http://127.0.0.1:${port}`,
+          E2E_WATCH_BASE_URL: `http://127.0.0.1:${watchPort}`,
+          E2E_PUSH_SINK_URL: sink.url,
+        },
+      },
+    );
+    t.on("exit", (c) => resolve(c ?? 1));
   });
 } catch (e) {
   console.error(e.message);

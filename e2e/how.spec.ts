@@ -3,11 +3,11 @@
  * landing's example-basket snapshot, served here from fixtures/example-basket.json (TEST DATA: a recording of real
  * quotes, see landing-mock.ts); the rule numbers come from the contracts.
  */
-import type { Page } from '@playwright/test';
-import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { fixture, mockLanding, unexpected } from './landing-mock';
-import { mockWallet } from './app-mock';
-import { walletReport } from './app-data';
+import type { Page } from "@playwright/test";
+import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
+import { fixture, mockLanding, unexpected } from "./landing-mock";
+import { mockWallet } from "./app-mock";
+import { walletReport } from "./app-data";
 import {
   CROSS_CHECK_PROBE_USD,
   CROSS_CHECK_RULE_PARTS,
@@ -17,21 +17,22 @@ import {
   DUST_LINE_USD,
   FRESHNESS_TTL_SEC,
   SELLS_IN_FULL_LINE,
-} from '../src/contracts/rules';
-import { formatLoss, formatUsd, moneyShown } from '../src/lib/format';
+} from "../src/contracts/rules";
+import { formatLoss, formatUsd, moneyShown } from "../src/lib/format";
 
-const ANCHORS = ['example', 'numbers', 'sources', 'status-words', 'freshness', 'missing', 'limits'];
-const OLD_ANCHORS = ['numbers', 'status-words', 'freshness', 'missing', 'limits'];
-const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const example = (page: Page) => page.getByTestId('how-example');
-const curly = (s: string) => s.replace(/"([^"]*)"/g, '“$1”');
+const ANCHORS = ["example", "numbers", "sources", "status-words", "freshness", "missing", "limits"];
+const OLD_ANCHORS = ["numbers", "status-words", "freshness", "missing", "limits"];
+const sideways = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const example = (page: Page) => page.getByTestId("how-example");
+const curly = (s: string) => s.replace(/"([^"]*)"/g, "“$1”");
 
 /** A colour token of the page, as the browser computes it. */
 const ink = (page: Page, token: string) =>
   page.evaluate((t) => {
-    const probe = document.createElement('span');
+    const probe = document.createElement("span");
     probe.style.color = `var(${t})`;
-    document.querySelector('.hw')!.append(probe);
+    document.querySelector(".hw")!.append(probe);
     const c = getComputedStyle(probe).color;
     probe.remove();
     return c;
@@ -39,89 +40,129 @@ const ink = (page: Page, token: string) =>
 const color = (page: Page, id: string) => page.getByTestId(id).evaluate((e) => getComputedStyle(e).color);
 
 /** The example's four figures. */
-const figures = (page: Page) => Promise.all(['how-on-screen', 'how-slips', 'how-no-buyers', 'how-if-sold'].map((id) => page.getByTestId(id).textContent()));
+const figures = (page: Page) =>
+  Promise.all(
+    ["how-on-screen", "how-slips", "how-no-buyers", "how-if-sold"].map((id) => page.getByTestId(id).textContent()),
+  );
 
-test.describe('How we calculate', () => {
-  test('stands alone in the landing look: its nav and footer, the hero and credit, every section in order, no app shell', async ({ page, errors }) => {
+test.describe("How we calculate", () => {
+  test("stands alone in the landing look: its nav and footer, the hero and credit, every section in order, no app shell", async ({
+    page,
+    errors,
+  }) => {
     await mockLanding(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    const res = await page.goto('/how');
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const res = await page.goto("/how");
     expect(res?.status()).toBe(200);
-    await expect(page).toHaveTitle('How we calculate · Lowtide');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How we calculate');
-    await expect(page.locator('.sg.hw')).toHaveCount(1);
+    await expect(page).toHaveTitle("How we calculate · Lowtide");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
+    await expect(page.locator(".sg.hw")).toHaveCount(1);
     // Not in the app: no sidebar, no tab bar, no Appearance control.
-    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
-    await expect(page.getByRole('radiogroup', { name: 'Appearance' })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Appearance" })).toHaveCount(0);
     // The landing's nav: its section links lead back to the landing; this page is the current one.
     // (Below 1024 the links are not shown, as on the landing: their addresses still hold.)
-    const links = page.locator('.sg-nav-links a');
-    expect(await links.evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]))).toEqual([
-      ['How it works', '/#how-it-works', null],
-      ['Features', '/#features', null],
-      ['How we calculate', '/how', 'page'],
-      ['Questions', '/#faq', null],
+    const links = page.locator(".sg-nav-links a");
+    expect(
+      await links.evaluateAll((as) =>
+        as.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]),
+      ),
+    ).toEqual([
+      ["How it works", "/#how-it-works", null],
+      ["Features", "/#features", null],
+      ["How we calculate", "/how", "page"],
+      ["Questions", "/#faq", null],
     ]);
-    await expect(page.getByTestId('theme-button')).toBeVisible();
+    await expect(page.getByTestId("theme-button")).toBeVisible();
     // The hero credit, then the sections in order.
-    const credit = page.getByTestId('attribution').first();
-    await expect(credit).toHaveText('Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana');
-    await expect(credit.getByRole('link', { name: 'CoinGecko API' })).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
-    expect(await page.locator('.hw-main > section').evaluateAll((s) => s.map((e) => e.id))).toEqual(ANCHORS);
+    const credit = page.getByTestId("attribution").first();
+    await expect(credit).toHaveText("Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana");
+    await expect(credit.getByRole("link", { name: "CoinGecko API" })).toHaveAttribute(
+      "href",
+      "https://www.coingecko.com/en/api",
+    );
+    expect(await page.locator(".hw-main > section").evaluateAll((s) => s.map((e) => e.id))).toEqual(ANCHORS);
     // CoinGecko is credited in the hero, the example, its source card and the footer.
-    await expect(page.getByTestId('attribution').filter({ hasText: 'Powered by CoinGecko API' })).toHaveCount(4);
+    await expect(page.getByTestId("attribution").filter({ hasText: "Powered by CoinGecko API" })).toHaveCount(4);
     // The landing's footer, its section links back to the landing, and "Low tide now" from the same snapshot.
-    const foot = page.getByTestId('s11');
-    await expect(foot.getByRole('link', { name: 'Share' })).toHaveAttribute('href', '/#share');
-    await expect(foot.getByRole('link', { name: 'What we found' })).toHaveAttribute('href', '/#research');
-    await expect(foot.getByRole('link', { name: 'Questions' })).toHaveAttribute('href', '/#faq');
-    await expect(page.getByTestId('tide-now')).toContainText(`the example basket is ${Math.floor(fixture.totals.pctReal.value!)}% real`);
+    const foot = page.getByTestId("s11");
+    await expect(foot.getByRole("link", { name: "Share" })).toHaveAttribute("href", "/#share");
+    await expect(foot.getByRole("link", { name: "What we found" })).toHaveAttribute("href", "/#research");
+    await expect(foot.getByRole("link", { name: "Questions" })).toHaveAttribute("href", "/#faq");
+    await expect(page.getByTestId("tide-now")).toContainText(
+      `the example basket is ${Math.floor(fixture.totals.pctReal.value!)}% real`,
+    );
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test('the worked example is the example basket as read, to the cent, with its notes, gauge and legend', async ({ page }) => {
+  test("the worked example is the example basket as read, to the cent, with its notes, gauge and legend", async ({
+    page,
+  }) => {
     await mockLanding(page);
-    await page.goto('/how');
+    await page.goto("/how");
     const shown = moneyShown(fixture.totals);
-    await expect(page.getByTestId('how-if-sold')).toHaveText(formatUsd(shown.ifSoldNow!));
-    expect(await figures(page)).toEqual([formatUsd(shown.onScreen!), formatLoss(shown.priceSlips!), formatLoss(shown.noBuyers!), formatUsd(shown.ifSoldNow!)]);
+    await expect(page.getByTestId("how-if-sold")).toHaveText(formatUsd(shown.ifSoldNow!));
+    expect(await figures(page)).toEqual([
+      formatUsd(shown.onScreen!),
+      formatLoss(shown.priceSlips!),
+      formatLoss(shown.noBuyers!),
+      formatUsd(shown.ifSoldNow!),
+    ]);
     const card = example(page);
-    await expect(card.getByTestId('how-example-read')).toHaveText('The example basket, as read on 2 Dec 2026, 18:13 UTC. Its numbers move with the market.');
-    await expect(card.getByText('Example basket · 6 tokens')).toBeVisible();
-    await expect(card.getByText('Mostly Delia and FORTNITE INFINITE: selling a whole bag moves the price.', { exact: false })).toBeVisible();
-    await expect(card.getByText('Ted Crypto: no sell route came back, but a pool still holds money.')).toBeVisible();
+    await expect(card.getByTestId("how-example-read")).toHaveText(
+      "The example basket, as read on 2 Dec 2026, 18:13 UTC. Its numbers move with the market.",
+    );
+    await expect(card.getByText("Example basket · 6 tokens")).toBeVisible();
+    await expect(
+      card.getByText("Mostly Delia and FORTNITE INFINITE: selling a whole bag moves the price.", { exact: false }),
+    ).toBeVisible();
+    await expect(card.getByText("Ted Crypto: no sell route came back, but a pool still holds money.")).toBeVisible();
     const pct = Math.floor(fixture.totals.pctReal.value!);
-    await expect(page.getByTestId('how-gauge')).toContainText(`${pct}% real`);
-    await expect(page.getByTestId('how-gauge')).toContainText(`${formatUsd(shown.ifSoldNow!)} ÷ ${formatUsd(shown.onScreen!)}`);
-    const legend = await card.locator('.hw-legend li').allTextContents();
-    expect(legend).toEqual([`Kept if sold now ${pct}%`, 'Price slips 4%', 'No buyers 11%']);
-    await expect(card.locator('.hw-bar i')).toHaveCount(3);
-    await expect(card.getByRole('link', { name: 'Show me on a wallet' })).toHaveAttribute('href', '/w/example-basket');
+    await expect(page.getByTestId("how-gauge")).toContainText(`${pct}% real`);
+    await expect(page.getByTestId("how-gauge")).toContainText(
+      `${formatUsd(shown.ifSoldNow!)} ÷ ${formatUsd(shown.onScreen!)}`,
+    );
+    const legend = await card.locator(".hw-legend li").allTextContents();
+    expect(legend).toEqual([`Kept if sold now ${pct}%`, "Price slips 4%", "No buyers 11%"]);
+    await expect(card.locator(".hw-bar i")).toHaveCount(3);
+    await expect(card.getByRole("link", { name: "Show me on a wallet" })).toHaveAttribute("href", "/w/example-basket");
     // Known losses keep their warn and down ink.
-    expect(await color(page, 'how-slips')).toBe(await ink(page, '--warn-t'));
-    expect(await color(page, 'how-no-buyers')).toBe(await ink(page, '--down-t'));
+    expect(await color(page, "how-slips")).toBe(await ink(page, "--warn-t"));
+    expect(await color(page, "how-no-buyers")).toBe(await ink(page, "--down-t"));
     // The recording has no network fee: no fee sentence, only the credit.
-    await expect(card.getByTestId('how-ex-credit')).toHaveText('Powered by CoinGecko API · Sell quotes: Jupiter');
+    await expect(card.getByTestId("how-ex-credit")).toHaveText("Powered by CoinGecko API · Sell quotes: Jupiter");
   });
 
-  test('a known network fee is said before the credit', async ({ page }) => {
+  test("a known network fee is said before the credit", async ({ page }) => {
     // TEST DATA: the recording with a made-up network fee of 5,000 lamports ($0.034) a sale.
     const r = structuredClone(fixture);
     const at = r.snapshotAt;
-    r.totals.fees.networkFeePerSaleLamports = { value: 5000, source: 'solana_rpc', at } as never;
-    r.totals.fees.networkFeePerSaleUsd = { value: 0.034, source: 'lowtide', from: ['solana_rpc', 'coingecko'], at } as never;
-    await page.route((u) => u.pathname === '/api/wallet/example-basket', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r) }));
-    await page.goto('/how');
-    await expect(page.getByTestId('how-ex-credit')).toHaveText('Network fee on top: about $0.03 per sale. Powered by CoinGecko API · Sell quotes: Jupiter');
+    r.totals.fees.networkFeePerSaleLamports = { value: 5000, source: "solana_rpc", at } as never;
+    r.totals.fees.networkFeePerSaleUsd = {
+      value: 0.034,
+      source: "lowtide",
+      from: ["solana_rpc", "coingecko"],
+      at,
+    } as never;
+    await page.route(
+      (u) => u.pathname === "/api/wallet/example-basket",
+      (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(r) }),
+    );
+    await page.goto("/how");
+    await expect(page.getByTestId("how-ex-credit")).toHaveText(
+      "Network fee on top: about $0.03 per sale. Powered by CoinGecko API · Sell quotes: Jupiter",
+    );
   });
 
-  test('the receipt notes: under the label at 1440; across the whole row below 1024, so none is squeezed by the figure', async ({ page }, info) => {
+  test("the receipt notes: under the label at 1440; across the whole row below 1024, so none is squeezed by the figure", async ({
+    page,
+  }, info) => {
     await mockLanding(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/how');
-    await expect(page.getByTestId('how-if-sold')).not.toHaveText('Not available');
-    const rows = page.locator('.hw-rc-row');
-    const phone = info.project.name === 'mobile';
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/how");
+    await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
+    const rows = page.locator(".hw-rc-row");
+    const phone = info.project.name === "mobile";
     for (const width of phone ? [390] : [768, 1023, 1024, 1440]) {
       if (!phone) await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
@@ -129,101 +170,142 @@ test.describe('How we calculate', () => {
         const row = rows.nth(i);
         const [box, label, value, note] = [
           (await row.boundingBox())!,
-          (await row.locator('dt').boundingBox())!,
-          (await row.locator('.hw-rc-v').boundingBox())!,
-          (await row.locator('.hw-rc-note').boundingBox())!,
+          (await row.locator("dt").boundingBox())!,
+          (await row.locator(".hw-rc-v").boundingBox())!,
+          (await row.locator(".hw-rc-note").boundingBox())!,
         ];
         const at = `${width}, row ${i + 1}`;
         expect(Math.abs(label.y - value.y), `${at}: label and figure on a line`).toBeLessThanOrEqual(2);
-        expect(note.y, `${at}: the note under them`).toBeGreaterThanOrEqual(Math.max(label.y + label.height, value.y + value.height) - 1);
+        expect(note.y, `${at}: the note under them`).toBeGreaterThanOrEqual(
+          Math.max(label.y + label.height, value.y + value.height) - 1,
+        );
         if (width < 1024) expect(Math.round(note.width), `${at}: the note across the row`).toBe(Math.round(box.width));
         else expect(note.x + note.width, `${at}: the note under the label`).toBeLessThan(value.x);
       }
       if (width < 1024) {
         // "Live Jupiter sell quotes for each whole amount" on one line; the Delia note in three at most.
-        expect((await rows.nth(3).locator('.hw-rc-note').boundingBox())!.height, `${width}: one line`).toBeLessThanOrEqual(19);
-        expect((await rows.nth(1).locator('.hw-rc-note').boundingBox())!.height, `${width}: three lines at most`).toBeLessThanOrEqual(3 * 18 + 1);
+        expect(
+          (await rows.nth(3).locator(".hw-rc-note").boundingBox())!.height,
+          `${width}: one line`,
+        ).toBeLessThanOrEqual(19);
+        expect(
+          (await rows.nth(1).locator(".hw-rc-note").boundingBox())!.height,
+          `${width}: three lines at most`,
+        ).toBeLessThanOrEqual(3 * 18 + 1);
       }
     }
   });
 
-  test('the hero credit: one line from 768, the CoinGecko part on a line of its own below', async ({ page }, info) => {
+  test("the hero credit: one line from 768, the CoinGecko part on a line of its own below", async ({ page }, info) => {
     await mockLanding(page);
-    await page.goto('/how');
-    const credit = page.getByTestId('attribution').first();
-    const phone = info.project.name === 'mobile';
+    await page.goto("/how");
+    const credit = page.getByTestId("attribution").first();
+    const phone = info.project.name === "mobile";
     for (const width of phone ? [390] : [767, 768, 1023, 1024, 1440]) {
       if (!phone) await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
       const lines = Math.round((await credit.boundingBox())!.height / 16);
       expect(lines, `${width}`).toBe(width < 768 ? 2 : 1);
-      await expect(credit).toHaveText('Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana');
+      await expect(credit).toHaveText("Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana");
     }
   });
 
-  test('while the example loads, and when it cannot load, each figure says Not available and the gauge is empty, never 0', async ({ page, errors }) => {
+  test("while the example loads, and when it cannot load, each figure says Not available and the gauge is empty, never 0", async ({
+    page,
+    errors,
+  }) => {
     // Held: the answer never comes.
-    await page.route((u) => u.pathname === '/api/wallet/example-basket', () => {});
-    await page.goto('/how');
-    await expect(example(page)).toHaveAttribute('aria-busy', 'true');
-    expect(await figures(page)).toEqual(['Not available', 'Not available', 'Not available', 'Not available']);
-    await expect(page.getByTestId('how-gauge')).toContainText('Not available');
-    await expect(example(page).locator('.hw-gauge circle')).toHaveCount(1);
-    await expect(example(page).locator('.hw-bar')).toHaveClass(/sg-bar-empty/);
-    await expect(example(page).locator('.hw-legend')).not.toContainText('%');
+    await page.route(
+      (u) => u.pathname === "/api/wallet/example-basket",
+      () => {},
+    );
+    await page.goto("/how");
+    await expect(example(page)).toHaveAttribute("aria-busy", "true");
+    expect(await figures(page)).toEqual(["Not available", "Not available", "Not available", "Not available"]);
+    await expect(page.getByTestId("how-gauge")).toContainText("Not available");
+    await expect(example(page).locator(".hw-gauge circle")).toHaveCount(1);
+    await expect(example(page).locator(".hw-bar")).toHaveClass(/sg-bar-empty/);
+    await expect(example(page).locator(".hw-legend")).not.toContainText("%");
     expect(await example(page).textContent()).not.toMatch(/\$0(\.00)?\b|(^|\D)0%/);
     // A missing figure is not a loss: the two deductions in plain ink (t2), not in warn or down ink.
-    const t2 = await ink(page, '--t2');
-    expect(await color(page, 'how-slips')).toBe(t2);
-    expect(await color(page, 'how-no-buyers')).toBe(t2);
+    const t2 = await ink(page, "--t2");
+    expect(await color(page, "how-slips")).toBe(t2);
+    expect(await color(page, "how-no-buyers")).toBe(t2);
     // No fee known: no fee sentence, the credit stays.
-    await expect(page.getByTestId('how-ex-credit')).toHaveText('Powered by CoinGecko API · Sell quotes: Jupiter');
-    await expect(page.getByTestId('tide-now')).toHaveAttribute('data-state', 'wait');
+    await expect(page.getByTestId("how-ex-credit")).toHaveText("Powered by CoinGecko API · Sell quotes: Jupiter");
+    await expect(page.getByTestId("tide-now")).toHaveAttribute("data-state", "wait");
     // Down: the same, with what went wrong in the read line.
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await mockLanding(page, 'down');
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await mockLanding(page, "down");
     await page.reload();
-    await expect(page.getByTestId('how-example-read')).toHaveText('The example basket. CoinGecko API is not answering right now. Try again in a minute.');
-    expect(await figures(page)).toEqual(['Not available', 'Not available', 'Not available', 'Not available']);
+    await expect(page.getByTestId("how-example-read")).toHaveText(
+      "The example basket. CoinGecko API is not answering right now. Try again in a minute.",
+    );
+    expect(await figures(page)).toEqual(["Not available", "Not available", "Not available", "Not available"]);
     expect(await example(page).textContent()).not.toMatch(/\$0(\.00)?\b|(^|\D)0%/);
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test('prints the rule numbers from the contracts', async ({ page }) => {
+  test("prints the rule numbers from the contracts", async ({ page }) => {
     await mockLanding(page);
-    await page.goto('/how');
+    await page.goto("/how");
     await expect(page.getByText(`A full sale keeps ${SELLS_IN_FULL_LINE}% or more of the screen price.`)).toBeVisible();
-    await expect(page.getByText(`We ask for ${CURVE_POINTS_TARGET} sell quotes, from $${CROSS_CHECK_PROBE_USD} to the whole amount.`, { exact: false })).toBeVisible();
+    await expect(
+      page.getByText(
+        `We ask for ${CURVE_POINTS_TARGET} sell quotes, from $${CROSS_CHECK_PROBE_USD} to the whole amount.`,
+        { exact: false },
+      ),
+    ).toBeVisible();
     await expect(page.getByText(`${CURVE_POINTS_TARGET} quotes per token, for the Exit door`)).toBeVisible();
-    await expect(page.getByText(`prices refresh every ${FRESHNESS_TTL_SEC.coingecko}\u00a0seconds`, { exact: false })).toBeVisible();
-    await expect(page.getByText('pools for an hour, the coin list for a day', { exact: false })).toBeVisible();
-    await expect(page.getByText(`Does its biggest pool hold under $${DEAD_RESERVE_USD} and trade under $${DEAD_VOLUME_24H_USD} in 24 hours?`)).toBeVisible();
-    for (const s of [CROSS_CHECK_RULE_PARTS.lead, CROSS_CHECK_RULE_PARTS.note]) await expect(page.getByText(curly(s))).toBeVisible();
+    await expect(
+      page.getByText(`prices refresh every ${FRESHNESS_TTL_SEC.coingecko}\u00a0seconds`, { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByText("pools for an hour, the coin list for a day", { exact: false })).toBeVisible();
+    await expect(
+      page.getByText(
+        `Does its biggest pool hold under $${DEAD_RESERVE_USD} and trade under $${DEAD_VOLUME_24H_USD} in 24 hours?`,
+      ),
+    ).toBeVisible();
+    for (const s of [CROSS_CHECK_RULE_PARTS.lead, CROSS_CHECK_RULE_PARTS.note])
+      await expect(page.getByText(curly(s))).toBeVisible();
     await expect(page.getByText(CROSS_CHECK_RULE_PARTS.screenAbove.head)).toBeVisible();
     await expect(page.getByText(CROSS_CHECK_RULE_PARTS.quoteAbove.head)).toBeVisible();
-    await expect(page.getByText(`Tokens worth under $${DUST_LINE_USD} on screen are not quoted.`, { exact: false })).toBeVisible();
+    await expect(
+      page.getByText(`Tokens worth under $${DUST_LINE_USD} on screen are not quoted.`, { exact: false }),
+    ).toBeVisible();
     for (const [label, sec] of [
-      ['Prices', FRESHNESS_TTL_SEC.coingecko],
-      ['Sell quotes', FRESHNESS_TTL_SEC.jupiter],
-      ['Balances', FRESHNESS_TTL_SEC.solana_rpc],
+      ["Prices", FRESHNESS_TTL_SEC.coingecko],
+      ["Sell quotes", FRESHNESS_TTL_SEC.jupiter],
+      ["Balances", FRESHNESS_TTL_SEC.solana_rpc],
     ] as const)
-      await expect(page.locator('.hw-tile').filter({ hasText: label })).toContainText(`${sec}\u00a0s`);
+      await expect(page.locator(".hw-tile").filter({ hasText: label })).toContainText(`${sec}\u00a0s`);
     await expect(page.getByText(/These are targets, not promises/)).toBeVisible();
     // Eight status words in the app's colours, and the Dead or No buyers steps.
-    await expect(page.locator('.hw-status .sg-pill')).toHaveText(['Sells in full', 'Price slips', 'No buyers', 'Dead', 'Lookalike', 'Not available', 'Checking', 'Not checked']);
-    await expect(page.locator('.hw-status [data-status="dead"]')).toHaveAttribute('data-tone', 'neutral');
-    await expect(page.getByTestId('how-decision').locator('[data-status="dead"]')).toHaveCount(2);
-    await expect(page.getByTestId('how-decision').locator('[data-status="no_buyers"]')).toHaveCount(1);
-    await expect(page.locator('body')).not.toContainText(/\bsafe/i);
+    await expect(page.locator(".hw-status .sg-pill")).toHaveText([
+      "Sells in full",
+      "Price slips",
+      "No buyers",
+      "Dead",
+      "Lookalike",
+      "Not available",
+      "Checking",
+      "Not checked",
+    ]);
+    await expect(page.locator('.hw-status [data-status="dead"]')).toHaveAttribute("data-tone", "neutral");
+    await expect(page.getByTestId("how-decision").locator('[data-status="dead"]')).toHaveCount(2);
+    await expect(page.getByTestId("how-decision").locator('[data-status="no_buyers"]')).toHaveCount(1);
+    await expect(page.locator("body")).not.toContainText(/\bsafe/i);
   });
 
-  test('the contents stay in sight, follow the scroll, and each link lands its section clear of them', async ({ page }, info) => {
-    const phone = info.project.name === 'mobile';
+  test("the contents stay in sight, follow the scroll, and each link lands its section clear of them", async ({
+    page,
+  }, info) => {
+    const phone = info.project.name === "mobile";
     await mockLanding(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/how');
-    const toc = page.getByTestId('how-contents');
-    await expect(toc.locator('[aria-current]')).toHaveAttribute('href', '#example');
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/how");
+    const toc = page.getByTestId("how-contents");
+    await expect(toc.locator("[aria-current]")).toHaveAttribute("href", "#example");
     for (const id of ANCHORS) {
       const link = toc.locator(`a[href="#${id}"]`);
       await link.click();
@@ -240,18 +322,20 @@ test.describe('How we calculate', () => {
         expect(Math.round(top), `${id}: 88 from the top`).toBe(88);
       }
       expect(top, `${id}: in view`).toBeLessThan(page.viewportSize()!.height / 2);
-      await expect(toc.locator('[aria-current]'), id).toHaveAttribute('href', `#${id}`);
+      await expect(toc.locator("[aria-current]"), id).toHaveAttribute("href", `#${id}`);
     }
     // Scrolling back up moves the current item with it.
-    await page.locator('#numbers').evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 40));
-    await expect(toc.locator('[aria-current]')).toHaveAttribute('href', '#numbers');
-    await expect(toc.locator('[aria-current]')).toBeInViewport();
+    await page
+      .locator("#numbers")
+      .evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 40));
+    await expect(toc.locator("[aria-current]")).toHaveAttribute("href", "#numbers");
+    await expect(toc.locator("[aria-current]")).toBeInViewport();
   });
 
-  for (const id of [...OLD_ANCHORS, 'example', 'sources']) {
+  for (const id of [...OLD_ANCHORS, "example", "sources"]) {
     test(`/how#${id} opens at its section`, async ({ page }) => {
       await mockLanding(page);
-      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(`/how#${id}`);
       const section = page.locator(`#${id}`);
       await expect(section).toBeInViewport();
@@ -261,141 +345,167 @@ test.describe('How we calculate', () => {
     });
   }
 
-  test('no sideways scroll from 320 to 1920, light and dark; the landing colours and bar in each', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'one window, resized');
+  test("no sideways scroll from 320 to 1920, light and dark; the landing colours and bar in each", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === "mobile", "one window, resized");
     test.setTimeout(90_000);
     await mockLanding(page);
-    for (const theme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-      await page.goto('/how');
-      await expect(page.getByTestId('how-if-sold')).not.toHaveText('Not available');
-      expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(theme);
-      await expect(page.locator('html')).toHaveCSS('background-color', theme === 'light' ? 'rgb(250, 250, 247)' : 'rgb(12, 13, 16)');
-      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', theme === 'light' ? '#FAFAF7' : '#0C0D10');
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await page.goto("/how");
+      await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
+      expect(await page.evaluate(() => document.documentElement.getAttribute("data-theme"))).toBe(theme);
+      await expect(page.locator("html")).toHaveCSS(
+        "background-color",
+        theme === "light" ? "rgb(250, 250, 247)" : "rgb(12, 13, 16)",
+      );
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+        "content",
+        theme === "light" ? "#FAFAF7" : "#0C0D10",
+      );
       for (const width of [320, 360, 390, 430, 768, 1023, 1024, 1100, 1279, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 900 });
         await page.waitForTimeout(60);
         expect(await sideways(page), `${theme} at ${width}`).toBe(0);
         // Every card stays inside the page.
-        const over = await page.locator('.hw-card, .hw-dec').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).length);
+        const over = await page
+          .locator(".hw-card, .hw-dec")
+          .evaluateAll(
+            (els) =>
+              els.filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).length,
+          );
         expect(over, `${theme} at ${width}: cards inside`).toBe(0);
       }
       await page.setViewportSize({ width: 1440, height: 900 });
     }
   });
 
-  test('the widths: the 1440 sections from 1024 (with chips below 1280), the phone layout below 1024 at most 640 wide', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'one window, resized');
+  test("the widths: the 1440 sections from 1024 (with chips below 1280), the phone layout below 1024 at most 640 wide", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === "mobile", "one window, resized");
     await mockLanding(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/how');
-    await expect(page.getByTestId('how-if-sold')).not.toHaveText('Not available');
-    const cols = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
-    const flow = () => page.locator('.hw-flow').evaluate((e) => getComputedStyle(e).display);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/how");
+    await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
+    const cols = (sel: string) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(" ").length);
+    const flow = () => page.locator(".hw-flow").evaluate((e) => getComputedStyle(e).display);
     const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
-    const toc = page.getByTestId('how-contents');
+    const toc = page.getByTestId("how-contents");
     // [width, the hero's width, the sections' width, source cards across, the steps, number-row columns]
     for (const [width, hero, main, cards, steps, numCols] of [
-      [768, 640, 640, 1, 'flex', 2],
-      [1023, 640, 640, 1, 'flex', 2],
-      [1024, 928, 928, 3, 'grid', 3],
-      [1279, 936, 936, 3, 'grid', 3],
-      [1280, 1184, 920, 3, 'grid', 3],
-      [1440, 1200, 936, 3, 'grid', 3],
-      [1920, 1200, 936, 3, 'grid', 3],
+      [768, 640, 640, 1, "flex", 2],
+      [1023, 640, 640, 1, "flex", 2],
+      [1024, 928, 928, 3, "grid", 3],
+      [1279, 936, 936, 3, "grid", 3],
+      [1280, 1184, 920, 3, "grid", 3],
+      [1440, 1200, 936, 3, "grid", 3],
+      [1920, 1200, 936, 3, "grid", 3],
     ] as const) {
       const at = `${width}`;
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(60);
-      const [h, m] = [await box('.hw-hero'), await box('.hw-main')];
+      const [h, m] = [await box(".hw-hero"), await box(".hw-main")];
       expect(Math.round(h.width), `${at}: hero`).toBe(hero);
       expect(Math.round(m.width), `${at}: sections`).toBe(main);
       expect(Math.round(h.x + h.width / 2), `${at}: hero centred`).toBe(Math.round(width / 2));
-      expect(await cols('.hw-srcs'), `${at}: source cards`).toBe(cards);
+      expect(await cols(".hw-srcs"), `${at}: source cards`).toBe(cards);
       expect(await flow(), `${at}: steps`).toBe(steps);
-      expect(await cols('.hw-num-row'), `${at}: number rows`).toBe(numCols);
-      const row = await toc.locator('ul').evaluate((e) => getComputedStyle(e).flexDirection);
+      expect(await cols(".hw-num-row"), `${at}: number rows`).toBe(numCols);
+      const row = await toc.locator("ul").evaluate((e) => getComputedStyle(e).flexDirection);
       if (width >= 1280) {
-        expect(row, `${at}: a column`).toBe('column');
+        expect(row, `${at}: a column`).toBe("column");
         expect(Math.round(m.x - h.x), `${at}: the sections 264 in`).toBe(264);
       } else {
         // A row of chips under the hero; the first chip on the sections' edge; every chip fits, so no fade.
-        expect(row, `${at}: a row`).toBe('row');
-        expect(Math.round((await toc.locator('a').first().boundingBox())!.x), `${at}: first chip`).toBe(Math.round(m.x));
-        await expect(toc, `${at}: no fade`).not.toHaveAttribute('data-overflow');
+        expect(row, `${at}: a row`).toBe("row");
+        expect(Math.round((await toc.locator("a").first().boundingBox())!.x), `${at}: first chip`).toBe(
+          Math.round(m.x),
+        );
+        await expect(toc, `${at}: no fade`).not.toHaveAttribute("data-overflow");
         // Once scrolled, the row sticks at the top (until a floating nav ships), and a section lands clear of it.
         await toc.locator('a[href="#sources"]').click();
         const bar = (await toc.boundingBox())!;
         expect(Math.round(bar.y), `${at}: the row at the top`).toBe(0);
-        const top = await page.locator('#sources').evaluate((e) => e.getBoundingClientRect().top);
+        const top = await page.locator("#sources").evaluate((e) => e.getBoundingClientRect().top);
         expect(top, `${at}: clear of the row`).toBeGreaterThanOrEqual(bar.y + bar.height);
       }
     }
   });
 
-  test('the chip row fades at the right edge only when its chips overflow', async ({ page }, info) => {
-    test.skip(info.project.name === 'desktop', 'a phone');
+  test("the chip row fades at the right edge only when its chips overflow", async ({ page }, info) => {
+    test.skip(info.project.name === "desktop", "a phone");
     await mockLanding(page);
-    await page.goto('/how');
-    const toc = page.getByTestId('how-contents');
-    await expect(toc).toHaveAttribute('data-overflow', '');
-    expect(await toc.evaluate((e) => getComputedStyle(e, '::after').content)).not.toBe('none');
+    await page.goto("/how");
+    const toc = page.getByTestId("how-contents");
+    await expect(toc).toHaveAttribute("data-overflow", "");
+    expect(await toc.evaluate((e) => getComputedStyle(e, "::after").content)).not.toBe("none");
   });
 
-  for (const theme of ['light', 'dark'] as const) {
+  for (const theme of ["light", "dark"] as const) {
     test(`no serious a11y issues in ${theme}, with reduced motion`, async ({ page, errors }) => {
       await mockLanding(page);
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-      await page.goto('/how');
-      await expect(page.getByTestId('how-if-sold')).not.toHaveText('Not available');
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await page.goto("/how");
+      await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
       // Reduced motion: the page never arms its motion.
-      await expect(page.locator('html')).not.toHaveClass(/lt-motion/);
+      await expect(page.locator("html")).not.toHaveClass(/lt-motion/);
       await expectNoSeriousA11y(page);
       expect(unexpected(errors)).toEqual([]);
     });
   }
 
-  test('with motion on, every part shows once scrolled to, and the theme button switches the page', async ({ page }) => {
+  test("with motion on, every part shows once scrolled to, and the theme button switches the page", async ({
+    page,
+  }) => {
     await mockLanding(page);
-    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
-    await page.goto('/how');
-    await expect(page.locator('html')).toHaveClass(/lt-motion/);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/how");
+    await expect(page.locator("html")).toHaveClass(/lt-motion/);
     await expectNoSeriousA11y(page);
-    await page.getByTestId('theme-button').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0C0D10');
-    expect(await page.evaluate(() => localStorage.getItem('lowtide-theme'))).toBe('dark');
+    await page.getByTestId("theme-button").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0C0D10");
+    expect(await page.evaluate(() => localStorage.getItem("lowtide-theme"))).toBe("dark");
   });
 });
 
-test.describe('How we calculate: the ways in', () => {
-  test('from the landing: every link opens the page, and Back returns', async ({ page }) => {
+test.describe("How we calculate: the ways in", () => {
+  test("from the landing: every link opens the page, and Back returns", async ({ page }) => {
     await mockLanding(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
     // The nav, the "Nothing hidden" band, the Questions link and the footer.
     expect(await page.locator('a[href="/how"]').count()).toBeGreaterThanOrEqual(4);
-    await page.locator('a[href="/how"]').locator('visible=true').first().click();
+    await page.locator('a[href="/how"]').locator("visible=true").first().click();
     await expect(page).toHaveURL(/\/how$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How we calculate');
-    await expect(page.getByTestId('how-if-sold')).not.toHaveText('Not available');
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
+    await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
     await page.goBack();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('What’s your wallet really worth?');
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("What’s your wallet really worth?");
   });
 
-  test('from the app: the sidebar (from 1024) or the page foot (below) opens it full page, and Back returns to the app', async ({ page }, info) => {
+  test("from the app: the sidebar (from 1024) or the page foot (below) opens it full page, and Back returns to the app", async ({
+    page,
+  }, info) => {
     await mockLanding(page);
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(page.getByTestId('hero-value').locator('visible=true').first()).toBeVisible();
-    if (info.project.name === 'desktop') await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'How we calculate' }).click();
-    else await page.getByTestId('foot-how').click();
+    await expect(page.getByTestId("hero-value").locator("visible=true").first()).toBeVisible();
+    if (info.project.name === "desktop")
+      await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How we calculate" }).click();
+    else await page.getByTestId("foot-how").click();
     await expect(page).toHaveURL(/\/how$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How we calculate');
-    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
-    await expect(page.getByTestId('hero-value').locator('visible=true').first()).toBeVisible();
+    await expect(page.getByTestId("hero-value").locator("visible=true").first()).toBeVisible();
   });
 });

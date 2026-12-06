@@ -84,7 +84,12 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 export const ICON_NAMES = Object.keys(PATHS) as IconName[];
 
-export function Icon({ name, title, size = 24, ...rest }: { name: IconName; title?: string; size?: number } & Omit<SVGProps<SVGSVGElement>, "name">) {
+export function Icon({
+  name,
+  title,
+  size = 24,
+  ...rest
+}: { name: IconName; title?: string; size?: number } & Omit<SVGProps<SVGSVGElement>, "name">) {
   return (
     <svg
       width={size}

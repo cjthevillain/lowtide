@@ -3,16 +3,19 @@
  * limited with a cached value, partly down, down, the example basket, Check before and after a check), made from the
  * payloads in app-data.ts with their read times and source health changed. Test inputs, not market data.
  */
-import type { MarketLists, RoundTripCheck, SourceHealth, TokenInfo, WalletReport } from '../src/contracts';
-import { EXAMPLE_LABEL } from '../src/engine/example-basket';
-import { exampleReport, marketLists, roundTrip, shiftTimes, staleReport, tokenInfo, walletReport } from './app-data';
+import type { MarketLists, RoundTripCheck, SourceHealth, TokenInfo, WalletReport } from "../src/contracts";
+import { EXAMPLE_LABEL } from "../src/engine/example-basket";
+import { exampleReport, marketLists, roundTrip, shiftTimes, staleReport, tokenInfo, walletReport } from "./app-data";
 
-type Source = 'coingecko' | 'jupiter' | 'solana_rpc';
+type Source = "coingecko" | "jupiter" | "solana_rpc";
 
 export const isoAgo = (sec: number) => new Date(Date.now() - sec * 1000).toISOString();
 
 /** Set when each source was last read, in seconds before now. */
-export function readAgo<T extends { freshness: Partial<Record<Source, { fetchedAt: string | null }>> }>(p: T, ages: Partial<Record<Source, number>>): T {
+export function readAgo<T extends { freshness: Partial<Record<Source, { fetchedAt: string | null }>> }>(
+  p: T,
+  ages: Partial<Record<Source, number>>,
+): T {
   for (const [source, sec] of Object.entries(ages) as [Source, number][]) {
     const f = p.freshness[source];
     if (f) f.fetchedAt = isoAgo(sec);
@@ -20,7 +23,12 @@ export function readAgo<T extends { freshness: Partial<Record<Source, { fetchedA
   return p;
 }
 
-const health = (source: Source, status: SourceHealth['status'], message: string, extra: Partial<SourceHealth> = {}): SourceHealth => ({
+const health = (
+  source: Source,
+  status: SourceHealth["status"],
+  message: string,
+  extra: Partial<SourceHealth> = {},
+): SourceHealth => ({
   source,
   status,
   checkedAt: isoAgo(1),
@@ -43,21 +51,28 @@ export const outOfDateReport = (): WalletReport => staleReport();
 /** CoinGecko slow and rate limited: the prices on screen are the last ones, read two minutes ago. */
 export function slowReport(): WalletReport {
   const r = readAgo(walletReport(5), { coingecko: 120 });
-  r.sourceHealth = [health('coingecko', 'slow', 'Prices are slow right now', { rateLimited: true, showingCachedFrom: isoAgo(120) })];
+  r.sourceHealth = [
+    health("coingecko", "slow", "Prices are slow right now", { rateLimited: true, showingCachedFrom: isoAgo(120) }),
+  ];
   return r;
 }
 
 /** Jupiter partly down: some sell quotes failed. */
 export function degradedReport(): WalletReport {
   const r = walletReport(5);
-  r.sourceHealth = [health('jupiter', 'degraded', 'Some sell quotes failed just now', { lastOkAt: isoAgo(7) })];
+  r.sourceHealth = [health("jupiter", "degraded", "Some sell quotes failed just now", { lastOkAt: isoAgo(7) })];
   return r;
 }
 
 /** Jupiter down: the sell quotes on screen are the last ones, from a minute ago. */
 export function downReport(): WalletReport {
   const r = readAgo(walletReport(5), { jupiter: 60 });
-  r.sourceHealth = [health('jupiter', 'down', 'Sell quotes are down right now', { lastOkAt: isoAgo(60), showingCachedFrom: isoAgo(60) })];
+  r.sourceHealth = [
+    health("jupiter", "down", "Sell quotes are down right now", {
+      lastOkAt: isoAgo(60),
+      showingCachedFrom: isoAgo(60),
+    }),
+  ];
   return r;
 }
 
@@ -74,8 +89,11 @@ export function liveExample(): WalletReport {
 export function troubledExample(): WalletReport {
   const r = readAgo(liveExample(), { coingecko: 120, jupiter: 60 });
   r.sourceHealth = [
-    health('coingecko', 'slow', 'Prices are slow right now', { rateLimited: true, showingCachedFrom: isoAgo(120) }),
-    health('jupiter', 'down', 'Sell quotes are down right now', { lastOkAt: isoAgo(60), showingCachedFrom: isoAgo(60) }),
+    health("coingecko", "slow", "Prices are slow right now", { rateLimited: true, showingCachedFrom: isoAgo(120) }),
+    health("jupiter", "down", "Sell quotes are down right now", {
+      lastOkAt: isoAgo(60),
+      showingCachedFrom: isoAgo(60),
+    }),
   ];
   return r;
 }
@@ -87,15 +105,18 @@ export function liveLists(): MarketLists {
 }
 
 /** Check's lists on a local run whose CoinGecko key is not set (`missing`) or was turned down (`rejected`). */
-export function keyProblemLists(keyStatus: 'missing' | 'rejected'): MarketLists {
+export function keyProblemLists(keyStatus: "missing" | "rejected"): MarketLists {
   const m = liveLists();
-  const line = keyStatus === 'missing' ? "No API key is set, so prices can't load." : "CoinGecko didn't accept the API key, so prices can't load.";
-  m.sourceHealth = [health('coingecko', 'down', line, { keyStatus, lastOkAt: null })];
+  const line =
+    keyStatus === "missing"
+      ? "No API key is set, so prices can't load."
+      : "CoinGecko didn't accept the API key, so prices can't load.";
+  m.sourceHealth = [health("coingecko", "down", line, { keyStatus, lastOkAt: null })];
   return m;
 }
 
 /** A pasted token's info, read 10 s ago. */
-export function liveInfo(symbol = 'DELIA'): TokenInfo {
+export function liveInfo(symbol = "DELIA"): TokenInfo {
   const i = tokenInfo(symbol);
   return readAgo(shiftTimes(i, i.at, 10), { coingecko: 10, solana_rpc: 10 });
 }

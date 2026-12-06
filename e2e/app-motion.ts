@@ -4,10 +4,10 @@
  * (the wallet's summary, the token hero, the Watch card), so a test can say a number never showed anything but its
  * value (no count-up again on a resize or when a page is shown again).
  */
-import type { Page } from '@playwright/test';
+import type { Page } from "@playwright/test";
 
 export type Frames = { hero: string[]; gauge: string[] };
-export type Scope = 'summary' | 'token-hero' | 'watch-card' | 'round-trip';
+export type Scope = "summary" | "token-hero" | "watch-card" | "round-trip";
 
 /** Start noting the drawn digits on every frame, from the first frame of every page load. */
 export async function watchCountedNumbers(page: Page) {
@@ -17,10 +17,15 @@ export async function watchCountedNumbers(page: Page) {
     w.__frames = { hero: [], gauge: [] };
     const seen = (sel: string): Seen[] =>
       [...document.querySelectorAll<HTMLElement>(sel)]
-        .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
+        .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden")
         .map((el) => ({
-          scope: el.closest('[data-testid="summary"],[data-testid="token-hero"],[data-testid="watch-card"],[data-testid="round-trip"]')?.getAttribute('data-testid') ?? '',
-          text: el.textContent ?? '',
+          scope:
+            el
+              .closest(
+                '[data-testid="summary"],[data-testid="token-hero"],[data-testid="watch-card"],[data-testid="round-trip"]',
+              )
+              ?.getAttribute("data-testid") ?? "",
+          text: el.textContent ?? "",
         }));
     const tick = () => {
       w.__frames.hero.push(...seen('[data-testid="hero-value"] > [aria-hidden]'));

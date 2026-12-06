@@ -1,5 +1,5 @@
-import { definePlugin } from 'nitro';
-import { startWatcher } from '../watch/service';
+import { definePlugin } from "nitro";
+import { startWatcher } from "../watch/service";
 
 /**
  * Starts the Watch loop when the server boots (src/server/watch/watcher.ts). It stays off when the engine is offline
@@ -9,6 +9,6 @@ export default definePlugin(() => {
   try {
     startWatcher();
   } catch (e) {
-    console.error('[watch] could not start:', String((e as Error)?.message ?? e).slice(0, 200));
+    console.error("[watch] could not start:", String((e as Error)?.message ?? e).slice(0, 200));
   }
 });

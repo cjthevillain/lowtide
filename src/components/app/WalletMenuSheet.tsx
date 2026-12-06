@@ -11,7 +11,15 @@ import { askForGuide } from "./guide/state";
 import { Sheet } from "./ui/Sheet";
 import { WalletAvatar, buttonClass } from "./ui/primitives";
 
-export default function WalletMenuSheet({ address, open, onClose }: { address: string; open: boolean; onClose: () => void }) {
+export default function WalletMenuSheet({
+  address,
+  open,
+  onClose,
+}: {
+  address: string;
+  open: boolean;
+  onClose: () => void;
+}) {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const mode = useWalletMode(address);
@@ -37,7 +45,12 @@ export default function WalletMenuSheet({ address, open, onClose }: { address: s
         <div className="flex items-center gap-3 rounded-tile bg-surface-1 p-4">
           <WalletAvatar />
           <p className="min-w-0 flex-1 break-all text-footnote text-fg-1">{address}</p>
-          <button type="button" onClick={copy} className={buttonClass("secondary", "chip", "shrink-0")} aria-label="Copy address">
+          <button
+            type="button"
+            onClick={copy}
+            className={buttonClass("secondary", "chip", "shrink-0")}
+            aria-label="Copy address"
+          >
             <Icon name={copied ? "done" : "copy"} size={18} />
             <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
           </button>

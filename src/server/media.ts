@@ -32,7 +32,10 @@ export function mediaDir(cwd = process.cwd()): string {
 const isMediaName = (name: string): name is MediaName => Object.prototype.hasOwnProperty.call(MEDIA_TYPES, name);
 
 function plain(status: number, text: string, extra: Record<string, string> = {}): Response {
-  return new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...extra } });
+  return new Response(text, {
+    status,
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...extra },
+  });
 }
 
 export type ByteRange = { start: number; end: number };
@@ -97,7 +100,10 @@ export async function mediaResponse(request: Request, dir = mediaDir()): Promise
 
   const inm = request.headers.get("if-none-match");
   const ims = request.headers.get("if-modified-since");
-  const unchanged = inm !== null ? noneMatch(inm, etag) : ims !== null && Math.floor(mtime.getTime() / 1000) <= Math.floor(Date.parse(ims) / 1000);
+  const unchanged =
+    inm !== null
+      ? noneMatch(inm, etag)
+      : ims !== null && Math.floor(mtime.getTime() / 1000) <= Math.floor(Date.parse(ims) / 1000);
   if (unchanged) {
     headers.delete("content-type");
     return new Response(null, { status: 304, headers });

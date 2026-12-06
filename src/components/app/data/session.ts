@@ -59,8 +59,16 @@ export function recordCheck(report: WalletReport) {
   if (onScreenUsd.value === null || ifSoldNowUsd.value === null) return;
   const list = state.history[report.address] ?? [];
   if (list.some((p) => p.snapshotId === report.snapshotId)) return;
-  const point = { snapshotId: report.snapshotId, at: report.snapshotAt, onScreenUsd: onScreenUsd.value, ifSoldNowUsd: ifSoldNowUsd.value };
-  state = { ...state, history: { ...state.history, [report.address]: [...list, point].sort((a, b) => a.at.localeCompare(b.at)) } };
+  const point = {
+    snapshotId: report.snapshotId,
+    at: report.snapshotAt,
+    onScreenUsd: onScreenUsd.value,
+    ifSoldNowUsd: ifSoldNowUsd.value,
+  };
+  state = {
+    ...state,
+    history: { ...state.history, [report.address]: [...list, point].sort((a, b) => a.at.localeCompare(b.at)) },
+  };
   emit();
 }
 

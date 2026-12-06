@@ -42,7 +42,12 @@ export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClos
   const split = listed ? splitAccounts(listed) : null;
   const allListed = listed !== null && listed.length === cleanup.emptyAccounts;
   const n = split ? cleanup.emptyAccounts - split.held.length : cleanup.emptyAccounts;
-  const back = split && allListed ? split.closableLamports : split ? (BigInt(cleanup.reclaimableLamports) - BigInt(split.heldLamports)).toString() : cleanup.reclaimableLamports;
+  const back =
+    split && allListed
+      ? split.closableLamports
+      : split
+        ? (BigInt(cleanup.reclaimableLamports) - BigInt(split.heldLamports)).toString()
+        : cleanup.reclaimableLamports;
   const rent = split && split.closable.length ? rentGroups(split.closable) : null;
   return (
     <Sheet open={open} onClose={onClose} title="Clean up" sub="A small extra, not a payout." testId="cleanup-sheet">
@@ -60,8 +65,9 @@ export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClos
           <p className="flex items-start gap-2 text-callout text-fg-2" data-testid="withheld-note">
             <Icon name="info" size={16} className="mt-0.5 shrink-0 text-warn" />
             <span>
-              {split.held.length === 1 ? "1 account is" : `${split.held.length} accounts are`} left out: {split.held.length === 1 ? "it still holds" : "they still hold"}{" "}
-              fees the token took on transfers, and a plain close fails until those are moved out.
+              {split.held.length === 1 ? "1 account is" : `${split.held.length} accounts are`} left out:{" "}
+              {split.held.length === 1 ? "it still holds" : "they still hold"} fees the token took on transfers, and a
+              plain close fails until those are moved out.
             </span>
           </p>
         ) : null}
@@ -91,9 +97,15 @@ function AccountList({ accounts, total, rent }: { accounts: CleanupAccount[]; to
       ) : null}
       <ul className="pb-2">
         {shown.map((a) => (
-          <li key={a.account} className="flex min-h-12 items-center justify-between gap-3 border-t border-hairline py-2" data-testid="cleanup-account">
+          <li
+            key={a.account}
+            className="flex min-h-12 items-center justify-between gap-3 border-t border-hairline py-2"
+            data-testid="cleanup-account"
+          >
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-callout font-medium text-fg-1">{a.symbol ?? `Token ${shortAddress(a.mint)}`}</span>
+              <span className="truncate text-callout font-medium text-fg-1">
+                {a.symbol ?? `Token ${shortAddress(a.mint)}`}
+              </span>
               <span className="text-footnote text-fg-2">
                 Account {shortAddress(a.account)}
                 {a.tokenProgram === "token_2022" ? (
@@ -111,7 +123,11 @@ function AccountList({ accounts, total, rent }: { accounts: CleanupAccount[]; to
           </li>
         ))}
       </ul>
-      {more > 0 ? <p className="border-t border-hairline py-3 text-footnote text-fg-2">And {more.toLocaleString("en-US")} more.</p> : null}
+      {more > 0 ? (
+        <p className="border-t border-hairline py-3 text-footnote text-fg-2">
+          And {more.toLocaleString("en-US")} more.
+        </p>
+      ) : null}
     </details>
   );
 }

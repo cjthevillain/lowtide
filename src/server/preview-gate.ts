@@ -1,5 +1,5 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { clientIp, IpRateLimiter } from './rate-limit';
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { clientIp, IpRateLimiter } from "./rate-limit";
 
 /**
  * Private preview gate. With PREVIEW_PASSWORD unset it does nothing (local dev, CI, the public launch).
@@ -23,10 +23,10 @@ import { clientIp, IpRateLimiter } from './rate-limit';
  * by the server entry after this gate, so it is gated like a page (the page's video requests carry its cookie).
  */
 
-export const PREVIEW_PATH = '/_preview';
-const COOKIE = 'lt_preview';
+export const PREVIEW_PATH = "/_preview";
+const COOKIE = "lt_preview";
 const COOKIE_MAX_AGE_SEC = 30 * 24 * 60 * 60;
-const OPEN_FILES = new Set(['/sw.js', '/manifest.webmanifest', '/favicon.ico']);
+const OPEN_FILES = new Set(["/sw.js", "/manifest.webmanifest", "/favicon.ico"]);
 
 /** Password tries: bursts of 10, then one every 30 seconds per IP. */
 const tries = new IpRateLimiter({ capacity: 10, refillPerSec: 1 / 30 });
@@ -38,53 +38,54 @@ function gatePassword(env: NodeJS.ProcessEnv): string | null {
 
 /** Constant-time compare: both sides are hashed first, so a length difference leaks nothing either. */
 export function safeEqual(a: string, b: string): boolean {
-  return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
+  return timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 }
 
 /** The cookie value for a password. */
 export function previewToken(password: string): string {
-  return createHmac('sha256', password).update('lowtide-preview-v1').digest('base64url');
+  return createHmac("sha256", password).update("lowtide-preview-v1").digest("base64url");
 }
 
 /** Password from an HTTP Basic `Authorization` header (any username), or null. */
 export function basicPassword(header: string | null): string | null {
-  const m = /^Basic\s+([A-Za-z0-9+/=_-]+)\s*$/i.exec(header ?? '');
+  const m = /^Basic\s+([A-Za-z0-9+/=_-]+)\s*$/i.exec(header ?? "");
   if (!m?.[1]) return null;
-  const decoded = Buffer.from(m[1], 'base64').toString('utf8');
-  const i = decoded.indexOf(':');
+  const decoded = Buffer.from(m[1], "base64").toString("utf8");
+  const i = decoded.indexOf(":");
   return i < 0 ? null : decoded.slice(i + 1);
 }
 
 function cookieValue(header: string | null, name: string): string | null {
-  for (const part of (header ?? '').split(';')) {
-    const i = part.indexOf('=');
+  for (const part of (header ?? "").split(";")) {
+    const i = part.indexOf("=");
     if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
   }
   return null;
 }
 
 function isOpen(request: Request, path: string): boolean {
-  const read = request.method === 'GET' || request.method === 'HEAD';
-  return read && (path === '/api/health' || OPEN_FILES.has(path));
+  const read = request.method === "GET" || request.method === "HEAD";
+  return read && (path === "/api/health" || OPEN_FILES.has(path));
 }
 
 function hasAccess(request: Request, password: string): boolean {
-  const cookie = cookieValue(request.headers.get('cookie'), COOKIE);
+  const cookie = cookieValue(request.headers.get("cookie"), COOKIE);
   if (cookie !== null && safeEqual(cookie, previewToken(password))) return true;
-  const given = basicPassword(request.headers.get('authorization'));
+  const given = basicPassword(request.headers.get("authorization"));
   return given !== null && safeEqual(given, password);
 }
 
 function isHttps(request: Request): boolean {
-  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
-  return proto === 'https' || new URL(request.url).protocol === 'https:';
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  return proto === "https" || new URL(request.url).protocol === "https:";
 }
 
 /** A same-site path to return to after the password page; anything else becomes "/". */
 export function safeNext(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\') || raw.startsWith(PREVIEW_PATH)) return '/';
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\") || raw.startsWith(PREVIEW_PATH))
+    return "/";
   // Control characters (codes 0–31) never belong in a return path.
-  return [...raw].some((c) => c.charCodeAt(0) < 32) ? '/' : raw.slice(0, 2000);
+  return [...raw].some((c) => c.charCodeAt(0) < 32) ? "/" : raw.slice(0, 2000);
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -108,19 +109,19 @@ button{width:100%;height:48px;margin-top:16px;border:0;border-radius:12px;backgr
 <input type="hidden" name="next" value="${esc(next)}">
 <label for="pw">Password</label>
 <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus>
-${wrong ? '<p class="err" role="alert">That password didn\'t match. Try again.</p>' : ''}
+${wrong ? '<p class="err" role="alert">That password didn\'t match. Try again.</p>' : ""}
 <button type="submit">Open preview</button>
 </form></main></body></html>`;
   return new Response(html, {
     status,
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
   });
 }
 
 function denied(): Response {
-  return new Response('Password required', {
+  return new Response("Password required", {
     status: 401,
-    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });
 }
 
@@ -130,26 +131,30 @@ async function unlock(request: Request, password: string): Promise<Response> {
   if (wait > 0) {
     return new Response(`Too many tries. Try again in ${wait} seconds.`, {
       status: 429,
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': String(wait), 'cache-control': 'no-store' },
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "retry-after": String(wait),
+        "cache-control": "no-store",
+      },
     });
   }
-  let given = '';
-  let next = '/';
+  let given = "";
+  let next = "/";
   try {
     const form = new URLSearchParams((await request.text()).slice(0, 4096));
-    given = form.get('password') ?? '';
-    next = safeNext(form.get('next'));
+    given = form.get("password") ?? "";
+    next = safeNext(form.get("next"));
   } catch {
     /* treat as a wrong password */
   }
   if (given && safeEqual(given, password)) {
-    const secure = isHttps(request) ? '; Secure' : '';
+    const secure = isHttps(request) ? "; Secure" : "";
     return new Response(null, {
       status: 303,
       headers: {
         location: next,
-        'set-cookie': `${COOKIE}=${previewToken(password)}; Path=/; Max-Age=${COOKIE_MAX_AGE_SEC}; HttpOnly; SameSite=Lax${secure}`,
-        'cache-control': 'no-store',
+        "set-cookie": `${COOKIE}=${previewToken(password)}; Path=/; Max-Age=${COOKIE_MAX_AGE_SEC}; HttpOnly; SameSite=Lax${secure}`,
+        "cache-control": "no-store",
       },
     });
   }
@@ -165,11 +170,13 @@ export async function previewGate(request: Request, env: NodeJS.ProcessEnv = pro
   if (!password) return null;
   const url = new URL(request.url);
   if (url.pathname === PREVIEW_PATH) {
-    if (request.method === 'POST') return unlock(request, password);
-    return passwordPage(safeNext(url.searchParams.get('next')), false, 401);
+    if (request.method === "POST") return unlock(request, password);
+    return passwordPage(safeNext(url.searchParams.get("next")), false, 401);
   }
   if (isOpen(request, url.pathname) || hasAccess(request, password)) return null;
-  const navigation = (request.method === 'GET' || request.method === 'HEAD') && (request.headers.get('accept') ?? '').includes('text/html');
+  const navigation =
+    (request.method === "GET" || request.method === "HEAD") &&
+    (request.headers.get("accept") ?? "").includes("text/html");
   return navigation ? passwordPage(safeNext(url.pathname + url.search), false, 401) : denied();
 }
 
@@ -177,11 +184,11 @@ export async function previewGate(request: Request, env: NodeJS.ProcessEnv = pro
 export function withNoindex(res: Response, env: NodeJS.ProcessEnv = process.env): Response {
   if (!gatePassword(env)) return res;
   try {
-    res.headers.set('x-robots-tag', 'noindex');
+    res.headers.set("x-robots-tag", "noindex");
     return res;
   } catch {
     const headers = new Headers(res.headers);
-    headers.set('x-robots-tag', 'noindex');
+    headers.set("x-robots-tag", "noindex");
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   }
 }

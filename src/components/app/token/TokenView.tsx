@@ -29,7 +29,17 @@ import {
 import { Attribution } from "@/components/Attribution";
 import { PoolActivityCard } from "./PoolActivity";
 import { Icon, type IconName } from "@/components/Icon";
-import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd, formatUsdCompact, formatHours, formatUtc, shownGap } from "@/lib/format";
+import {
+  formatLoss,
+  formatPctChange,
+  formatPrice,
+  formatTokenAmount,
+  formatUsd,
+  formatUsdCompact,
+  formatHours,
+  formatUtc,
+  shownGap,
+} from "@/lib/format";
 import { AI_LINE_ENABLED } from "../flags";
 import { HeroValue } from "../ui/HeroValue";
 import { Segmented, StatusPill, buttonClass } from "../ui/primitives";
@@ -85,7 +95,10 @@ export function tileValue(t: Tile): string | null {
  */
 const TILE_FLAG: Partial<Record<Tile["id"], { is: (v: number) => boolean; caption: string }>> = {
   pool_age: { is: poolIsNew, caption: `Opened in the last ${NEW_POOL_HOURS / 24} days` },
-  top10_holders: { is: top10IsHigh, caption: `${TOP10_FLAG_PCT === 50 ? "Half" : `${TOP10_FLAG_PCT}%`} or more of the supply` },
+  top10_holders: {
+    is: top10IsHigh,
+    caption: `${TOP10_FLAG_PCT === 50 ? "Half" : `${TOP10_FLAG_PCT}%`} or more of the supply`,
+  },
   creator_share: { is: creatorIsHigh, caption: `${CREATOR_FLAG_PCT}% or more of the supply` },
 };
 export function tileFlag(t: Tile): string | null {
@@ -102,7 +115,12 @@ const POOL_LINES = ["no_pool", "pool_empty", "pool_size"];
 /** The engine's reason code for the cross-check flag ("The screen price is 45% higher than what even a $1 sale gets"). */
 const FLAG_REASON = "screen_above_sale";
 
-const REASON_DOT: Record<Reason["tone"], string> = { good: "bg-up", warn: "bg-warn", bad: "bg-down", neutral: "bg-fg-3" };
+const REASON_DOT: Record<Reason["tone"], string> = {
+  good: "bg-up",
+  warn: "bg-warn",
+  bad: "bg-down",
+  neutral: "bg-fg-3",
+};
 
 export function TokenView({
   detail,
@@ -143,11 +161,13 @@ export function TokenView({
   const whole = point === null || point === undefined || point.pctOfBag >= 99.5;
 
   // The hero follows the chosen size: the whole bag (the wallet row) or one measured point.
-  const received = point && !whole ? point.receivedUsd : point && point.receivedUsd !== null ? point.receivedUsd : h.sellNowUsd.value;
+  const received =
+    point && !whole ? point.receivedUsd : point && point.receivedUsd !== null ? point.receivedUsd : h.sellNowUsd.value;
   const onScreen = point && !whole ? point.sizeUsd : (h.onScreenUsd.value ?? point?.sizeUsd ?? null);
   // On screen − the hero = the gap, to the cent as shown (the same rule as the wallet summary).
   const gap = shownGap(onScreen, received);
-  const segValue: SizeOption | null = shown === null ? "all" : (OPTIONS.find((o) => point && near(point, o.pct))?.value ?? null);
+  const segValue: SizeOption | null =
+    shown === null ? "all" : (OPTIONS.find((o) => point && near(point, o.pct))?.value ?? null);
   const options = OPTIONS.filter((o) => o.value === "all" || points.some((p) => near(p, o.pct)));
   const pick = (v: SizeOption) => {
     if (v === "all") return setSelected(null);
@@ -184,7 +204,10 @@ export function TokenView({
   // and pool lines leave "What we see". Pool age, top 10 and creator share are in the tiles.
   const poolLine = noRoute ? (h.reasons.find((r) => POOL_LINES.includes(r.code)) ?? null) : null;
   const reasons = mergeReasons(h.reasons, detail.reasons).filter(
-    (r) => (!flag?.text || r.code !== FLAG_REASON) && !IN_A_TILE.has(r.code) && !(noRoute && (POOL_LINES.includes(r.code) || r.code === "no_route")),
+    (r) =>
+      (!flag?.text || r.code !== FLAG_REASON) &&
+      !IN_A_TILE.has(r.code) &&
+      !(noRoute && (POOL_LINES.includes(r.code) || r.code === "no_route")),
   );
   const atLeast = salePoint ? atLeastWords(salePoint.minReceived) : null;
 
@@ -217,18 +240,29 @@ export function TokenView({
     </p>
   );
   const action = (
-    <BottomAction status={h.status} sale={sale} onReview={() => setReview(true)} className={column ? "w-[280px] shrink-0" : "w-full"} />
+    <BottomAction
+      status={h.status}
+      sale={sale}
+      onReview={() => setReview(true)}
+      className={column ? "w-[280px] shrink-0" : "w-full"}
+    />
   );
   const credit = <Attribution note={quoteNote} onSources={onSources} className={column ? "" : "text-center"} />;
 
   return (
-    <div className={`flex flex-col ${column ? "gap-6" : panel ? "gap-4" : "gap-6"}`} data-testid="token-view" data-status={h.status}>
+    <div
+      className={`flex flex-col ${column ? "gap-6" : panel ? "gap-4" : "gap-6"}`}
+      data-testid="token-view"
+      data-status={h.status}
+    >
       {header}
       <div className={`flex flex-col gap-1 ${panel ? "" : "px-2"}`}>
         <p className="text-body font-medium text-fg-1">
           You hold {formatTokenAmount(h.amount.raw, h.amount.decimals)} {detail.token.symbol}
           {detail.example ? (
-            <span className="ml-2 rounded-pill bg-surface-3 px-2 py-1 align-middle text-footnote font-medium text-fg-1">Example amount</span>
+            <span className="ml-2 rounded-pill bg-surface-3 px-2 py-1 align-middle text-footnote font-medium text-fg-1">
+              Example amount
+            </span>
           ) : null}
         </p>
         <p className="text-callout text-fg-2">
@@ -236,13 +270,19 @@ export function TokenView({
           {change !== null ? (
             <>
               {" · "}
-              <span className={`font-medium ${change >= 0 ? "text-up" : "text-down"}`}>{formatPctChange(change)} in 24h</span>
+              <span className={`font-medium ${change >= 0 ? "text-up" : "text-down"}`}>
+                {formatPctChange(change)} in 24h
+              </span>
             </>
           ) : null}
         </p>
       </div>
 
-      <section aria-labelledby="sale-h" className={`flex flex-col gap-2 ${panel ? "" : "px-2 pt-2"}`} data-testid="token-hero">
+      <section
+        aria-labelledby="sale-h"
+        className={`flex flex-col gap-2 ${panel ? "" : "px-2 pt-2"}`}
+        data-testid="token-hero"
+      >
         <div className="flex items-center justify-between gap-3">
           <h2 id="sale-h" className="text-callout text-fg-2">
             If you sold {sizeWords(point && !whole ? point.pctOfBag : 100)} now
@@ -276,7 +316,9 @@ export function TokenView({
       </section>
 
       <StatusCard detail={detail} onRetry={onRetry} card={card} poolLine={poolLine?.text ?? null} />
-      {!curve && !noRoute && (h.status === "sells_in_full" || h.status === "price_slips" || h.status === "lookalike") ? (
+      {!curve &&
+      !noRoute &&
+      (h.status === "sells_in_full" || h.status === "price_slips" || h.status === "lookalike") ? (
         <CurveUnavailable curve={detail.curve} card={card} />
       ) : null}
 
@@ -284,7 +326,9 @@ export function TokenView({
         <>
           {options.length > 1 ? (
             <div className="flex flex-col gap-3">
-              <p className={`text-callout text-fg-2 ${panel ? "" : "px-2"}`}>Selling this much of your {detail.token.symbol}</p>
+              <p className={`text-callout text-fg-2 ${panel ? "" : "px-2"}`}>
+                Selling this much of your {detail.token.symbol}
+              </p>
               <Segmented
                 label={`Selling this much of your ${detail.token.symbol}`}
                 options={options}
@@ -310,7 +354,9 @@ export function TokenView({
 
       <Tiles tiles={detail.tiles} layout={layout} card={card} />
       {/* Below 1280 px the pool activity follows the tiles; from 1280 px it sits under the holdings list instead. */}
-      {layout !== "panel" && detail.poolActivity ? <PoolActivityCard activity={detail.poolActivity} name={detail.token.name} card={card} /> : null}
+      {layout !== "panel" && detail.poolActivity ? (
+        <PoolActivityCard activity={detail.poolActivity} name={detail.token.name} card={card} />
+      ) : null}
       <WhatWeSee reasons={reasons} card={card} inset={!column} />
       {AI_LINE_ENABLED && detail.ai ? <AiCard text={detail.ai.text} label={detail.ai.label} card={card} /> : null}
 
@@ -377,10 +423,21 @@ function BottomAction({
   );
 }
 
-const notTradable = (h: TokenDetail["holding"]) => h.quote.kind === "no_route" && h.quote.noRouteReason === "not_tradable";
+const notTradable = (h: TokenDetail["holding"]) =>
+  h.quote.kind === "no_route" && h.quote.noRouteReason === "not_tradable";
 
 /** The card that replaces the chart when a sale would not work, or flags a lookalike. */
-function StatusCard({ detail, onRetry, card, poolLine }: { detail: TokenDetail; onRetry: () => void; card: string; poolLine: string | null }) {
+function StatusCard({
+  detail,
+  onRetry,
+  card,
+  poolLine,
+}: {
+  detail: TokenDetail;
+  onRetry: () => void;
+  card: string;
+  poolLine: string | null;
+}) {
   const h = detail.holding;
   let icon: IconName = "info";
   let tone = "bg-surface-2 text-fg-2";
@@ -450,7 +507,11 @@ function lookalikeWords(h: TokenDetail["holding"]): string {
   const l = h.lookalikeOf;
   const own = h.reasons.find((r) => r.code === "lookalike")?.text;
   if (!l) return own ?? STATUS_MEANING.lookalike;
-  if (l.mint === null) return own ?? `Same name as ${l.name} (${l.symbol}), a coin with no Solana address of its own. The screen price may belong to the other one.`;
+  if (l.mint === null)
+    return (
+      own ??
+      `Same name as ${l.name} (${l.symbol}), a coin with no Solana address of its own. The screen price may belong to the other one.`
+    );
   return `Same name as ${l.name} (${l.symbol}), a bigger token at a different address. The screen price may belong to the other one.`;
 }
 
@@ -487,9 +548,15 @@ function Tiles({ tiles, layout, card }: { tiles: Tile[]; layout: "page" | "colum
         const v = tileValue(t);
         const caption = tileFlag(t);
         return (
-          <div key={t.id} className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-[16px] px-4 py-3.5" : "rounded-tile p-4"} ${card}`} data-tile={t.id}>
+          <div
+            key={t.id}
+            className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-[16px] px-4 py-3.5" : "rounded-tile p-4"} ${card}`}
+            data-tile={t.id}
+          >
             <dt className="text-footnote text-fg-2">{t.label}</dt>
-            <dd className={v === null ? "text-callout text-fg-2" : "text-[20px] font-semibold leading-6 text-fg-1"}>{v ?? NOT_AVAILABLE}</dd>
+            <dd className={v === null ? "text-callout text-fg-2" : "text-[20px] font-semibold leading-6 text-fg-1"}>
+              {v ?? NOT_AVAILABLE}
+            </dd>
             {t.idle && v !== null ? (
               // A pool that claims money but did not trade: its figure is what a sale could reach (the wallet's figure).
               <dd className="text-footnote text-warn" data-testid="tile-idle">
@@ -519,7 +586,10 @@ function WhatWeSee({ reasons, card, inset }: { reasons: Reason[]; card: string; 
       </h2>
       <ul className={`rounded-card px-4 ${card}`} data-testid="what-we-see">
         {reasons.map((r, i) => (
-          <li key={`${r.code}-${i}`} className={`flex min-h-14 items-center gap-4 py-3 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}>
+          <li
+            key={`${r.code}-${i}`}
+            className={`flex min-h-14 items-center gap-4 py-3 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}
+          >
             <span aria-hidden className={`size-2 shrink-0 rounded-pill ${REASON_DOT[r.tone]}`} />
             {r.text}
           </li>

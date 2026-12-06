@@ -3,8 +3,8 @@
  * Shows: you hold, price and 24h, the exit-door curve from about 16 real quotes, tiles, "What we see", one labelled
  * AI line, and the sell review entry point.
  */
-import { z } from 'zod';
-import { addIssues, checkTokenDetail } from './invariants';
+import { z } from "zod";
+import { addIssues, checkTokenDetail } from "./invariants";
 import {
   Attribution,
   ExampleInfo,
@@ -22,11 +22,11 @@ import {
   Usd,
   WalletAddress,
   measured,
-} from './primitives';
-import { MinReceived, RouteStep } from './quote';
-import { CURVE_POINTS_MAX, CURVE_POINTS_MIN } from './rules';
-import { SourceHealthList } from './source-health';
-import { FeeEstimates, HoldingShape } from './wallet-report';
+} from "./primitives";
+import { MinReceived, RouteStep } from "./quote";
+import { CURVE_POINTS_MAX, CURVE_POINTS_MIN } from "./rules";
+import { SourceHealthList } from "./source-health";
+import { FeeEstimates, HoldingShape } from "./wallet-report";
 
 /**
  * One sampled sale size on the exit-door curve. x = size (on-screen USD), y = share of the screen price received.
@@ -40,7 +40,7 @@ export const CurvePoint = z
     sizeUsd: z.number().nonnegative(),
     /** Share of the bag this size is (0-100]. */
     pctOfBag: z.number().gt(0).max(100),
-    outcome: z.enum(['quoted', 'no_route', 'error']),
+    outcome: z.enum(["quoted", "no_route", "error"]),
     receivedUsd: z.number().nonnegative().nullable(),
     pctReceived: z.number().nonnegative().nullable(),
     at: IsoUtc,
@@ -55,20 +55,26 @@ export const CurvePoint = z
   })
   .refine(
     (p) =>
-      p.outcome === 'quoted'
+      p.outcome === "quoted"
         ? p.receivedUsd !== null && p.pctReceived !== null
-        : p.outcome === 'no_route'
+        : p.outcome === "no_route"
           ? p.receivedUsd === 0 && p.pctReceived === 0
           : p.receivedUsd === null && p.pctReceived === null,
-    'curve point values match its outcome (errors are gaps, never zeros)',
+    "curve point values match its outcome (errors are gaps, never zeros)",
   )
-  .refine((p) => p.outcome === 'quoted' || ((p.minReceived ?? null) === null && (p.route ?? null) === null), 'only a quoted point has a minimum out and a route')
-  .refine((p) => !p.minReceived || p.receivedUsd === null || p.minReceived.usd <= p.receivedUsd * (1 + 1e-9), 'the minimum out is not more than the quote');
+  .refine(
+    (p) => p.outcome === "quoted" || ((p.minReceived ?? null) === null && (p.route ?? null) === null),
+    "only a quoted point has a minimum out and a route",
+  )
+  .refine(
+    (p) => !p.minReceived || p.receivedUsd === null || p.minReceived.usd <= p.receivedUsd * (1 + 1e-9),
+    "the minimum out is not more than the quote",
+  );
 export type CurvePoint = z.infer<typeof CurvePoint>;
 
 export const ExitCurve = z.object({
   snapshotId: SnapshotId,
-  source: z.literal('jupiter'),
+  source: z.literal("jupiter"),
   /** The 95% line drawn across the chart. */
   line: z.literal(95),
   points: z.array(CurvePoint).min(CURVE_POINTS_MIN).max(CURVE_POINTS_MAX),
@@ -77,13 +83,13 @@ export const ExitCurve = z.object({
 export type ExitCurve = z.infer<typeof ExitCurve>;
 
 /** The stat tiles under the chart ("Pool size", "24h volume", "Top 10 holders", "Creator share", ...). */
-export const TileId = z.enum(['pool_size', 'volume_24h', 'top10_holders', 'creator_share', 'holders', 'pool_age']);
+export const TileId = z.enum(["pool_size", "volume_24h", "top10_holders", "creator_share", "holders", "pool_age"]);
 export const Tile = z
   .object({
     id: TileId,
     label: Label,
     value: measured(z.number()),
-    unit: z.enum(['usd', 'pct', 'count', 'hours']),
+    unit: z.enum(["usd", "pct", "count", "hours"]),
     /**
      * Pool size only: the pool claims money but did not trade in 24 hours (classify.ts, idlePool). Its value is then
      * the money a sale could reach, never more than the token's liquidity (the figure the wallet and Check show), and
@@ -91,7 +97,7 @@ export const Tile = z
      */
     idle: z.boolean().optional(),
   })
-  .refine((t) => !t.idle || t.id === 'pool_size', { message: 'only the pool size tile can be idle', path: ['idle'] });
+  .refine((t) => !t.idle || t.id === "pool_size", { message: "only the pool size tile can be idle", path: ["idle"] });
 export type Tile = z.infer<typeof Tile>;
 
 /** One window of a pool's trades: how many buys and sells, and how many distinct wallets made them. */
@@ -102,7 +108,10 @@ export const PoolTradeWindow = z
     buyers: z.number().int().nonnegative(),
     sellers: z.number().int().nonnegative(),
   })
-  .refine((w) => w.buyers <= w.buys && w.sellers <= w.sells, 'each wallet that bought made at least one buy, and each that sold one sale');
+  .refine(
+    (w) => w.buyers <= w.buys && w.sellers <= w.sells,
+    "each wallet that bought made at least one buy, and each that sold one sale",
+  );
 export type PoolTradeWindow = z.infer<typeof PoolTradeWindow>;
 
 /**
@@ -118,7 +127,7 @@ export const PoolActivity = z
       name: Label,
       dex: Label.nullable(),
     }),
-    source: z.literal('coingecko'),
+    source: z.literal("coingecko"),
     at: IsoUtc,
     trades: z.object({ m5: PoolTradeWindow, h1: PoolTradeWindow, h6: PoolTradeWindow, h24: PoolTradeWindow }),
     /** The token's price change in the pool over 5 minutes, 1 hour and 6 hours, in percent; null when not sent. */
@@ -129,7 +138,12 @@ export const PoolActivity = z
     const order = [t.m5, t.h1, t.h6, t.h24];
     for (let i = 1; i < order.length; i++) {
       const [s, l] = [order[i - 1]!, order[i]!];
-      if (s.buys > l.buys || s.sells > l.sells) ctx.addIssue({ code: 'custom', message: 'a longer window holds every trade of a shorter one', path: ['trades'] });
+      if (s.buys > l.buys || s.sells > l.sells)
+        ctx.addIssue({
+          code: "custom",
+          message: "a longer window holds every trade of a shorter one",
+          path: ["trades"],
+        });
     }
   });
 export type PoolActivity = z.infer<typeof PoolActivity>;
@@ -139,15 +153,15 @@ export type PoolActivity = z.infer<typeof PoolActivity>;
  * The UI always shows `label` with it.
  */
 export const AiLine = z.object({
-  label: z.literal('AI explanation'),
+  label: z.literal("AI explanation"),
   text: PlainText,
   generatedAt: IsoUtc,
-  basedOn: z.literal('numbers_on_this_page'),
+  basedOn: z.literal("numbers_on_this_page"),
 });
 export type AiLine = z.infer<typeof AiLine>;
 
 export const TokenDetailShape = z.object({
-  kind: z.literal('token_detail'),
+  kind: z.literal("token_detail"),
   schemaVersion: z.literal(1),
   snapshotId: SnapshotId,
   snapshotAt: IsoUtc,

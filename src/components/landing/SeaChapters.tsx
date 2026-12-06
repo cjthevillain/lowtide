@@ -31,9 +31,30 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
-function Chapter({ n, tone, title, body, bullets, card, flip = false }: { n: string; tone: "teal" | "lilac" | "peach"; title: string; body: ReactNode; bullets: string[]; card: ReactNode; flip?: boolean }) {
+function Chapter({
+  n,
+  tone,
+  title,
+  body,
+  bullets,
+  card,
+  flip = false,
+}: {
+  n: string;
+  tone: "teal" | "lilac" | "peach";
+  title: string;
+  body: ReactNode;
+  bullets: string[];
+  card: ReactNode;
+  flip?: boolean;
+}) {
   return (
-    <article className={`sg-ch sg-ch-${tone}${flip ? " sg-ch-flip" : ""}`} aria-labelledby={`sg-ch-${n}`} data-testid={`chapter-${n}`} data-reveal="group">
+    <article
+      className={`sg-ch sg-ch-${tone}${flip ? " sg-ch-flip" : ""}`}
+      aria-labelledby={`sg-ch-${n}`}
+      data-testid={`chapter-${n}`}
+      data-reveal="group"
+    >
       <div className="sg-ch-text">
         <h3 id={`sg-ch-${n}`} className="sg-h3" data-ri="0">
           {title}
@@ -130,7 +151,16 @@ function CheckCard() {
         <span className="sg-pill" data-tone="up">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="sg-pill-ic">
             <circle cx="8" cy="8" r="6" fill="none" stroke="var(--bd)" strokeWidth="2.5" />
-            <circle cx="8" cy="8" r="6" transform="rotate(-90 8 8)" fill="none" stroke="var(--ring)" strokeWidth="2.5" strokeDasharray="36.13 37.7" />
+            <circle
+              cx="8"
+              cy="8"
+              r="6"
+              transform="rotate(-90 8 8)"
+              fill="none"
+              stroke="var(--ring)"
+              strokeWidth="2.5"
+              strokeDasharray="36.13 37.7"
+            />
           </svg>
           <span>96% comes back</span>
         </span>
@@ -198,7 +228,10 @@ export function SeaChapters() {
   const { report } = useLive();
   const alert = chapterAlert(report.state === "ready" ? report.data : null);
   // The line already names 3 Dec 2026 for the other two quotes, so a snapshot from that day shows its time only (as in the mock-up).
-  const alertAt = alert.live && utcDay(alert.at) !== "3 Dec 2026" ? `${utcDay(alert.at)}, ${utcTime(alert.at)} UTC` : `${utcTime(alert.at)} UTC`;
+  const alertAt =
+    alert.live && utcDay(alert.at) !== "3 Dec 2026"
+      ? `${utcDay(alert.at)}, ${utcTime(alert.at)} UTC`
+      : `${utcTime(alert.at)} UTC`;
   return (
     <section id="features" className="sg-sec sg-feat" aria-labelledby="sg-feat-title" data-testid="s5">
       <div className="sg-in">
@@ -220,11 +253,21 @@ export function SeaChapters() {
             title="Every token, explained in plain English."
             body={
               <>
-                <span className="sg-only-d">Each token gets a % real and the reasons behind it: how far the price slips, how old the pool is, who holds the supply.</span>
-                <span className="sg-only-m">A % real for each token and the reasons behind it: how far the price slips, how old the pool is, who holds the supply.</span>
+                <span className="sg-only-d">
+                  Each token gets a % real and the reasons behind it: how far the price slips, how old the pool is, who
+                  holds the supply.
+                </span>
+                <span className="sg-only-m">
+                  A % real for each token and the reasons behind it: how far the price slips, how old the pool is, who
+                  holds the supply.
+                </span>
               </>
             }
-            bullets={["A % real for every token", "Reasons from live quotes and CoinGecko pool data", "The exit door: how much sells before the price slips"]}
+            bullets={[
+              "A % real for every token",
+              "Reasons from live quotes and CoinGecko pool data",
+              "The exit door: how much sells before the price slips",
+            ]}
             card={<TokenCard />}
           />
           <Chapter
@@ -234,8 +277,13 @@ export function SeaChapters() {
             title="See what comes back, before you buy."
             body={
               <>
-                <span className="sg-only-d">Pick a token and an amount. We quote the buy and the sale straight back, so you see what you would keep if the price stays the same.</span>
-                <span className="sg-only-m">Pick a token and an amount. We quote the buy and the sale straight back, if the price stays the same.</span>
+                <span className="sg-only-d">
+                  Pick a token and an amount. We quote the buy and the sale straight back, so you see what you would
+                  keep if the price stays the same.
+                </span>
+                <span className="sg-only-m">
+                  Pick a token and an amount. We quote the buy and the sale straight back, if the price stays the same.
+                </span>
               </>
             }
             bullets={["Four sizes side by side", "Both legs quoted live by Jupiter", "Any token, held or not"]}
@@ -247,17 +295,33 @@ export function SeaChapters() {
             title="A nudge when buyers leave."
             body={
               <>
-                <span className="sg-only-d">Watch a wallet and get a push when a token stops finding buyers, its pool drops by half, or your % real falls under your line.</span>
-                <span className="sg-only-m">Get a push when a token stops finding buyers, its pool drops by half, or your % real falls under your line.</span>
+                <span className="sg-only-d">
+                  Watch a wallet and get a push when a token stops finding buyers, its pool drops by half, or your %
+                  real falls under your line.
+                </span>
+                <span className="sg-only-m">
+                  Get a push when a token stops finding buyers, its pool drops by half, or your % real falls under your
+                  line.
+                </span>
               </>
             }
-            bullets={["Push alerts from the web app, no app store", "Quiet hours keep your nights quiet", "Each alert says what changed, in plain words"]}
+            bullets={[
+              "Push alerts from the web app, no app store",
+              "Quiet hours keep your nights quiet",
+              "Each alert says what changed, in plain words",
+            ]}
             card={<WatchCard alert={alert.text} />}
           />
         </div>
         <p className="sg-src sg-feat-src">
-          <span className="sg-only-d">Example data. Delia page: 17 quotes, 3 Dec 2026, 15:48 UTC. Check: $100 of Delia, 3 Dec 2026, 17:54 UTC. Alert text uses the app’s wording with the example basket ({alertAt}). </span>
-          <span className="sg-only-m">Example data. Delia page: 17 quotes, 3 Dec 2026, 15:48 UTC. Check: $100 of Delia, 3 Dec 2026, 17:54 UTC. Alerts use the app’s wording with the example basket ({alertAt}). </span>
+          <span className="sg-only-d">
+            Example data. Delia page: 17 quotes, 3 Dec 2026, 15:48 UTC. Check: $100 of Delia, 3 Dec 2026, 17:54 UTC.
+            Alert text uses the app’s wording with the example basket ({alertAt}).{" "}
+          </span>
+          <span className="sg-only-m">
+            Example data. Delia page: 17 quotes, 3 Dec 2026, 15:48 UTC. Check: $100 of Delia, 3 Dec 2026, 17:54 UTC.
+            Alerts use the app’s wording with the example basket ({alertAt}).{" "}
+          </span>
           <Credit quotesLabel="Quotes: Jupiter" />
         </p>
       </div>

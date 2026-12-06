@@ -7,8 +7,18 @@ import { NOT_AVAILABLE } from "@/contracts/client";
 /** The minus sign used everywhere numbers are shown (U+2212, not a hyphen). */
 export const MINUS = "−";
 
-const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const usd2 = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const usd0 = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
 const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 const minus = (s: string) => s.replace("-", MINUS);
@@ -33,7 +43,11 @@ export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------------------------------------------------------------- money that adds up on screen
 
-const cents2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+const cents2 = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
 
 /** Whole cents of a dollar amount, rounded exactly as formatUsd prints it (to the nearest cent, a half away from 0). */
 export function toCents(n: number): number {
@@ -59,7 +73,8 @@ export function centsAddingUpTo(values: number[], targetCents: number): number[]
 }
 
 /** A figure as shown, from its whole cents; one that is not 0 but comes to 0 cents keeps printing "<$0.01". */
-const shownFrom = (exact: number, cents: number) => (cents !== 0 || exact === 0 ? cents / 100 : Math.sign(exact) * 0.001);
+const shownFrom = (exact: number, cents: number) =>
+  cents !== 0 || exact === 0 ? cents / 100 : Math.sign(exact) * 0.001;
 
 /**
  * "On screen − If sold now" as shown: the difference of the two figures as they print (each rounded once), so the
@@ -71,7 +86,13 @@ export function shownGap(onScreen: number | null, ifSoldNow: number | null): num
 }
 
 type Usd = { value: number | null };
-export type MoneyShown = { onScreen: number | null; ifSoldNow: number | null; gap: number | null; priceSlips: number | null; noBuyers: number | null };
+export type MoneyShown = {
+  onScreen: number | null;
+  ifSoldNow: number | null;
+  gap: number | null;
+  priceSlips: number | null;
+  noBuyers: number | null;
+};
 
 /**
  * A wallet's money as every screen shows it (the wallet summary and its gap rows, the landing's hero, app window and
@@ -81,7 +102,11 @@ export type MoneyShown = { onScreen: number | null; ifSoldNow: number | null; ga
  *  - Price slips and No buyers share that gap by largest remainder (centsAddingUpTo).
  * Every figure is within a cent of its exact value; unknown stays null ("Not available").
  */
-export function moneyShown(t: { onScreenUsd: Usd; ifSoldNowUsd: Usd; gap: { totalUsd: Usd; priceSlipsUsd: Usd; noBuyersUsd: Usd } }): MoneyShown {
+export function moneyShown(t: {
+  onScreenUsd: Usd;
+  ifSoldNowUsd: Usd;
+  gap: { totalUsd: Usd; priceSlipsUsd: Usd; noBuyersUsd: Usd };
+}): MoneyShown {
   const on = t.onScreenUsd.value;
   const sold = t.ifSoldNowUsd.value;
   const gap = t.gap.totalUsd.value;
@@ -94,7 +119,13 @@ export function moneyShown(t: { onScreenUsd: Usd; ifSoldNowUsd: Usd; gap: { tota
     return { onScreen: once(on), ifSoldNow: once(sold), gap: gapShown, priceSlips: once(slips), noBuyers: once(none) };
   }
   const [s, n] = centsAddingUpTo([slips, none], toCents(gapShown));
-  return { onScreen: once(on), ifSoldNow: once(sold), gap: gapShown, priceSlips: shownFrom(slips, s!), noBuyers: shownFrom(none, n!) };
+  return {
+    onScreen: once(on),
+    ifSoldNow: once(sold),
+    gap: gapShown,
+    priceSlips: shownFrom(slips, s!),
+    noBuyers: shownFrom(none, n!),
+  };
 }
 
 /** "$945": whole dollars, for exit doors and axis labels. */

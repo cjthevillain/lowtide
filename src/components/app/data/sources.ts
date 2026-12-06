@@ -60,16 +60,35 @@ export const USED_FOR = {
     exampleRpc: [TOKEN_DETAILS, "Network fee"],
   },
   token: {
-    coingecko: ["Price and 24 h change", "Pools on the sell route", "Pool fee, size, age, volume", "Holders", "Top 10 share", "Creator share", TOP_500],
+    coingecko: [
+      "Price and 24 h change",
+      "Pools on the sell route",
+      "Pool fee, size, age, volume",
+      "Holders",
+      "Top 10 share",
+      "Creator share",
+      TOP_500,
+    ],
     jupiter: ["Sell quote for the whole amount", "Sell route", "Exit door test sales"],
     solana_rpc: ["Balance", TOKEN_DETAILS, "Network fee"],
     exampleRpc: [TOKEN_DETAILS, "Network fee"],
   },
   checkBefore: {
-    coingecko: ["Trading now on Solana", "New pools on Solana", "Pool size, age, 24 h volume", "Token name, price and pools, once you paste one"],
+    coingecko: [
+      "Trading now on Solana",
+      "New pools on Solana",
+      "Pool size, age, 24 h volume",
+      "Token name, price and pools, once you paste one",
+    ],
   },
   checkAfter: {
-    coingecko: ["Token name, price and 24 h change", "Pools (first 20, 3 largest shown)", "Liquidity and 24 h volume", TOP_500, "Trending and New lists"],
+    coingecko: [
+      "Token name, price and 24 h change",
+      "Pools (first 20, 3 largest shown)",
+      "Liquidity and 24 h volume",
+      TOP_500,
+      "Trending and New lists",
+    ],
     jupiter: ["Buy quote", "Sell-back quote", "Routes"],
     solana_rpc: ["Token program", "Transfer fee"],
   },
@@ -96,7 +115,12 @@ const ttlOf = (f: Freshness | undefined, source: ExternalSource) => f?.targetTtl
 function payloadRows(
   freshness: Record<ExternalSource, Freshness>,
   health: SourceHealth[],
-  used: { coingecko: readonly string[]; jupiter: readonly string[]; solana_rpc: readonly string[]; exampleRpc: readonly string[] },
+  used: {
+    coingecko: readonly string[];
+    jupiter: readonly string[];
+    solana_rpc: readonly string[];
+    exampleRpc: readonly string[];
+  },
   example: boolean,
 ): SourceRow[] {
   return ORDER.map((source) => ({
@@ -119,11 +143,19 @@ function listsReadAt(lists: MarketLists): string {
 export function sourcesModel(input: SourcesInput): SourcesModel {
   if (input.screen === "wallet") {
     const r = input.report;
-    return { at: r.snapshotAt, example: r.example, rows: payloadRows(r.freshness, r.sourceHealth, USED_FOR.wallet, r.example !== null) };
+    return {
+      at: r.snapshotAt,
+      example: r.example,
+      rows: payloadRows(r.freshness, r.sourceHealth, USED_FOR.wallet, r.example !== null),
+    };
   }
   if (input.screen === "token") {
     const d = input.detail;
-    return { at: d.snapshotAt, example: d.example, rows: payloadRows(d.freshness, d.sourceHealth, USED_FOR.token, d.example !== null) };
+    return {
+      at: d.snapshotAt,
+      example: d.example,
+      rows: payloadRows(d.freshness, d.sourceHealth, USED_FOR.token, d.example !== null),
+    };
   }
   // Check: CoinGecko from the token info once a token is picked (else the market lists), the token program and
   // transfer fee from the token info, and Jupiter from the round trip. A source with nothing read says what it is for.
@@ -203,7 +235,9 @@ export function sourceMeta(row: SourceRow, now: number): string {
     : row.readAt
       ? `Read ${formatAgo(row.readAt, now)}`
       : "Nothing read yet";
-  return [read, `refresh target ${row.ttlSec}s`, h?.rateLimited ? "rate limited" : null, row.note].filter(Boolean).join(" · ");
+  return [read, `refresh target ${row.ttlSec}s`, h?.rateLimited ? "rate limited" : null, row.note]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** The phone form of "Used here for": lower case (an acronym keeps its capitals), joined, with a full stop. */

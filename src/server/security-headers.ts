@@ -19,10 +19,14 @@
  * CoinGecko and Jupiter are called by the server only.
  */
 
-const PUBLIC_RPC = ['https://api.mainnet-beta.solana.com', 'wss://api.mainnet-beta.solana.com'];
+const PUBLIC_RPC = ["https://api.mainnet-beta.solana.com", "wss://api.mainnet-beta.solana.com"];
 /** Mobile Wallet Adapter talks to the wallet app on the same phone over a local WebSocket with a random port. */
-const MOBILE_WALLET_ADAPTER = 'ws://localhost:*';
-const LOGO_HOSTS = ['https://assets.geckoterminal.com', 'https://coin-images.coingecko.com', 'https://assets.coingecko.com'];
+const MOBILE_WALLET_ADAPTER = "ws://localhost:*";
+const LOGO_HOSTS = [
+  "https://assets.geckoterminal.com",
+  "https://coin-images.coingecko.com",
+  "https://assets.coingecko.com",
+];
 const INLINE = "'unsafe-inline'"; // copy-check: not-copy (a CSP keyword)
 
 function rpcOrigins(env: NodeJS.ProcessEnv): string[] {
@@ -31,8 +35,8 @@ function rpcOrigins(env: NodeJS.ProcessEnv): string[] {
     if (!raw) continue;
     try {
       const u = new URL(raw);
-      if (u.protocol !== 'https:' && u.protocol !== 'http:') continue;
-      out.push(u.origin, `${u.protocol === 'https:' ? 'wss' : 'ws'}://${u.host}`);
+      if (u.protocol !== "https:" && u.protocol !== "http:") continue;
+      out.push(u.origin, `${u.protocol === "https:" ? "wss" : "ws"}://${u.host}`);
     } catch {
       /* ignore a malformed value */
     }
@@ -50,36 +54,44 @@ export function contentSecurityPolicy(env: NodeJS.ProcessEnv = process.env, nonc
     "default-src 'self'",
     scripts,
     `style-src 'self' ${INLINE}`,
-    `img-src 'self' data: blob: ${LOGO_HOSTS.join(' ')}`,
+    `img-src 'self' data: blob: ${LOGO_HOSTS.join(" ")}`,
     "font-src 'self' data:",
-    `connect-src ${[...new Set(connect)].join(' ')}`,
+    `connect-src ${[...new Set(connect)].join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
     "manifest-src 'self'",
     "worker-src 'self'",
-  ].join('; ');
+  ].join("; ");
 }
 
-export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), accelerometer=(), gyroscope=(), magnetometer=()';
+export const PERMISSIONS_POLICY =
+  "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), accelerometer=(), gyroscope=(), magnetometer=()";
 
 /** `nonce` is the one the router put on this response's inline scripts (the server entry makes one per request). */
-export function withSecurityHeaders(request: Request, res: Response, env: NodeJS.ProcessEnv = process.env, nonce?: string): Response {
+export function withSecurityHeaders(
+  request: Request,
+  res: Response,
+  env: NodeJS.ProcessEnv = process.env,
+  nonce?: string,
+): Response {
   const set = (h: Headers) => {
     const put = (k: string, v: string) => {
       if (!h.has(k)) h.set(k, v);
     };
-    put('x-content-type-options', 'nosniff');
-    put('referrer-policy', 'strict-origin-when-cross-origin');
-    put('permissions-policy', PERMISSIONS_POLICY);
-    if ((h.get('content-type') ?? '').toLowerCase().startsWith('text/html')) {
-      put('content-security-policy', contentSecurityPolicy(env, nonce));
+    put("x-content-type-options", "nosniff");
+    put("referrer-policy", "strict-origin-when-cross-origin");
+    put("permissions-policy", PERMISSIONS_POLICY);
+    if ((h.get("content-type") ?? "").toLowerCase().startsWith("text/html")) {
+      put("content-security-policy", contentSecurityPolicy(env, nonce));
       // The nonce is for this response only: never kept by a shared cache (no-store stays as it is).
-      if (nonce && !/\bno-store\b/i.test(h.get('cache-control') ?? '')) h.set('cache-control', 'private, no-cache');
-      put('x-frame-options', 'DENY');
-      const https = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https' || new URL(request.url).protocol === 'https:';
-      if (https) put('strict-transport-security', 'max-age=15552000');
+      if (nonce && !/\bno-store\b/i.test(h.get("cache-control") ?? "")) h.set("cache-control", "private, no-cache");
+      put("x-frame-options", "DENY");
+      const https =
+        request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https" ||
+        new URL(request.url).protocol === "https:";
+      if (https) put("strict-transport-security", "max-age=15552000");
     }
   };
   try {

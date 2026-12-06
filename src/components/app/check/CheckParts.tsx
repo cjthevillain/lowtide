@@ -19,7 +19,17 @@ import {
 } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
-import { formatComesBackPct, formatLoss, formatPctChange, formatPrice, formatUsd, formatUsdCompact, formatUsdWhole, formatUtc, shortAddress } from "@/lib/format";
+import {
+  formatComesBackPct,
+  formatLoss,
+  formatPctChange,
+  formatPrice,
+  formatUsd,
+  formatUsdCompact,
+  formatUsdWhole,
+  formatUtc,
+  shortAddress,
+} from "@/lib/format";
 import { HeroValue } from "../ui/HeroValue";
 import { Sheet } from "../ui/Sheet";
 import { TokenLogo, buttonClass } from "../ui/primitives";
@@ -36,7 +46,12 @@ export type TokenChoice = {
 
 /** The choice for a token from its token info (a pasted address). */
 export function choiceFromInfo(info: TokenInfo): TokenChoice {
-  return { mint: info.token.mint, token: info.token, priceUsd: info.price.usd.value, change24hPct: info.price.change24hPct.value };
+  return {
+    mint: info.token.mint,
+    token: info.token,
+    priceUsd: info.price.usd.value,
+    change24hPct: info.price.change24hPct.value,
+  };
 }
 
 export function tokenChoices(report: WalletReport | null): TokenChoice[] {
@@ -59,14 +74,25 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
       aria-haspopup="dialog"
       data-testid="token-card"
     >
-      {t ? <TokenLogo token={t} size={40} /> : <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />}
+      {t ? (
+        <TokenLogo token={t} size={40} />
+      ) : (
+        <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />
+      )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-body font-medium text-fg-1">{t ? t.name : "Token"}</span>
         <span className="truncate text-callout text-fg-2">
           {t ? t.symbol : shortAddress(choice.mint)}
-          {choice.priceUsd !== null ? ` · ${formatPrice(choice.priceUsd)}` : t && choice.change24hPct !== undefined ? ` · Price ${NOT_AVAILABLE}` : ""}
+          {choice.priceUsd !== null
+            ? ` · ${formatPrice(choice.priceUsd)}`
+            : t && choice.change24hPct !== undefined
+              ? ` · Price ${NOT_AVAILABLE}`
+              : ""}
           {choice.change24hPct !== undefined && choice.change24hPct !== null ? (
-            <span className={choice.change24hPct >= 0 ? "text-up" : "text-down"}> {formatPctChange(choice.change24hPct)} in 24h</span>
+            <span className={choice.change24hPct >= 0 ? "text-up" : "text-down"}>
+              {" "}
+              {formatPctChange(choice.change24hPct)} in 24h
+            </span>
           ) : null}
         </span>
       </span>
@@ -184,7 +210,11 @@ export function MintForm({
       </div>
       {found && !error ? <FoundRow choice={found} tag={!busy} /> : null}
       {busy ? (
-        <p className="flex items-center gap-2 text-footnote leading-[18px] text-fg-2" role="status" data-testid="mint-checking">
+        <p
+          className="flex items-center gap-2 text-footnote leading-[18px] text-fg-2"
+          role="status"
+          data-testid="mint-checking"
+        >
           <svg width={14} height={14} viewBox="0 0 24 24" fill="none" aria-hidden className="lt-spinner shrink-0">
             <circle cx="12" cy="12" r="9" stroke="var(--color-hairline)" strokeWidth="3" />
             <path d="M21 12a9 9 0 0 0-9-9" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" />
@@ -224,7 +254,13 @@ export function TokenPickerSheet({
   known?: (mint: string) => TokenChoice | null;
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Pick a token" sub="Paste a token address, or pick one you hold." testId="token-picker">
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Pick a token"
+      sub="Paste a token address, or pick one you hold."
+      testId="token-picker"
+    >
       <MintForm onPick={(m) => onPick(m, "field")} checking={checking} known={known} />
       {choices.length ? (
         <ul className="-mx-2 flex max-h-[45dvh] flex-col overflow-y-auto">
@@ -236,7 +272,9 @@ export function TokenPickerSheet({
                 className="flex min-h-14 w-full items-center gap-3 rounded-tile px-2 text-left hover:bg-surface-3"
               >
                 {c.token ? <TokenLogo token={c.token} size={32} /> : null}
-                <span className="min-w-0 flex-1 truncate text-callout font-medium text-fg-1">{c.token?.name ?? shortAddress(c.mint)}</span>
+                <span className="min-w-0 flex-1 truncate text-callout font-medium text-fg-1">
+                  {c.token?.name ?? shortAddress(c.mint)}
+                </span>
                 <span className="text-callout text-fg-2">{c.token?.symbol}</span>
               </button>
             </li>
@@ -299,7 +337,11 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
     ["24h volume", usdOrNot(info.pools.volume24hUsd.value)],
   ];
   return (
-    <section aria-labelledby="ti-h" className="flex flex-col gap-3 rounded-card bg-surface-1 p-4 lg:bg-surface-2" data-testid="token-info">
+    <section
+      aria-labelledby="ti-h"
+      className="flex flex-col gap-3 rounded-card bg-surface-1 p-4 lg:bg-surface-2"
+      data-testid="token-info"
+    >
       <h2 id="ti-h" className="text-callout font-medium text-fg-1">
         About this token
       </h2>
@@ -307,19 +349,27 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
         {stats.map(([k, v]) => (
           <div key={k} className="flex min-w-0 flex-col gap-1 rounded-tile bg-surface-2 px-3 py-2 lg:bg-surface-3">
             <dt className="text-footnote text-fg-2">{k}</dt>
-            <dd className={v === NOT_AVAILABLE ? "text-footnote text-fg-2" : "text-body font-semibold text-fg-1"}>{v}</dd>
+            <dd className={v === NOT_AVAILABLE ? "text-footnote text-fg-2" : "text-body font-semibold text-fg-1"}>
+              {v}
+            </dd>
           </div>
         ))}
       </dl>
       {info.pools.top.length ? (
         <details className="group" data-testid="top-pools">
           <summary className="flex min-h-chip cursor-pointer list-none items-center justify-between gap-3 text-callout text-fg-2 hover:text-fg-1 [&::-webkit-details-marker]:hidden">
-            <span>{info.pools.top.length === 1 ? "The largest pool" : `The ${info.pools.top.length} largest pools`}</span>
+            <span>
+              {info.pools.top.length === 1 ? "The largest pool" : `The ${info.pools.top.length} largest pools`}
+            </span>
             <Icon name="down" size={18} className="shrink-0 transition-transform group-open:rotate-180" />
           </summary>
           <ul>
             {info.pools.top.map((p) => (
-              <li key={p.address} className="flex min-h-11 items-center justify-between gap-3 border-t border-hairline py-2" data-idle={p.idle || undefined}>
+              <li
+                key={p.address}
+                className="flex min-h-11 items-center justify-between gap-3 border-t border-hairline py-2"
+                data-idle={p.idle || undefined}
+              >
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-callout font-medium text-fg-1">{p.name}</span>
                   {p.idle ? (
@@ -333,7 +383,9 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
                   ) : null}
                 </span>
                 <span className="shrink-0 text-right text-callout text-fg-1" data-testid="pool-figure">
-                  {p.idle ? idleFigure(p.reserveUsd.value, info.pools.totalReserveUsd.value) : usdOrNot(p.reserveUsd.value)}
+                  {p.idle
+                    ? idleFigure(p.reserveUsd.value, info.pools.totalReserveUsd.value)
+                    : usdOrNot(p.reserveUsd.value)}
                 </span>
               </li>
             ))}
@@ -347,7 +399,10 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
       {info.reasons.length ? (
         <ul data-testid="token-info-reasons">
           {info.reasons.map((r, i) => (
-            <li key={`${r.code}-${i}`} className={`flex min-h-11 items-center gap-3 py-2 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}>
+            <li
+              key={`${r.code}-${i}`}
+              className={`flex min-h-11 items-center gap-3 py-2 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}
+            >
               <span aria-hidden className={`size-2 shrink-0 rounded-pill ${DOT[r.tone]}`} />
               {r.text}
             </li>
@@ -362,7 +417,11 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
 /** The token info while it loads: the shape of the card, nothing that looks like a number. */
 export function TokenInfoSkeleton() {
   return (
-    <div className="flex flex-col gap-3 rounded-card bg-surface-1 p-4 lg:bg-surface-2" aria-busy="true" data-testid="token-info-loading">
+    <div
+      className="flex flex-col gap-3 rounded-card bg-surface-1 p-4 lg:bg-surface-2"
+      aria-busy="true"
+      data-testid="token-info-loading"
+    >
       <p className="sr-only" role="status">
         Getting the token’s price and pools
       </p>
@@ -487,7 +546,13 @@ export function AmountStep({
         </div>
       )}
       <div className="flex flex-col gap-3">
-        <button type="button" onClick={onReview} disabled={!valid || busy} className={buttonClass("primary", "control", "w-full")} data-testid="review">
+        <button
+          type="button"
+          onClick={onReview}
+          disabled={!valid || busy}
+          className={buttonClass("primary", "control", "w-full")}
+          data-testid="review"
+        >
           Review
         </button>
         <p className="text-center text-footnote text-fg-2">Quotes only. Nothing is bought or signed here.</p>
@@ -499,7 +564,8 @@ export function AmountStep({
 // ---------------------------------------------------------------- result
 
 /** The colour of what comes back: the same mapping wherever a check result is shown (result, Recently checked). */
-export const backToneOf = (p: number | null) => (p === null ? "text-fg-2" : p >= SELLS_IN_FULL_LINE ? "text-up" : p > 0 ? "text-warn" : "text-down");
+export const backToneOf = (p: number | null) =>
+  p === null ? "text-fg-2" : p >= SELLS_IN_FULL_LINE ? "text-up" : p > 0 ? "text-warn" : "text-down";
 const backTone = (row: RoundTripRow) => backToneOf(row.comesBackPct.value);
 const pctText = (v: number | null) => (v === null ? NOT_AVAILABLE : formatComesBackPct(v));
 
@@ -516,7 +582,9 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <HeroValue value={back} countKey={`check:${check.token.mint}:${row.putInUsd}`} />
           <p className="text-callout text-fg-2 lg:text-right">
-            {lost !== null ? <span className={`font-medium ${lost >= 0 ? "text-down" : "text-up"}`}>{formatLoss(lost)}</span> : null}
+            {lost !== null ? (
+              <span className={`font-medium ${lost >= 0 ? "text-down" : "text-up"}`}>{formatLoss(lost)}</span>
+            ) : null}
             {lost !== null ? " · " : null}
             {pctText(row.comesBackPct.value)} comes back
           </p>
@@ -548,11 +616,18 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
                 className={`h-14 lg:h-11 lg:border-b lg:border-hairline lg:last:border-b-0 ${on ? "bg-surface-2" : ""}`}
                 aria-current={on ? "true" : undefined}
               >
-                <th scope="row" className={`rounded-l-tile pl-6 text-left lg:pl-3 ${on ? "font-semibold text-fg-1" : "font-regular text-fg-2"}`}>
+                <th
+                  scope="row"
+                  className={`rounded-l-tile pl-6 text-left lg:pl-3 ${on ? "font-semibold text-fg-1" : "font-regular text-fg-2"}`}
+                >
                   {formatUsdWhole(r.putInUsd)}
                 </th>
-                <td className="text-right font-semibold text-fg-1">{r.backOutUsd.value === null ? NOT_AVAILABLE : formatUsd(r.backOutUsd.value)}</td>
-                <td className={`rounded-r-tile pr-6 text-right lg:pr-3 ${backTone(r)} ${on ? "font-semibold" : ""}`}>{pctText(r.comesBackPct.value)}</td>
+                <td className="text-right font-semibold text-fg-1">
+                  {r.backOutUsd.value === null ? NOT_AVAILABLE : formatUsd(r.backOutUsd.value)}
+                </td>
+                <td className={`rounded-r-tile pr-6 text-right lg:pr-3 ${backTone(r)} ${on ? "font-semibold" : ""}`}>
+                  {pctText(r.comesBackPct.value)}
+                </td>
               </tr>
             );
           })}
@@ -570,7 +645,8 @@ function RowNote({ row }: { row: RoundTripRow }) {
   if (notTradable(row.buy) || notTradable(row.sell)) text = NOT_TRADABLE_WORDS.row;
   else if (row.buy.kind === "no_route") text = "No route to buy this token right now.";
   else if (row.sell.kind === "no_route") text = "You could buy it, but no route sells it back right now.";
-  else if (row.buy.kind === "error" || row.sell.kind === "error") text = "A quote failed just now, so this is not known. This is not the same as no buyers.";
+  else if (row.buy.kind === "error" || row.sell.kind === "error")
+    text = "A quote failed just now, so this is not known. This is not the same as no buyers.";
   if (!text) return null;
   return (
     <p className="flex items-start gap-2 text-callout text-fg-2" data-testid="row-note">

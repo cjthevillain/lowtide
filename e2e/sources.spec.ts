@@ -4,10 +4,10 @@
  * first, then freshness), its read time against its refresh target, any problem line with Retry, and what the screen
  * used it for. Every /api answer is a route mock with TEST DATA (sources-data.ts, built on app-data.ts).
  */
-import type { Locator, Page } from '@playwright/test';
-import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { exampleReport, tokenDetail } from './app-data';
-import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from './app-mock';
+import type { Locator, Page } from "@playwright/test";
+import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
+import { exampleReport, tokenDetail } from "./app-data";
+import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from "./app-mock";
 import {
   degradedReport,
   downReport,
@@ -22,61 +22,100 @@ import {
   recentReport,
   slowReport,
   troubledExample,
-} from './sources-data';
-import { EXAMPLE_LABEL } from '../src/engine/example-basket';
+} from "./sources-data";
+import { EXAMPLE_LABEL } from "../src/engine/example-basket";
 
-type Source = 'coingecko' | 'jupiter' | 'solana_rpc';
+type Source = "coingecko" | "jupiter" | "solana_rpc";
 
-const DELIA = exampleReport().holdings.find((h) => h.token.symbol === 'DELIA')!.token.mint;
-const sheetOf = (page: Page) => page.getByRole('dialog', { name: 'Where this data came from' });
+const DELIA = exampleReport().holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
+const sheetOf = (page: Page) => page.getByRole("dialog", { name: "Where this data came from" });
 const tile = (page: Page, source: Source) => sheetOf(page).getByTestId(`source-${source}`);
-const labelButton = (page: Page) => page.getByRole('button', { name: /^Where this data came from\./ }).locator('visible=true').first();
-const sourcesLink = (page: Page) => page.getByRole('button', { name: 'Sources', exact: true }).locator('visible=true').first();
+const labelButton = (page: Page) =>
+  page
+    .getByRole("button", { name: /^Where this data came from\./ })
+    .locator("visible=true")
+    .first();
+const sourcesLink = (page: Page) =>
+  page.getByRole("button", { name: "Sources", exact: true }).locator("visible=true").first();
 const isPhone = (page: Page) => page.viewportSize()!.width < 1024;
 
 /** The words of "Used here for", exactly. */
 const USED = {
   wallet: {
-    coingecko: ['Token prices', '24 h change', 'Pool sizes', '24 h volume', 'Top pool', 'USDC price', 'Top 500 coins (lookalike check)'],
-    jupiter: ['Sell quotes for each whole bag', 'Sell routes', 'Exit door test sales'],
-    solana_rpc: ['Balances', 'Token accounts', 'Token details (decimals, transfer-fee settings)', 'Network fee'],
+    coingecko: [
+      "Token prices",
+      "24 h change",
+      "Pool sizes",
+      "24 h volume",
+      "Top pool",
+      "USDC price",
+      "Top 500 coins (lookalike check)",
+    ],
+    jupiter: ["Sell quotes for each whole bag", "Sell routes", "Exit door test sales"],
+    solana_rpc: ["Balances", "Token accounts", "Token details (decimals, transfer-fee settings)", "Network fee"],
   },
-  exampleRpc: ['Token details (decimals, transfer-fee settings)', 'Network fee'],
+  exampleRpc: ["Token details (decimals, transfer-fee settings)", "Network fee"],
   token: {
-    coingecko: ['Price and 24 h change', 'Pools on the sell route', 'Pool fee, size, age, volume', 'Holders', 'Top 10 share', 'Creator share', 'Top 500 coins (lookalike check)'],
-    jupiter: ['Sell quote for the whole amount', 'Sell route', 'Exit door test sales'],
-    solana_rpc: ['Balance', 'Token details (decimals, transfer-fee settings)', 'Network fee'],
+    coingecko: [
+      "Price and 24 h change",
+      "Pools on the sell route",
+      "Pool fee, size, age, volume",
+      "Holders",
+      "Top 10 share",
+      "Creator share",
+      "Top 500 coins (lookalike check)",
+    ],
+    jupiter: ["Sell quote for the whole amount", "Sell route", "Exit door test sales"],
+    solana_rpc: ["Balance", "Token details (decimals, transfer-fee settings)", "Network fee"],
   },
-  checkBefore: ['Trading now on Solana', 'New pools on Solana', 'Pool size, age, 24 h volume', 'Token name, price and pools, once you paste one'],
+  checkBefore: [
+    "Trading now on Solana",
+    "New pools on Solana",
+    "Pool size, age, 24 h volume",
+    "Token name, price and pools, once you paste one",
+  ],
   checkAfter: {
-    coingecko: ['Token name, price and 24 h change', 'Pools (first 20, 3 largest shown)', 'Liquidity and 24 h volume', 'Top 500 coins (lookalike check)', 'Trending and New lists'],
-    jupiter: ['Buy quote', 'Sell-back quote', 'Routes'],
-    solana_rpc: ['Token program', 'Transfer fee'],
+    coingecko: [
+      "Token name, price and 24 h change",
+      "Pools (first 20, 3 largest shown)",
+      "Liquidity and 24 h volume",
+      "Top 500 coins (lookalike check)",
+      "Trending and New lists",
+    ],
+    jupiter: ["Buy quote", "Sell-back quote", "Routes"],
+    solana_rpc: ["Token program", "Transfer fee"],
   },
 } as const;
 
-const sentence = (items: readonly string[]) => `Used here for: ${items.map((t) => (/^[A-Z]{2}/.test(t) ? t : t[0]!.toLowerCase() + t.slice(1))).join(', ')}.`;
+const sentence = (items: readonly string[]) =>
+  `Used here for: ${items.map((t) => (/^[A-Z]{2}/.test(t) ? t : t[0]!.toLowerCase() + t.slice(1))).join(", ")}.`;
 
 /** The tile's "Used here for": chips from 1024 px, one sentence below. */
 async function expectUsed(page: Page, t: Locator, items: readonly string[]) {
   if (isPhone(page)) {
-    await expect(t.getByTestId('source-sentence')).toBeVisible();
-    await expect(t.getByTestId('source-sentence')).toHaveText(sentence(items));
-    await expect(t.getByTestId('source-chips')).toBeHidden();
+    await expect(t.getByTestId("source-sentence")).toBeVisible();
+    await expect(t.getByTestId("source-sentence")).toHaveText(sentence(items));
+    await expect(t.getByTestId("source-chips")).toBeHidden();
   } else {
-    const chips = t.getByTestId('source-chips');
+    const chips = t.getByTestId("source-chips");
     await expect(chips).toBeVisible();
-    await expect(chips.locator(':scope > span')).toHaveText(['Used here for', ...items]);
-    await expect(t.getByTestId('source-sentence')).toBeHidden();
+    await expect(chips.locator(":scope > span")).toHaveText(["Used here for", ...items]);
+    await expect(t.getByTestId("source-sentence")).toBeHidden();
   }
 }
 
-async function expectTile(page: Page, source: Source, pill: string, meta: string | RegExp, opts: { problem?: string | RegExp | null; used?: readonly string[] } = {}) {
+async function expectTile(
+  page: Page,
+  source: Source,
+  pill: string,
+  meta: string | RegExp,
+  opts: { problem?: string | RegExp | null; used?: readonly string[] } = {},
+) {
   const t = tile(page, source);
-  await expect(t.getByTestId('source-pill')).toHaveText(pill);
-  await expect(t.getByTestId('source-meta')).toHaveText(meta);
-  if (opts.problem) await expect(t.getByTestId('source-problem')).toContainText(opts.problem);
-  else await expect(t.getByTestId('source-problem')).toHaveCount(0);
+  await expect(t.getByTestId("source-pill")).toHaveText(pill);
+  await expect(t.getByTestId("source-meta")).toHaveText(meta);
+  if (opts.problem) await expect(t.getByTestId("source-problem")).toContainText(opts.problem);
+  else await expect(t.getByTestId("source-problem")).toHaveCount(0);
   if (opts.used) await expectUsed(page, t, opts.used);
   else await expect(t.locator('[data-testid="source-chips"], [data-testid="source-sentence"]')).toHaveCount(0);
 }
@@ -84,7 +123,7 @@ async function expectTile(page: Page, source: Source, pill: string, meta: string
 async function openWallet(page: Page, address: string, payload: unknown) {
   await mockWallet(page, address, payload);
   await page.goto(`/w/${address}`);
-  await expect(page.getByTestId('hero-value').locator('visible=true').first()).toBeVisible();
+  await expect(page.getByTestId("hero-value").locator("visible=true").first()).toBeVisible();
 }
 
 async function openFromLink(page: Page) {
@@ -92,58 +131,64 @@ async function openFromLink(page: Page) {
   await expect(sheetOf(page)).toBeVisible();
 }
 
-test.describe('ways in', () => {
-  test('wallet: the freshness label is a button that opens the sheet; Esc closes it and focus comes back', async ({ page, errors }) => {
+test.describe("ways in", () => {
+  test("wallet: the freshness label is a button that opens the sheet; Esc closes it and focus comes back", async ({
+    page,
+    errors,
+  }) => {
     await page.addInitScript(() => {
       const w = window as unknown as { __cls: number };
       w.__cls = 0;
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) w.__cls += e.value;
-      }).observe({ type: 'layout-shift', buffered: true });
+        for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+          if (!e.hadRecentInput) w.__cls += e.value;
+      }).observe({ type: "layout-shift", buffered: true });
     });
     // The hero's count-up is the page's own entrance; with it still, nothing on the page may move from here on.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await openWallet(page, TEST_WALLET, liveReport());
     await page.waitForTimeout(300);
     await page.evaluate(() => ((window as unknown as { __cls: number }).__cls = 0));
     const label = labelButton(page);
     await expect(label).toHaveAccessibleName(/^Where this data came from\. Live, updated \d+s ago\.$/);
-    await expect(label).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(label).toHaveAttribute("aria-haspopup", "dialog");
     await expect(label).toContainText(/^Live · updated \d+s ago$/);
     // Only the label: the wrapper stays one 16 px line, and the padding is taken back so the text keeps its place.
-    const fresh = page.getByTestId('freshness').locator('visible=true').first();
+    const fresh = page.getByTestId("freshness").locator("visible=true").first();
     expect(Math.round((await fresh.boundingBox())!.height)).toBe(16);
-    const [btn, dot] = [(await label.boundingBox())!, (await label.locator('span').first().boundingBox())!];
+    const [btn, dot] = [(await label.boundingBox())!, (await label.locator("span").first().boundingBox())!];
     expect(Math.round(dot.x - btn.x)).toBe(10);
     expect(Math.round(btn.height)).toBe(44);
     if (!isPhone(page)) {
-      const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+      const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
       expect(Math.round(dot.x - (title.x + title.width))).toBe(16);
     }
 
     await label.click();
     const sheet = sheetOf(page);
     await expect(sheet).toBeVisible();
-    await expect(sheet).toHaveAttribute('data-testid', 'sources');
-    await expect(sheet.getByText('What fed this screen, and how fresh it is.')).toBeVisible();
-    await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['CoinGecko API', 'Jupiter', 'Solana RPC']);
-    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveAttribute("data-testid", "sources");
+    await expect(sheet.getByText("What fed this screen, and how fresh it is.")).toBeVisible();
+    await expect(sheet.getByRole("heading", { level: 3 })).toHaveText(["CoinGecko API", "Jupiter", "Solana RPC"]);
+    await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(label).toBeFocused();
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBe(0);
     expect(errors).toEqual([]);
   });
 
-  test('wallet: the Sources link in the credit opens it; the backdrop closes it and focus comes back', async ({ page }) => {
+  test("wallet: the Sources link in the credit opens it; the backdrop closes it and focus comes back", async ({
+    page,
+  }) => {
     await openWallet(page, TEST_WALLET, liveReport());
-    const credit = page.getByTestId('attribution').locator('visible=true').last();
-    await expect(credit).toContainText('Powered by CoinGecko API · Sell quotes: Jupiter · Sources');
+    const credit = page.getByTestId("attribution").locator("visible=true").last();
+    await expect(credit).toContainText("Powered by CoinGecko API · Sell quotes: Jupiter · Sources");
     // Whole 16 px lines (desktop: the credit and the quote window; phones break it between its parts): the 44 px hit
     // area does not grow its line.
     expect(Math.round((await credit.boundingBox())!.height) % 16).toBe(0);
     if (!isPhone(page)) expect(Math.round((await credit.boundingBox())!.height)).toBe(32);
-    const link = credit.getByRole('button', { name: 'Sources' });
-    await expect(link).toHaveAttribute('aria-haspopup', 'dialog');
+    const link = credit.getByRole("button", { name: "Sources" });
+    await expect(link).toHaveAttribute("aria-haspopup", "dialog");
     expect(Math.round((await link.boundingBox())!.height)).toBe(44);
     await link.click();
     await expect(sheetOf(page)).toBeVisible();
@@ -152,77 +197,93 @@ test.describe('ways in', () => {
     await expect(link).toBeFocused();
   });
 
-  test('Getting fresh quotes is not a button; Recorded … is', async ({ page }) => {
+  test("Getting fresh quotes is not a button; Recorded … is", async ({ page }) => {
     let calls = 0;
     await page.route(new RegExp(`/api/wallet/${TEST_WALLET}(\\?.*)?$`), async (route) => {
       calls += 1;
       if (calls > 1) await new Promise((r) => setTimeout(r, 1500));
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(calls > 1 ? liveReport() : recentReport()) });
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(calls > 1 ? liveReport() : recentReport()),
+      });
     });
     await page.goto(`/w/${TEST_WALLET}`);
-    const fresh = page.getByTestId('freshness').locator('visible=true').first();
-    await fresh.getByRole('button', { name: 'Refresh' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Getting fresh quotes' }).locator('visible=true').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Where this data came from/ }).locator('visible=true')).toHaveCount(0);
+    const fresh = page.getByTestId("freshness").locator("visible=true").first();
+    await fresh.getByRole("button", { name: "Refresh" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Getting fresh quotes" }).locator("visible=true").first(),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Where this data came from/ }).locator("visible=true")).toHaveCount(
+      0,
+    );
     await expect(labelButton(page)).toHaveAccessibleName(/^Where this data came from\. Live, updated \d+s ago\.$/);
 
     // The recorded example: the label says when it was recorded, and opens the sheet too.
-    await openWallet(page, 'example-basket', exampleReport());
-    await expect(labelButton(page)).toHaveAccessibleName(/^Where this data came from\. Recorded \d+ Dec 2026, \d\d:\d\d UTC\.$/);
+    await openWallet(page, "example-basket", exampleReport());
+    await expect(labelButton(page)).toHaveAccessibleName(
+      /^Where this data came from\. Recorded \d+ Dec 2026, \d\d:\d\d UTC\.$/,
+    );
     await labelButton(page).click();
-    await expect(sheetOf(page).getByTestId('sources-example')).toContainText('Example');
-    await expect(sheetOf(page).getByTestId('sources-example')).toContainText(exampleReport().example!.label);
+    await expect(sheetOf(page).getByTestId("sources-example")).toContainText("Example");
+    await expect(sheetOf(page).getByTestId("sources-example")).toContainText(exampleReport().example!.label);
     // Nothing newer to fetch for a recording: the banner says how old it is, with no Refresh.
-    await expect(sheetOf(page).getByTestId('sources-stale')).toBeVisible();
-    await expect(sheetOf(page).getByTestId('sources-stale').getByRole('button')).toHaveCount(0);
+    await expect(sheetOf(page).getByTestId("sources-stale")).toBeVisible();
+    await expect(sheetOf(page).getByTestId("sources-stale").getByRole("button")).toHaveCount(0);
   });
 
-  test('token page: the Sources link (and the label from 1024 px) open the token sheet', async ({ page }) => {
+  test("token page: the Sources link (and the label from 1024 px) open the token sheet", async ({ page }) => {
     const r = liveReport();
     await mockWallet(page, TEST_WALLET, r);
-    await mockToken(page, DELIA, tokenDetail(r, 'DELIA'));
+    await mockToken(page, DELIA, tokenDetail(r, "DELIA"));
     await page.goto(`/w/${TEST_WALLET}/t/${DELIA}`);
-    await expect(page.getByTestId('token-view')).toBeVisible();
-    const credit = page.getByTestId('token-view').getByTestId('attribution');
-    await expect(credit).toContainText('Powered by CoinGecko API · Sell quotes: Jupiter · Sources');
-    await credit.getByRole('button', { name: 'Sources' }).click();
+    await expect(page.getByTestId("token-view")).toBeVisible();
+    const credit = page.getByTestId("token-view").getByTestId("attribution");
+    await expect(credit).toContainText("Powered by CoinGecko API · Sell quotes: Jupiter · Sources");
+    await credit.getByRole("button", { name: "Sources" }).click();
     await expect(sheetOf(page)).toBeVisible();
-    await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.token.jupiter });
-    await page.keyboard.press('Escape');
-    await expect(credit.getByRole('button', { name: 'Sources' })).toBeFocused();
+    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.token.jupiter });
+    await page.keyboard.press("Escape");
+    await expect(credit.getByRole("button", { name: "Sources" })).toBeFocused();
     if (!isPhone(page)) {
       await labelButton(page).click();
       await expect(sheetOf(page)).toBeVisible();
-      await expectTile(page, 'coingecko', 'Live', /^Read \d+s ago · refresh target 60s$/, { used: USED.token.coingecko });
+      await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
+        used: USED.token.coingecko,
+      });
       await page.mouse.click(4, 4);
       await expect(sheetOf(page)).toBeHidden();
       await expect(labelButton(page)).toBeFocused();
     }
   });
 
-  test('Check: the Sources link in the header, before and after a check', async ({ page }) => {
+  test("Check: the Sources link in the header, before and after a check", async ({ page }) => {
     await mockMarketLists(page, liveLists());
-    await page.goto('/check');
-    await expect(page.getByTestId('ask-card')).toBeVisible();
+    await page.goto("/check");
+    await expect(page.getByTestId("ask-card")).toBeVisible();
     const link = sourcesLink(page);
     if (isPhone(page)) {
-      await expect(page.getByTestId('attribution').locator('visible=true').first()).toContainText('Powered by CoinGecko API · Buy and sell quotes: Jupiter · Sources');
+      await expect(page.getByTestId("attribution").locator("visible=true").first()).toContainText(
+        "Powered by CoinGecko API · Buy and sell quotes: Jupiter · Sources",
+      );
     } else {
-      const credit = page.getByTestId('attribution').locator('visible=true').first();
-      await expect(credit).toContainText('Powered by CoinGecko API · SourcesBuy and sell quotes: Jupiter');
-      await expect(credit.locator('span.block')).toHaveText('Buy and sell quotes: Jupiter');
+      const credit = page.getByTestId("attribution").locator("visible=true").first();
+      await expect(credit).toContainText("Powered by CoinGecko API · SourcesBuy and sell quotes: Jupiter");
+      await expect(credit.locator("span.block")).toHaveText("Buy and sell quotes: Jupiter");
     }
     await link.click();
     await expect(sheetOf(page)).toBeVisible();
-    await page.keyboard.press('Escape');
+    await page.keyboard.press("Escape");
     await expect(sheetOf(page)).toBeHidden();
     await expect(link).toBeFocused();
 
     await mockTokenInfo(page, DELIA, liveInfo());
     await mockCheck(page, liveRoundTrip());
     await page.goto(`/check?mint=${DELIA}&usd=500`);
-    await expect(page.getByTestId('round-trip')).toBeVisible();
-    await expect(page.getByTestId('attribution').locator('visible=true').first()).toContainText('Powered by CoinGecko API · Sources');
+    await expect(page.getByTestId("round-trip")).toBeVisible();
+    await expect(page.getByTestId("attribution").locator("visible=true").first()).toContainText(
+      "Powered by CoinGecko API · Sources",
+    );
     await openFromLink(page);
     await page.mouse.click(4, 4);
     await expect(sheetOf(page)).toBeHidden();
@@ -230,261 +291,327 @@ test.describe('ways in', () => {
   });
 });
 
-test.describe('every state', () => {
-  test('live: every source Live, with its read time, refresh target and uses', async ({ page }) => {
+test.describe("every state", () => {
+  test("live: every source Live, with its read time, refresh target and uses", async ({ page }) => {
     await openWallet(page, TEST_WALLET, liveReport());
     await openFromLink(page);
-    await expectTile(page, 'coingecko', 'Live', /^Read \d+s ago · refresh target 60s$/, { used: USED.wallet.coingecko });
-    await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
-    await expectTile(page, 'solana_rpc', 'Live', /^Read \d+s ago · refresh target 30s$/, { used: USED.wallet.solana_rpc });
-    await expect(sheetOf(page).getByTestId('sources-stale')).toHaveCount(0);
-    await expect(sheetOf(page).getByTestId('sources-example')).toHaveCount(0);
+    await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
+      used: USED.wallet.coingecko,
+    });
+    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "solana_rpc", "Live", /^Read \d+s ago · refresh target 30s$/, {
+      used: USED.wallet.solana_rpc,
+    });
+    await expect(sheetOf(page).getByTestId("sources-stale")).toHaveCount(0);
+    await expect(sheetOf(page).getByTestId("sources-example")).toHaveCount(0);
   });
 
-  test('recent: past its target, Jupiter says Recent in the label’s amber', async ({ page }) => {
+  test("recent: past its target, Jupiter says Recent in the label’s amber", async ({ page }) => {
     await openWallet(page, TEST_WALLET, recentReport());
     await labelButton(page).click();
-    await expectTile(page, 'jupiter', 'Recent', /^Read 4\ds ago · refresh target 20s$/, { used: USED.wallet.jupiter });
-    await expect(tile(page, 'jupiter').getByTestId('source-pill')).toHaveClass(/bg-warn-tint/);
-    await expectTile(page, 'coingecko', 'Live', /^Read \d+s ago · refresh target 60s$/, { used: USED.wallet.coingecko });
-    await expect(sheetOf(page).getByTestId('sources-stale')).toHaveCount(0);
+    await expectTile(page, "jupiter", "Recent", /^Read 4\ds ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expect(tile(page, "jupiter").getByTestId("source-pill")).toHaveClass(/bg-warn-tint/);
+    await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
+      used: USED.wallet.coingecko,
+    });
+    await expect(sheetOf(page).getByTestId("sources-stale")).toHaveCount(0);
   });
 
-  test('ages tick, and a pill changes as it crosses its target', async ({ page }) => {
+  test("ages tick, and a pill changes as it crosses its target", async ({ page }) => {
     await openWallet(page, TEST_WALLET, readAgo(liveReport(), { jupiter: 16 }));
     await openFromLink(page);
-    const pill = tile(page, 'jupiter').getByTestId('source-pill');
-    await expect(pill).toHaveText('Live');
+    const pill = tile(page, "jupiter").getByTestId("source-pill");
+    await expect(pill).toHaveText("Live");
     await expect(pill).toHaveClass(/bg-up-tint/);
-    await expect(pill).toHaveText('Recent', { timeout: 15_000 });
-    await expect(tile(page, 'jupiter').getByTestId('source-meta')).toHaveText(/^Read (2\d|3\d)s ago · refresh target 20s$/);
+    await expect(pill).toHaveText("Recent", { timeout: 15_000 });
+    await expect(tile(page, "jupiter").getByTestId("source-meta")).toHaveText(
+      /^Read (2\d|3\d)s ago · refresh target 20s$/,
+    );
   });
 
-  test('out of date: the banner, and its Refresh is the label’s', async ({ page }) => {
+  test("out of date: the banner, and its Refresh is the label’s", async ({ page }) => {
     const urls = await mockWalletSequence(page, TEST_WALLET, [outOfDateReport(), liveReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(labelButton(page)).toHaveAccessibleName(/^Where this data came from\. Updated 10 min ago\.$/);
     await labelButton(page).click();
-    const banner = sheetOf(page).getByTestId('sources-stale');
-    await expect(banner).toContainText('These numbers are from 10 min ago.');
-    for (const [s, ttl] of [['coingecko', 60], ['jupiter', 20], ['solana_rpc', 30]] as const) await expectTile(page, s, 'Out of date', `Read 10 min ago · refresh target ${ttl}s`, { used: USED.wallet[s] });
+    const banner = sheetOf(page).getByTestId("sources-stale");
+    await expect(banner).toContainText("These numbers are from 10 min ago.");
+    for (const [s, ttl] of [
+      ["coingecko", 60],
+      ["jupiter", 20],
+      ["solana_rpc", 30],
+    ] as const)
+      await expectTile(page, s, "Out of date", `Read 10 min ago · refresh target ${ttl}s`, { used: USED.wallet[s] });
     const before = urls.length;
-    await banner.getByRole('button', { name: 'Refresh' }).click();
+    await banner.getByRole("button", { name: "Refresh" }).click();
     await expect.poll(() => urls.length).toBeGreaterThan(before);
     await expect(banner).toHaveCount(0);
-    await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
   });
 
-  test('slow, rate limited, showing a cached value: the problem line and Retry', async ({ page }) => {
+  test("slow, rate limited, showing a cached value: the problem line and Retry", async ({ page }) => {
     const urls = await mockWalletSequence(page, TEST_WALLET, [slowReport(), liveReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
     await openFromLink(page);
-    await expectTile(page, 'coingecko', 'Slow right now', 'Read 2 min ago · refresh target 60s · rate limited', {
-      problem: 'Prices are slow right now · showing the last value from 2 min ago',
+    await expectTile(page, "coingecko", "Slow right now", "Read 2 min ago · refresh target 60s · rate limited", {
+      problem: "Prices are slow right now · showing the last value from 2 min ago",
       used: USED.wallet.coingecko,
     });
-    await expect(tile(page, 'coingecko').getByTestId('source-pill')).toHaveClass(/bg-warn-tint/);
-    await expect(tile(page, 'coingecko').getByTestId('source-problem')).toHaveClass(/bg-warn-tint/);
-    await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expect(tile(page, "coingecko").getByTestId("source-pill")).toHaveClass(/bg-warn-tint/);
+    await expect(tile(page, "coingecko").getByTestId("source-problem")).toHaveClass(/bg-warn-tint/);
+    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
     const before = urls.length;
-    await tile(page, 'coingecko').getByRole('button', { name: /^Retry/ }).click();
+    await tile(page, "coingecko")
+      .getByRole("button", { name: /^Retry/ })
+      .click();
     await expect.poll(() => urls.length).toBeGreaterThan(before);
-    await expectTile(page, 'coingecko', 'Live', /^Read \d+s ago · refresh target 60s$/, { used: USED.wallet.coingecko });
+    await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
+      used: USED.wallet.coingecko,
+    });
   });
 
-  test('partly down: the down tint and the server’s line', async ({ page }) => {
+  test("partly down: the down tint and the server’s line", async ({ page }) => {
     await openWallet(page, TEST_WALLET, degradedReport());
     await openFromLink(page);
-    await expectTile(page, 'jupiter', 'Partly down', /^Read \d+s ago · refresh target 20s$/, { problem: 'Some sell quotes failed just now', used: USED.wallet.jupiter });
-    await expect(tile(page, 'jupiter').getByTestId('source-pill')).toHaveClass(/bg-down-tint/);
-    await expect(tile(page, 'jupiter').getByTestId('source-problem')).toHaveClass(/bg-down-tint/);
-    await expect(tile(page, 'jupiter').getByRole('button', { name: /^Retry/ })).toBeVisible();
+    await expectTile(page, "jupiter", "Partly down", /^Read \d+s ago · refresh target 20s$/, {
+      problem: "Some sell quotes failed just now",
+      used: USED.wallet.jupiter,
+    });
+    await expect(tile(page, "jupiter").getByTestId("source-pill")).toHaveClass(/bg-down-tint/);
+    await expect(tile(page, "jupiter").getByTestId("source-problem")).toHaveClass(/bg-down-tint/);
+    await expect(tile(page, "jupiter").getByRole("button", { name: /^Retry/ })).toBeVisible();
   });
 
-  test('down: the last quote’s age, the problem line and Retry', async ({ page }) => {
+  test("down: the last quote’s age, the problem line and Retry", async ({ page }) => {
     const urls = await mockWalletSequence(page, TEST_WALLET, [downReport(), liveReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
     await openFromLink(page);
-    await expectTile(page, 'jupiter', 'Down right now', /^Last quote (6\d|7\d)s ago · refresh target 20s$/, {
+    await expectTile(page, "jupiter", "Down right now", /^Last quote (6\d|7\d)s ago · refresh target 20s$/, {
       problem: /^Sell quotes are down right now · showing the last value from (6\d|7\d)s ago/,
       used: USED.wallet.jupiter,
     });
-    await expect(tile(page, 'jupiter').getByTestId('source-pill')).toHaveClass(/bg-down-tint/);
+    await expect(tile(page, "jupiter").getByTestId("source-pill")).toHaveClass(/bg-down-tint/);
     const before = urls.length;
-    await tile(page, 'jupiter').getByRole('button', { name: /^Retry/ }).click();
+    await tile(page, "jupiter")
+      .getByRole("button", { name: /^Retry/ })
+      .click();
     await expect.poll(() => urls.length).toBeGreaterThan(before);
-    await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
   });
 
   for (const [keyStatus, line] of [
-    ['missing', "No API key is set, so prices can't load."],
-    ['rejected', "CoinGecko didn't accept the API key, so prices can't load."],
+    ["missing", "No API key is set, so prices can't load."],
+    ["rejected", "CoinGecko didn't accept the API key, so prices can't load."],
   ] as const) {
     test(`the CoinGecko key ${keyStatus}: Down right now and why, with no Retry`, async ({ page }) => {
       await mockMarketLists(page, keyProblemLists(keyStatus));
-      await page.goto('/check');
-      await expect(page.getByTestId('ask-card')).toBeVisible();
+      await page.goto("/check");
+      await expect(page.getByTestId("ask-card")).toBeVisible();
       await openFromLink(page);
-      const t = tile(page, 'coingecko');
-      await expect(t.getByTestId('source-pill')).toHaveText('Down right now');
-      await expect(t.getByTestId('source-problem')).toHaveText(line);
-      await expect(t.getByRole('button', { name: /^Retry/ })).toHaveCount(0);
+      const t = tile(page, "coingecko");
+      await expect(t.getByTestId("source-pill")).toHaveText("Down right now");
+      await expect(t.getByTestId("source-problem")).toHaveText(line);
+      await expect(t.getByRole("button", { name: /^Retry/ })).toHaveCount(0);
       await expectNoSeriousA11y(page);
     });
   }
 
-  test('example basket: the Example note, and Solana RPC read live with no balances', async ({ page }) => {
-    await openWallet(page, 'example-basket', liveExample());
+  test("example basket: the Example note, and Solana RPC read live with no balances", async ({ page }) => {
+    await openWallet(page, "example-basket", liveExample());
     await labelButton(page).click();
-    const note = sheetOf(page).getByTestId('sources-example');
+    const note = sheetOf(page).getByTestId("sources-example");
     await expect(note).toHaveText(`Example${EXAMPLE_LABEL}`);
-    await expectTile(page, 'coingecko', 'Live', /^Read \d+s ago · refresh target 60s$/, { used: USED.wallet.coingecko });
-    await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
-    await expectTile(page, 'solana_rpc', 'Live', /^Read \d+s ago · refresh target 30s · amounts are fixed examples, so no balances were read$/, { used: USED.exampleRpc });
+    await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
+      used: USED.wallet.coingecko,
+    });
+    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(
+      page,
+      "solana_rpc",
+      "Live",
+      /^Read \d+s ago · refresh target 30s · amounts are fixed examples, so no balances were read$/,
+      { used: USED.exampleRpc },
+    );
   });
 
-  test('token page: the token’s own sources, out of date, and Refresh asks again', async ({ page }) => {
+  test("token page: the token’s own sources, out of date, and Refresh asks again", async ({ page }) => {
     const r = outOfDateReport();
     await mockWallet(page, TEST_WALLET, r);
     let tokenCalls = 0;
-    page.on('request', (q) => {
+    page.on("request", (q) => {
       if (q.url().includes(`/api/token/${DELIA}`)) tokenCalls += 1;
     });
-    await mockToken(page, DELIA, tokenDetail(r, 'DELIA'));
+    await mockToken(page, DELIA, tokenDetail(r, "DELIA"));
     await page.goto(`/w/${TEST_WALLET}/t/${DELIA}`);
-    await expect(page.getByTestId('token-view')).toBeVisible();
-    await page.getByTestId('token-view').getByRole('button', { name: 'Sources' }).click();
-    await expect(sheetOf(page).getByTestId('sources-stale')).toContainText('These numbers are from 10 min ago.');
-    for (const s of ['coingecko', 'jupiter', 'solana_rpc'] as const) await expectTile(page, s, 'Out of date', /^Read 10 min ago · refresh target \d+s$/, { used: USED.token[s] });
+    await expect(page.getByTestId("token-view")).toBeVisible();
+    await page.getByTestId("token-view").getByRole("button", { name: "Sources" }).click();
+    await expect(sheetOf(page).getByTestId("sources-stale")).toContainText("These numbers are from 10 min ago.");
+    for (const s of ["coingecko", "jupiter", "solana_rpc"] as const)
+      await expectTile(page, s, "Out of date", /^Read 10 min ago · refresh target \d+s$/, { used: USED.token[s] });
     const before = tokenCalls;
-    await sheetOf(page).getByTestId('sources-stale').getByRole('button', { name: 'Refresh' }).click();
+    await sheetOf(page).getByTestId("sources-stale").getByRole("button", { name: "Refresh" }).click();
     await expect.poll(() => tokenCalls).toBeGreaterThan(before);
   });
 
-  test('token page, example basket: no Balance', async ({ page }) => {
+  test("token page, example basket: no Balance", async ({ page }) => {
     const r = liveExample();
-    await mockWallet(page, 'example-basket', r);
-    await mockToken(page, DELIA, tokenDetail(r, 'DELIA'));
+    await mockWallet(page, "example-basket", r);
+    await mockToken(page, DELIA, tokenDetail(r, "DELIA"));
     await page.goto(`/w/example-basket/t/${DELIA}`);
-    await expect(page.getByTestId('token-view')).toBeVisible();
-    await page.getByTestId('token-view').getByRole('button', { name: 'Sources' }).click();
-    await expectTile(page, 'solana_rpc', 'Live', /^Read \d+s ago · refresh target 30s · amounts are fixed examples, so no balances were read$/, {
-      used: ['Token details (decimals, transfer-fee settings)', 'Network fee'],
-    });
+    await expect(page.getByTestId("token-view")).toBeVisible();
+    await page.getByTestId("token-view").getByRole("button", { name: "Sources" }).click();
+    await expectTile(
+      page,
+      "solana_rpc",
+      "Live",
+      /^Read \d+s ago · refresh target 30s · amounts are fixed examples, so no balances were read$/,
+      {
+        used: ["Token details (decimals, transfer-fee settings)", "Network fee"],
+      },
+    );
   });
 
-  test('Check before a check: CoinGecko’s lists; Jupiter and Solana RPC not used yet', async ({ page }) => {
+  test("Check before a check: CoinGecko’s lists; Jupiter and Solana RPC not used yet", async ({ page }) => {
     await mockMarketLists(page, liveLists());
-    await page.goto('/check');
-    await expect(page.getByTestId('ask-card')).toBeVisible();
+    await page.goto("/check");
+    await expect(page.getByTestId("ask-card")).toBeVisible();
     await openFromLink(page);
-    await expectTile(page, 'coingecko', 'Live', /^Read \d+s ago · refresh target 60s$/, { used: USED.checkBefore });
-    await expectTile(page, 'jupiter', 'Not used yet', 'Buy and sell quotes come when you check a token. The wallet list shows the last wallet check.');
-    await expectTile(page, 'solana_rpc', 'Not used yet', 'Reads the token program and any transfer fee when you paste a token.');
-    await expect(tile(page, 'jupiter').getByTestId('source-pill')).toHaveClass(/bg-surface-3/);
+    await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, { used: USED.checkBefore });
+    await expectTile(
+      page,
+      "jupiter",
+      "Not used yet",
+      "Buy and sell quotes come when you check a token. The wallet list shows the last wallet check.",
+    );
+    await expectTile(
+      page,
+      "solana_rpc",
+      "Not used yet",
+      "Reads the token program and any transfer fee when you paste a token.",
+    );
+    await expect(tile(page, "jupiter").getByTestId("source-pill")).toHaveClass(/bg-surface-3/);
   });
 
-  test('Check after a check: the token info and the round trip', async ({ page }) => {
+  test("Check after a check: the token info and the round trip", async ({ page }) => {
     await mockTokenInfo(page, DELIA, liveInfo());
     await mockCheck(page, liveRoundTrip());
     await page.goto(`/check?mint=${DELIA}&usd=500`);
-    await expect(page.getByTestId('round-trip')).toBeVisible();
+    await expect(page.getByTestId("round-trip")).toBeVisible();
     await openFromLink(page);
-    await expectTile(page, 'coingecko', 'Live', /^Read \d+s ago · refresh target 60s$/, { used: USED.checkAfter.coingecko });
-    await expectTile(page, 'jupiter', 'Live', /^Read \d+s ago · refresh target 20s$/, { used: USED.checkAfter.jupiter });
-    await expectTile(page, 'solana_rpc', 'Live', /^Read \d+s ago · refresh target 30s$/, { used: USED.checkAfter.solana_rpc });
+    await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
+      used: USED.checkAfter.coingecko,
+    });
+    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, {
+      used: USED.checkAfter.jupiter,
+    });
+    await expectTile(page, "solana_rpc", "Live", /^Read \d+s ago · refresh target 30s$/, {
+      used: USED.checkAfter.solana_rpc,
+    });
   });
 });
 
-test.describe('layout and access', () => {
-  test('from 1024 px the sheet is 560 wide; the share sheet stays 480', async ({ page }) => {
-    test.skip(isPhone(page), 'the centred panel is from 1024 px');
+test.describe("layout and access", () => {
+  test("from 1024 px the sheet is 560 wide; the share sheet stays 480", async ({ page }) => {
+    test.skip(isPhone(page), "the centred panel is from 1024 px");
     await openWallet(page, TEST_WALLET, liveReport());
     await openFromLink(page);
     // The panel's width once its opening animation (a small scale-up) has finished.
     const width = async (sheet: Locator) => {
-      const el = sheet.locator('.lt-sheet-panel');
+      const el = sheet.locator(".lt-sheet-panel");
       await el.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
       return Math.round((await el.boundingBox())!.width);
     };
     expect(await width(sheetOf(page))).toBe(560);
-    await page.keyboard.press('Escape');
+    await page.keyboard.press("Escape");
     await expect(sheetOf(page)).toBeHidden();
-    await page.getByRole('button', { name: /^Share \d+%$/ }).locator('visible=true').first().click();
-    const share = page.getByTestId('share-sheet');
+    await page
+      .getByRole("button", { name: /^Share \d+%$/ })
+      .locator("visible=true")
+      .first()
+      .click();
+    const share = page.getByTestId("share-sheet");
     await expect(share).toBeVisible();
     expect(await width(share)).toBe(480);
   });
 
-  test('Used here for: chips from 1024 px, one sentence below', async ({ page }) => {
-    test.skip(isPhone(page), 'desktop widths');
+  test("Used here for: chips from 1024 px, one sentence below", async ({ page }) => {
+    test.skip(isPhone(page), "desktop widths");
     await openWallet(page, TEST_WALLET, liveReport());
     await page.setViewportSize({ width: 1024, height: 900 });
     await openFromLink(page);
-    await expectUsed(page, tile(page, 'coingecko'), USED.wallet.coingecko);
-    await page.keyboard.press('Escape');
+    await expectUsed(page, tile(page, "coingecko"), USED.wallet.coingecko);
+    await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1023, height: 900 });
     await openFromLink(page);
-    await expectUsed(page, tile(page, 'coingecko'), USED.wallet.coingecko);
+    await expectUsed(page, tile(page, "coingecko"), USED.wallet.coingecko);
   });
 
-  test('the credit inside the sheet links to CoinGecko’s API page', async ({ page }) => {
+  test("the credit inside the sheet links to CoinGecko’s API page", async ({ page }) => {
     await openWallet(page, TEST_WALLET, liveReport());
     await openFromLink(page);
-    const foot = sheetOf(page).getByTestId('sources-foot');
-    await expect(foot.getByTestId('attribution')).toHaveText('Powered by CoinGecko API');
-    const link = foot.getByRole('link', { name: 'CoinGecko API' });
-    await expect(link).toHaveAttribute('href', 'https://www.coingecko.com/en/api');
-    await expect(link).toHaveAttribute('target', '_blank');
-    await expect(foot.getByRole('link', { name: 'How we calculate' })).toHaveAttribute('href', '/how');
+    const foot = sheetOf(page).getByTestId("sources-foot");
+    await expect(foot.getByTestId("attribution")).toHaveText("Powered by CoinGecko API");
+    const link = foot.getByRole("link", { name: "CoinGecko API" });
+    await expect(link).toHaveAttribute("href", "https://www.coingecko.com/en/api");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(foot.getByRole("link", { name: "How we calculate" })).toHaveAttribute("href", "/how");
   });
 
-  test('phone: the footer is one row at 390; at 320 each part stays on one line and the sheet scrolls inside', async ({ page }) => {
-    test.skip(!isPhone(page), 'phone');
-    await openWallet(page, 'example-basket', troubledExample());
+  test("phone: the footer is one row at 390; at 320 each part stays on one line and the sheet scrolls inside", async ({
+    page,
+  }) => {
+    test.skip(!isPhone(page), "phone");
+    await openWallet(page, "example-basket", troubledExample());
     await openFromLink(page);
     const sheet = sheetOf(page);
-    const panel = sheet.locator('.lt-sheet-panel');
-    const foot = sheet.getByTestId('sources-foot');
-    const parts = async () => ({ credit: (await foot.getByTestId('attribution').boundingBox())!, how: (await foot.getByRole('link', { name: 'How we calculate' }).boundingBox())! });
+    const panel = sheet.locator(".lt-sheet-panel");
+    const foot = sheet.getByTestId("sources-foot");
+    const parts = async () => ({
+      credit: (await foot.getByTestId("attribution").boundingBox())!,
+      how: (await foot.getByRole("link", { name: "How we calculate" }).boundingBox())!,
+    });
     await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     let { credit, how } = await parts();
-    expect(Math.round(credit.height), 'the credit is one line').toBe(16);
-    expect(Math.abs(credit.y + credit.height / 2 - (how.y + how.height / 2)), 'one row at 390').toBeLessThan(2);
-    await page.keyboard.press('Escape');
+    expect(Math.round(credit.height), "the credit is one line").toBe(16);
+    expect(Math.abs(credit.y + credit.height / 2 - (how.y + how.height / 2)), "one row at 390").toBeLessThan(2);
+    await page.keyboard.press("Escape");
 
     await page.setViewportSize({ width: 320, height: 568 });
     await openFromLink(page);
-    const sizes = await panel.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight, overflow: getComputedStyle(document.documentElement).overflow }));
-    expect(sizes.scroll, 'the sheet scrolls inside').toBeGreaterThan(sizes.client);
-    expect(sizes.overflow, 'the page behind does not').toBe('hidden');
+    const sizes = await panel.evaluate((el) => ({
+      scroll: el.scrollHeight,
+      client: el.clientHeight,
+      overflow: getComputedStyle(document.documentElement).overflow,
+    }));
+    expect(sizes.scroll, "the sheet scrolls inside").toBeGreaterThan(sizes.client);
+    expect(sizes.overflow, "the page behind does not").toBe("hidden");
     await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect(foot).toBeInViewport();
     ({ credit, how } = await parts());
     const box = (await panel.boundingBox())!;
-    expect(Math.round(credit.height), 'the credit is one line').toBe(16);
+    expect(Math.round(credit.height), "the credit is one line").toBe(16);
     expect(Math.round(how.height)).toBe(44);
-    expect(how.x + how.width, 'nothing runs out of the sheet').toBeLessThanOrEqual(box.x + box.width - 16);
+    expect(how.x + how.width, "nothing runs out of the sheet").toBeLessThanOrEqual(box.x + box.width - 16);
     expect(credit.x + credit.width).toBeLessThanOrEqual(box.x + box.width - 24);
-    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth), 'no sideways scroll').toBe(true);
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth), "no sideways scroll").toBe(true);
   });
 
-  for (const theme of ['dark', 'light'] as const) {
+  for (const theme of ["dark", "light"] as const) {
     test(`axe with the sheet open · ${theme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
-      await openWallet(page, 'example-basket', troubledExample());
+      await openWallet(page, "example-basket", troubledExample());
       await openFromLink(page);
-      await expect(tile(page, 'jupiter').getByTestId('source-problem')).toBeVisible();
+      await expect(tile(page, "jupiter").getByTestId("source-problem")).toBeVisible();
       await expectNoSeriousA11y(page);
-      await page.keyboard.press('Escape');
+      await page.keyboard.press("Escape");
       await openWallet(page, TEST_WALLET, outOfDateReport());
       await openFromLink(page);
-      await expect(sheetOf(page).getByTestId('sources-stale')).toBeVisible();
+      await expect(sheetOf(page).getByTestId("sources-stale")).toBeVisible();
       await expectNoSeriousA11y(page);
-      await page.keyboard.press('Escape');
+      await page.keyboard.press("Escape");
       await mockMarketLists(page, liveLists());
-      await page.goto('/check');
-      await expect(page.getByTestId('ask-card')).toBeVisible();
+      await page.goto("/check");
+      await expect(page.getByTestId("ask-card")).toBeVisible();
       await openFromLink(page);
       await expectNoSeriousA11y(page);
     });

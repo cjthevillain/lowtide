@@ -71,7 +71,12 @@ export function gapTone(s: StatusPill): Tone {
 }
 
 /** The sale kinds the merged row counts, in its words. Not tradable is No buyers already (its status). */
-const GROUP_KIND: Partial<Record<StatusPill, string>> = { sells_in_full: "sell in full", price_slips: "price slips", no_buyers: "no buyers", dead: "dead" };
+const GROUP_KIND: Partial<Record<StatusPill, string>> = {
+  sells_in_full: "sell in full",
+  price_slips: "price slips",
+  no_buyers: "no buyers",
+  dead: "dead",
+};
 /** The kinds where nothing sells: the merged row always counts these, unless one of them is the majority. */
 const NO_SALE: StatusPill[] = ["no_buyers", "dead"];
 
@@ -84,8 +89,10 @@ const NO_SALE: StatusPill[] = ["no_buyers", "dead"];
  */
 export function groupWords(tokens: Holding[]): { reason: string; tone: Tone } {
   const first = tokens[0]!.status;
-  if (tokens.every((h) => h.status === "sells_in_full")) return { reason: "Sell in full, small slips", tone: gapTone("sells_in_full") };
-  if (tokens.every((h) => statusWords(h.status) === statusWords(first))) return { reason: statusWords(first), tone: gapTone(first) };
+  if (tokens.every((h) => h.status === "sells_in_full"))
+    return { reason: "Sell in full, small slips", tone: gapTone("sells_in_full") };
+  if (tokens.every((h) => statusWords(h.status) === statusWords(first)))
+    return { reason: statusWords(first), tone: gapTone(first) };
   const counts = new Map<StatusPill, number>();
   for (const h of tokens) if (GROUP_KIND[h.status]) counts.set(h.status, (counts.get(h.status) ?? 0) + 1);
   const most = Math.max(0, ...counts.values());
@@ -94,7 +101,10 @@ export function groupWords(tokens: Holding[]): { reason: string; tone: Tone } {
   const others = NO_SALE.filter((status) => status !== majority && counts.get(status))
     .map((status) => ` · ${counts.get(status)} ${GROUP_KIND[status]}`)
     .join("");
-  return { reason: `${majority ? `Mostly ${GROUP_KIND[majority]}` : "Mixed"}${others}`, tone: majority ? gapTone(majority) : "neutral" };
+  return {
+    reason: `${majority ? `Mostly ${GROUP_KIND[majority]}` : "Mixed"}${others}`,
+    tone: majority ? gapTone(majority) : "neutral",
+  };
 }
 
 /** A row loses money, gains (sells above the screen price) or comes to $0.00. */
@@ -137,7 +147,8 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number;
   // gap is these rows' own sum, give or take float noise; were it not, the rows add up to their own sum.
   const summary = report.totals.gap.totalUsd.value;
   const shown = moneyShown(report.totals).gap;
-  const target = summary !== null && shown !== null && Math.abs(summary - exact) < 0.01 ? toCents(shown) : toCents(exact);
+  const target =
+    summary !== null && shown !== null && Math.abs(summary - exact) < 0.01 ? toCents(shown) : toCents(exact);
   const own = held.length <= GAP_OWN_ROWS + 1 ? held : held.slice(0, GAP_OWN_ROWS);
   const rest = held.slice(own.length);
   const groups: Holding[][] = [...own.map((h) => [h]), ...(rest.length ? [rest] : [])];
@@ -150,7 +161,9 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number;
   const top = Math.max(0, ...lost);
   const rows = groups.map((g, i): GapRow => {
     const merged = g.length > 1;
-    const { reason, tone } = merged ? groupWords(g) : { reason: statusWords(g[0]!.status), tone: gapTone(g[0]!.status) };
+    const { reason, tone } = merged
+      ? groupWords(g)
+      : { reason: statusWords(g[0]!.status), tone: gapTone(g[0]!.status) };
     return {
       key: merged ? "rest" : g[0]!.token.mint,
       tokens: g,
@@ -212,7 +225,11 @@ export function noRouteWords(h: Holding): string {
   let second: string | null = null;
   if (pool !== null && h.biggestPoolIdle) {
     const volume = h.biggestPoolVolume24hUsd?.value ?? null;
-    second = idlePoolWords("biggest", poolMoney(pool), volume !== null && volume >= IDLE_NOBODY_BELOW_USD ? formatUsd(volume) : null);
+    second = idlePoolWords(
+      "biggest",
+      poolMoney(pool),
+      volume !== null && volume >= IDLE_NOBODY_BELOW_USD ? formatUsd(volume) : null,
+    );
   } else if (pool !== null && !notTradable) {
     second = `Its biggest pool ${h.status === "dead" ? "holds" : "still holds"} ${poolMoney(pool)}.`;
   }
@@ -220,7 +237,8 @@ export function noRouteWords(h: Holding): string {
 }
 
 /** "A and B", "A". */
-const andNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
+const andNames = (names: string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
 
 /**
  * The 24h move of the tokens' on-screen value, from each row's 24h change (same amounts assumed). Only rows in the
@@ -255,17 +273,24 @@ function changeSentence(report: WalletReport): Sentence | null {
   if (!c) return null;
   const x = Math.abs(c.pct);
   if (x < 0.1 || Number(x.toFixed(1)) === 0) {
-    return { key: "change_24h", tone: "neutral", text: "At screen prices, the tokens you hold are about where they were 24 hours ago." };
+    return {
+      key: "change_24h",
+      tone: "neutral",
+      text: "At screen prices, the tokens you hold are about where they were 24 hours ago.",
+    };
   }
   const down = c.pct < 0;
   let text = `At screen prices, the tokens you hold are ${down ? "down" : "up"} ${x.toFixed(1)}% from 24 hours ago.`;
   // The one or two tokens that move it most (in the same direction), when together they make up at least half of it.
-  const same = c.parts.filter((p) => (down ? p.move < 0 : p.move > 0)).sort((a, b) => Math.abs(b.move) - Math.abs(a.move));
+  const same = c.parts
+    .filter((p) => (down ? p.move < 0 : p.move > 0))
+    .sort((a, b) => Math.abs(b.move) - Math.abs(a.move));
   const sameTotal = same.reduce((a, p) => a + Math.abs(p.move), 0);
   const named = same.slice(0, 2);
   if (named.length && sameTotal > 0) {
     const y = Math.floor((named.reduce((a, p) => a + Math.abs(p.move), 0) / sameTotal) * 100 + 1e-9);
-    if (y >= 50) text += ` ${andNames(named.map((p) => p.h.token.name))} ${named.length > 1 ? "make" : "makes"} up ${y}% of that ${down ? "drop" : "rise"}.`;
+    if (y >= 50)
+      text += ` ${andNames(named.map((p) => p.h.token.name))} ${named.length > 1 ? "make" : "makes"} up ${y}% of that ${down ? "drop" : "rise"}.`;
   }
   return { key: "change_24h", tone: down ? "warn" : "up", text };
 }
@@ -284,13 +309,23 @@ export function whatWeSee(report: WalletReport): Sentence[] {
       out.push({ key: "biggest_gap", tone: "down", text: noRouteWords(top) });
     } else {
       const pct = pctRealText(top);
-      if (pct) out.push({ key: "biggest_gap", tone: "warn", text: `${top.token.name} is ${first.sharePct}% of the gap. Selling all of it gets ${pct} of the screen price.` });
+      if (pct)
+        out.push({
+          key: "biggest_gap",
+          tone: "warn",
+          text: `${top.token.name} is ${first.sharePct}% of the gap. Selling all of it gets ${pct} of the screen price.`,
+        });
     }
   }
   const change = changeSentence(report);
   if (change) out.push(change);
   // The $1 test sale (the cross-check probe) of every other token in the totals.
-  const others = listRows(report).filter((h) => h.inTotals && h !== top && (h.crossCheck.kind === "agree" || h.crossCheck.kind === "screen_above" || h.crossCheck.kind === "quote_above"));
+  const others = listRows(report).filter(
+    (h) =>
+      h.inTotals &&
+      h !== top &&
+      (h.crossCheck.kind === "agree" || h.crossCheck.kind === "screen_above" || h.crossCheck.kind === "quote_above"),
+  );
   if (others.length) {
     const off = others
       .map((h) => ({ h, diff: "diffPct" in h.crossCheck ? h.crossCheck.diffPct : 0 }))
@@ -300,7 +335,11 @@ export function whatWeSee(report: WalletReport): Sentence[] {
     const probe = `$${CROSS_CHECK_PROBE_USD}`;
     out.push(
       Math.abs(most.diff) > 5
-        ? { key: "cross_check", tone: "warn", text: `A ${probe} test sale of ${most.h.token.name} lands ${n}% ${most.diff < 0 ? "under" : "above"} CoinGecko’s price.` }
+        ? {
+            key: "cross_check",
+            tone: "warn",
+            text: `A ${probe} test sale of ${most.h.token.name} lands ${n}% ${most.diff < 0 ? "under" : "above"} CoinGecko’s price.`,
+          }
         : {
             key: "cross_check",
             tone: "neutral",
@@ -313,7 +352,11 @@ export function whatWeSee(report: WalletReport): Sentence[] {
 
 // ---------------------------------------------------------------- holdings head
 
-export type CountPill = { status: "sells_in_full" | "price_slips" | "no_buyers" | "dead" | "lookalike"; n: number; text: string };
+export type CountPill = {
+  status: "sells_in_full" | "price_slips" | "no_buyers" | "dead" | "lookalike";
+  n: number;
+  text: string;
+};
 
 /** The count pills next to "Holdings": only statuses with at least one row. */
 export function countPills(report: WalletReport): CountPill[] {
@@ -324,7 +367,11 @@ export function countPills(report: WalletReport): CountPill[] {
     { status: "price_slips", n: n("price_slips"), text: `${n("price_slips")} price slips` },
     { status: "no_buyers", n: n("no_buyers"), text: `${n("no_buyers")} no buyers` },
     { status: "dead", n: n("dead"), text: `${n("dead")} dead` },
-    { status: "lookalike", n: n("lookalike"), text: `${n("lookalike")} ${n("lookalike") === 1 ? "lookalike" : "lookalikes"}` },
+    {
+      status: "lookalike",
+      n: n("lookalike"),
+      text: `${n("lookalike")} ${n("lookalike") === 1 ? "lookalike" : "lookalikes"}`,
+    },
   ];
   return pills.filter((p) => p.n > 0);
 }

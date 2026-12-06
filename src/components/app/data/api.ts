@@ -36,12 +36,16 @@ export async function requestJson<T>(
 ): Promise<Loaded<T>> {
   let res: Response;
   try {
-    res = await (opts.early ?? fetch(path, {
-      method: opts.method ?? "GET",
-      signal: opts.signal,
-      headers: opts.body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-    }));
+    res = await (opts.early ??
+      fetch(path, {
+        method: opts.method ?? "GET",
+        signal: opts.signal,
+        headers:
+          opts.body === undefined
+            ? { accept: "application/json" }
+            : { accept: "application/json", "content-type": "application/json" },
+        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      }));
     if (opts.signal?.aborted) throw opts.signal.reason;
   } catch (e) {
     if (opts.signal?.aborted) throw e;
@@ -55,7 +59,8 @@ export async function requestJson<T>(
     /* not JSON: handled below */
   }
   if (res.ok && opts.accept(body)) return { ok: true, data: body as T };
-  const error = isObject(body) && isObject(body.error) && typeof body.error.code === "string" ? (body.error as ApiError) : null;
+  const error =
+    isObject(body) && isObject(body.error) && typeof body.error.code === "string" ? (body.error as ApiError) : null;
   if (!res.ok && error) return { ok: false, error: { kind: "api", status: res.status, error } };
   return { ok: false, error: { kind: "bad_response", status: res.status } };
 }
@@ -112,12 +117,17 @@ export const api = {
    * for 30 s and starts a new one after that).
    */
   token: (mint: string, address: string, signal?: AbortSignal, snapshot?: string) =>
-    getJson<TokenDetail>(`/api/token/${enc(mint)}?address=${enc(address)}${snapshot ? `&snapshot=${enc(snapshot)}` : ""}`, "token_detail", signal),
+    getJson<TokenDetail>(
+      `/api/token/${enc(mint)}?address=${enc(address)}${snapshot ? `&snapshot=${enc(snapshot)}` : ""}`,
+      "token_detail",
+      signal,
+    ),
   /** GET /api/check?mint=&usd=: the round trip for Check before you buy. */
   check: (mint: string, usd: number, signal?: AbortSignal) =>
     getJson<RoundTripCheck>(`/api/check?mint=${enc(mint)}&usd=${enc(String(usd))}`, "round_trip_check", signal),
   /** GET /api/token-info/$mint: name, CoinGecko price and pool summary for a pasted token, before any quote. */
-  tokenInfo: (mint: string, signal?: AbortSignal) => getJson<TokenInfo>(`/api/token-info/${enc(mint)}`, "token_info", signal),
+  tokenInfo: (mint: string, signal?: AbortSignal) =>
+    getJson<TokenInfo>(`/api/token-info/${enc(mint)}`, "token_info", signal),
   /** GET /api/market-lists: CoinGecko's Solana trending and new pools for Check's starting screen (no quotes). */
   marketLists: (signal?: AbortSignal) => getJson<MarketLists>("/api/market-lists", "market_lists", signal),
 };

@@ -7,7 +7,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { SOURCE_NOUN, worstSource, type SourceHealth } from "@/contracts/client";
 
-type Ctx = { sources: SourceHealth[]; setSources: (s: SourceHealth[]) => void; onRetry: (() => void) | null; setOnRetry: (f: (() => void) | null) => void };
+type Ctx = {
+  sources: SourceHealth[];
+  setSources: (s: SourceHealth[]) => void;
+  onRetry: (() => void) | null;
+  setOnRetry: (f: (() => void) | null) => void;
+};
 const SourceHealthContext = createContext<Ctx | null>(null);
 
 export function SourceHealthProvider({ children }: { children: ReactNode }) {
@@ -50,14 +55,22 @@ export function SourceHealthBanner({ sources, onRetry }: { sources: SourceHealth
   const tone = worst.status === "slow" ? "bg-warn-tint text-warn" : "bg-down-tint text-down";
   const noun = SOURCE_NOUN[worst.source];
   return (
-    <div role="status" className={`flex min-h-chip items-center gap-3 rounded-tile px-4 py-3 text-callout ${tone}`} data-testid="source-health-banner">
+    <div
+      role="status"
+      className={`flex min-h-chip items-center gap-3 rounded-tile px-4 py-3 text-callout ${tone}`}
+      data-testid="source-health-banner"
+    >
       <span aria-hidden className="size-1.5 shrink-0 rounded-pill bg-current" />
       <p className="flex-1">
         {worst.message ?? `${noun} are having trouble right now`}
         {worst.showingCachedFrom ? <span> · showing the last value from {ago(worst.showingCachedFrom)}</span> : null}
       </p>
       {onRetry ? (
-        <button type="button" onClick={onRetry} className="min-h-chip shrink-0 rounded-pill px-3 font-medium text-fg-1 hover:bg-surface-3">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="min-h-chip shrink-0 rounded-pill px-3 font-medium text-fg-1 hover:bg-surface-3"
+        >
           Retry
         </button>
       ) : null}

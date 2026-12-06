@@ -12,7 +12,9 @@ import { useCallback, useState } from "react";
  * it lags behind the viewBox (reduced motion turns every change into a 0.01 ms transition, the drawing then sits
  * centred in a box of the old width) and it holds its parents open.
  */
-export function useMeasure<T extends HTMLElement>(fallback: number): [(el: T | null) => (() => void) | undefined, number] {
+export function useMeasure<T extends HTMLElement>(
+  fallback: number,
+): [(el: T | null) => (() => void) | undefined, number] {
   const [width, setWidth] = useState(fallback);
   const ref = useCallback((el: T | null) => {
     if (!el) return;
@@ -34,4 +36,8 @@ export function useMeasure<T extends HTMLElement>(fallback: number): [(el: T | n
  * scaled to fit, never moved or drawn past the box).
  */
 export const chartSvgBox = (width: number, height: number) =>
-  ({ viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "xMinYMin meet", style: { width: "100%", height } }) as const;
+  ({
+    viewBox: `0 0 ${width} ${height}`,
+    preserveAspectRatio: "xMinYMin meet",
+    style: { width: "100%", height },
+  }) as const;

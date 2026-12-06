@@ -16,7 +16,19 @@ import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine } from "./NoScript";
 import { wholePct } from "./pct";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "./research";
-import { ArcGauge, ArrowIcon, Cents, CheckIcon, Count, Kicker, PillIcon, SeaMark, SeaPill, money, pctRealWords } from "./SeaParts";
+import {
+  ArcGauge,
+  ArrowIcon,
+  Cents,
+  CheckIcon,
+  Count,
+  Kicker,
+  PillIcon,
+  SeaMark,
+  SeaPill,
+  money,
+  pctRealWords,
+} from "./SeaParts";
 import { settle, useArmed } from "./sea-motion";
 import { ShareCard, sharePct } from "./ShareCard";
 import { exitDoorRows, quotedAt, stepRows } from "./sea-view";
@@ -38,7 +50,16 @@ function RingSmall() {
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
       <circle cx="8" cy="8" r="6" fill="none" stroke="var(--n-track)" strokeWidth="2.5" />
-      <circle cx="8" cy="8" r="6" transform="rotate(-90 8 8)" fill="none" stroke="var(--t1)" strokeWidth="2.5" strokeDasharray="12.63 37.7" />
+      <circle
+        cx="8"
+        cy="8"
+        r="6"
+        transform="rotate(-90 8 8)"
+        fill="none"
+        stroke="var(--t1)"
+        strokeWidth="2.5"
+        strokeDasharray="12.63 37.7"
+      />
     </svg>
   );
 }
@@ -56,7 +77,8 @@ export function SeaResearch() {
             </h2>
           </div>
           <p className="sg-lead" data-ri="2">
-            Wallet apps multiply your tokens by the last price. We asked for a real sell quote on every token in 40 wallets, then added it all up.
+            Wallet apps multiply your tokens by the last price. We asked for a real sell quote on every token in 40
+            wallets, then added it all up.
           </p>
         </div>
         <div className="sg-rcard" data-testid="research" data-reveal="self">
@@ -120,7 +142,9 @@ export function SeaResearch() {
               <Count value={RESEARCH_COUNT.medianPctReal} format={(v) => `${v.toFixed(1)}%`} />
             </dt>
             <dd>
-              <span className="sg-only-d">real in the median wallet: what it would pay out, against what the screen said</span>
+              <span className="sg-only-d">
+                real in the median wallet: what it would pay out, against what the screen said
+              </span>
               <span className="sg-only-m">real in the median wallet</span>
             </dd>
           </div>
@@ -129,14 +153,19 @@ export function SeaResearch() {
               <Count value={RESEARCH_COUNT.gapUsd} format={(v) => `$${Math.round(v).toLocaleString("en-US")}`} />
             </dt>
             <dd>
-              <span className="sg-only-d">on screen across all {RESEARCH.walletsPriced} that would not have come back if sold</span>
-              <span className="sg-only-m">on screen across all {RESEARCH.walletsPriced} that would not come back if sold</span>
+              <span className="sg-only-d">
+                on screen across all {RESEARCH.walletsPriced} that would not have come back if sold
+              </span>
+              <span className="sg-only-m">
+                on screen across all {RESEARCH.walletsPriced} that would not come back if sold
+              </span>
             </dd>
           </div>
         </dl>
         <p className="sg-src">
           <span className="sg-only-d">
-            {RESEARCH.citation} of recent memecoin buyers, added together ({RESEARCH.walletsSampled} sampled, {RESEARCH.walletsPriced} held priced tokens) ·{" "}
+            {RESEARCH.citation} of recent memecoin buyers, added together ({RESEARCH.walletsSampled} sampled,{" "}
+            {RESEARCH.walletsPriced} held priced tokens) ·{" "}
           </span>
           <span className="sg-only-m">
             {RESEARCH.citation} of recent memecoin buyers ({RESEARCH.walletsSampled} sampled) ·{" "}
@@ -214,7 +243,13 @@ function StepGauge({ report }: { report: Live<WalletReport> }) {
       {/* stroke 5 in the 56 viewBox, as in the mock-up */}
       <ArcGauge pct={drawn} about={about} size={72} stroke={(5 * 72) / 56} className="sg-gauge-72" />
       <span className="sg-stepg-t">
-        <b>{report.state === "loading" ? <span className="sg-skel" style={{ width: 110 }} /> : <Cents usd={r?.totals.ifSoldNowUsd.value ?? null} />}</b>
+        <b>
+          {report.state === "loading" ? (
+            <span className="sg-skel" style={{ width: 110 }} />
+          ) : (
+            <Cents usd={r?.totals.ifSoldNowUsd.value ?? null} />
+          )}
+        </b>
         <span>if sold now · {report.state === "loading" ? "…" : pctRealWords(pct, about)}</span>
       </span>
     </div>
@@ -246,14 +281,36 @@ export function SeaHow() {
             Three steps. Nothing to sign.
           </h2>
           <p className="sg-lead" data-ri="2">
-            <span className="sg-only-d">No account and no app to install. Paste any Solana address, or connect a wallet to look at your own.</span>
-            <span className="sg-only-m">No account and no app to install. Paste any Solana address, or connect a wallet.</span>
+            <span className="sg-only-d">
+              No account and no app to install. Paste any Solana address, or connect a wallet to look at your own.
+            </span>
+            <span className="sg-only-m">
+              No account and no app to install. Paste any Solana address, or connect a wallet.
+            </span>
           </p>
         </div>
         <ol className="sg-steps" data-reveal="group">
-          <Step n="01" tint="1" art={<MiniAsk />} title="Paste any address" body="Read-only. We look at public balances. Nothing to sign and no account." />
-          <Step n="02" tint="2" art={<StepRows report={report} />} title="We ask for real sell quotes" body="Jupiter quotes your whole bag of each token. CoinGecko gives the screen price." />
-          <Step n="03" tint="3" art={<StepGauge report={report} />} title="See what’s really there" body="One number for the wallet, a % real for each token, and the reasons in plain English." />
+          <Step
+            n="01"
+            tint="1"
+            art={<MiniAsk />}
+            title="Paste any address"
+            body="Read-only. We look at public balances. Nothing to sign and no account."
+          />
+          <Step
+            n="02"
+            tint="2"
+            art={<StepRows report={report} />}
+            title="We ask for real sell quotes"
+            body="Jupiter quotes your whole bag of each token. CoinGecko gives the screen price."
+          />
+          <Step
+            n="03"
+            tint="3"
+            art={<StepGauge report={report} />}
+            title="See what’s really there"
+            body="One number for the wallet, a % real for each token, and the reasons in plain English."
+          />
         </ol>
         <SourceLine className="sg-src sg-src-c">Example basket, quoted {quotedWords(report)}</SourceLine>
       </div>
@@ -266,7 +323,15 @@ export function SeaHow() {
 function ExitDoorArt() {
   const { report } = useLive();
   if (report.state !== "ready") {
-    return <div className="sg-exit">{report.state === "loading" ? <span className="sg-skel" style={{ width: 160 }} /> : <span>{NOT_AVAILABLE}</span>}</div>;
+    return (
+      <div className="sg-exit">
+        {report.state === "loading" ? (
+          <span className="sg-skel" style={{ width: 160 }} />
+        ) : (
+          <span>{NOT_AVAILABLE}</span>
+        )}
+      </div>
+    );
   }
   return (
     <ul className="sg-exit">
@@ -282,7 +347,16 @@ function ExitDoorArt() {
 
 /** The list icons on tablet and phone, drawn as in the mock-up (20 px, stroke 1.6). */
 function Icon({ kind }: { kind: "door" | "look" | "trash" | "clock" | "home" | "desk" }) {
-  const p = { width: 20, height: 20, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, "aria-hidden": true };
+  const p = {
+    width: 20,
+    height: 20,
+    viewBox: "0 0 20 20",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.6,
+    strokeLinecap: "round" as const,
+    "aria-hidden": true,
+  };
   if (kind === "door")
     return (
       <svg {...p}>
@@ -320,8 +394,20 @@ function Icon({ kind }: { kind: "door" | "look" | "trash" | "clock" | "home" | "
   );
 }
 
-const MORE: { kind: Parameters<typeof Icon>[0]["kind"]; title: string; titleM?: string; body: string; bodyM?: string; art: () => ReactNode }[] = [
-  { kind: "door", title: "Exit door", body: "How much of each token you can sell before the price slips away.", art: () => <ExitDoorArt /> },
+const MORE: {
+  kind: Parameters<typeof Icon>[0]["kind"];
+  title: string;
+  titleM?: string;
+  body: string;
+  bodyM?: string;
+  art: () => ReactNode;
+}[] = [
+  {
+    kind: "door",
+    title: "Exit door",
+    body: "How much of each token you can sell before the price slips away.",
+    art: () => <ExitDoorArt />,
+  },
   {
     kind: "look",
     title: "Lookalikes flagged",
@@ -492,11 +578,19 @@ export function SeaShare() {
               Share the %, not the amounts.
             </h2>
             <p className="sg-lead" data-ri="2">
-              <span className="sg-only-d">Your card shows one number. The link opens a page where friends can check their own wallet.</span>
-              <span className="sg-only-m">One number on the card. No balances, no address. The link lets friends check their own wallet.</span>
+              <span className="sg-only-d">
+                Your card shows one number. The link opens a page where friends can check their own wallet.
+              </span>
+              <span className="sg-only-m">
+                One number on the card. No balances, no address. The link lets friends check their own wallet.
+              </span>
             </p>
             <ul className="sg-bullets sg-bullets-acc sg-only-d" data-ri="3">
-              {["No balances and no address on the card", "Wide for X, square for chats", "The link is a Solana Action (Blink) too"].map((t) => (
+              {[
+                "No balances and no address on the card",
+                "Wide for X, square for chats",
+                "The link is a Solana Action (Blink) too",
+              ].map((t) => (
                 <li key={t}>
                   <CheckIcon />
                   {t}
@@ -539,7 +633,8 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
   const loading = report.state === "loading";
   // The placeholders: 80 wide; below 390 the three money rows take 64, close to the loaded values, so the labels
   // wrap the same way loading and loaded.
-  const v = (node: ReactNode, money = false) => (loading ? <span className={`sg-skel sg-skel-dk sg-rc-sk${money ? " sg-rc-sk-m" : ""}`} /> : node);
+  const v = (node: ReactNode, money = false) =>
+    loading ? <span className={`sg-skel sg-skel-dk sg-rc-sk${money ? " sg-rc-sk-m" : ""}`} /> : node;
   const at = r ? quotedAt(r) : null;
   const p = t?.pctReal;
   const about = p && "priceLag" in p ? p.priceLag : false;
@@ -599,7 +694,9 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           <dt>
             % real<small className="sg-only-d">If sold now ÷ on screen</small>
           </dt>
-          <dd className="sg-rc-pct">{v(p?.value == null ? NOT_AVAILABLE : `${about ? "≈" : ""}${Math.floor(p.value + 1e-9)}%`)}</dd>
+          <dd className="sg-rc-pct">
+            {v(p?.value == null ? NOT_AVAILABLE : `${about ? "≈" : ""}${Math.floor(p.value + 1e-9)}%`)}
+          </dd>
         </div>
       </dl>
       {/* The parts are rounded so they add up to the total (largest remainder), so one line says both, at every width. */}
@@ -613,14 +710,33 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
 
 function Tick() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="m5 12.5 4.5 4.5L19 7.5" />
     </svg>
   );
 }
 function Cross() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );
@@ -644,8 +760,12 @@ export function SeaHidden() {
                 Three numbers. Nothing hidden.
               </h2>
               <p className="sg-lead" data-ri="2">
-                <span className="sg-only-d">Every figure carries its source and the time it was quoted. These are estimates, not advice.</span>
-                <span className="sg-only-m">Every figure carries its source and the time it was quoted. Estimates, not advice.</span>
+                <span className="sg-only-d">
+                  Every figure carries its source and the time it was quoted. These are estimates, not advice.
+                </span>
+                <span className="sg-only-m">
+                  Every figure carries its source and the time it was quoted. Estimates, not advice.
+                </span>
               </p>
               <span className="sg-only-d" data-ri="3">
                 {link}
@@ -695,11 +815,23 @@ export function SeaHidden() {
 
 const FAQ: [string, string][] = [
   ["Is this advice?", "No. We show what the market would pay right now. What you do with that is up to you."],
-  ["How accurate is it?", "Each value is a live sell quote with its time shown. Crypto moves every second, so treat it as a close estimate."],
-  ["Why is it different from my wallet app?", "Wallet apps multiply your tokens by the last price. We ask what you would get if you sold your whole amount, which is often less."],
+  [
+    "How accurate is it?",
+    "Each value is a live sell quote with its time shown. Crypto moves every second, so treat it as a close estimate.",
+  ],
+  [
+    "Why is it different from my wallet app?",
+    "Wallet apps multiply your tokens by the last price. We ask what you would get if you sold your whole amount, which is often less.",
+  ],
   ["What does “0% · Dead” mean?", "No sell route came back and no pool is worth trading."],
-  ["Do you keep my address?", "A checked wallet’s report stays in memory for up to 10 minutes, then it’s gone. Watch keeps only the wallets you choose to watch."],
-  ["Does it work on my phone?", "Yes. It runs in your browser and you can add it to your home screen. Alerts on iPhone need iOS 16.4 or later with the app added."],
+  [
+    "Do you keep my address?",
+    "A checked wallet’s report stays in memory for up to 10 minutes, then it’s gone. Watch keeps only the wallets you choose to watch.",
+  ],
+  [
+    "Does it work on my phone?",
+    "Yes. It runs in your browser and you can add it to your home screen. Alerts on iPhone need iOS 16.4 or later with the app added.",
+  ],
 ];
 
 /**
@@ -732,7 +864,15 @@ function Faq() {
               >
                 <span>{q}</span>
                 <span className="sg-qa-ic" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  >
                     <path d="M3.5 8h9" />
                     {/* The "+" bar folds away (scaleY 1 → 0) into the "−" when the answer opens. */}
                     <path className="sg-qa-v" d="M8 3.5v9" />
@@ -785,7 +925,8 @@ function TideNow() {
   const { report } = useLive();
   const r = report.state === "ready" && report.data.progress.complete ? report.data : null;
   const p = r?.totals.pctReal;
-  if (!r || p?.value == null) return <p className="sg-wl-now" data-state="wait" data-testid="tide-now" aria-hidden="true" />;
+  if (!r || p?.value == null)
+    return <p className="sg-wl-now" data-state="wait" data-testid="tide-now" aria-hidden="true" />;
   const about = "priceLag" in p ? p.priceLag : false;
   return (
     <p className="sg-wl-now" data-state="ready" data-testid="tide-now">

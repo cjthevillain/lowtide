@@ -68,7 +68,9 @@ export type CountOptions = { from?: number; ease?: (t: number) => number };
 export function useCountUp(target: number, duration = 900, key?: string, options?: CountOptions): number {
   const reduce = useReducedMotion();
   const ease = options?.ease ?? easeOut;
-  const [start] = useState(() => (options?.from !== undefined && !reduce ? options.from : countStart(target, reduce, key)));
+  const [start] = useState(() =>
+    options?.from !== undefined && !reduce ? options.from : countStart(target, reduce, key),
+  );
   const [shown, setShown] = useState(start);
   const from = useRef(start);
   useEffect(() => {

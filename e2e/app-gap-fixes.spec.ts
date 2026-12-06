@@ -5,59 +5,66 @@
  * (800 px too for the History view). Every /api answer is a route mock with
  * TEST DATA from app-data.ts (the recorded example basket, with made-up sell ratios and check times).
  */
-import type { Locator, Page } from '@playwright/test';
-import bs58 from 'bs58';
-import type { Holding, WalletReport } from '../src/contracts';
-import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { retotal, walletCheckAt, walletReport, walletWithGains, walletWithMixedGroup } from './app-data';
-import { mockWallet, mockWalletSequence } from './app-mock';
-import { formatLoss } from '../src/lib/format';
-import { pctRealOf } from '../src/contracts/invariants';
-import { gapRows } from '../src/components/app/data/insights';
+import type { Locator, Page } from "@playwright/test";
+import bs58 from "bs58";
+import type { Holding, WalletReport } from "../src/contracts";
+import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
+import { retotal, walletCheckAt, walletReport, walletWithGains, walletWithMixedGroup } from "./app-data";
+import { mockWallet, mockWalletSequence } from "./app-mock";
+import { formatLoss } from "../src/lib/format";
+import { pctRealOf } from "../src/contracts/invariants";
+import { gapRows } from "../src/components/app/data/insights";
 
 const WIDTHS = [390, 1024, 1440] as const;
-const BY_TOKEN = 'What each token loses if sold now';
-const HISTORY = 'On screen and if sold now, check by check';
-const visible = (page: Page, testId: string) => page.getByTestId(testId).locator('visible=true').first();
+const BY_TOKEN = "What each token loses if sold now";
+const HISTORY = "On screen and if sold now, check by check";
+const visible = (page: Page, testId: string) => page.getByTestId(testId).locator("visible=true").first();
 /** "−$401.74" → 40174 lost; "+$7.08" → −708; "$0.00" → 0 (whole cents of a loss). */
-const lossCents = (text: string) => -Math.round(Number(text.replace(/[$,+]/g, '').replace('−', '-')) * 100);
+const lossCents = (text: string) => -Math.round(Number(text.replace(/[$,+]/g, "").replace("−", "-")) * 100);
 
-test.describe('wallet: the merged row says its mix', () => {
-  test('"Mostly sell in full · 1 no buyers · 1 dead", in the majority’s colour, whole at every width', async ({ page, errors }, info) => {
+test.describe("wallet: the merged row says its mix", () => {
+  test('"Mostly sell in full · 1 no buyers · 1 dead", in the majority’s colour, whole at every width', async ({
+    page,
+    errors,
+  }, info) => {
     const r = walletWithMixedGroup();
     const merged = gapRows(r).rows.find((x) => x.merged)!;
-    expect(merged.tokens.map((h) => h.token.symbol)).toContain('SOL');
+    expect(merged.tokens.map((h) => h.token.symbol)).toContain("SOL");
     await mockWallet(page, TEST_WALLET, r);
-    const widths = info.project.name === 'mobile' ? [390, 320] : [1440];
+    const widths = info.project.name === "mobile" ? [390, 320] : [1440];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/w/${TEST_WALLET}`);
-      const row = page.getByTestId('gap-card').getByTestId('gap-row').last();
-      const reason = row.getByTestId('gap-reason');
-      await expect(reason).toHaveText('Mostly sell in full · 1 no buyers · 1 dead');
-      await expect(row).not.toContainText('No buyers right now');
+      const row = page.getByTestId("gap-card").getByTestId("gap-row").last();
+      const reason = row.getByTestId("gap-reason");
+      await expect(reason).toHaveText("Mostly sell in full · 1 no buyers · 1 dead");
+      await expect(row).not.toContainText("No buyers right now");
       // Never cut short: no ellipsis, nothing hidden sideways; two counts wrap to two lines on a phone.
-      const box = await reason.evaluate((el) => ({ over: el.scrollWidth - el.clientWidth, ws: getComputedStyle(el).whiteSpace, lines: Math.round(el.getBoundingClientRect().height / 16) }));
+      const box = await reason.evaluate((el) => ({
+        over: el.scrollWidth - el.clientWidth,
+        ws: getComputedStyle(el).whiteSpace,
+        lines: Math.round(el.getBoundingClientRect().height / 16),
+      }));
       expect(box.over, `${width} px`).toBeLessThanOrEqual(0);
-      expect(box.ws).not.toBe('nowrap');
+      expect(box.ws).not.toBe("nowrap");
       if (width <= 390) expect(box.lines, `${width} px: two lines`).toBe(2);
       // The name line above still truncates.
-      await expect(row.locator('span.truncate').first()).toHaveText(merged.name);
+      await expect(row.locator("span.truncate").first()).toHaveText(merged.name);
       // The bar takes the majority's colour (sell in full: up), never the worst token's.
-      const fill = row.getByTestId('gap-track').locator('span.rounded-pill');
-      if (merged.kind === 'loss') await expect(fill).toHaveClass(/\bbg-up\b/);
+      const fill = row.getByTestId("gap-track").locator("span.rounded-pill");
+      if (merged.kind === "loss") await expect(fill).toHaveClass(/\bbg-up\b/);
     }
     expect(errors).toEqual([]);
   });
 
-  test('one count fits on one line at 390', async ({ page }, info) => {
-    test.skip(info.project.name !== 'mobile', 'phone width');
+  test("one count fits on one line at 390", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "phone width");
     const r = walletWithMixedGroup();
-    r.holdings = r.holdings.filter((h) => h.token.name !== 'Empty Pool');
+    r.holdings = r.holdings.filter((h) => h.token.name !== "Empty Pool");
     await mockWallet(page, TEST_WALLET, retotal(r));
     await page.goto(`/w/${TEST_WALLET}`);
-    const reason = page.getByTestId('gap-card').getByTestId('gap-row').last().getByTestId('gap-reason');
-    await expect(reason).toHaveText('Mostly sell in full · 1 no buyers');
+    const reason = page.getByTestId("gap-card").getByTestId("gap-row").last().getByTestId("gap-reason");
+    await expect(reason).toHaveText("Mostly sell in full · 1 no buyers");
     expect(await reason.evaluate((el) => Math.round(el.getBoundingClientRect().height / 16))).toBe(1);
   });
 });
@@ -68,47 +75,59 @@ test.describe('wallet: the merged row says its mix', () => {
  */
 function walletWithLongTail(sells: number, noBuyers: number, dead: number): WalletReport {
   const r = walletReport();
-  const bonk = r.holdings.find((h) => h.token.symbol === 'Bonk')!;
-  const ted = r.holdings.find((h) => h.token.symbol === 'TED')!;
+  const bonk = r.holdings.find((h) => h.token.symbol === "Bonk")!;
+  const ted = r.holdings.find((h) => h.token.symbol === "TED")!;
   let n = 0;
-  const small = (from: Holding, status: Holding['status'], pct: number): Holding => {
+  const small = (from: Holding, status: Holding["status"], pct: number): Holding => {
     const h = structuredClone(from);
     n++;
-    h.token = { ...h.token, mint: bs58.encode(new Uint8Array(32).fill(100 + n)) as Holding['token']['mint'], name: `Tail ${n}`, symbol: `TAIL${n}`, logoUrl: null };
-    h.onScreenUsd = { ...h.onScreenUsd, value: 0.05 } as Holding['onScreenUsd'];
-    h.sellNowUsd = { ...h.sellNowUsd, value: (0.05 * pct) / 100 } as Holding['sellNowUsd'];
+    h.token = {
+      ...h.token,
+      mint: bs58.encode(new Uint8Array(32).fill(100 + n)) as Holding["token"]["mint"],
+      name: `Tail ${n}`,
+      symbol: `TAIL${n}`,
+      logoUrl: null,
+    };
+    h.onScreenUsd = { ...h.onScreenUsd, value: 0.05 } as Holding["onScreenUsd"];
+    h.sellNowUsd = { ...h.sellNowUsd, value: (0.05 * pct) / 100 } as Holding["sellNowUsd"];
     h.pctReal = pctRealOf((0.05 * pct) / 100, 0.05, r.snapshotAt);
     h.status = status;
     return h;
   };
-  for (let i = 0; i < sells; i++) r.holdings.push(small(bonk, 'sells_in_full', 99));
-  for (let i = 0; i < noBuyers; i++) r.holdings.push(small(ted, 'no_buyers', 0));
-  for (let i = 0; i < dead; i++) r.holdings.push(small(ted, 'dead', 0));
+  for (let i = 0; i < sells; i++) r.holdings.push(small(bonk, "sells_in_full", 99));
+  for (let i = 0; i < noBuyers; i++) r.holdings.push(small(ted, "no_buyers", 0));
+  for (let i = 0; i < dead; i++) r.holdings.push(small(ted, "dead", 0));
   return retotal(r);
 }
 
-test.describe('wallet: the merged row breaks only between its parts', () => {
-  test.skip(({ isMobile }) => !isMobile, 'phone widths');
+test.describe("wallet: the merged row breaks only between its parts", () => {
+  test.skip(({ isMobile }) => !isMobile, "phone widths");
 
   for (const [sells, noBuyers, dead, words] of [
-    [36, 35, 0, 'Mostly sell in full · 35 no buyers'],
-    [24, 12, 10, 'Mostly sell in full · 12 no buyers · 10 dead'],
-    [4, 1, 2, 'Mostly sell in full · 1 no buyers · 2 dead'],
+    [36, 35, 0, "Mostly sell in full · 35 no buyers"],
+    [24, 12, 10, "Mostly sell in full · 12 no buyers · 10 dead"],
+    [4, 1, 2, "Mostly sell in full · 1 no buyers · 2 dead"],
   ] as const) {
     test(`"${words}" at 390 and 320 px: no part splits across lines`, async ({ page, errors }) => {
       await mockWallet(page, TEST_WALLET, walletWithLongTail(sells, noBuyers, dead));
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(`/w/${TEST_WALLET}`);
-        const reason = page.getByTestId('gap-card').getByTestId('gap-row').last().getByTestId('gap-reason');
+        const reason = page.getByTestId("gap-card").getByTestId("gap-row").last().getByTestId("gap-reason");
         await expect(reason).toHaveText(words);
-        const parts = words.split(' · ');
+        const parts = words.split(" · ");
         const seen = await reason.evaluate((el) => ({
           over: el.scrollWidth - el.clientWidth,
-          parts: [...el.querySelectorAll('span')].map((s) => ({ text: s.textContent!.trim(), lines: s.getClientRects().length })),
+          parts: [...el.querySelectorAll("span")].map((s) => ({
+            text: s.textContent!.trim(),
+            lines: s.getClientRects().length,
+          })),
         }));
         expect(seen.over, `${width} px: nothing hidden sideways`).toBeLessThanOrEqual(0);
-        expect(seen.parts.map((p) => p.text), `${width} px`).toEqual(parts.map((p, i) => (i < parts.length - 1 ? `${p} ·` : p)));
+        expect(
+          seen.parts.map((p) => p.text),
+          `${width} px`,
+        ).toEqual(parts.map((p, i) => (i < parts.length - 1 ? `${p} ·` : p)));
         for (const p of seen.parts) expect(p.lines, `${width} px: "${p.text}" on one line`).toBe(1);
       }
       expect(errors).toEqual([]);
@@ -116,43 +135,48 @@ test.describe('wallet: the merged row breaks only between its parts', () => {
   }
 });
 
-test.describe('wallet: gap rows that gain or come to $0.00', () => {
-  test.skip(({ isMobile }) => isMobile, 'one window, resized to each width');
+test.describe("wallet: gap rows that gain or come to $0.00", () => {
+  test.skip(({ isMobile }) => isMobile, "one window, resized to each width");
 
-  test('a gain reads "+$x" in the up colour over an empty track with "—"; $0.00 the same in its usual colour; the rows add up to the summary gap', async ({ page, errors }) => {
+  test('a gain reads "+$x" in the up colour over an empty track with "—"; $0.00 the same in its usual colour; the rows add up to the summary gap', async ({
+    page,
+    errors,
+  }) => {
     test.setTimeout(90_000);
     // Bonk at 100%, Jupiter at 101%, Wrapped SOL at 102% (the merged row nets a gain), FORTNITE INFINITE at 100% ($0.00).
     const r = walletWithGains({ Bonk: 100, JUP: 101, SOL: 102, INFINITE: 100 });
     const want = gapRows(r).rows;
-    expect(want.map((x) => x.kind)).toEqual(['loss', 'loss', 'zero', 'gain']);
+    expect(want.map((x) => x.kind)).toEqual(["loss", "loss", "zero", "gain"]);
     await mockWallet(page, TEST_WALLET, r);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/w/${TEST_WALLET}`);
-      const gap = page.getByTestId('gap-card');
-      await expect(gap).toHaveAttribute('data-view', 'token');
-      await expect(gap.getByTestId('gap-sub')).toHaveText(BY_TOKEN);
-      const rows = gap.getByTestId('gap-row');
+      const gap = page.getByTestId("gap-card");
+      await expect(gap).toHaveAttribute("data-view", "token");
+      await expect(gap.getByTestId("gap-sub")).toHaveText(BY_TOKEN);
+      const rows = gap.getByTestId("gap-row");
       await expect(rows).toHaveCount(4);
-      await expect(rows.getByTestId('gap-amount')).toHaveText(want.map((x) => formatLoss(x.lossUsd)));
+      await expect(rows.getByTestId("gap-amount")).toHaveText(want.map((x) => formatLoss(x.lossUsd)));
 
       const gain = rows.nth(3);
-      await expect(gain).toHaveAttribute('data-kind', 'gain');
-      await expect(gain).toContainText('Bonk, Jupiter, Wrapped SOL');
-      await expect(gain.getByTestId('gap-amount')).toHaveText(/^\+\$\d+\.\d\d$/);
-      await expect(gain.getByTestId('gap-amount')).toHaveClass(/\btext-up\b/);
+      await expect(gain).toHaveAttribute("data-kind", "gain");
+      await expect(gain).toContainText("Bonk, Jupiter, Wrapped SOL");
+      await expect(gain.getByTestId("gap-amount")).toHaveText(/^\+\$\d+\.\d\d$/);
+      await expect(gain.getByTestId("gap-amount")).toHaveClass(/\btext-up\b/);
       const zero = rows.nth(2);
-      await expect(zero).toHaveAttribute('data-kind', 'zero');
-      await expect(zero.getByTestId('gap-amount')).toHaveText('$0.00');
-      await expect(zero.getByTestId('gap-amount')).toHaveClass(/\btext-fg-1\b/);
+      await expect(zero).toHaveAttribute("data-kind", "zero");
+      await expect(zero.getByTestId("gap-amount")).toHaveText("$0.00");
+      await expect(zero.getByTestId("gap-amount")).toHaveClass(/\btext-fg-1\b/);
       for (const row of [gain, zero]) {
-        await expect(row.getByTestId('gap-share')).toHaveText('—');
-        await expect(row.getByTestId('gap-track').locator(':scope > span'), `${width} px: an empty track`).toHaveCount(0);
+        await expect(row.getByTestId("gap-share")).toHaveText("—");
+        await expect(row.getByTestId("gap-track").locator(":scope > span"), `${width} px: an empty track`).toHaveCount(
+          0,
+        );
       }
       // The up colour is the theme's.
-      const [amountColour, upColour] = await gain.getByTestId('gap-amount').evaluate((el) => {
-        const probe = document.createElement('span');
-        probe.style.color = 'var(--color-up)';
+      const [amountColour, upColour] = await gain.getByTestId("gap-amount").evaluate((el) => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--color-up)";
         document.body.append(probe);
         const c = [getComputedStyle(el).color, getComputedStyle(probe).color];
         probe.remove();
@@ -163,26 +187,32 @@ test.describe('wallet: gap rows that gain or come to $0.00', () => {
       // Losing rows: a fill, a share of at least 1%, the shares adding up to 100.
       const shares: number[] = [];
       for (const i of [0, 1]) {
-        await expect(rows.nth(i)).toHaveAttribute('data-kind', 'loss');
-        await expect(rows.nth(i).getByTestId('gap-track').locator(':scope > span')).toHaveCount(1);
-        const t = await rows.nth(i).getByTestId('gap-share').locator('[aria-hidden="true"]').innerText();
+        await expect(rows.nth(i)).toHaveAttribute("data-kind", "loss");
+        await expect(rows.nth(i).getByTestId("gap-track").locator(":scope > span")).toHaveCount(1);
+        const t = await rows.nth(i).getByTestId("gap-share").locator('[aria-hidden="true"]').innerText();
         expect(t).toMatch(/^\d+%$/);
-        shares.push(Number(t.replace('%', '')));
+        shares.push(Number(t.replace("%", "")));
       }
       expect(Math.min(...shares)).toBeGreaterThanOrEqual(1);
-      expect(shares.reduce((a, b) => a + b, 0), `${width} px: shares add up to 100`).toBe(100);
+      expect(
+        shares.reduce((a, b) => a + b, 0),
+        `${width} px: shares add up to 100`,
+      ).toBe(100);
 
       // To the cent: the rows' amounts add up to the summary's gap (On screen minus If sold now).
       await expect(page.locator('[data-tide="moving"]')).toHaveCount(0);
-      const line = await visible(page, 'on-screen-line').innerText();
-      const summary = lossCents(line.split(' · ')[1]!);
-      const amounts = (await rows.getByTestId('gap-amount').allInnerTexts()).map(lossCents);
-      expect(amounts.reduce((a, b) => a + b, 0), `${width} px: rows add up to ${line}`).toBe(summary);
+      const line = await visible(page, "on-screen-line").innerText();
+      const summary = lossCents(line.split(" · ")[1]!);
+      const amounts = (await rows.getByTestId("gap-amount").allInnerTexts()).map(lossCents);
+      expect(
+        amounts.reduce((a, b) => a + b, 0),
+        `${width} px: rows add up to ${line}`,
+      ).toBe(summary);
 
       // Screen readers get the same words: the gain and the $0.00 row, and no 0% anywhere.
       const spoken = await gap.ariaSnapshot();
       expect(spoken).toContain(formatLoss(want[3]!.lossUsd));
-      expect(spoken).toContain('$0.00');
+      expect(spoken).toContain("$0.00");
       expect(spoken).not.toMatch(/(^|[^\d])0%/);
       expect(await gap.evaluate((el) => el.textContent)).not.toMatch(/(^|[^\d])0%/);
       await expectNoSeriousA11y(page);
@@ -191,8 +221,8 @@ test.describe('wallet: gap rows that gain or come to $0.00', () => {
   });
 });
 
-test.describe('wallet: the History view inside the gap card', () => {
-  test.skip(({ isMobile }) => isMobile, 'one window, resized to each width');
+test.describe("wallet: the History view inside the gap card", () => {
+  test.skip(({ isMobile }) => isMobile, "one window, resized to each width");
 
   /**
    * The gap card in pixels: its height (and the summary's beside it), how far the History body starts under the head,
@@ -203,7 +233,7 @@ test.describe('wallet: the History view inside the gap card', () => {
     return page.evaluate(() => {
       const card = document.querySelector('[data-testid="gap-card"]')!;
       const r = (el: Element) => el.getBoundingClientRect();
-      const head = card.querySelector('h2')!.parentElement!.parentElement!;
+      const head = card.querySelector("h2")!.parentElement!.parentElement!;
       const body = card.querySelector('[data-testid="history-strip"], [data-testid="history-card"]');
       const toggle = card.querySelector('[data-testid="gap-toggle"]');
       const end = toggle ? r(toggle).top : r(card).bottom;
@@ -218,11 +248,16 @@ test.describe('wallet: the History view inside the gap card', () => {
     });
   }
 
-  async function show(page: Page, gap: Locator, view: 'token' | 'history', phone: boolean) {
-    if (phone) await gap.getByTestId('gap-toggle').click();
-    else await gap.getByTestId('gap-switch').getByRole('tab').nth(view === 'token' ? 0 : 1).click();
-    await expect(gap).toHaveAttribute('data-view', view);
-    await expect(gap.getByTestId('gap-sub')).toHaveText(view === 'token' ? BY_TOKEN : HISTORY);
+  async function show(page: Page, gap: Locator, view: "token" | "history", phone: boolean) {
+    if (phone) await gap.getByTestId("gap-toggle").click();
+    else
+      await gap
+        .getByTestId("gap-switch")
+        .getByRole("tab")
+        .nth(view === "token" ? 0 : 1)
+        .click();
+    await expect(gap).toHaveAttribute("data-view", view);
+    await expect(gap.getByTestId("gap-sub")).toHaveText(view === "token" ? BY_TOKEN : HISTORY);
   }
 
   /**
@@ -231,19 +266,20 @@ test.describe('wallet: the History view inside the gap card', () => {
    * summary's height in both views.
    */
   async function historyThenSwitch(page: Page, width: number, checks: number) {
-    const gap = page.getByTestId('gap-card');
+    const gap = page.getByTestId("gap-card");
     const phone = width < 1024;
     const at = `${width} px, ${checks} checks`;
-    await expect(gap.getByTestId('gap-sub')).toHaveText(HISTORY);
-    await expect(gap).not.toContainText('On screen vs if sold now');
+    await expect(gap.getByTestId("gap-sub")).toHaveText(HISTORY);
+    await expect(gap).not.toContainText("On screen vs if sold now");
     await expect(gap).not.toContainText(/Today · \d+ checks|History starts today/);
-    await expect(gap.getByTestId('history-sub')).toHaveCount(0);
-    await expect(gap.getByTestId('history-divider')).toHaveCount(0);
+    await expect(gap.getByTestId("history-sub")).toHaveCount(0);
+    await expect(gap.getByTestId("history-divider")).toHaveCount(0);
     // From 1280 px two or more checks are the line chart; otherwise the values (with the spark from 1024 to 1279 px).
-    if (width >= 1280 && checks > 1) await expect(gap.getByTestId('history-chart').locator('svg')).toBeVisible();
-    else await expect(visible(page, 'history-values')).toBeVisible();
-    if (width >= 1024 && width < 1280 && checks > 1) await expect(gap.getByTestId('history-spark').locator('svg')).toBeVisible();
-    await expect(gap.getByTestId('gap-rows')).toBeHidden();
+    if (width >= 1280 && checks > 1) await expect(gap.getByTestId("history-chart").locator("svg")).toBeVisible();
+    else await expect(visible(page, "history-values")).toBeVisible();
+    if (width >= 1024 && width < 1280 && checks > 1)
+      await expect(gap.getByTestId("history-spark").locator("svg")).toBeVisible();
+    await expect(gap.getByTestId("gap-rows")).toBeHidden();
     await page.mouse.move(1, 1);
     const history = await measure(page);
     expect(history.top, `${at}: the body starts right under the head`).toBeGreaterThanOrEqual(0);
@@ -252,30 +288,35 @@ test.describe('wallet: the History view inside the gap card', () => {
       expect(history.band!, `${at}: no empty band under the body`).toBeLessThanOrEqual(32);
       if (phone) expect(history.tail!, `${at}: the link row closes the card`).toBeLessThanOrEqual(32);
     }
-    await show(page, gap, 'token', phone);
-    await expect(gap.getByTestId('gap-rows')).toBeVisible();
+    await show(page, gap, "token", phone);
+    await expect(gap.getByTestId("gap-rows")).toBeVisible();
     const token = await measure(page);
     if (width < 1280) expect(token.height, `${at}: the card grows back in By token`).toBeGreaterThan(history.height);
     else {
       expect(token.height, `${at}: the same height in both views`).toBe(history.height);
       expect(history.height, `${at}: as tall as the summary beside it`).toBe(history.summary);
     }
-    await show(page, gap, 'history', phone);
+    await show(page, gap, "history", phone);
     expect((await measure(page)).height, `${at}: the same height back in History`).toBe(history.height);
   }
 
-  test('3 checks: the History subtitle, the values right under the head without a second title, at 1024, 1440, 800 and 390 px', async ({ page, errors }) => {
+  test("3 checks: the History subtitle, the values right under the head without a second title, at 1024, 1440, 800 and 390 px", async ({
+    page,
+    errors,
+  }) => {
     test.setTimeout(90_000);
-    const replies = Array.from({ length: 3 }, (_, i) => walletCheckAt(i + 1, new Date(Date.parse('2026-12-03T19:35:00Z') + i * 300_000).toISOString(), 1 - 0.004 * i));
+    const replies = Array.from({ length: 3 }, (_, i) =>
+      walletCheckAt(i + 1, new Date(Date.parse("2026-12-03T19:35:00Z") + i * 300_000).toISOString(), 1 - 0.004 * i),
+    );
     await mockWalletSequence(page, TEST_WALLET, replies);
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
     for (const n of [2, 3]) {
-      await visible(page, 'freshness').getByRole('button', { name: 'Refresh' }).click();
-      await expect(page.getByTestId('gap-switch').getByRole('tab').nth(1)).toHaveText(`History · ${n} checks`);
+      await visible(page, "freshness").getByRole("button", { name: "Refresh" }).click();
+      await expect(page.getByTestId("gap-switch").getByRole("tab").nth(1)).toHaveText(`History · ${n} checks`);
     }
     // From 3 checks the card opens on History.
-    await expect(page.getByTestId('gap-card')).toHaveAttribute('data-view', 'history');
+    await expect(page.getByTestId("gap-card")).toHaveAttribute("data-view", "history");
     for (const width of [1024, 1440, 800, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(200);
@@ -285,14 +326,17 @@ test.describe('wallet: the History view inside the gap card', () => {
     expect(errors).toEqual([]);
   });
 
-  test('1 check: History shows the values right under the head without a second title, at 390, 800, 1024 and 1440 px', async ({ page, errors }) => {
+  test("1 check: History shows the values right under the head without a second title, at 390, 800, 1024 and 1440 px", async ({
+    page,
+    errors,
+  }) => {
     await mockWallet(page, TEST_WALLET, walletReport());
     for (const width of [390, 800, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/w/${TEST_WALLET}`);
-      const gap = page.getByTestId('gap-card');
-      await expect(gap).toHaveAttribute('data-view', 'token');
-      await show(page, gap, 'history', width < 1024);
+      const gap = page.getByTestId("gap-card");
+      await expect(gap).toHaveAttribute("data-view", "token");
+      await show(page, gap, "history", width < 1024);
       await historyThenSwitch(page, width, 1);
     }
     await expectNoSeriousA11y(page);

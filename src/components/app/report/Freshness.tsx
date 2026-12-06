@@ -56,7 +56,11 @@ export function FreshnessLabel({
   const ago = formatAgo(at, now);
   const text = state === "live" ? `Live · updated ${ago}` : `Updated ${ago}`;
   return (
-    <span className={`flex items-center gap-2 text-footnote text-fg-2 ${className}`} data-testid="freshness" data-state={state}>
+    <span
+      className={`flex items-center gap-2 text-footnote text-fg-2 ${className}`}
+      data-testid="freshness"
+      data-state={state}
+    >
       <SourcesButton onSources={onSources} name={text.replace(" · ", ", ")}>
         {state === "live" ? (
           <span aria-hidden className="lt-live-dot size-2 rounded-pill bg-up" />

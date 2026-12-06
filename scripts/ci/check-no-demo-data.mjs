@@ -1,25 +1,25 @@
 #!/usr/bin/env node
 // The production build must contain no recorded example data and no synthetic test data. Greps .output (server and
 // client). The live "example basket" feature ships token mints and example amounts only; its numbers are quoted live.
-import fs from 'node:fs';
-import path from 'node:path';
-import { root } from './lib-root.mjs';
-import { buildOutputDirs } from './config.mjs';
+import fs from "node:fs";
+import path from "node:path";
+import { root } from "./lib-root.mjs";
+import { buildOutputDirs } from "./config.mjs";
 
 const FORBIDDEN = [
-  'example-basket.json', // the recorded fixture file name
-  'real quotes recorded', // the recorded fixture's label
-  'fixtures/recorded', // raw recorded responses
-  'snap_test_', // synthetic unit-test snapshot ids
-  'Test token ', // synthetic unit-test token names
+  "example-basket.json", // the recorded fixture file name
+  "real quotes recorded", // the recorded fixture's label
+  "fixtures/recorded", // raw recorded responses
+  "snap_test_", // synthetic unit-test snapshot ids
+  "Test token ", // synthetic unit-test token names
 ];
-FORBIDDEN.push('round-trip-check.json'); // the recorded round trip (tests only)
+FORBIDDEN.push("round-trip-check.json"); // the recorded round trip (tests only)
 // Also the recorded fixtures' own snapshot ids (unique per recording).
-for (const f of ['fixtures/example-basket.json', 'fixtures/round-trip-check.json']) {
+for (const f of ["fixtures/example-basket.json", "fixtures/round-trip-check.json"]) {
   const fixture = path.join(root, f);
   if (!fs.existsSync(fixture)) continue;
-  const id = JSON.parse(fs.readFileSync(fixture, 'utf8')).snapshotId;
-  if (typeof id === 'string') FORBIDDEN.push(id);
+  const id = JSON.parse(fs.readFileSync(fixture, "utf8")).snapshotId;
+  if (typeof id === "string") FORBIDDEN.push(id);
 }
 const dirs = (process.argv[2] || process.env.BUILD_DIR ? [process.argv[2] || process.env.BUILD_DIR] : buildOutputDirs)
   .map((d) => path.resolve(root, d))
@@ -40,7 +40,7 @@ for (const dir of dirs) {
       if (e.isDirectory()) walk(p);
       else if (/\.(js|mjs|cjs|json|html|css|txt|map)$/.test(e.name)) {
         scanned++;
-        const text = fs.readFileSync(p, 'utf8');
+        const text = fs.readFileSync(p, "utf8");
         const found = FORBIDDEN.filter((s) => text.includes(s));
         if (found.length) hits.push(`${rel}: ${found.length} marker(s), e.g. "${found[0].slice(0, 40)}"`);
       }
@@ -48,7 +48,13 @@ for (const dir of dirs) {
   })(dir);
 }
 if (hits.length) {
-  console.error('Production build contains example or test data:\n' + [...new Set(hits)].slice(0, 40).map((h) => '  - ' + h).join('\n'));
+  console.error(
+    "Production build contains example or test data:\n" +
+      [...new Set(hits)]
+        .slice(0, 40)
+        .map((h) => "  - " + h)
+        .join("\n"),
+  );
   process.exit(1);
 }
 console.log(`No recorded example or test data in the production build (${scanned} files scanned).`);

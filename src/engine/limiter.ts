@@ -9,8 +9,8 @@
  */
 export class LimiterTimeout extends Error {
   constructor() {
-    super('waited too long for a turn');
-    this.name = 'LimiterTimeout';
+    super("waited too long for a turn");
+    this.name = "LimiterTimeout";
   }
 }
 
@@ -98,7 +98,12 @@ export class RateLimiter {
   private insert(t: Task) {
     // Sorted by priority (high first), then arrival.
     let i = this.queue.length;
-    while (i > 0 && (this.queue[i - 1]!.priority < t.priority || (this.queue[i - 1]!.priority === t.priority && this.queue[i - 1]!.seq > t.seq))) i--;
+    while (
+      i > 0 &&
+      (this.queue[i - 1]!.priority < t.priority ||
+        (this.queue[i - 1]!.priority === t.priority && this.queue[i - 1]!.seq > t.seq))
+    )
+      i--;
     this.queue.splice(i, 0, t);
   }
 
