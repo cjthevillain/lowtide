@@ -6,17 +6,20 @@
  */
 import { Suspense, lazy, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import type { CurvePoint, ExitCurve, Reason, TokenDetail, WalletReport } from "@/contracts/client";
+import type { ExitCurve, Reason, TokenDetail, WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
-import { formatUtc, shownGap } from "@/lib/format";
+import { formatTokenAmountShort, formatUtc, shownGap } from "@/lib/format";
 import { AI_LINE_ENABLED } from "../flags";
 import { networkFeePerSale, networkFeePerSaleUsd } from "../data/report";
 import type { SellReview } from "../sheets/ReviewSellSheet";
 import { useMountedOnce } from "../ui/lazy";
-import { Segmented, buttonClass } from "../ui/primitives";
+import { buttonClass } from "../ui/primitives";
 import { ExitDoorChart } from "./ExitDoorChart";
 import { PoolActivityCard } from "./PoolActivity";
-import { RouteDetails, atLeastWords } from "./RouteSteps";
+import { Receipt } from "./Receipt";
+import { saleOfHolding, saleOfPoint, type ReceiptContext } from "./receipt-rows";
+import { SaleSlider } from "./SaleSlider";
+import { isTestSale, testSaleUsd } from "./sale-steps";
 import { AiCard, CurveUnavailable, StatusCard, WhatWeSee } from "./TokenCards";
 import { HoldingLines, SaleHero } from "./TokenHero";
 import { Tiles } from "./TokenTiles";
@@ -25,15 +28,8 @@ import { Tiles } from "./TokenTiles";
 const loadReview = () => import("../sheets/ReviewSellSheet");
 const ReviewSellSheet = lazy(() => loadReview().then((m) => ({ default: m.ReviewSellSheet })));
 
-type SizeOption = "10" | "25" | "50" | "all";
-const OPTIONS: { value: SizeOption; label: string; pct: number }[] = [
-  { value: "10", label: "10%", pct: 10 },
-  { value: "25", label: "25%", pct: 25 },
-  { value: "50", label: "50%", pct: 50 },
-  { value: "all", label: "All", pct: 100 },
-];
-
-const near = (p: CurvePoint, pct: number) => (pct >= 100 ? p.pctOfBag >= 99.5 : Math.abs(p.pctOfBag - pct) < 0.5);
+/** The sell slider needs at least this many sizes; with fewer there is no picker. */
+const SLIDER_MIN_POINTS = 3;
 const isCurve = (c: TokenDetail["curve"]): c is ExitCurve => "points" in c;
 
 /** "What we see" lines the token page shows elsewhere: in a tile (pool age, top 10, creator share). */
@@ -72,8 +68,19 @@ export function TokenView({
   // The committed size (null = the whole bag) and the point under a dragging finger or a hovering mouse.
   const [selected, setSelected] = useState<number | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
+  // While the slider drags, every number follows at once; after the first pick, changes glide for 160 ms.
+  const [dragging, setDragging] = useState(false);
+  const [moved, setMoved] = useState(false);
   const asSize = (i: number) => (i === lastIndex && points[i]!.pctOfBag >= 99.5 ? null : i);
   const shown = preview !== null ? asSize(preview) : selected;
+  const commit = (i: number) => {
+    setMoved(true);
+    setSelected(asSize(i));
+  };
+  const previewAt = (i: number | null) => {
+    if (i !== null) setMoved(true);
+    setPreview(i);
+  };
   const [review, setReview] = useState(false);
   const reviewMounted = useMountedOnce(review);
 
@@ -88,37 +95,37 @@ export function TokenView({
   const onScreen = point && !whole ? point.sizeUsd : (h.onScreenUsd.value ?? point?.sizeUsd ?? null);
   // On screen − the hero = the gap, to the cent as shown (the same rule as the wallet summary).
   const gap = shownGap(onScreen, received);
-  const segValue: SizeOption | null =
-    shown === null ? "all" : (OPTIONS.find((o) => point && near(point, o.pct))?.value ?? null);
-  const options = OPTIONS.filter((o) => o.value === "all" || points.some((p) => near(p, o.pct)));
-  const pick = (v: SizeOption) => {
-    if (v === "all") return setSelected(null);
-    const i = points.findIndex((p) => near(p, Number(v)));
-    if (i >= 0) setSelected(i);
-  };
+  const shownIndex = shown ?? lastIndex;
+  const testSale = shown !== null && isTestSale(points, shownIndex) ? testSaleUsd(points[shownIndex]!) : null;
 
-  // The measured sale the hero shows: the chosen point, or for the whole bag the curve's last point (the row's own
-  // full-sale quote). Its minimum out and route come from that quote only.
-  const last = points[lastIndex];
-  const salePoint = point && !whole ? point : last && last.pctOfBag >= 99.5 && last.outcome === "quoted" ? last : null;
+  // The receipt for the size shown, from that size's own quote; for the whole bag with the hero's own figures. With no
+  // curve, Review sell still gets the wallet row's whole-bag quote.
+  const decimals = h.amount.decimals;
+  const symbol = detail.token.symbol;
+  const receiptSale = showChart
+    ? saleOfPoint(
+        points,
+        shownIndex,
+        decimals,
+        symbol,
+        whole && onScreen !== null ? { sizeUsd: onScreen, receivedUsd: received } : null,
+      )
+    : saleOfHolding(h, `${formatTokenAmountShort(h.amount.raw, decimals)} ${symbol}`);
   const sale: SellReview | null =
-    received !== null && received > 0 && onScreen !== null
-      ? {
-          token: detail.token,
-          sizeRaw: point && !whole ? point.sizeRaw : h.amount.raw,
-          decimals: h.amount.decimals,
-          pctOfBag: point && !whole ? point.pctOfBag : 100,
-          receivedUsd: received,
-          onScreenUsd: onScreen,
-          at: point && !whole ? point.at : h.quote.kind === "quoted" ? h.quote.at : detail.snapshotAt,
-          minReceived: salePoint?.minReceived ?? null,
-          route: salePoint?.route ?? null,
-        }
+    receiptSale && received !== null && received > 0 && onScreen !== null
+      ? { token: detail.token, sizeRaw: receiptSale.sizeRaw, decimals, receipt: receiptSale }
       : null;
   // The network fee for one sale: the token's own estimate (sent with the token, so a page opened directly has it),
   // else the wallet report's.
   const feePerSale = detail.fees?.networkFeePerSaleLamports?.value ?? (report ? networkFeePerSale(report) : null);
   const feePerSaleUsd = detail.fees?.networkFeePerSaleUsd?.value ?? (report ? networkFeePerSaleUsd(report) : null);
+  const receiptCtx: ReceiptContext = {
+    symbol,
+    decimals,
+    transferBps: h.transferFeeBps.value,
+    networkFeeLamports: feePerSale,
+    networkFeeUsd: feePerSaleUsd,
+  };
   // "What we see": the row's own lines first, then the token page's (the engine already starts with the row's).
   // The cross-check flag shows its label and its line under the hero, so "What we see" leaves that line out.
   const flag = h.screenAboveSmallSale ? { text: h.reasons.find((r) => r.code === FLAG_REASON)?.text ?? null } : null;
@@ -131,7 +138,6 @@ export function TokenView({
       !IN_A_TILE.has(r.code) &&
       !(noRoute && (POOL_LINES.includes(r.code) || r.code === "no_route")),
   );
-  const atLeast = salePoint ? atLeastWords(salePoint.minReceived) : null;
 
   const quoteNote = curve
     ? `${points.length} quotes, ${formatUtc(curve.at)}`
@@ -174,7 +180,9 @@ export function TokenView({
         onScreen={onScreen}
         gap={gap}
         pctOfBag={point && !whole ? point.pctOfBag : 100}
-        atLeast={atLeast && showChart ? atLeast : null}
+        testSaleUsd={testSale}
+        countMs={dragging ? 0 : moved ? 160 : 900}
+        holdHeight={showChart && points.length >= SLIDER_MIN_POINTS}
         flag={flag}
         panel={panel}
         column={column}
@@ -189,31 +197,32 @@ export function TokenView({
 
       {showChart && curve ? (
         <>
-          {options.length > 1 ? (
-            <div className="flex flex-col gap-3">
-              <p className={`text-callout text-fg-2 ${panel ? "" : "px-2"}`}>
-                Selling this much of your {detail.token.symbol}
-              </p>
-              <Segmented
-                label={`Selling this much of your ${detail.token.symbol}`}
-                options={options}
-                value={segValue}
-                onChange={pick}
-                track={column ? "bg-surface-2" : undefined}
+          {points.length >= SLIDER_MIN_POINTS ? (
+            <div className={panel ? "" : "px-2"}>
+              <SaleSlider
+                points={points}
+                door={h.exitDoor}
+                value={shownIndex}
+                symbol={symbol}
+                decimals={decimals}
+                ring={panel ? "var(--color-surface-1)" : "var(--color-bg)"}
+                onPreview={previewAt}
+                onCommit={commit}
+                onDrag={setDragging}
               />
             </div>
           ) : null}
           <ExitDoorChart
             points={points}
             door={h.exitDoor}
-            selected={shown ?? lastIndex}
-            onSelect={(i) => setSelected(asSize(i))}
-            onPreview={setPreview}
-            symbol={detail.token.symbol}
+            selected={shownIndex}
+            onSelect={commit}
+            onPreview={previewAt}
+            symbol={symbol}
             card={card}
             wide={column}
-            footer={salePoint?.route ? <RouteDetails route={salePoint.route} inset={!column} /> : null}
           />
+          {receiptSale ? <Receipt sale={receiptSale} ctx={receiptCtx} card={card} /> : null}
         </>
       ) : null}
 
@@ -244,10 +253,8 @@ export function TokenView({
             open={review}
             onClose={() => setReview(false)}
             review={sale}
-            holding={h}
             address={address}
-            networkFeeLamports={feePerSale}
-            networkFeeUsd={feePerSaleUsd}
+            ctx={receiptCtx}
           />
         </Suspense>
       ) : null}

@@ -199,6 +199,15 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
       expect(p.minReceived!.usd).toBeLessThanOrEqual(p.receivedUsd!);
       expect(p.minReceived!.slippageBps).toBe(50);
     }
+    // Every quoted size carries the fees inside its quote, from the same helper as the row's feesInQuote.
+    const all = delia.curve.points.at(-1)!;
+    const inQuote = delia.holding.feesInQuote!;
+    expect(all.transferFeeUsd ?? null).toBe(inQuote.transferUsd.value);
+    expect(all.poolFeeUsd ?? null).toBe(inQuote.poolUsd.value);
+    for (const p of delia.curve.points.filter((x) => x.outcome === "quoted")) {
+      expect(p.transferFeeUsd).toBe(delia.holding.transferFeeBps.value === 0 ? 0 : p.transferFeeUsd);
+      expect(p.poolFeeLegs === null || p.poolFeeLegs!.total === p.route!.length).toBe(true);
+    }
     const f = delia.fees!;
     expect(f.inIfSoldNow).toBe(false);
     expect(f.networkFeePerSaleLamports!.value).toBeGreaterThan(0);

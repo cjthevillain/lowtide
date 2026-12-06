@@ -1,6 +1,6 @@
 /**
  * The top of the token view: what you hold and the price, then "If you sold … now" with the hero value, the On screen
- * line and the gap, the minimum out and the cross-check flag.
+ * line and the gap, and the cross-check flag. The minimum out is a row of the receipt.
  */
 import { NOT_AVAILABLE, SCREEN_ABOVE_SMALL_SALE_LABEL, type TokenDetail } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
@@ -8,11 +8,14 @@ import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd 
 import { HeroValue } from "../ui/HeroValue";
 import { StatusPill } from "../ui/primitives";
 import { PctStatusPill } from "../report/Holdings";
+import { pctLabel } from "./sale-steps";
 
-function sizeWords(pctOfBag: number): string {
+/** "all of it", "half of it", "75% of it", or "$1 worth" for the $1 test sale. */
+export function sizeWords(pctOfBag: number, testSaleUsd: string | null = null): string {
+  if (testSaleUsd) return `${testSaleUsd} worth`;
   if (pctOfBag >= 99.5) return "all of it";
   if (Math.abs(pctOfBag - 50) < 0.5) return "half of it";
-  return `${pctOfBag < 1 ? pctOfBag.toFixed(1) : Math.round(pctOfBag)}% of it`;
+  return `${pctLabel(pctOfBag)} of it`;
 }
 
 /** "You hold" the amount and symbol, then the price with its 24h change. */
@@ -53,7 +56,9 @@ export function SaleHero({
   onScreen,
   gap,
   pctOfBag,
-  atLeast,
+  testSaleUsd = null,
+  countMs,
+  holdHeight = false,
   flag,
   panel,
   column,
@@ -64,8 +69,12 @@ export function SaleHero({
   onScreen: number | null;
   gap: number | null;
   pctOfBag: number;
-  /** "At least $x": shown with the chart only. */
-  atLeast: string | null;
+  /** The $1 test sale's size ("$1"), when that is the size picked. */
+  testSaleUsd?: string | null;
+  /** How long the hero value glides to a new value (0 while the sell slider drags). */
+  countMs?: number;
+  /** Keep the hero's height when a size has no value (the sell slider is on the page). */
+  holdHeight?: boolean;
   /** The cross-check flag, with the engine's line when it has one. */
   flag: { text: string | null } | null;
   panel: boolean;
@@ -91,11 +100,16 @@ export function SaleHero({
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="sale-h" className="text-callout text-fg-2">
-          If you sold {sizeWords(pctOfBag)} now
+          If you sold {sizeWords(pctOfBag, testSaleUsd)} now
         </h2>
         {column ? null : <StatusPill status={h.status} />}
       </div>
-      <HeroValue value={received} countKey={`token:${address}:${detail.token.mint}`} />
+      <HeroValue
+        value={received}
+        countKey={`token:${address}:${detail.token.mint}`}
+        durationMs={countMs}
+        holdHeight={holdHeight}
+      />
       {column ? (
         // The whole bag's % real and status in one pill, on the right of the On screen line.
         <div className="flex items-center justify-between gap-4">
@@ -105,11 +119,6 @@ export function SaleHero({
       ) : (
         onScreenLine
       )}
-      {atLeast ? (
-        <p className="text-footnote text-fg-2" data-testid="at-least">
-          {atLeast}
-        </p>
-      ) : null}
       {flag ? (
         <p className="flex items-start gap-2 pt-1 text-callout text-fg-2" data-testid="cross-check-flag">
           <Icon name="warning" size={18} className="mt-0.5 shrink-0 text-warn" />

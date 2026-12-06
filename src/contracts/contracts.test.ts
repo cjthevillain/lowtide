@@ -494,6 +494,28 @@ describe("TokenDetail", () => {
     expect(issues(TokenDetail.safeParse(d)).join("\n")).toMatch(/only a quoted point/);
   });
 
+  it("a quoted point may carry the fees inside its quote; other points never do", () => {
+    const d = testDetail();
+    if (!("points" in d.curve)) throw new Error("no curve");
+    const p = d.curve.points[0]!;
+    const fees = {
+      poolFeeUsd: 0.02,
+      poolFeeLegs: { withFee: 1, total: 2 },
+      transferFeeUsd: 1.21,
+      transferFeeCapRaw: "5000000",
+    };
+    d.curve.points[0] = { ...p, ...fees };
+    expect(issues(TokenDetail.safeParse(d))).toEqual([]);
+    d.curve.points[0] = { ...p, poolFeeUsd: null, poolFeeLegs: null, transferFeeUsd: null, transferFeeCapRaw: null };
+    expect(issues(TokenDetail.safeParse(d))).toEqual([]);
+    d.curve.points[0] = { ...p, poolFeeUsd: 0.02, poolFeeLegs: { withFee: 0, total: 2 } };
+    expect(issues(TokenDetail.safeParse(d)).join("\n")).toMatch(/at least one leg that lists one/);
+    d.curve.points[0] = { ...p, poolFeeLegs: { withFee: 3, total: 2 } };
+    expect(issues(TokenDetail.safeParse(d)).join("\n")).toMatch(/no more legs with a fee than legs/);
+    d.curve.points[0] = { ...p, outcome: "no_route", receivedUsd: 0, pctReceived: 0, transferFeeUsd: 0 };
+    expect(issues(TokenDetail.safeParse(d)).join("\n")).toMatch(/only a quoted point carries the fees/);
+  });
+
   it("a failed curve point is a gap, not a zero", () => {
     const d = testDetail();
     if ("points" in d.curve)

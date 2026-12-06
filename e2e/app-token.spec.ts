@@ -17,6 +17,15 @@ import { SCREEN_ABOVE_SMALL_SALE_LABEL } from "../src/contracts/labels";
 
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 const pointsOf = (d: TokenDetail) => ("points" in d.curve ? d.curve.points : []) as CurvePoint[];
+const saleSlider = (page: Page) => page.getByRole("slider", { name: "How much of your DELIA to sell" });
+
+/** Pick the sale size at step `i` of the curve with the sell slider's keys. */
+async function pickSize(page: Page, i: number) {
+  await saleSlider(page).focus();
+  await page.keyboard.press("Home");
+  for (let k = 0; k < i; k++) await page.keyboard.press("ArrowRight");
+}
+const stepOf = (d: TokenDetail, pct: number) => pointsOf(d).findIndex((p) => p.pctOfBag === pct);
 
 /**
  * The review sheet's last block for a real wallet: Jupiter's swap page with this sale filled in, in a new tab, and
@@ -114,9 +123,9 @@ test.describe("token: a token that sells", () => {
     const hero = page.getByTestId("token-hero");
     await expect(hero.getByRole("heading")).toHaveText("If you sold all of it now");
     await expect(hero.getByTestId("hero-value")).toContainText(formatUsd(d.holding.sellNowUsd.value!));
-    await expect(page.getByRole("radio", { name: "All" })).toBeChecked();
-    await page.getByRole("radio", { name: "50%" }).click();
-    await expect(page.getByRole("radio", { name: "50%" })).toBeChecked();
+    await expect(saleSlider(page)).toHaveAttribute("aria-valuenow", String(pointsOf(d).length - 1));
+    await pickSize(page, stepOf(d, 50));
+    await expect(saleSlider(page)).toHaveAttribute("aria-valuenow", String(stepOf(d, 50)));
     await expect(hero.getByRole("heading")).toHaveText("If you sold half of it now");
     const half = pointsOf(d).find((p) => p.pctOfBag === 50)!;
     await expect(hero.getByTestId("hero-value")).toContainText(formatUsd(half.receivedUsd!));
@@ -151,7 +160,8 @@ test.describe("token: a token that sells", () => {
       expect((await framesSince(page, "token-hero")).hero, `after a resize to ${width} px`).toEqual([all]);
     }
     // A new size still glides to its own value.
-    await page.getByRole("radio", { name: "50%" }).click();
+    await saleSlider(page).focus();
+    await page.keyboard.press("ArrowLeft");
     const half = formatUsd(pointsOf(d).find((p) => p.pctOfBag === 50)!.receivedUsd!);
     await expect(hero()).toHaveText(half);
     expect((await framesSince(page, "token-hero")).hero.length, "a new value moves").toBeGreaterThan(1);
@@ -281,28 +291,29 @@ test.describe("token: a token that sells", () => {
     await expect(action).toHaveText("Review sell");
     await action.click();
     const sheet = page.getByRole("dialog", { name: "Review sell" });
-    await expect(sheet).toContainText("You sell");
-    await expect(sheet).toContainText("DELIA");
-    await expect(sheet).toContainText(`You get about${formatUsd(d.holding.sellNowUsd.value!)}`);
+    // The sheet's rows are the token page's receipt rows, for the whole bag.
+    await expect(sheet).toContainText("If you sold 13M DELIA (all of it) now");
+    const row = (id: string) => sheet.locator(`[data-row="${id}"]`);
+    await expect(row("back").locator("[data-value]")).toHaveText(formatUsd(d.holding.sellNowUsd.value!));
     // "At least" and the route are the whole-bag quote's own (Jupiter's minimum out and route plan).
     const all = pointsOf(d).at(-1)!;
-    await expect(sheet).toContainText(`At least, if the price moves 0.5%${formatUsd(all.minReceived!.usd)} USDC`);
-    // The route row folds its steps away, like "Route for this size" under the chart, and opens on a tap.
-    const route = sheet.getByTestId("review-route");
-    await expect(route.locator("summary")).toHaveText(`RouteJupiter · ${all.route!.length} steps`);
+    await expect(row("at-least").locator("[data-value]")).toHaveText(formatUsd(all.minReceived!.usd));
+    await expect(row("at-least")).toContainText("If the price moves 0.5% before it lands");
+    // The route row folds its steps away and opens on a tap.
+    const route = sheet.getByTestId("receipt-route");
+    await expect(route.locator("summary")).toContainText("Pump.fun Amm → Phoenix → Scorch → BisonFi");
     await expect(route).not.toHaveAttribute("open");
     await expect(sheet.getByTestId("route-steps")).toBeHidden();
-    expect(await route.locator("summary svg").getAttribute("width")).toBe("18");
     await route.locator("summary").click();
     await expect(route).toHaveAttribute("open");
     await expect(sheet.getByTestId("route-steps").getByRole("listitem")).toHaveCount(all.route!.length);
     await expect(sheet.getByTestId("route-steps")).toContainText("DELIA → SOL");
     // Fees already inside the quote are shown (not taken off again); an unlisted pool fee is Not available, never 0.
-    await expect(sheet).toContainText("Pool fees, inside the quoteNot available");
-    await expect(sheet).not.toContainText("Transfer fee");
+    await expect(row("swap-fees").locator("[data-value]")).toHaveText("Not available");
+    await expect(row("transfer-tax")).toContainText("DELIA has no transfer tax");
     // 5,000 lamports at SOL's price: under a cent.
-    await expect(sheet).toContainText("Network feeUnder $0.01");
-    await expect(sheet).toContainText("Lowtide feeNone");
+    await expect(row("network-fee").locator("[data-value]")).toHaveText("under $0.01");
+    await expect(row("lowtide-fee").locator("[data-value]")).toHaveText("None");
     await expectSellOnJupiter(sheet, mintOf("DELIA"), d.holding.amount.raw, d.holding.amount.decimals);
     await expectNoSeriousA11y(page);
     await page.keyboard.press("Escape");
@@ -313,7 +324,7 @@ test.describe("token: a token that sells", () => {
     const r = walletReport();
     const d = tokenDetail(r, "DELIA");
     await openToken(page, r, "DELIA", d);
-    await page.getByRole("radio", { name: "50%" }).click();
+    await pickSize(page, stepOf(d, 50));
     await page.getByTestId("sell-action").click();
     const sheet = page.getByRole("dialog", { name: "Review sell" });
     const half = pointsOf(d).find((p) => p.pctOfBag === 50)!;
@@ -354,7 +365,7 @@ test.describe("token: a token that sells", () => {
     await expect(action).toHaveText("Review sell");
     await action.click();
     const sheet = page.getByRole("dialog", { name: "Review sell" });
-    await expect(sheet).toContainText("You sell");
+    await expect(sheet).toContainText("If you sold 13M DELIA (all of it) now");
     await expect(sheet.getByTestId("sell-example")).toHaveText(
       "This is the example basket, so there is nothing to sell here.",
     );
@@ -651,26 +662,29 @@ test.describe("the exit chart stays in its card whatever the timing (the 1024 px
 });
 
 test.describe("token: engine v2 lines (test data)", () => {
-  test('the hero shows "At least" and the route for the size picked, from that quote', async ({ page }) => {
+  test('the receipt shows "At least" and the route for the size picked, from that quote; the hero does not', async ({
+    page,
+  }) => {
     const r = walletReport();
     const d = tokenDetail(r, "DELIA");
     await openToken(page, r, "DELIA", d);
+    const receipt = page.getByRole("region", { name: "Receipt for this sale" });
+    const atLeast = receipt.locator('[data-row="at-least"]');
     const all = pointsOf(d).at(-1)!;
-    await expect(page.getByTestId("at-least")).toHaveText(
-      `At least ${formatUsd(all.minReceived!.usd)} if the price moves 0.5%`,
-    );
-    const route = page.getByTestId("route-details");
-    await expect(route.locator("summary")).toHaveText(`Route for this sizeJupiter · ${all.route!.length} steps`);
+    await expect(page.getByTestId("at-least")).toHaveCount(0);
+    await expect(page.getByTestId("exit-chart")).not.toContainText("Route for this size");
+    await expect(atLeast.locator("[data-value]")).toHaveText(formatUsd(all.minReceived!.usd));
+    await expect(atLeast).toContainText("If the price moves 0.5% before it lands");
+    const route = receipt.getByTestId("receipt-route");
+    await expect(route.locator("summary")).toContainText("RoutePump.fun Amm → Phoenix → Scorch → BisonFi");
+    await expect(route.locator("summary")).toContainText("DELIA → SOL");
     await route.locator("summary").click();
     await expect(route.getByRole("listitem")).toHaveCount(all.route!.length);
-    await page.getByRole("radio", { name: "10%" }).click();
+    await pickSize(page, stepOf(d, 10));
     const tenth = pointsOf(d).find((p) => p.pctOfBag === 10)!;
-    await expect(page.getByTestId("at-least")).toHaveText(
-      `At least ${formatUsd(tenth.minReceived!.usd)} if the price moves 0.5%`,
-    );
-    await expect(route.locator("summary")).toHaveText(
-      `Route for this sizeJupiter · ${tenth.route!.length} ${tenth.route!.length === 1 ? "step" : "steps"}`,
-    );
+    await expect(atLeast.locator("[data-value]")).toHaveText(formatUsd(tenth.minReceived!.usd));
+    await expect(route.locator("summary")).toContainText("Pump.fun Amm → Scorch");
+    await expect(route.getByRole("listitem")).toHaveCount(tenth.route!.length);
     await expectNoSeriousA11y(page);
   });
 
@@ -705,7 +719,9 @@ test.describe("token: engine v2 lines (test data)", () => {
     noFee.totals.fees.networkFeeUsd = { value: null, reason: "source_error", source: "solana_rpc" };
     await openToken(page, noFee, "DELIA", d);
     await page.getByTestId("sell-action").click();
-    await expect(page.getByRole("dialog", { name: "Review sell" })).toContainText("Network feeUnder $0.01");
+    await expect(page.getByRole("dialog", { name: "Review sell" })).toContainText(
+      "Network fee, paid on topunder $0.01",
+    );
   });
 
   test("the network fee in dollars, and in SOL when SOL’s price is not known (test data)", async ({ page }) => {
@@ -721,7 +737,7 @@ test.describe("token: engine v2 lines (test data)", () => {
     await openToken(page, r, "DELIA", d);
     await page.getByTestId("sell-action").click();
     const sheet = page.getByRole("dialog", { name: "Review sell" });
-    await expect(sheet).toContainText("Network feeAbout $0.03");
+    await expect(sheet).toContainText("Network fee, paid on topabout $0.03");
     await page.keyboard.press("Escape");
     await page.unrouteAll({ behavior: "ignoreErrors" });
     // No SOL price anywhere: the SOL amount, as before.
@@ -732,7 +748,9 @@ test.describe("token: engine v2 lines (test data)", () => {
     d2.fees!.networkFeePerSaleUsd = { value: null, reason: "no_price", source: "coingecko" };
     await openToken(page, noPrice, "DELIA", d2);
     await page.getByTestId("sell-action").click();
-    await expect(page.getByRole("dialog", { name: "Review sell" })).toContainText("Network feeAbout 0.000005 SOL");
+    await expect(page.getByRole("dialog", { name: "Review sell" })).toContainText(
+      "Network fee, paid on topabout 0.000005 SOL",
+    );
   });
 });
 

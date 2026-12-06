@@ -52,6 +52,22 @@ export const CurvePoint = z
     minReceived: MinReceived.nullable().optional(),
     /** The route Jupiter found at this size, step by step; null for no route or a failed quote. Since engine v2. */
     route: z.array(RouteStep).min(1).max(16).nullable().optional(),
+    /**
+     * The fees already inside this size's quote (estimates in USD at CoinGecko prices, part of "Price slips as you
+     * sell", never taken off again), priced exactly like the row's feesInQuote. Quoted points only.
+     * poolFeeUsd: the pool fees of the route's legs whose CoinGecko pool lists pool_fee_percentage; null when none
+     * does or the pools could not be read. poolFeeLegs: how many legs list a fee, of how many (null when not read).
+     */
+    poolFeeUsd: z.number().nonnegative().nullable().optional(),
+    poolFeeLegs: z
+      .object({ withFee: z.number().int().nonnegative(), total: z.number().int().positive() })
+      .refine((l) => l.withFee <= l.total, "no more legs with a fee than legs")
+      .nullable()
+      .optional(),
+    /** The Token-2022 transfer fee on this size (0 for a token with none); null when the fee in force is unknown. */
+    transferFeeUsd: z.number().nonnegative().nullable().optional(),
+    /** The mint's maximum transfer fee (raw), set only when that cap is what applies at this size. */
+    transferFeeCapRaw: RawAmount.nullable().optional(),
   })
   .refine(
     (p) =>
@@ -65,6 +81,16 @@ export const CurvePoint = z
   .refine(
     (p) => p.outcome === "quoted" || ((p.minReceived ?? null) === null && (p.route ?? null) === null),
     "only a quoted point has a minimum out and a route",
+  )
+  .refine(
+    (p) =>
+      p.outcome === "quoted" ||
+      [p.poolFeeUsd, p.poolFeeLegs, p.transferFeeUsd, p.transferFeeCapRaw].every((v) => (v ?? null) === null),
+    "only a quoted point carries the fees inside its quote",
+  )
+  .refine(
+    (p) => (p.poolFeeUsd ?? null) === null || (p.poolFeeLegs?.withFee ?? 0) > 0,
+    "a pool fee comes from at least one leg that lists one",
   )
   .refine(
     (p) => !p.minReceived || p.receivedUsd === null || p.minReceived.usd <= p.receivedUsd * (1 + 1e-9),

@@ -33,7 +33,7 @@ import {
   poolMoneyForSale,
   sharePctOf,
 } from "@/contracts/rules";
-import { transferFeeRaw, unitsOf, usdOf } from "./amounts";
+import { usdOf } from "./amounts";
 import {
   bestPool,
   compareUnitPrices,
@@ -47,6 +47,7 @@ import {
 } from "./classify";
 import { EXAMPLE_LABEL } from "./example-basket";
 import type { LookalikeHit } from "./lookalike";
+import { saleFeesOf } from "./sale-fees";
 import { noRouteReasonOf, type QuoteResult } from "./sources/jupiter";
 import { WSOL_MINT } from "./sources/rpc";
 import type { Row, WalletSnapshot } from "./snapshot";
@@ -411,20 +412,21 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       Date.parse(crossCheck.at),
     );
   }
-  const feeRaw = r.transfer ? transferFeeRaw(r.amountRaw, r.transfer.bps, r.transfer.maxFee) : null;
+  // The same helper prices the fees of every quoted size on the token page's curve.
+  const pf = r.poolFees;
+  const fees = saleFeesOf(r.amountRaw, r.facts.decimals, cg, r.transfer, pf);
   const transferUsd: Holding["priceUsd"] =
-    feeRaw === null
+    fees.transferUsd === null
       ? { value: null, reason: "source_error", source: "solana_rpc", note: "The fee in force is not known." }
       : {
-          value: unitsOf(feeRaw, r.facts.decimals) * cg,
+          value: fees.transferUsd,
           source: "lowtide",
           from: ["solana_rpc", "coingecko"],
           at: iso(r.factsAt),
         };
-  const pf = r.poolFees;
   const poolUsd: Holding["priceUsd"] =
-    pf && pf.usd !== null
-      ? { value: pf.usd, source: "lowtide", from: ["jupiter", "coingecko"], at: iso(pf.at) }
+    pf && fees.poolUsd !== null
+      ? { value: fees.poolUsd, source: "lowtide", from: ["jupiter", "coingecko"], at: iso(pf.at) }
       : {
           value: null,
           reason: pf ? "not_listed" : "source_error",

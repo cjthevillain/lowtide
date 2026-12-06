@@ -78,13 +78,11 @@ test.describe("device QA fixes", () => {
     });
   }
 
-  test("segmented controls and the Check tabs: 44 px for a finger, as drawn", async ({ page }) => {
+  test("the sell slider, segmented controls and the Check tabs: 44 px for a finger, as drawn", async ({ page }) => {
     await openToken(page, 320);
-    for (const name of ["10%", "All"]) {
-      const b = page.getByRole("radio", { name, exact: true });
-      expect((await b.boundingBox())!.height, `${name} is drawn 36 tall`).toBe(36);
-      expect((await hitArea(b)).height, `${name} hit area`).toBeGreaterThanOrEqual(44);
-    }
+    const sale = page.getByRole("slider", { name: "How much of your DELIA to sell" });
+    expect((await sale.boundingBox())!.height, "the sell slider is 60 tall").toBe(60);
+    expect((await hitArea(sale)).height, "sell slider hit area").toBeGreaterThanOrEqual(44);
     const dark = page
       .getByRole("radiogroup", { name: "Appearance" })
       .locator("visible=true")

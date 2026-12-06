@@ -13,15 +13,25 @@ import { useCountUp } from "./motion";
 export function HeroValue({
   value,
   countKey,
+  durationMs = 900,
+  holdHeight = false,
   className = "",
 }: {
   value: number | null;
   countKey?: string;
+  /** How long a change glides; 0 shows each new value at once (a slider being dragged). */
+  durationMs?: number;
+  /** "Not available" keeps the value's 60 px line (a slider stepping onto a failed quote moves nothing below). */
+  holdHeight?: boolean;
   className?: string;
 }) {
-  const shown = useCountUp(value ?? 0, 900, countKey);
+  const shown = useCountUp(value ?? 0, durationMs, countKey);
   if (value === null) {
-    return <p className={`text-title text-fg-2 ${className}`}>{NOT_AVAILABLE}</p>;
+    return (
+      <p className={`text-title text-fg-2 ${holdHeight ? "flex min-h-[60px] items-center" : ""} ${className}`}>
+        {NOT_AVAILABLE}
+      </p>
+    );
   }
   const exact = splitUsd(value);
   // Whole cents by the same rule as every other figure (toCents), so at rest it prints what formatUsd prints.

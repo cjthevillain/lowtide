@@ -23,8 +23,9 @@ import { usdOf } from "./amounts";
 import { bestPool, curvePlan, exitDoorOf, idlePool, probeRaw, type DoorSample } from "./classify";
 import { EXAMPLE_LABEL } from "./example-basket";
 import { errorReason, feeEstimatesOf, freshnessOf, holdingOf, iso, quoteOutUsd } from "./report";
+import { poolFeeEstimate, saleFeesOf } from "./sale-fees";
 import type { CgInfo, CgPoolMeta, CoinGecko } from "./sources/coingecko";
-import type { Jupiter, QuoteResult } from "./sources/jupiter";
+import type { Jupiter, QuoteResult, RouteLeg } from "./sources/jupiter";
 import { WSOL_MINT } from "./sources/rpc";
 import { USDC_MINT, type Row, type WalletSnapshot } from "./snapshot";
 import { usdWords } from "@/lib/format";
@@ -35,6 +36,7 @@ export const TOKEN_PAGE_PRIORITY = 1e15;
 
 type CurveQuote = { raw: bigint; pctOfBag: number; q: QuoteResult };
 const curves = new WeakMap<Row, Promise<CurveQuote[]>>();
+type PoolLookups = Awaited<ReturnType<CoinGecko["poolData"]>>;
 
 /** Whether the curve for this row has been asked for already (the next visit costs no quotes). */
 export function hasCurve(r: Row): boolean {
@@ -73,11 +75,17 @@ export async function tokenDetailOf(
   const deadline = deps.now() + 25_000;
   let curve: TokenDetail["curve"];
   const curveTimes: number[] = [];
+  // The pools of every quoted size's route, read in one call (the page's own pool comes from the same answer).
+  let curvePools: Promise<PoolLookups> = Promise.resolve(new Map());
   const holdingNow = () => holdingOf(snap, r);
 
   if (r.plan === "quote" && r.done && r.full) {
     const price = r.price.usd ?? 0;
     const quotes = await curveQuotes(deps.jup, r, deadline);
+    // Each quoted point's amount and route legs: its fees are priced once the route's pools are read.
+    const feeInputs = new Map<CurvePoint, { raw: bigint; legs: RouteLeg[] }>();
+    const keys = quotes.flatMap((c) => (c.q.kind === "route" ? c.q.legs.map((l) => l.ammKey) : []));
+    if (keys.length) curvePools = deps.cg.poolData([...new Set(keys)], deadline);
     const points: CurvePoint[] = [];
     const samples: DoorSample[] = [];
     // A size whose quote failed or could not be priced: an error point on the curve and an error sample for the door.
@@ -119,7 +127,7 @@ export async function tokenDetailOf(
           failed(c, sizeUsd, at, "no_price");
         } else {
           const pct = sizeUsd > 0 ? (out / sizeUsd) * 100 : 0;
-          points.push({
+          const point: CurvePoint = {
             sizeRaw: c.raw.toString(),
             sizeUsd,
             pctOfBag: c.pctOfBag,
@@ -129,7 +137,9 @@ export async function tokenDetailOf(
             at,
             minReceived: minReceivedOf(snap, c.q),
             route: routeStepsOf(snap, c.q),
-          });
+          };
+          points.push(point);
+          feeInputs.set(point, { raw: c.raw, legs: c.q.legs });
           samples.push({
             pctOfBag: c.pctOfBag,
             amountRaw: c.raw,
@@ -164,6 +174,15 @@ export async function tokenDetailOf(
       }
     }
     if (points.length >= 2) {
+      const pools = await curvePools;
+      for (const [point, { raw, legs }] of feeInputs) {
+        // The same helper as the row's feesInQuote, so the whole-bag point and the row agree.
+        const fees = saleFeesOf(raw, r.facts.decimals, price, r.transfer, poolFeesOf(snap, legs, pools, deps.now()));
+        point.poolFeeUsd = fees.poolUsd;
+        point.poolFeeLegs = fees.poolLegs;
+        point.transferFeeUsd = fees.transferUsd;
+        point.transferFeeCapRaw = fees.transferCapRaw?.toString() ?? null;
+      }
       curve = {
         snapshotId: snap.id,
         source: "jupiter",
@@ -179,7 +198,10 @@ export async function tokenDetailOf(
   }
 
   const holding = holdingNow();
-  const [info, routePool] = await Promise.all([deps.cg.tokenInfo(r.mint, deadline), poolForPage(deps.cg, r, deadline)]);
+  const [info, routePool] = await Promise.all([
+    deps.cg.tokenInfo(r.mint, deadline),
+    curvePools.then((known) => poolForPage(deps.cg, r, deadline, known)),
+  ]);
   const now = deps.now();
   const liquidity =
     r.totalReserve && Number.isFinite(r.totalReserve.usd) && r.totalReserve.usd >= 0 ? r.totalReserve.usd : null;
@@ -334,11 +356,20 @@ function curveUnknown(r: Row): Unknown {
   return { value: null, reason: "pending", note: "Sell quotes are still coming in." };
 }
 
+/**
+ * The pool fees of one quoted size's route, or null when a pool on it could not be read (then the fee is unknown,
+ * not "none listed").
+ */
+function poolFeesOf(snap: WalletSnapshot, legs: RouteLeg[], pools: PoolLookups, now: number) {
+  if (!legs.length || legs.some((l) => (pools.get(l.ammKey)?.kind ?? "error") === "error")) return null;
+  return poolFeeEstimate(legs, pools, (m) => snap.priceOf(m), now);
+}
+
 /** The pool the full sale goes into first (its first route leg), else the biggest pool CoinGecko names for the token. */
-async function poolForPage(cg: CoinGecko, r: Row, deadline: number): Promise<CgPoolMeta | null> {
+async function poolForPage(cg: CoinGecko, r: Row, deadline: number, known: PoolLookups): Promise<CgPoolMeta | null> {
   const first = r.full?.kind === "route" ? r.full.legs[0]?.ammKey : null;
   if (first) {
-    const got = (await cg.poolData([first], deadline)).get(first);
+    const got = known.get(first) ?? (await cg.poolData([first], deadline)).get(first);
     if (got?.kind === "ok") return got.value;
   }
   // The same pool the row's status line names ("The biggest pool holds…"): the top pools plus the pool list when read.

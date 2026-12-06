@@ -6,7 +6,7 @@
  * between two quotes is shown as a number. The line between points is drawn smooth for reading, nothing more. A failed
  * quote is a gap in the line, never a drop to 0. Screen readers get every point in a table.
  */
-import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import type { CurvePoint, ExitDoor } from "@/contracts/client";
 import { formatUsdWhole } from "@/lib/format";
 import { chartSvgBox, useMeasure } from "../ui/useMeasure";
@@ -145,7 +145,6 @@ export function ExitDoorChart({
   onPreview,
   symbol,
   card = "bg-surface-1",
-  footer,
   wide = false,
 }: {
   points: CurvePoint[];
@@ -159,8 +158,6 @@ export function ExitDoorChart({
   symbol: string;
   /** Card background class. */
   card?: string;
-  /** Shown under the chart, inside the card (the route for the size the hero shows). */
-  footer?: ReactNode;
   /**
    * The card of the one-column token page (1024 to 1279 px): padded 24 px all round, the plot from the card's padding,
    * a 48 px gutter on its right for the % labels, nothing drawn past the padding.
@@ -404,7 +401,6 @@ export function ExitDoorChart({
           </span>
         ) : null}
       </div>
-      {footer}
       {/* sr-only on the table itself does not clip its cells (tables ignore overflow), so they widened the page. */}
       <div className="sr-only">
         <table>

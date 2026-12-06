@@ -31,6 +31,7 @@ import { bestPool, isDust, noRouteStatus, probeRaw } from "./classify";
 import type { Budget, EngineContext } from "./context";
 import { EXAMPLE_BASKET, EXAMPLE_FACTS_CHECKED_AT, exampleFacts } from "./example-basket";
 import { findLookalike, type LookalikeHit } from "./lookalike";
+import { poolFeeEstimate, type PoolFeeEstimate } from "./sale-fees";
 import type { CgPoolMeta, CoinGecko, CoinIndex } from "./sources/coingecko";
 import type { Jupiter, QuoteResult } from "./sources/jupiter";
 import {
@@ -59,8 +60,6 @@ export type SnapshotOptions = {
 };
 
 export type Plan = "quote" | "dust" | "frozen" | "unpriced";
-
-export type PoolFeeEstimate = { usd: number | null; withFee: number; total: number; at: number };
 
 export type Row = {
   mint: string;
@@ -475,37 +474,6 @@ export class WalletSnapshot {
       this.changed();
     }
   }
-}
-
-/**
- * Pool fees inside a quote: for each route leg whose pool lists pool_fee_percentage on CoinGecko, the leg's input
- * (or, failing that, its output) valued at the CoinGecko price, times the fee. Legs without a listed fee are left out;
- * `withFee` says how many legs the estimate covers.
- */
-export function poolFeeEstimate(
-  legs: { ammKey: string; inputMint: string; outputMint: string; inAmount: bigint; outAmount: bigint }[],
-  pools: Map<string, { kind: string; value?: CgPoolMeta }>,
-  priceOf: (mint: string) => { usd: number; decimals: number } | null,
-  at: number,
-): PoolFeeEstimate {
-  let usd = 0;
-  let withFee = 0;
-  for (const leg of legs) {
-    const p = pools.get(leg.ammKey);
-    const fee = p?.kind === "ok" ? p.value!.feePct : null;
-    if (fee === null || fee === undefined) continue;
-    const pin = priceOf(leg.inputMint);
-    const pout = priceOf(leg.outputMint);
-    const value = pin
-      ? usdOf(leg.inAmount, pin.decimals, pin.usd)
-      : pout
-        ? usdOf(leg.outAmount, pout.decimals, pout.usd)
-        : null;
-    if (value === null) continue;
-    usd += (value * fee) / 100;
-    withFee++;
-  }
-  return { usd: withFee ? usd : null, withFee, total: legs.length, at };
 }
 
 /**

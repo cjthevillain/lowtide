@@ -53,7 +53,7 @@ const atWidth = (page: Page, width: number) => page.setViewportSize({ width, hei
 test.describe("narrow phones: short parts are never split across lines", () => {
   test.skip(({ isMobile }) => !isMobile, "phone widths");
 
-  test('Review sell: "Jupiter quote · <date, time> UTC" stays together', async ({ page, errors }) => {
+  test('Review sell: "Jupiter sell quote, <time> UTC" stays together', async ({ page, errors }) => {
     const r = walletReport();
     const mint = r.holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
     await mockWallet(page, TEST_WALLET, r);
@@ -64,8 +64,9 @@ test.describe("narrow phones: short parts are never split across lines", () => {
       await page.getByTestId("sell-action").click();
       const note = page
         .getByRole("dialog", { name: "Review sell" })
-        .getByText("Plus any priority fee your wallet adds.");
-      const quote = (await note.textContent())!.match(/Jupiter quote · .+ UTC/)![0];
+        .locator('[data-row="back"] dd')
+        .filter({ hasText: "Jupiter sell quote" });
+      const quote = (await note.textContent())!.match(/Jupiter sell quote, .+ UTC/)![0];
       await expectWhole(note, quote, width);
       await page.keyboard.press("Escape");
     }

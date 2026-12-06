@@ -94,8 +94,10 @@ export function useCountUp(target: number, duration = 900, key?: string, options
   );
   const [shown, setShown] = useState(start);
   const from = useRef(start);
+  // Reduced motion, or no glide asked for (a value under a dragging finger): the value is drawn as it is, this render.
+  const instant = reduce || duration <= 0;
   useEffect(() => {
-    if (reduce) {
+    if (instant) {
       from.current = target;
       rest(key, target);
       const id = requestAnimationFrame(() => setShown(target));
@@ -130,8 +132,8 @@ export function useCountUp(target: number, duration = 900, key?: string, options
     };
     // `ease` is read when a count starts; a new function each render must not restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, duration, reduce, key]);
-  return shown;
+  }, [target, duration, instant, key]);
+  return instant ? target : shown;
 }
 
 // ---------------------------------------------------------------- a shared clock for "updated 12s ago"
