@@ -110,8 +110,8 @@ e2e/                Playwright specs and fixtures. watch-real.spec.ts drives Wat
 | `/w/$address` | `routes/_app/w/$address/route.tsx` (validates), `index.tsx` | Wallet report. The HTML carries the frame and the loading hero in words (the first paint's main text) and an inline script that starts `GET /api/wallet/$address` while the app loads (used once). The report view, share and clean-up sheets load when needed. Bad address shows the plain error; `example-basket` shows "Example basket" | History beyond this tab |
 | `/w/$address/t/$mint` | `routes/_app/w/$address/t/$mint.tsx` | Title, empty state | Token page: exit-door curve, tiles, "What we see" |
 | `/check` | `routes/_app/check.tsx` | Check before you buy. Steps in the URL: none (the starting screen: the address field, Recently checked from this device, the wallet in view's tokens and `GET /api/market-lists`; a tap checks at $100), `?mint=` (a pasted token first gets `GET /api/token-info/$mint`: name, symbol, logo, price, pools, the credit; then the amount), `?mint=&usd=` (`GET /api/check`, the round trip). 400/404/429/503 say why, with no amount step | |
-| `/watch` | `routes/_app/watch.tsx` | Watch, on the Watch API contracts (types from `@/contracts/client`, no zod in the browser): `GET /api/watch/config` (`not_configured`, or a JSON 404 from a server without the Watch API, shows "Alerts aren't switched on yet" and no button); "Turn on alerts" asks for notifications only on the tap, then `POST /api/watch`; the watchId is the only thing kept on the device (localStorage). Alerts newest first, last checked, test alert (202 with the watch, shown as answered), pause (`enabled: false`), rules (quiet hours stored in UTC, shown in local time), stop watching (`DELETE`). A watch the server no longer has (404) is forgotten and the screen says alerts stopped on this device; 503 `service_unavailable` reads as alerts not switched on (`push`) or Watch is full (`watch`). See Watch, The screen and the API. iPhone outside the Home Screen gets the iOS 16.4+ hint; blocked or unsupported devices say so. The example alert shows only where no real alert exists, labelled | |
-| `/how` | `routes/_app/how.tsx` | What each number means, status words (from `labels.ts`) | Full method page |
+| `/watch` | `routes/_app/watch.tsx` (page in `components/app/watch/WatchPage.tsx`) | Watch, on the Watch API contracts (types from `@/contracts/client`, no zod in the browser): `GET /api/watch/config` (`not_configured`, or a JSON 404 from a server without the Watch API, shows "Alerts aren't switched on yet" and no button); "Turn on alerts" asks for notifications only on the tap, then `POST /api/watch`; the watchId is the only thing kept on the device (localStorage). Alerts newest first, last checked, test alert (202 with the watch, shown as answered), pause (`enabled: false`), rules (quiet hours stored in UTC, shown in local time), stop watching (`DELETE`). A watch the server no longer has (404) is forgotten and the screen says alerts stopped on this device; 503 `service_unavailable` reads as alerts not switched on (`push`) or Watch is full (`watch`). See Watch, The screen and the API. iPhone outside the Home Screen gets the iOS 16.4+ hint; blocked or unsupported devices say so. The example alert shows only where no real alert exists, labelled | |
+| `/how` | `routes/how.tsx` (page in `components/how/`) | A worked example on the example basket, what each number means, where the numbers come from, status words (from `labels.ts`) | Full method page |
 | `/s/$pct` | `routes/s/$pct.tsx` | A shared result: "My wallet is 72% real." from the server's `report.share` only. The link holds the whole percent (0 to 100) and at most two marks, `example=1` (the example basket) and `about=1` ("≈100", price lag); anything else redirects to `/`. Its social image is `GET /api/og/share/$pct` with the same marks (the percent only, no other facts). No address, no amounts. Its square twin, `GET /api/og/share-square/$pct` (1080 x 1080, and `/api/og/site-square` for the site card), is the Blink's icon. In a Blink client the same link is the Blink (`/actions.json` maps `/s/*` to `/api/actions/share/*`; see The Blink) | |
 | `/lab/tokens` | `routes/lab/tokens.tsx` | Token swatches and type scale. Dev only: 404 in production unless `LOWTIDE_LAB=1` | Component lab |
 
@@ -415,7 +415,7 @@ Since 3 Dec the landing page (`/`) uses the Sea glass design: light by default, 
 `prefers-color-scheme: dark`, no toggle. Only the landing changes; the app screens (`/w…`, `/check`, `/watch`, `/how`),
 the share page `/s/$pct`, the social cards and the PWA manifest stay Midnight.
 
-- **Code:** `Landing.tsx` (the order of the sections), `SeaHero.tsx` (S1 nav, hero, peek card), `SeaSections.tsx`
+- **Code:** `Landing.tsx` (the order of the sections), `SeaHero.tsx` (S1 nav, hero, peek card), `sections/` (one file per section)
   (S2 research, S3 how it works, S6 a few more things, S7 share, S8 nothing hidden, S9 questions, S11 footer; there
   is no S10, the final call was removed on 3 Dec, so S9 runs straight into the footer), `SeaApp.tsx` (S4, the app window), `SeaChapters.tsx` (S5; each chapter starts with its H3, the numbered
   labels were dropped on 3 Dec), `ShareCard.tsx`,
@@ -778,7 +778,7 @@ push service.
 
 ### The screen and the API
 
-The Watch screen (`routes/_app/watch.tsx`, `components/app/watch/`) uses the contract types and constants
+The Watch screen (`components/app/watch/WatchPage.tsx`, routed from `routes/_app/watch.tsx`) uses the contract types and constants
 (`WatchConfig`, `WatchState`, `WatchCreateRequest`, `WatchUpdateRequest`, `WATCH_*`, `WATCH_ID_PATTERN`) from
 `@/contracts/client`, types only; the e2e mocks check every mocked answer against the zod schemas.
 
