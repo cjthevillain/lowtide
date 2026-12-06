@@ -470,8 +470,8 @@ the share page `/s/$pct`, the social cards and the PWA manifest stay Midnight.
   credit.
 - **Kept on purpose:** `media/`, `src/server/media.ts`, the `/media/` route and `public/landing/*`; the landing no
   longer plays the shore loop, the hero video, the tide pictures' parallax, the scroll scene, the app panel's tilt and
-  sweep, the grain or the ticker. The share page still uses `landing.css`, `TopNav.tsx`, `Sections.tsx` and
-  `TidePicture` (and keeps its own grain and logo sweep).
+  sweep, the grain or the ticker. The share page uses the landing's own nav, footer, colours and buttons, and every
+  share and site card is drawn from the landing's share card and hero.
 - Tests: `e2e/landing.spec.ts` (every section in both schemes, axe, S4 as the Wallet window only (or its tabs by
   keyboard with `S4_TABS` on), the accordion by keyboard, S5 chapters starting with their H3, the ask box, pill
   word labels, the credit, "Not available" when the snapshot fails, the tablet layout at 768 and 1023, no sideways
