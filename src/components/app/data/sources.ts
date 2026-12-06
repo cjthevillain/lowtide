@@ -66,7 +66,7 @@ export const USED_FOR = {
     exampleRpc: [TOKEN_DETAILS, "Network fee"],
   },
   checkBefore: {
-    coingecko: ["Trending now on Solana", "New pools on Solana", "Pool size, age, 24 h volume", "Token name, price and pools, once you paste one"],
+    coingecko: ["Trading now on Solana", "New pools on Solana", "Pool size, age, 24 h volume", "Token name, price and pools, once you paste one"],
   },
   checkAfter: {
     coingecko: ["Token name, price and 24 h change", "Pools (first 20, 3 largest shown)", "Liquidity and 24 h volume", TOP_500, "Trending and New lists"],

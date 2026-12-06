@@ -163,7 +163,7 @@ function WalletReportPage() {
       ) : null}
       {guide.open && report ? (
         <Suspense fallback={null}>
-          <FirstVisitGuide key={guide.run} report={report} onClose={guide.close} />
+          <FirstVisitGuide key={guide.run} report={report} quietFocus={guide.auto} onClose={guide.close} />
         </Suspense>
       ) : null}
     </>

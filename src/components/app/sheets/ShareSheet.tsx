@@ -53,7 +53,6 @@ export function ShareSheet({ open, onClose, payload }: { open: boolean; onClose:
       title={`Share ${sharePct(payload)}`}
       sub="Only the percentage is shared. No amounts, no address."
       testId="share-sheet"
-      wide
     >
       <Segmented
         label="Card shape"

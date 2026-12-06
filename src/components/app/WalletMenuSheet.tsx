@@ -84,7 +84,7 @@ export default function WalletMenuSheet({ address, open, onClose }: { address: s
         <hr className="border-hairline" />
         <button
           type="button"
-          className="flex min-h-control w-full items-center justify-center gap-2 rounded-pill px-6 text-body font-medium text-fg-2 hover:bg-surface-2"
+          className="flex min-h-control w-full items-center justify-center gap-2 rounded-pill px-6 text-body font-medium text-fg-2 hover:bg-surface-3"
           onClick={() => {
             onClose();
             askForGuide(address);

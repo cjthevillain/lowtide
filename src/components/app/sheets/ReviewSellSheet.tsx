@@ -98,7 +98,7 @@ export function ReviewSellSheet({
     ["Lowtide fee", "None"],
   ];
   return (
-    <Sheet open={open} onClose={onClose} title="Review sell" testId="review-sell" wide>
+    <Sheet open={open} onClose={onClose} title="Review sell" testId="review-sell">
       <dl className="flex flex-col">
         {rows.map(([k, v], i) => (
           <div key={k} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 ${i ? "border-t border-hairline" : ""}`}>

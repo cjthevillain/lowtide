@@ -85,21 +85,28 @@ export function useGuide(address: string, report: WalletReport | null, failed: b
   const [run, setRun] = useState(0);
   const [taken, setTaken] = useState(0);
   const [checked, setChecked] = useState(false);
+  // Opened by itself on a first visit (no click or key led to it), rather than asked for.
+  const [auto, setAuto] = useState(false);
   // Asked for from the wallet menu or How: from step 1, seen or not.
   if (asked && asked.address === address && asked.n !== taken) {
     setTaken(asked.n);
+    setAuto(false);
     setRun((r) => r + 1);
   }
   // The first report on screen on this device.
   if (ready && !checked) {
     setChecked(true);
-    if (!guideDone()) setRun((r) => r || 1);
+    if (!guideDone()) {
+      setAuto(true);
+      setRun((r) => r || 1);
+    }
   }
   // The ask is used up once this page has taken it.
   useEffect(() => dropAsk(taken), [taken]);
   return {
     open: ready && run > 0,
     run,
+    auto,
     close: () => {
       markGuideDone();
       setRun(0);

@@ -359,7 +359,15 @@ test.describe('first-visit guide', () => {
     await expect(card).toHaveAttribute('aria-modal', 'false');
     await expect(card).toHaveAccessibleName('Guide, 1 of 3 On screen');
     await expect(card).toHaveAccessibleDescription(BODY[1]);
-    await expect(card.getByRole('button', { name: 'Next' })).toBeFocused();
+    const nextButton = card.getByRole('button', { name: 'Next' });
+    await expect(nextButton).toBeFocused();
+    // It opened by itself, so the focused button shows no ring until a key is pressed.
+    await expect(card).toHaveAttribute('data-quiet-focus', 'true');
+    expect(await nextButton.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+    await page.keyboard.press('Shift');
+    await expect(card).not.toHaveAttribute('data-quiet-focus');
+    await expect(nextButton).toBeFocused();
+    expect(await nextButton.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
     // The step dots are not read out.
     expect(await card.locator('span[aria-hidden="true"]').first().evaluate((el) => el.querySelectorAll('span').length)).toBe(3);
     await expectNoSeriousA11y(page);
@@ -395,6 +403,8 @@ test.describe('first-visit guide', () => {
     await showAgain();
     await expect(atStep(page, 1)).toBeVisible();
     await expect(atStep(page, 1).getByRole('button', { name: 'Next' })).toBeFocused();
+    // Asked for, not opened by itself: focus shows as it does anywhere else.
+    await expect(atStep(page, 1)).not.toHaveAttribute('data-quiet-focus');
     expect(loads.length).toBe(1);
     await page.keyboard.press('ArrowRight');
     await expect(atStep(page, 2)).toBeVisible();

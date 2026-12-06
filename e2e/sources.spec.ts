@@ -46,7 +46,7 @@ const USED = {
     jupiter: ['Sell quote for the whole amount', 'Sell route', 'Exit door test sales'],
     solana_rpc: ['Balance', 'Token details (decimals, transfer-fee settings)', 'Network fee'],
   },
-  checkBefore: ['Trending now on Solana', 'New pools on Solana', 'Pool size, age, 24 h volume', 'Token name, price and pools, once you paste one'],
+  checkBefore: ['Trading now on Solana', 'New pools on Solana', 'Pool size, age, 24 h volume', 'Token name, price and pools, once you paste one'],
   checkAfter: {
     coingecko: ['Token name, price and 24 h change', 'Pools (first 20, 3 largest shown)', 'Liquidity and 24 h volume', 'Top 500 coins (lookalike check)', 'Trending and New lists'],
     jupiter: ['Buy quote', 'Sell-back quote', 'Routes'],
@@ -379,6 +379,25 @@ test.describe('every state', () => {
 });
 
 test.describe('layout and access', () => {
+  test('from 1024 px the sheet is 560 wide; the share sheet stays 480', async ({ page }) => {
+    test.skip(isPhone(page), 'the centred panel is from 1024 px');
+    await openWallet(page, TEST_WALLET, liveReport());
+    await openFromLink(page);
+    // The panel's width once its opening animation (a small scale-up) has finished.
+    const width = async (sheet: Locator) => {
+      const el = sheet.locator('.lt-sheet-panel');
+      await el.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+      return Math.round((await el.boundingBox())!.width);
+    };
+    expect(await width(sheetOf(page))).toBe(560);
+    await page.keyboard.press('Escape');
+    await expect(sheetOf(page)).toBeHidden();
+    await page.getByRole('button', { name: /^Share \d+%$/ }).locator('visible=true').first().click();
+    const share = page.getByTestId('share-sheet');
+    await expect(share).toBeVisible();
+    expect(await width(share)).toBe(480);
+  });
+
   test('Used here for: chips from 1024 px, one sentence below', async ({ page }) => {
     test.skip(isPhone(page), 'desktop widths');
     await openWallet(page, TEST_WALLET, liveReport());

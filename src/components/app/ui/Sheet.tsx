@@ -42,7 +42,7 @@ export function Sheet({
       }}
     >
       {open ? (
-        <div className={`lt-sheet-panel flex flex-col gap-4 rounded-sheet bg-surface-2 px-6 pb-6 pt-3 ${wide ? "lg:max-w-[560px]" : "lg:max-w-[440px]"}`}>
+        <div className="lt-sheet-panel flex flex-col gap-4 rounded-sheet bg-surface-2 px-6 pb-6 pt-3" data-wide={wide || undefined}>
           <div className="flex justify-center lg:hidden" aria-hidden>
             <span className="h-1 w-10 rounded-pill bg-control" />
           </div>

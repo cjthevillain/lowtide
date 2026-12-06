@@ -136,13 +136,18 @@ function restoreFocus(el: Element | null) {
   title.focus({ preventScroll: true });
 }
 
-export function FirstVisitGuide({ report, onClose }: { report: WalletReport; onClose: () => void }) {
+/**
+ * `quietFocus`: the guide opened by itself, so focus on its main button is the page's doing, not the visitor's. The
+ * button has focus (Enter and screen readers work) but shows no focus ring until a key is pressed.
+ */
+export function FirstVisitGuide({ report, quietFocus = false, onClose }: { report: WalletReport; quietFocus?: boolean; onClose: () => void }) {
   const steps = guideSteps(report);
   const desktop = useIsDesktop();
   const reduce = useReducedMotion();
   const light = usePageTheme() === "light";
   const [step, setStep] = useState(0);
   const [opened, setOpened] = useState(false);
+  const [quiet, setQuiet] = useState(quietFocus);
   const ringRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<SVGSVGElement>(null);
@@ -272,6 +277,14 @@ export function FirstVisitGuide({ report, onClose }: { report: WalletReport; onC
     return () => document.removeEventListener("keydown", onKey);
   });
 
+  // The first key pressed brings the focus ring back.
+  useEffect(() => {
+    if (!quiet) return;
+    const onKey = () => setQuiet(false);
+    document.addEventListener("keydown", onKey, { capture: true, once: true });
+    return () => document.removeEventListener("keydown", onKey, { capture: true });
+  }, [quiet]);
+
   if (!opened) return null;
   const countId = `${id}-count`;
   const titleId = `${id}-title`;
@@ -298,6 +311,7 @@ export function FirstVisitGuide({ report, onClose }: { report: WalletReport; onC
           aria-describedby={bodyId}
           data-theme={light ? "dark" : "light"}
           data-testid="guide-card"
+          data-quiet-focus={quiet || undefined}
           className={`relative flex flex-col gap-1.5 rounded-card pb-4 pl-5 pr-2 pt-3 text-fg-1 ${light ? "bg-surface-2" : "bg-bg"}`}
           style={{
             boxShadow: light ? "0 20px 48px rgba(16, 17, 20, 0.24)" : "0 20px 48px rgba(0, 0, 0, 0.6)",
