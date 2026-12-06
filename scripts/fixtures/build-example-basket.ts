@@ -33,6 +33,7 @@ import {
   type QuoteOutcome,
 } from '../../src/contracts';
 import { compareUnitPrices, noRouteStatus } from '../../src/engine/classify';
+import { formatClockUtc, formatDateUtc } from '../../src/lib/format';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const RECORDED_DIR = path.join(root, 'fixtures/recorded');
@@ -80,8 +81,8 @@ export function newestRecordingDir(): string {
   return path.join(RECORDED_DIR, last);
 }
 
-/** "2026-12-02T18:12:19.506Z" -> "2026-12-02 18:12" */
-const minuteUtc = (iso: string) => iso.slice(0, 16).replace('T', ' ');
+/** "2 Dec 2026, 18:12 UTC", as the header's "Recorded …", with no line break inside the date or before UTC. */
+const recordedUtc = (iso: string) => `${formatDateUtc(iso).replaceAll(' ', '\u00a0')}, ${formatClockUtc(iso)}\u00a0UTC`;
 
 export function buildExampleBasket(dir: string): WalletReport {
   const read = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -288,7 +289,7 @@ export function buildExampleBasket(dir: string): WalletReport {
     quotedFrom,
     quotedTo,
     address: EXAMPLE_ADDRESS,
-    example: { label: `Example basket, real quotes recorded ${minuteUtc(manifest.startedAt)} UTC`, recordedAt: manifest.startedAt },
+    example: { label: `Example basket, real quotes recorded ${recordedUtc(manifest.startedAt)}`, recordedAt: manifest.startedAt },
     progress: { complete: true, rowsDone: holdings.length, rowsToQuote: holdings.length, pollAfterMs: null },
     freshness: {
       // A recording is older than every refresh target, so each source reads as stale; the UI shows the example label.

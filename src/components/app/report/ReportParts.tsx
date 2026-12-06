@@ -15,6 +15,7 @@ import { buttonClass } from "../ui/primitives";
 import { sharePct } from "../data/share";
 import type { LoadError } from "../data/api";
 import { loadErrorWords } from "./States";
+import { SharePct } from "./SharePct";
 
 const NO_SOURCES: SourceHealth[] = [];
 
@@ -80,7 +81,7 @@ export function ShareButton({ report, onClick }: { report: WalletReport; onClick
       <span className="hidden lg:block">
         <button type="button" onClick={onClick} className={buttonClass("secondary", "chip", "px-5")}>
           <Icon name="share" size={18} />
-          Share {word}
+          Share <SharePct address={report.address}>{word}</SharePct>
         </button>
       </span>
     </>

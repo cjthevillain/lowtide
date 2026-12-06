@@ -15,6 +15,7 @@ import { sharePct } from "../data/share";
 import { HeroValue } from "../ui/HeroValue";
 import { Skeleton, buttonClass } from "../ui/primitives";
 import { pctWord } from "./Progress";
+import { SharePct } from "./SharePct";
 import {
   BreakdownValue,
   LiveVessel,
@@ -143,7 +144,7 @@ export function Summary({
               onClick={onShare}
               className={buttonClass("secondary", "chip", "shrink-0 max-[389.98px]:basis-full")}
             >
-              Share {sharePct(report.share)}
+              Share <SharePct address={report.address}>{sharePct(report.share)}</SharePct>
             </button>
           ) : !target.complete && target.available ? (
             // Share comes with the last quote; until then its place is kept, so the words and the page do not move.

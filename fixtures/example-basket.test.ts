@@ -11,7 +11,7 @@ describe('fixtures/example-basket.json (golden)', () => {
   it('is a contract-valid wallet report, clearly labelled as an example', () => {
     expect(report.address).toBe(EXAMPLE_ADDRESS);
     expect(isSolanaAddress(report.address)).toBe(false);
-    expect(report.example?.label).toMatch(/^Example basket, real quotes recorded \d{4}-\d\d-\d\d \d\d:\d\d UTC$/);
+    expect(report.example?.label).toMatch(/^Example basket, real quotes recorded \d{1,2}\u00a0[A-Z][a-z]{2}\u00a0\d{4}, \d\d:\d\d\u00a0UTC$/);
     expect(report.holdings.length).toBeGreaterThanOrEqual(5);
     for (const h of report.holdings) {
       expect(h.amount.source).toBe('example');

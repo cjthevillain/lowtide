@@ -240,7 +240,7 @@ export function ReportSkeleton() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[520px_minmax(0,1fr)] xl:items-start">
         <div className="flex flex-col lg:h-[280px] lg:rounded-card lg:bg-surface-1 lg:p-6">
           <div className="flex flex-col gap-2 px-2 py-8 lg:p-0">
-            <span className="text-callout text-fg-2">If sold now</span>
+            <span className="text-callout text-fg-2">On screen</span>
             <p className="lt-js max-w-md text-title text-fg-2" role="status" data-testid="report-loading-words">
               Getting prices and live sell quotes for each token in this wallet
             </p>

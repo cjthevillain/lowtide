@@ -22,6 +22,7 @@ import { ebb, settle, unit, type Ease } from "../ui/curves";
 import { REST_AMP } from "../ui/Vessel";
 import { rest, restedAt, useReducedMotion } from "../ui/motion";
 import { onScreenStart, tideRows, tideTarget, type Figures, type TideTarget } from "./tide";
+import { tideKey } from "./SharePct";
 
 /** The timings, in ms. */
 export const TIDE = {
@@ -431,7 +432,7 @@ export class Tide {
 /** The tide for a wallet report: made when the report first shows, fed every new report after. */
 export function useTide(report: WalletReport): Tide {
   const reduce = useReducedMotion();
-  const key = `wallet:${report.address}:sold-now`;
+  const key = tideKey(report.address);
   const [held, setHeld] = useState(() => ({ key, tide: new Tide(report, reduce, key) }));
   let tide = held.tide;
   if (held.key !== key) {

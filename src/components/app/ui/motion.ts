@@ -36,9 +36,30 @@ export function restedAt(key: string | undefined): number | undefined {
   return key === undefined ? undefined : rested.get(key);
 }
 
+const restListeners = new Set<() => void>();
+
 /** Remember where a keyed number came to rest. */
 export function rest(key: string | undefined, value: number): void {
-  if (key !== undefined) rested.set(key, value);
+  if (key === undefined) return;
+  const first = !rested.has(key);
+  rested.set(key, value);
+  if (first) restListeners.forEach((f) => f());
+}
+
+function subscribeRest(cb: () => void) {
+  restListeners.add(cb);
+  return () => {
+    restListeners.delete(cb);
+  };
+}
+
+/** Whether a keyed number has come to rest in this tab yet; it re-renders the moment it does. False on the server. */
+export function useRested(key: string): boolean {
+  return useSyncExternalStore(
+    subscribeRest,
+    () => rested.has(key),
+    () => false,
+  );
 }
 
 /** Forget every rested number (tests). */

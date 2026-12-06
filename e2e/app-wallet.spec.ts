@@ -183,9 +183,7 @@ test.describe("wallet page without JavaScript", () => {
     await expect(page.getByTestId("report-loading-words")).toBeHidden();
   });
 
-  test("shows the header, If sold now, the line and the credit; no skeleton cards that never fill", async ({
-    page,
-  }) => {
+  test("shows the header, On screen, the line and the credit; no skeleton cards that never fill", async ({ page }) => {
     for (const [width, height] of [
       [390, 844],
       [1440, 900],
@@ -193,7 +191,7 @@ test.describe("wallet page without JavaScript", () => {
       await page.setViewportSize({ width: width!, height: height! });
       await page.goto(`/w/${TEST_WALLET}`);
       await expect(page.getByTestId("report-noscript")).toBeVisible();
-      await expect(page.getByText("If sold now", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("On screen", { exact: true }).first()).toBeVisible();
       for (const card of await page.getByTestId("skeleton-card").all()) await expect(card).toBeHidden();
       await expect(page.locator("main .lt-skeleton:visible")).toHaveCount(0);
       const credit = page.locator("main").getByTestId("attribution");
