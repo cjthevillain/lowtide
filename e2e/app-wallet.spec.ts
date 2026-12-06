@@ -458,13 +458,17 @@ test.describe('wallet report', () => {
     const urls = await mockWalletSequence(page, TEST_WALLET, [partial, full], 300);
     await page.goto(`/w/${TEST_WALLET}`);
     const progress = visible(page, 'progress');
-    await expect(progress).toContainText('Getting sell quotes · 2 of 6');
+    await expect(progress).toContainText('Checking sell quotes · 2 of 6');
+    await expect(progress).toContainText('Checking sell quotes, 2 of 6');
     const rows = page.getByTestId('holding-row').locator('visible=true');
     const checking = rows.and(page.locator('[data-status="pending"]'));
     await expect(checking).toHaveCount(info.project.name === 'mobile' ? 3 : 4);
     await expect(checking.first()).toContainText('Checking');
     await expect(checking.first()).toContainText('Getting a sell quote');
-    await expect(visible(page, 'partial-note')).toContainText('So far this counts the 2 tokens quoted. 4 more are on the way.');
+    // The words live on the rows they are about: no note under the hero that would jump away.
+    await expect(page.getByTestId('partial-note')).toHaveCount(0);
+    await expect(visible(page, 'on-screen-line')).toContainText(' so far');
+    await expect(visible(page, 'gap-card').locator('[data-kind="checking"]').first()).toContainText('At screen price for now');
     // A partial % real is not shared, and rows still checking are not "not in the total".
     await expect(page.getByRole('button', { name: /^Share/ })).toHaveCount(0);
     await expect(page.getByTestId('out-of-totals')).toHaveCount(0);
@@ -480,14 +484,20 @@ test.describe('wallet report', () => {
     expect(errors).toEqual([]);
   });
 
-  test('with no quote in yet, the totals hold a placeholder instead of Not available (test data)', async ({ page }) => {
-    await mockWalletSequence(page, TEST_WALLET, [nothingQuotedReport(), 'hang']);
+  test('with no quote in yet, the hero shows the screen value under On screen, never Not available or a made-up 0 (test data)', async ({ page }, info) => {
+    const none = nothingQuotedReport();
+    await mockWalletSequence(page, TEST_WALLET, [none, 'hang']);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(visible(page, 'progress')).toContainText('Getting sell quotes · 0 of 6');
-    await expect(visible(page, 'hero-pending')).toBeVisible();
-    await expect(page.getByTestId('hero-value')).toHaveCount(0);
+    await expect(visible(page, 'progress')).toContainText('Checking sell quotes · 0 of 6');
+    const screen = none.holdings.filter((h) => h.status === 'checking').reduce((a, h) => a + h.onScreenUsd.value!, 0);
+    await expect(visible(page, 'hero-value').locator('[aria-hidden]')).toHaveText(formatUsd(screen));
+    await expect(page.locator('#sold-now').locator('visible=true')).toHaveAccessibleName('On screen');
+    await expect(page.getByTestId('hero-pending')).toHaveCount(0);
+    await expect(visible(page, 'summary').getByTestId('on-screen-line')).toBeHidden();
     await expect(visible(page, 'summary')).not.toContainText('Not available');
-    await expect(visible(page, 'summary')).toContainText('Still checking');
+    await expect(visible(page, 'summary').getByRole('img', { name: '% real: still checking' }).locator('visible=true')).toHaveText('–');
+    if (info.project.name === 'mobile') await expect(visible(page, 'score-row')).toContainText('Checkingsell quotes on the way');
+    else await expect(visible(page, 'summary')).toContainText('% real so far');
     await expectNoSeriousA11y(page);
   });
 

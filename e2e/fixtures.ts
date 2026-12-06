@@ -30,11 +30,18 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
 });
 export { expect };
 
-/** Wait until every animation that ends has ended (the landing's load sequence), so checks see the page at rest. */
+/**
+ * Wait until every animation that ends has ended (the landing's load sequence, the wallet report's tide going out), so
+ * checks see the page at rest.
+ */
 export async function settled(page: Page) {
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, {
-    timeout: 10_000,
-  });
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('[data-tide="moving"]') &&
+      document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+    null,
+    { timeout: 10_000 },
+  );
 }
 
 /**

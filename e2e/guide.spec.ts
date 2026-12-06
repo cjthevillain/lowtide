@@ -222,9 +222,9 @@ test.describe('first-visit guide', () => {
     full.snapshotId = partial.snapshotId;
     await mockWalletSequence(page, TEST_WALLET, [none, partial, full], 900);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(visible(page, 'summary')).toContainText('Still checking');
+    await expect(visible(page, 'progress')).toContainText('0 of 6');
     await expect(guide(page)).toHaveCount(0);
-    await expect(visible(page, 'partial-note')).toBeVisible();
+    await expect(visible(page, 'progress')).toContainText('2 of 6');
     await expect(guide(page)).toHaveCount(0);
     await expect(atStep(page, 1)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('progress')).toHaveCount(0);
@@ -291,11 +291,13 @@ test.describe('first-visit guide', () => {
         for (const e of list.getEntries() as (PerformanceEntry & { value: number })[]) w.__shifts.push({ at: e.startTime, value: e.value });
       }).observe({ type: 'layout-shift', buffered: true });
     });
-    const report = walletReport();
+    // Checked 10 s ago: "updated 10s ago" keeps two digits (and stays live) while the guide steps, so the freshness
+    // label beside the hero keeps its width.
+    const report = walletReport(10);
     await openWallet(page, report);
-    // The page's own count-up (the hero, the gauge, the bar) comes to rest first: from then on, nothing may move.
+    // The page's own reveal (the hero, the Vessel, the bar) comes to rest first: from then on, nothing may move.
     await expect(visible(page, 'hero-value').locator('[aria-hidden]')).toHaveText(formatUsd(report.totals.ifSoldNowUsd.value!));
-    await expect(page.getByRole('img', { name: `${pctOf(report)}% real` }).locator('visible=true').locator('span')).toHaveText(String(pctOf(report)));
+    await expect(page.getByRole('img', { name: `${pctOf(report)}% real` }).locator('visible=true').locator('[data-count]')).toHaveText(String(pctOf(report)));
     await settled(page);
     await atRest(page);
     const from = await page.evaluate(() => performance.now());

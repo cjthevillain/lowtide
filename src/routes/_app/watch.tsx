@@ -23,7 +23,7 @@ import { put, useResource } from "@/components/app/data/store";
 import { useWalletResource } from "@/components/app/data/wallet";
 import { ReportHeader } from "@/components/app/report/ReportParts";
 import { LoadErrorState } from "@/components/app/report/States";
-import { ProgressLabel, pctWord } from "@/components/app/report/Summary";
+import { ProgressLabel, pctWord } from "@/components/app/report/Progress";
 import {
   AlertRow,
   DeviceBlocked,
@@ -58,7 +58,7 @@ import {
   type WatchConfig,
   type WatchState,
 } from "@/components/app/watch/watch-api";
-import { Gauge } from "@/components/app/ui/Gauge";
+import { Vessel } from "@/components/app/ui/Vessel";
 import { useNow } from "@/components/app/ui/motion";
 import { Skeleton, Spinner, StatusPill, TokenLogo, Toggle, buttonClass } from "@/components/app/ui/primitives";
 
@@ -381,12 +381,11 @@ function WatchPage() {
           <section aria-labelledby="watching-h" className="flex flex-col gap-4 rounded-card bg-surface-1 p-6" data-testid="watch-card">
             <div className="flex flex-col items-center gap-4 text-center lg:flex-row lg:text-left">
               {report && !partial ? (
-                <Gauge
-                  value={report.totals.pctReal.value}
-                  priceLag={report.totals.pctReal.value !== null && report.totals.pctReal.priceLag}
+                <Vessel
                   size={96}
+                  level={report.totals.pctReal.value}
+                  text={word ? word.replace("%", "") : "–"}
                   numberClass="text-title"
-                  countKey={`wallet:${address}:pct`}
                   label={word ? `${word} real` : `% real: ${NOT_AVAILABLE}`}
                 />
               ) : res.status === "error" && !report ? null : (

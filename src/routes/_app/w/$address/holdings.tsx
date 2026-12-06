@@ -12,7 +12,7 @@ import { listRows } from "@/components/app/data/report";
 import { HoldingsList, HoldingsTable, OutOfTotals } from "@/components/app/report/Holdings";
 import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
 import { RefreshError, ReportFooter, useWalletReport } from "@/components/app/report/ReportParts";
-import { ProgressLabel } from "@/components/app/report/Summary";
+import { ProgressLabel } from "@/components/app/report/Progress";
 import { useIsDesktop } from "@/components/app/ui/motion";
 
 export const Route = createFileRoute("/_app/w/$address/holdings")({

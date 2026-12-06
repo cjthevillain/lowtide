@@ -17,7 +17,9 @@ import { CountPills, HoldingsList, HoldingsTable, OutOfTotals } from "./Holdings
 import { CleanupCard } from "./CleanupCard";
 import { GapCard } from "./GapCard";
 import { WhatWeSeeCard } from "./WhatWeSee";
-import { ProgressLabel, Summary } from "./Summary";
+import { ProgressLabel } from "./Progress";
+import { Summary } from "./Summary";
+import { useTide } from "./useTide";
 import { RefreshError } from "./ReportParts";
 import { CheckAnotherWallet } from "./States";
 import { useIsWide } from "../ui/motion";
@@ -77,6 +79,8 @@ export function ReportBody({
   onSources?: () => void;
 }) {
   const wide = useIsWide();
+  // One clock for the summary and the gap card, so the tide goes out across both as one.
+  const tide = useTide(report);
   // Back from a token page through "All holdings": the same place in the list as when the person left it.
   useLayoutEffect(() => {
     const y = takeWalletScroll(address);
@@ -105,8 +109,8 @@ export function ReportBody({
       {/* From 1280 px the summary (520 px) and the gap card sit side by side; below that the gap card is full width
           under the summary, then What we see, then the holdings. */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[520px_minmax(0,1fr)] xl:items-stretch">
-        <Summary report={report} freshness={freshness} onShare={onShare} />
-        <GapCard report={report} history={history} layout={layout} />
+        <Summary report={report} tide={tide} freshness={freshness} onShare={onShare} />
+        <GapCard report={report} tide={tide} history={history} layout={layout} />
       </div>
       <WhatWeSeeCard report={report} layout={layout} />
       {desktop ? (

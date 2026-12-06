@@ -26,6 +26,7 @@ import { ArcGauge, Cents, GapBar, Logo, SeaLockup, SeaPill, money, pctRealWords 
 import { barWeights, peekRows, quotedAt, type PeekRow } from "./sea-view";
 import { heroOrigin, inView, motionOn, settle, sinceOrigin, watch } from "./sea-motion";
 import { listRows } from "@/components/app/data/report";
+import { Vessel } from "@/components/app/ui/Vessel";
 
 /**
  * `page`: the page the nav sits on. On the landing its section links are bare hashes; on How we calculate they lead
@@ -192,8 +193,9 @@ export function SummaryHead({ report, idPrefix, drain }: { report: Live<WalletRe
 /**
  * The inner card: gauge, "81% real", "of the screen price" (and the Share button in the app window), and the bar.
  * While the peek drains, `drain` holds the % real to draw (100 down to the real one) and how far along it is (0 to 1).
+ * The app window (`vessel`) shows the app's own % real Vessel, at rest; the hero's peek keeps the arc.
  */
-export function GaugeCard({ report, share, drain }: { report: Live<WalletReport>; share?: ReactNode; drain?: { pct: number; p: number } }) {
+export function GaugeCard({ report, share, drain, vessel = false }: { report: Live<WalletReport>; share?: ReactNode; drain?: { pct: number; p: number }; vessel?: boolean }) {
   const r = report.state === "ready" ? report.data : null;
   const p = r?.totals.pctReal;
   const pct = p?.value ?? null;
@@ -201,7 +203,11 @@ export function GaugeCard({ report, share, drain }: { report: Live<WalletReport>
   return (
     <div className="sg-gcard">
       <div className="sg-gcard-row">
-        <ArcGauge pct={report.state === "loading" ? null : drain ? drain.pct : pct} about={about} />
+        {vessel ? (
+          <Vessel size={56} level={pct} text={pct === null ? "–" : `${about ? "≈" : ""}${wholePct(pct)}`} />
+        ) : (
+          <ArcGauge pct={report.state === "loading" ? null : drain ? drain.pct : pct} about={about} />
+        )}
         <div className="sg-gcard-t">
           <b>
             {report.state === "loading" ? (

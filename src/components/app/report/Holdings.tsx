@@ -14,7 +14,8 @@ import { countPills, type CountPill } from "../data/insights";
 import { TONE_FILL, isQuotePending, listRows, notInTotalsWords, outRows, sortRows, toneOf, type SortKey } from "../data/report";
 import { setTableSort, useTableSort } from "../data/session";
 import { useIsWide } from "../ui/motion";
-import { Pill, Skeleton, StatusPill, TokenLogo, type PillSize } from "../ui/primitives";
+import { Pill, StatusPill, TokenLogo, type PillSize } from "../ui/primitives";
+import { Wash } from "../ui/Vessel";
 
 const tokenLink = (address: string, mint: string) => ({ to: "/w/$address/t/$mint" as const, params: { address, mint } });
 
@@ -71,7 +72,7 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
         <span className="flex shrink-0 flex-col items-end gap-1">
           {pending ? (
             <>
-              <Skeleton className="h-5 w-20 rounded-tile" />
+              <Wash className="h-5 w-20" />
               <span className="sr-only">Getting a sell quote</span>
               <StatusPill status={h.status} />
             </>
@@ -361,11 +362,11 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                   <>
                     <td className="text-right">
                       <span className="sr-only">Getting a sell quote</span>
-                      <Skeleton className="ml-auto h-5 w-20 rounded-tile" />
+                      <Wash className="ml-auto h-5 w-20" />
                     </td>
                     {wide ? (
                       <td className="text-right">
-                        <Skeleton className="ml-auto h-5 w-20 rounded-tile" />
+                        <Wash className="ml-auto h-5 w-20" />
                       </td>
                     ) : null}
                   </>
@@ -415,7 +416,7 @@ export function CompactHoldings({ report, selected }: { report: WalletReport; se
                 <span className="min-w-0 flex-1 truncate font-medium text-fg-1">{h.token.name}</span>
                 {isQuotePending(h) ? (
                   <>
-                    <Skeleton className="h-5 w-20 rounded-tile" />
+                    <Wash className="h-5 w-20" />
                     <span className="sr-only">Getting a sell quote</span>
                     <span className="flex w-28 shrink-0 justify-end">
                       <StatusPill status={h.status} />

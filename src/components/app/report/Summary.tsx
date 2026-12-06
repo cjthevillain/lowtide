@@ -1,131 +1,133 @@
 /**
- * The "If sold now" hero, the % real gauge and the breakdown of the gap ("Price slips as you sell", "No buyers right
- * now"). Phone: the hero on the page, then a card with the gauge, Share and the bar. Desktop: one card.
- * While quotes are still coming in (a partial report) the totals cover the tokens quoted so far, and say so; values
- * the engine is still working out show a placeholder, not "Not available".
+ * The "If sold now" hero, the % real Vessel and the breakdown of the gap ("Price slips as you sell", "No buyers right
+ * now"). Phone: the hero on the page, then a card with the Vessel, Share and the bar. Desktop: one card.
+ * The first time a wallet's report shows, the tide goes out: from the screen value down to If sold now (useTide.ts).
+ * While quotes are still coming in, the rows still checking count at their screen price, so the number is a running
+ * tide that steps down with each poll, and the words say "so far".
  */
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, type WalletReport } from "@/contracts/client";
 import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
-import { formatLoss, formatUsd, moneyShown, pctRealWhole } from "@/lib/format";
-import { barShares, isPendingValue, listRows, networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "../data/report";
+import { formatUsd, pctRealWhole } from "@/lib/format";
+import { barShares, isPendingValue, networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "../data/report";
 import { sharePct } from "../data/share";
-import { Gauge } from "../ui/Gauge";
 import { HeroValue } from "../ui/HeroValue";
-import { rest, restedAt } from "../ui/motion";
-import { Skeleton, Spinner, buttonClass } from "../ui/primitives";
+import { Skeleton, buttonClass } from "../ui/primitives";
+import { pctWord } from "./Progress";
+import { BreakdownValue, LiveVessel, OnScreenLine, TideBar, TideHero, TideLabel, useFadeOnChange, useFirstFade } from "./TideParts";
+import { useTideSummary, type SummaryFrame, type Tide } from "./useTide";
 
-export function pctWord(report: WalletReport): string | null {
-  const p = report.totals.pctReal;
-  if (p.value === null) return null;
-  return p.priceLag ? "≈100%" : `${pctRealWhole(p.value)}%`;
+/** The Vessel's accessible name: "75% real", "83% real so far", "% real: still checking". */
+function vesselLabel(report: WalletReport, frame: SummaryFrame): string {
+  const t = frame.target;
+  if (t.complete) {
+    const word = pctWord(report);
+    return word ? `${word} real` : `% real: ${NOT_AVAILABLE}`;
+  }
+  if (!t.available || t.done === 0) return "% real: still checking";
+  return `${t.priceLag ? "≈100" : pctRealWhole(t.fig.pct)}% real so far`;
 }
 
-/** "Getting sell quotes · 4 of 11" while a partial report fills in. */
-export function ProgressLabel({ report, className = "" }: { report: WalletReport; className?: string }) {
-  const p = report.progress;
-  return (
-    <span className={`flex items-center gap-2 whitespace-nowrap text-footnote text-fg-2 ${className}`} role="status" data-testid="progress">
-      <Spinner size={12} className="text-accent" />
-      Getting sell quotes · {p.rowsDone} of {p.rowsToQuote}
-    </span>
-  );
+/** The phone score row's two lines. */
+function scoreWords(report: WalletReport, frame: SummaryFrame): [string, string] {
+  const t = frame.target;
+  if (!t.available) {
+    return t.complete ? [NOT_AVAILABLE, "of the screen price"] : ["Still checking", "of the screen price, so far"];
+  }
+  if (!t.complete) {
+    if (t.done === 0) return ["Checking", "sell quotes on the way"];
+    const n = frame.moving ? pctRealWhole(frame.fig.pct) : t.priceLag ? "≈100" : pctRealWhole(t.fig.pct);
+    return [`${n}% real`, "of the screen price, so far"];
+  }
+  // While the number moves it reads "94%"; "real" joins it once it settles.
+  if (frame.moving) return [`${pctRealWhole(frame.fig.pct)}%`, "of the screen price"];
+  return [`${pctWord(report)} real`, "of the screen price"];
 }
 
 export function Summary({
   report,
+  tide,
   freshness,
   onShare,
 }: {
   report: WalletReport;
+  tide: Tide;
   /** The freshness label (or the progress while quotes fill in) for the phone hero row; desktop has it in the header. */
   freshness: ReactNode;
   onShare: (() => void) | null;
 }) {
+  const frame = useTideSummary(tide);
+  const target = frame.target;
   const t = report.totals;
-  // The figures as shown: they add up to the cent (On screen − If sold now = the gap).
-  const shown = moneyShown(t);
   const pct = t.pctReal;
-  const partial = !report.progress.complete;
+  const label = vesselLabel(report, frame);
+  const [score, scoreSub] = scoreWords(report, frame);
+  const scoreRef = useFadeOnChange<HTMLParagraphElement>(score);
+  const fadeRef = useFirstFade<HTMLElement>(tide.fadeIn);
+  const vessel = (size: number, numberClass: string) => <LiveVessel tide={tide} target={target} size={size} numberClass={numberClass} label={label} />;
   const word = pctWord(report);
-  const counted = report.holdings.filter((h) => h.inTotals).length;
-  const waiting = listRows(report).length - counted;
-  const gauge = (size: number, stroke: number, numberClass: string) => (
-    <Gauge
-      value={pct.value}
-      priceLag={pct.value !== null && pct.priceLag}
-      size={size}
-      stroke={stroke}
-      numberClass={numberClass}
-      countKey={`wallet:${report.address}:pct`}
-      label={word ? `${word} real${partial ? " so far" : ""}` : `% real: ${isPendingValue(pct) ? "still checking" : NOT_AVAILABLE}`}
-    />
-  );
   return (
-    <section aria-labelledby="sold-now" className="flex flex-col lg:rounded-card lg:bg-surface-1 lg:p-6" data-testid="summary">
+    <section ref={fadeRef} aria-labelledby="sold-now" className="flex flex-col lg:rounded-card lg:bg-surface-1 lg:p-6" data-testid="summary" data-tide={frame.settling ? "moving" : "rest"}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-2 px-2 pb-8 pt-2 lg:p-0">
           <div className="flex items-center justify-between gap-3" data-guide="sold-now">
             {/* The label never wraps (seen on an iPhone SE); the status beside it gives way first. */}
             <h2 id="sold-now" className="shrink-0 whitespace-nowrap text-callout text-fg-2">
-              If sold now
+              <TideLabel frame={frame} />
             </h2>
-            <span className="min-w-0 lg:hidden">{freshness}</span>
+            {/* One line high whatever it holds; the freshness label takes the progress's place as a new element. */}
+            <span key={target.complete ? "fresh" : "progress"} className="flex h-5 min-w-0 items-center lg:hidden">
+              {freshness}
+            </span>
           </div>
-          {isPendingValue(t.ifSoldNowUsd) ? (
+          {target.available ? (
+            <>
+              <TideHero frame={frame} exact={target.fig.sold} />
+              <OnScreenLine frame={frame} />
+            </>
+          ) : isPendingValue(t.ifSoldNowUsd) ? (
             <div className="flex flex-col gap-2" data-testid="hero-pending">
               <span className="sr-only">Still checking</span>
               <Skeleton className="h-15 w-64 rounded-tile" />
               <Skeleton className="h-5 w-56 rounded-tile" />
             </div>
           ) : (
-            <>
-              <HeroValue value={t.ifSoldNowUsd.value} countKey={`wallet:${report.address}:sold-now`} />
-              <p className="text-callout text-fg-2" data-testid="on-screen-line" data-guide="on-screen">
-                On screen {shown.onScreen === null ? NOT_AVAILABLE : formatUsd(shown.onScreen)}
-                {shown.gap !== null ? (
-                  <>
-                    {" · "}
-                    <span className={`font-medium ${shown.gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(shown.gap)}</span>
-                  </>
-                ) : null}
-              </p>
-            </>
+            <HeroValue value={t.ifSoldNowUsd.value} />
           )}
-          {partial && waiting > 0 ? (
-            <p className="text-footnote text-fg-2" data-testid="partial-note">
-              {counted
-                ? `So far this counts the ${counted} ${counted === 1 ? "token" : "tokens"} quoted. ${waiting} more ${waiting === 1 ? "is" : "are"} on the way.`
-                : `Sell quotes for ${waiting} ${waiting === 1 ? "token are" : "tokens are"} on the way.`}
-            </p>
-          ) : null}
           {report.example ? <ExampleLabel example={report.example} className="mt-2" /> : null}
         </div>
         <div className="hidden shrink-0 flex-col items-center lg:flex" data-guide="real">
-          {gauge(96, 5, "text-title")}
-          <span className="text-footnote text-fg-2">% real</span>
+          {vessel(96, "text-title")}
+          <span key={target.complete ? "real" : "so-far"} className="text-footnote text-fg-2">
+            {target.complete ? "% real" : "% real so far"}
+          </span>
         </div>
       </div>
 
       <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-6">
-        {/* Under 390 (the landing's small-phone rule) Share takes its own full row, 16 under the gauge, so the words
-            beside the gauge keep two lines instead of five. */}
+        {/* Under 390 (the landing's small-phone rule) Share takes its own full row, 16 under the Vessel, so the words
+            beside the Vessel keep two lines instead of five. */}
         <div className="flex items-center gap-3 lg:hidden max-[389.98px]:flex-wrap max-[389.98px]:gap-y-4" data-testid="score-row" data-guide="real">
-          {gauge(64, 5, "text-body font-semibold")}
+          {vessel(64, "text-body font-semibold")}
           <div className="min-w-0 flex-1">
-            <p className="whitespace-nowrap text-body font-medium text-fg-1">
-              {word ? `${word} real` : isPendingValue(pct) ? "Still checking" : NOT_AVAILABLE}
+            <p ref={scoreRef} className="whitespace-nowrap text-body font-medium text-fg-1">
+              {score}
             </p>
-            <p className="text-callout text-fg-2">{partial ? "of the screen price, so far" : "of the screen price"}</p>
+            <p className="text-callout text-fg-2">{scoreSub}</p>
           </div>
           {onShare && report.share ? (
             <button type="button" onClick={onShare} className={buttonClass("secondary", "chip", "shrink-0 max-[389.98px]:basis-full")}>
               Share {sharePct(report.share)}
             </button>
+          ) : !target.complete && target.available ? (
+            // Share comes with the last quote; until then its place is kept, so the words and the page do not move.
+            <span aria-hidden className={buttonClass("secondary", "chip", "invisible shrink-0 max-[389.98px]:basis-full")} data-testid="share-placeholder">
+              Share {pctRealWhole(target.fig.pct)}%
+            </span>
           ) : null}
         </div>
-        <Breakdown report={report} />
+        <Breakdown report={report} frame={frame} />
         {pct.value !== null && pct.priceLag ? (
           <p className="flex items-start gap-2 text-footnote text-fg-2">
             <Icon name="info" size={16} className="mt-px shrink-0" />
@@ -134,54 +136,33 @@ export function Summary({
         ) : null}
         <FeeLine report={report} />
       </div>
+      {/* Screen readers hear the progress as it goes (the progress label), then the result once, when the last quote is in. */}
+      <span className="sr-only" role="status" data-testid="tide-announce">
+        {frame.landed && !frame.moving && target.available && word ? `If sold now ${formatUsd(target.fig.sold)}, ${word} real.` : ""}
+      </span>
     </section>
   );
 }
 
-function Breakdown({ report }: { report: WalletReport }) {
+function Breakdown({ report, frame }: { report: WalletReport; frame: SummaryFrame }) {
   const t = report.totals;
-  // Price slips + No buyers = the gap shown above, to the cent.
-  const shown = moneyShown(t);
+  const target = frame.target;
   const shares = barShares(t);
-  // The bar grows once per wallet in this tab, like the numbers above it (not again on a resize or a page shown again).
-  const barKey = `wallet:${report.address}:bar`;
-  const [grown, setGrown] = useState(() => restedAt(barKey) !== undefined);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      setGrown(true);
-      rest(barKey, 1);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [barKey]);
-  const rows: [string, string, number | null][] = [
-    [GAP_LABEL.priceSlips, "bg-warn", shown.priceSlips],
-    [GAP_LABEL.noBuyers, "bg-down", shown.noBuyers],
+  // The bar's words are the target's: what the drawing comes to rest at.
+  const barLabel = target.complete
+    ? shares
+      ? `Of the screen price: ${pctRealWhole(shares.kept * 100)}% sells now, ${Math.round(shares.slips * 100)}% lost to price slips, ${Math.round(shares.noBuyers * 100)}% has no buyers.`
+      : null
+    : target.available
+      ? `Of the screen price so far: ${pctRealWhole(target.fig.pct)}% sells now.`
+      : null;
+  const rows: [string, string, number][] = [
+    [GAP_LABEL.priceSlips, "bg-warn", frame.fig.slips],
+    [GAP_LABEL.noBuyers, "bg-down", frame.fig.noBuyers],
   ];
   return (
     <>
-      {shares ? (
-        <div
-          className="flex h-2 gap-1"
-          role="img"
-          aria-label={`Of the screen price: ${pctRealWhole(shares.kept * 100)}% sells now, ${Math.round(shares.slips * 100)}% lost to price slips, ${Math.round(shares.noBuyers * 100)}% has no buyers.`}
-        >
-          {(
-            [
-              ["bg-accent", shares.kept],
-              ["bg-warn", shares.slips],
-              ["bg-down", shares.noBuyers],
-            ] as const
-          ).map(([cls, share], i) =>
-            share > 0 ? (
-              <span
-                key={i}
-                className={`lt-bar-part rounded-pill ${cls}`}
-                style={{ flexGrow: grown ? share * 1000 : i === 0 ? 1 : 0, flexBasis: 0, minWidth: 8 }}
-              />
-            ) : null,
-          )}
-        </div>
-      ) : null}
+      {target.available && barLabel ? <TideBar frame={frame} label={barLabel} /> : null}
       <dl className="flex flex-col gap-3">
         {rows.map(([label, dot, v]) => (
           <div key={label} className="flex items-center justify-between gap-4">
@@ -190,16 +171,12 @@ function Breakdown({ report }: { report: WalletReport }) {
               {label}
             </dt>
             <dd className="text-callout font-medium text-fg-1">
-              {v === null ? (
-                isPendingValue(t.gap.totalUsd) ? (
-                  <Skeleton className="h-5 w-16 rounded-tile" />
-                ) : (
-                  NOT_AVAILABLE
-                )
-              ) : v === 0 ? (
-                formatUsd(0)
+              {target.available ? (
+                <BreakdownValue value={v} widest={target.fig.screen} />
+              ) : isPendingValue(t.gap.totalUsd) ? (
+                <Skeleton className="h-5 w-16 rounded-tile" />
               ) : (
-                formatLoss(v)
+                NOT_AVAILABLE
               )}
             </dd>
           </div>

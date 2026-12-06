@@ -9,17 +9,28 @@
  * when the view switches. Below 1280 px only the picked view is drawn and the card takes its natural height in each
  * (the shift follows the person's own tap). The history body always starts right under the head.
  *
+ * When the report first shows, each row's fill grows in with the tide (700 ms in, 70 ms apart), its amount and share
+ * fading in. While quotes come in the card keeps one slot per row to quote (at most four) from the first frame, so it
+ * never changes height: a row still checking says "At screen price for now", with a Checking chip and the water wash
+ * on its track; when its quote lands it fills in the same way, and rows that change places move to their new slots.
+ *
  * Layouts: from 1280 px a card beside the summary; from 1024 to 1279 px a full-width card under it (where the history
  * strip was); on phones a card after the summary with a link row at the bottom instead of the switch.
  */
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { WalletReport } from "@/contracts/client";
 import { formatLoss } from "@/lib/format";
-import { gapRows, type GapRow } from "../data/insights";
+import type { GapRow } from "../data/insights";
 import { TONE_FILL } from "../data/report";
 import { gapViewOf, setGapView, useGapViewPick, type GapView, type HistoryPoint } from "../data/session";
+import { EBB_CSS, SETTLE_CSS, glide, settle, unit } from "../ui/curves";
+import { useReducedMotion } from "../ui/motion";
 import { TokenLogo } from "../ui/primitives";
+import { CheckingChip, Wash } from "../ui/Vessel";
 import { HistoryBody } from "./HistoryCard";
+import { tideRows, type TideRow } from "./tide";
+import { useFirstFade } from "./TideParts";
+import { TIDE, useTideRows, type Tide } from "./useTide";
 
 const EMPTY_WORDS = "Nothing lost if sold now: every token sells in full at the screen price.";
 
@@ -30,11 +41,15 @@ const SUBTITLE: Record<GapView, string> = {
 
 const checksWord = (n: number) => `${n} ${n === 1 ? "check" : "checks"}`;
 
-export function GapCard({ report, history, layout }: { report: WalletReport; history: HistoryPoint[]; layout: "wide" | "strip" | "phone" }) {
+export function GapCard({ report, tide, history, layout }: { report: WalletReport; tide: Tide; history: HistoryPoint[]; layout: "wide" | "strip" | "phone" }) {
   const pick = useGapViewPick();
   const view = gapViewOf(pick, history.length);
   const id = useId();
-  const { rows, anyLoss } = gapRows(report);
+  useTideRows(tide);
+  const rows = tideRows(report);
+  const anyLoss = rows.length > 0 || !report.progress.complete;
+  const listRef = useSlotMoves(rows);
+  const fadeRef = useFirstFade<HTMLElement>(tide.fadeIn);
   const phone = layout === "phone";
   const wide = layout === "wide";
   const panelId = `${id}-panel`;
@@ -44,12 +59,19 @@ export function GapCard({ report, history, layout }: { report: WalletReport; his
       {EMPTY_WORDS}
     </p>
   ) : (
-    <ul className={phone ? "flex flex-col" : "flex flex-col pt-3"} data-testid="gap-rows">
-      {rows.map((r, i) => (phone ? <PhoneRow key={r.key} row={r} first={i === 0} /> : <DeskRow key={r.key} row={r} last={i === rows.length - 1} />))}
+    <ul ref={listRef} className={phone ? "flex flex-col" : "flex flex-col pt-3"} data-testid="gap-rows">
+      {rows.map((r, i) =>
+        phone ? (
+          <PhoneRow key={r.key} row={r} first={i === 0} p={tide.rowProgress(r.key)} streaming={!report.progress.complete} />
+        ) : (
+          <DeskRow key={r.key} row={r} last={i === rows.length - 1} p={tide.rowProgress(r.key)} />
+        ),
+      )}
     </ul>
   );
   return (
     <section
+      ref={fadeRef}
       aria-labelledby={`${id}-h`}
       className={`flex min-w-0 flex-col rounded-card bg-surface-1 ${phone ? "gap-1 p-5" : "p-6"}`}
       data-testid="gap-card"
@@ -162,26 +184,86 @@ function Avatar({ row, size }: { row: GapRow; size: number }) {
   );
 }
 
-function Bar({ row, track, height }: { row: GapRow; track: string; height: string }) {
+/**
+ * Rows that change places (a later quote with a bigger gap, rows merging into the "+N" row) move to their new slots
+ * over 320 ms (settle). Every slot has the same height, so only the rows move.
+ */
+function useSlotMoves(rows: TideRow[]) {
+  const ref = useRef<HTMLUListElement>(null);
+  const before = useRef<string[]>([]);
+  const reduce = useReducedMotion();
+  const order = rows.map((r) => r.key).join("|");
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    const keys = order ? order.split("|") : [];
+    const prev = before.current;
+    before.current = keys;
+    if (!ul || reduce || !prev.length || ul.children.length < 2) return;
+    const items = [...ul.children] as HTMLElement[];
+    const slot = items[1]!.offsetTop - items[0]!.offsetTop;
+    items.forEach((li, i) => {
+      const was = prev.indexOf(keys[i]!);
+      if (was < 0 || was === i) return;
+      li.animate([{ transform: `translateY(${(was - i) * slot}px)` }, { transform: "none" }], { duration: 320, easing: SETTLE_CSS });
+    });
+  }, [order, reduce]);
+  return ref;
+}
+
+/** A row's entry (p from 0 to 1 over 800 ms): its fill grows from the left, its amount fades in over the first 30%. */
+const fillStyle = (p: number): CSSProperties | undefined => (p >= 1 ? undefined : { transform: `scaleX(${settle(p)})` });
+const amountStyle = (p: number): CSSProperties | undefined => (p >= 1 ? undefined : { opacity: glide(unit(p / 0.3)) });
+/** ...and its share over the last 40%. */
+const shareStyle = (p: number): CSSProperties | undefined => (p >= 1 ? undefined : { opacity: glide(unit((p - 0.6) / 0.4)) });
+
+function Bar({ row, track, height, p }: { row: TideRow; track: string; height: string; p: number }) {
+  if (row.checking) return <Wash className={`w-full ${height}`} />;
   return (
     <span aria-hidden className={`relative block w-full overflow-hidden rounded-pill ${track} ${height}`} data-testid="gap-track">
       {/* A row that gains or comes to $0.00 has an empty track. */}
-      {row.kind === "loss" ? <span className={`absolute inset-y-0 left-0 rounded-pill ${TONE_FILL[row.tone]}`} style={{ width: `${row.fillPct}%`, minWidth: 6 }} /> : null}
+      {row.kind === "loss" ? <Fill row={row} p={p} /> : null}
     </span>
   );
 }
 
-/** The row's amount: "−$401.74", "+$6.81" in the up colour for a gain, "$0.00". */
-function Amount({ row }: { row: GapRow }) {
+/**
+ * The fill: its length is the row's loss against the biggest one, at least 6 px. When a bigger loss lands later the
+ * length changes; it eases there (a scale from the old length) instead of jumping.
+ */
+function Fill({ row, p }: { row: TideRow; p: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const was = useRef(0);
+  const reduce = useReducedMotion();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const prev = was.current;
+    was.current = w;
+    if (!reduce && prev > 0 && w > 0 && Math.abs(prev - w) > 0.5) {
+      el.animate([{ transform: `scaleX(${prev / w})` }, { transform: "none" }], { duration: TIDE.step, easing: EBB_CSS });
+    }
+  }, [row.fillPct, reduce]);
   return (
-    <span className={`text-callout font-semibold ${row.kind === "gain" ? "text-up" : "text-fg-1"}`} data-testid="gap-amount">
+    <span ref={ref} className="absolute inset-y-0 left-0 origin-left" style={{ width: `${row.fillPct}%`, minWidth: 6 }}>
+      <span className={`block h-full origin-left rounded-pill ${TONE_FILL[row.tone]}`} style={fillStyle(p)} />
+    </span>
+  );
+}
+
+/** The row's amount: "−$401.74", "+$6.81" in the up colour for a gain, "$0.00"; a Checking chip while its quote is on its way. */
+function Amount({ row, p }: { row: TideRow; p: number }) {
+  if (row.checking) return <CheckingChip />;
+  return (
+    <span className={`text-callout font-semibold ${row.kind === "gain" ? "text-up" : "text-fg-1"}`} style={amountStyle(p)} data-testid="gap-amount">
       {formatLoss(row.lossUsd)}
     </span>
   );
 }
 
-/** "72%" (with "72% of the gap" for screen readers); "—" for a row that gains or comes to $0.00. */
-function Share({ row }: { row: GapRow }) {
+/** "72%" (with "72% of the gap" for screen readers); "—" for a row that gains or comes to $0.00; nothing while checking. */
+function Share({ row }: { row: GapRow & { checking?: boolean } }) {
+  if (row.checking) return null;
   if (row.sharePct === null) return <span aria-hidden>—</span>;
   return (
     <>
@@ -191,48 +273,64 @@ function Share({ row }: { row: GapRow }) {
   );
 }
 
-function DeskRow({ row, last }: { row: GapRow; last: boolean }) {
+function Reason({ row, merged }: { row: TideRow; merged: boolean }) {
   return (
-    <li className={`flex h-[60px] items-center gap-3 ${last ? "" : "border-b border-hairline"}`} data-testid="gap-row" data-kind={row.kind}>
+    <span className={`text-footnote text-fg-3 ${merged ? "" : "truncate"}`} data-testid="gap-reason">
+      {row.reason}
+    </span>
+  );
+}
+
+function DeskRow({ row, last, p }: { row: TideRow; last: boolean; p: number }) {
+  return (
+    <li
+      className={`flex h-[60px] items-center gap-3 ${last ? "" : "border-b border-hairline"}`}
+      data-testid="gap-row"
+      data-kind={row.checking ? "checking" : row.kind}
+    >
       <Avatar row={row} size={28} />
       <span className="flex w-[200px] min-w-0 shrink-0 flex-col">
         <span className="truncate text-callout font-medium text-fg-1">{row.name}</span>
-        <span className={`text-footnote text-fg-3 ${row.merged ? "" : "truncate"}`} data-testid="gap-reason">
-          {row.reason}
-        </span>
+        <Reason row={row} merged={row.merged && !row.checking} />
       </span>
       <span className="min-w-0 flex-1">
-        <Bar row={row} track="bg-surface-2" height="h-1.5" />
+        <Bar row={row} track="bg-surface-2" height="h-1.5" p={p} />
       </span>
-      <span className="w-[84px] shrink-0 text-right">
-        <Amount row={row} />
+      <span className="flex w-[84px] shrink-0 justify-end text-right">
+        <Amount row={row} p={p} />
       </span>
-      <span className="w-10 shrink-0 text-right text-footnote text-fg-3" data-testid="gap-share">
+      <span className="w-10 shrink-0 text-right text-footnote text-fg-3" style={shareStyle(p)} data-testid="gap-share">
         <Share row={row} />
       </span>
     </li>
   );
 }
 
-function PhoneRow({ row, first }: { row: GapRow; first: boolean }) {
+function PhoneRow({ row, first, p, streaming }: { row: TideRow; first: boolean; p: number; streaming: boolean }) {
   return (
-    <li className={`flex flex-col gap-2 py-3 ${first ? "" : "border-t border-hairline"}`} data-testid="gap-row" data-kind={row.kind}>
+    <li
+      className={`flex flex-col gap-2 py-3 ${first ? "" : "border-t border-hairline"}`}
+      data-testid="gap-row"
+      data-kind={row.checking ? "checking" : row.kind}
+    >
       <span className="flex items-center gap-3">
         <Avatar row={row} size={28} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-callout font-medium text-fg-1">{row.name}</span>
-          <span className={`text-footnote text-fg-3 ${row.merged ? "" : "truncate"}`} data-testid="gap-reason">
-            {row.reason}
-          </span>
+          <Reason row={row} merged={row.merged && !row.checking} />
         </span>
-        <span className="flex shrink-0 flex-col items-end">
-          <Amount row={row} />
-          <span className="text-footnote text-fg-3" data-testid="gap-share">
-            <Share row={row} />
-          </span>
+        {/* While quotes come in, as wide as a Checking chip or an amount, so a quote landing moves nothing beside it; a
+            new box once all are in, at the width its amount needs. */}
+        <span key={streaming ? "streaming" : "done"} className={`flex min-h-9 shrink-0 flex-col items-end justify-center ${streaming ? "min-w-[84px]" : ""}`}>
+          <Amount row={row} p={p} />
+          {row.checking ? null : (
+            <span className="text-footnote text-fg-3" style={shareStyle(p)} data-testid="gap-share">
+              <Share row={row} />
+            </span>
+          )}
         </span>
       </span>
-      <Bar row={row} track="bg-surface-3" height="h-1" />
+      <Bar row={row} track="bg-surface-3" height="h-1" p={p} />
     </li>
   );
 }

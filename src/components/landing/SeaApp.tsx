@@ -124,7 +124,7 @@ function WalletView({ report, onShare }: { report: Live<WalletReport>; onShare?:
       <div className="sg-wv-l">
         <SummaryHead report={report} idPrefix="app" />
         <div className="sg-wv-card">
-          <GaugeCard report={report} share={shareBtn} />
+          <GaugeCard report={report} share={shareBtn} vessel />
           <Breakdown report={report} />
           <FeeLine report={report} />
         </div>

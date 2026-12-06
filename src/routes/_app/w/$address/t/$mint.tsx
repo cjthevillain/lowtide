@@ -21,7 +21,7 @@ import { useMintRedirect } from "@/components/app/data/mint-redirect";
 import { FreshnessLabel } from "@/components/app/report/Freshness";
 import { CompactHoldings } from "@/components/app/report/Holdings";
 import { LoadErrorState } from "@/components/app/report/States";
-import { ProgressLabel, pctWord } from "@/components/app/report/Summary";
+import { ProgressLabel, pctWord } from "@/components/app/report/Progress";
 import { TokenSkeleton, TokenView } from "@/components/app/token/TokenView";
 import { PoolActivityCard } from "@/components/app/token/PoolActivity";
 import { useIsDesktop, useIsWide } from "@/components/app/ui/motion";

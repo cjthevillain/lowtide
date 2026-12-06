@@ -41,7 +41,7 @@ test.describe('wallet: the merged row says its mix', () => {
       // The name line above still truncates.
       await expect(row.locator('span.truncate').first()).toHaveText(merged.name);
       // The bar takes the majority's colour (sell in full: up), never the worst token's.
-      const fill = row.getByTestId('gap-track').locator('span');
+      const fill = row.getByTestId('gap-track').locator('span.rounded-pill');
       if (merged.kind === 'loss') await expect(fill).toHaveClass(/\bbg-up\b/);
     }
     expect(errors).toEqual([]);
@@ -90,7 +90,7 @@ test.describe('wallet: gap rows that gain or come to $0.00', () => {
       await expect(zero.getByTestId('gap-amount')).toHaveClass(/\btext-fg-1\b/);
       for (const row of [gain, zero]) {
         await expect(row.getByTestId('gap-share')).toHaveText('—');
-        await expect(row.getByTestId('gap-track').locator('span'), `${width} px: an empty track`).toHaveCount(0);
+        await expect(row.getByTestId('gap-track').locator(':scope > span'), `${width} px: an empty track`).toHaveCount(0);
       }
       // The up colour is the theme's.
       const [amountColour, upColour] = await gain.getByTestId('gap-amount').evaluate((el) => {
@@ -107,7 +107,7 @@ test.describe('wallet: gap rows that gain or come to $0.00', () => {
       const shares: number[] = [];
       for (const i of [0, 1]) {
         await expect(rows.nth(i)).toHaveAttribute('data-kind', 'loss');
-        await expect(rows.nth(i).getByTestId('gap-track').locator('span')).toHaveCount(1);
+        await expect(rows.nth(i).getByTestId('gap-track').locator(':scope > span')).toHaveCount(1);
         const t = await rows.nth(i).getByTestId('gap-share').locator('[aria-hidden="true"]').innerText();
         expect(t).toMatch(/^\d+%$/);
         shares.push(Number(t.replace('%', '')));
@@ -116,6 +116,7 @@ test.describe('wallet: gap rows that gain or come to $0.00', () => {
       expect(shares.reduce((a, b) => a + b, 0), `${width} px: shares add up to 100`).toBe(100);
 
       // To the cent: the rows' amounts add up to the summary's gap (On screen minus If sold now).
+      await expect(page.locator('[data-tide="moving"]')).toHaveCount(0);
       const line = await visible(page, 'on-screen-line').innerText();
       const summary = lossCents(line.split(' · ')[1]!);
       const amounts = (await rows.getByTestId('gap-amount').allInnerTexts()).map(lossCents);
