@@ -4,11 +4,13 @@
  * same amounts and the same prices; only quotes fill in.
  *
  * Order of work:
- *  1. Balances: SOL, and token accounts under SPL Token and Token-2022 (or the example basket's fixed amounts).
+ *  1. Balances: SOL, and token accounts under SPL Token and Token-2022 (or the example basket's fixed amounts), and
+ *     whether the address is a token mint (then WalletUnreadable, not_a_wallet, unless the caller reads mints too).
  *  2. Mint facts (RPC), prices and token data (CoinGecko), the lookalike index, the epoch and the network fee, in
  *     parallel.
  *  3. Rows: priced tokens. Tokens CoinGecko does not price are only counted (unpricedAccounts), unless their name
- *     makes them a lookalike. Rows under the dust line and frozen rows are not quoted.
+ *     makes them a lookalike. Rows under the dust line and frozen rows are not quoted. A wallet with more rows than
+ *     one report carries (WALLET_HOLDINGS_MAX) stops here: WalletUnreadable, too_many_accounts.
  *  4. Quotes, biggest on-screen value first: the whole amount, plus the cross-check probe (CROSS_CHECK_PROBE_USD at
  *     the CoinGecko price) for rows worth more than that; for smaller rows the full sale is the probe. When a row's
  *     sale has a route, its route's pools are looked up for listed pool fees. When it has none and the token's one
@@ -23,7 +25,7 @@
  * fee and no pool fees are read; quotes may start up to WATCH_QUOTE_DEADLINE_MS after the snapshot began. A watch
  * snapshot is never served to a visitor.
  */
-import type { ExitDoor, TokenRef } from '@/contracts/client';
+import { WALLET_HOLDINGS_MAX, type ExitDoor, type TokenRef } from '@/contracts/client';
 import { usdOf } from './amounts';
 import { bestPool, isDust, noRouteStatus, probeRaw } from './classify';
 import type { Budget, EngineContext } from './context';
@@ -46,6 +48,11 @@ export const WATCH_QUOTE_DEADLINE_MS = 150_000;
 export type SnapshotOptions = {
   /** Watch mode: the watcher's share limiters (see the header). Null or absent for every visitor's snapshot. */
   budget?: Budget | null;
+  /**
+   * Read a token mint like a wallet (the tokens sent to the mint account), as the Blink still does. Without it a mint
+   * is WalletUnreadable, not_a_wallet.
+   */
+  allowMint?: boolean;
 };
 
 export type Plan = 'quote' | 'dust' | 'frozen' | 'unpriced';
@@ -101,6 +108,20 @@ export class BaseError extends Error {
   }
 }
 
+/**
+ * The address cannot be answered with a wallet report, and asking again will not change that (not an outage):
+ *  - not_a_wallet       the address is a token mint (its account belongs to a token program and is mint-sized)
+ *  - too_many_accounts  the wallet holds more rows than one report carries (`found`, against WALLET_HOLDINGS_MAX)
+ */
+export class WalletUnreadable extends Error {
+  constructor(
+    readonly kind: 'not_a_wallet' | 'too_many_accounts',
+    readonly found = 0,
+  ) {
+    super(kind);
+  }
+}
+
 type Sources = { rpc: SolanaRpc; cg: CoinGecko; jup: Jupiter };
 
 let counter = 0;
@@ -120,6 +141,8 @@ export class WalletSnapshot {
   networkFee: { value: NetworkFee; at: number } | null = null;
   /** CoinGecko prices of the sale currencies (USDC, wSOL), used to turn quote outputs into USD. */
   quoteCurrency = new Map<string, { usd: number; at: number; decimals: number }>();
+  /** CoinGecko's coin list as read for this snapshot (lookalikes, and symbols for route steps); null when it failed. */
+  coinIndex: CoinIndex | null = null;
   holdingsAt = 0;
   /**
    * Every mint the wallet holds any of (a balance above 0, frozen included, native SOL as wSOL), as read: rows that
@@ -129,6 +152,9 @@ export class WalletSnapshot {
   /** Whether rows get the cross-check probe (false in watch mode). */
   readonly probes: boolean;
   readonly budget: Budget | null;
+  readonly allowMint: boolean;
+  /** True once the balances are read, when the address turned out to be a token mint (only with `allowMint`). */
+  isMint = false;
   readonly ready: Promise<void>;
   private listeners = new Set<() => void>();
   private allDone: Promise<void> = Promise.resolve();
@@ -143,6 +169,7 @@ export class WalletSnapshot {
     this.id = newSnapshotId(this.createdAt, ctx.random);
     this.example = address === 'example-basket';
     this.budget = opts.budget ?? null;
+    this.allowMint = opts.allowMint ?? false;
     this.probes = !this.budget;
     this.ready = this.load();
     // A failed load is reported to whoever asks; keep it from surfacing as an unhandled rejection meanwhile.
@@ -202,15 +229,25 @@ export class WalletSnapshot {
       if (!e) entries.set(m, (e = { raw: 0n, frozenRaw: 0n }));
       return e;
     };
+    // Native SOL (the wallet's own lamports) shares the wSOL row with any wrapped SOL token accounts.
+    let nativeRaw = 0n;
     if (this.example) {
       for (const t of EXAMPLE_BASKET) entry(t.mint).raw += BigInt(t.raw);
+      // The example's SOL stands for native SOL.
+      nativeRaw = entries.get(WSOL_MINT)?.raw ?? 0n;
       this.holdingsAt = this.createdAt;
     } else {
-      const [bal, spl, t22] = await Promise.all([
+      const [bal, spl, t22, kind] = await Promise.all([
         src.rpc.balance(this.address, deadline, budget),
         src.rpc.tokenAccounts(this.address, SPL_TOKEN_PROGRAM, deadline, budget),
         src.rpc.tokenAccounts(this.address, TOKEN_2022_PROGRAM, deadline, budget),
+        src.rpc.accountKind(this.address, deadline, budget),
       ]);
+      // A token mint pasted as a wallet. When its kind could not be read, it is read as a wallet, as before.
+      if (kind.ok && kind.value === 'mint') {
+        if (!this.allowMint) throw new WalletUnreadable('not_a_wallet');
+        this.isMint = true;
+      }
       for (const r of [bal, spl, t22]) {
         if (!r.ok) throw new BaseError('solana_rpc', r.retryAfterMs ? Math.max(1, Math.ceil(r.retryAfterMs / 1000)) : null, r.message);
       }
@@ -240,7 +277,10 @@ export class WalletSnapshot {
       }
       emptyAccounts.sort((x, y) => (y.lamports > x.lamports ? 1 : y.lamports < x.lamports ? -1 : x.account < y.account ? -1 : 1));
       this.cleanup = { emptyAccounts: empties, frozenSkipped: frozenEmpties, reclaimableLamports: reclaim, accounts: emptyAccounts, at: this.holdingsAt };
-      if (bal.value > 0) entry(WSOL_MINT).raw += BigInt(bal.value);
+      if (bal.value > 0) {
+        nativeRaw = BigInt(bal.value);
+        entry(WSOL_MINT).raw += nativeRaw;
+      }
     }
 
     this.held = new Set(entries.keys());
@@ -272,6 +312,7 @@ export class WalletSnapshot {
       if (p?.kind === 'ok' && p.value.priceUsd !== null) this.quoteCurrency.set(mint, { usd: p.value.priceUsd, at: p.value.at, decimals });
     }
     const coinIndex: CoinIndex | null = index.ok ? index.value : null;
+    this.coinIndex = coinIndex;
 
     // 3. Rows.
     const rows: Row[] = [];
@@ -283,8 +324,10 @@ export class WalletSnapshot {
       }
       const t = tokens.get(mint);
       const meta = t?.kind === 'ok' ? t.value : null;
-      const symbol = cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40);
-      const name = cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol;
+      // The SOL row is mostly native SOL: it reads Solana, not CoinGecko's "Wrapped SOL" (kept when wrapped SOL is most of it).
+      const native = mint === WSOL_MINT && nativeRaw > 0n && nativeRaw * 2n >= e.raw;
+      const symbol = native ? 'SOL' : (cleanLabel(meta?.symbol ?? f.metadata?.symbol, 40) ?? cleanLabel(meta?.name ?? f.metadata?.name, 40));
+      const name = native ? 'Solana' : (cleanLabel(meta?.name ?? f.metadata?.name) ?? symbol);
       const p = prices.get(mint);
       const priceUsd = p?.kind === 'ok' ? p.value.priceUsd : null;
       const lookalike = coinIndex ? findLookalike(coinIndex, mint, symbol, name) : null;
@@ -330,6 +373,8 @@ export class WalletSnapshot {
       });
     }
     rows.sort((a, b) => (b.onScreenCg ?? -1) - (a.onScreenCg ?? -1));
+    // More rows than one report carries: say so before any quote is asked.
+    if (rows.length > WALLET_HOLDINGS_MAX) throw new WalletUnreadable('too_many_accounts', rows.length);
     this.rows = rows;
 
     // 4. Quotes, biggest first. Not awaited: the report can be served while they arrive.

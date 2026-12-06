@@ -10,6 +10,7 @@ import { TtlCache } from '../cache';
 import type { Budget, EngineContext } from '../context';
 import { callUpstream, type CallResult } from '../upstream';
 import {
+  GetAccountKinds,
   GetBalance,
   GetEpochInfo,
   GetFeeForMessage,
@@ -53,6 +54,32 @@ export function activeTransferFee(f: MintFacts['transferFee'], epoch: number): {
 
 export type NetworkFee = { baseLamports: number; priorityMicroLamportsPerCu: number; perSaleLamports: number };
 
+/**
+ * What an address is on chain, as far as a wallet report cares: a token mint, a token account, or anything else (a
+ * wallet, a program, or no account yet).
+ */
+export type AccountKind = 'mint' | 'token_account' | 'other';
+
+/** Both token programs' sizes: a mint without extensions, a token account, a multisig. */
+const MINT_SIZE = 82;
+const TOKEN_ACCOUNT_SIZE = 165;
+const MULTISIG_SIZE = 355;
+
+/**
+ * The kind of an account from its owner, its size and the byte at offset 165 (the slice asked for). A token program
+ * owns mints, token accounts and multisigs: an 82-byte account is a mint and a 165-byte one a token account (both
+ * programs); a longer Token-2022 account says which it is in the byte right after the 165 bytes (1 mint, 2 account).
+ * Without the size (an RPC that does not send `space`) it is `other`: read as a wallet, as before.
+ */
+export function accountKindOf(a: { owner: string; space?: number; data: [string, string] } | null): AccountKind {
+  if (!a || (a.owner !== SPL_TOKEN_PROGRAM && a.owner !== TOKEN_2022_PROGRAM) || a.space === undefined) return 'other';
+  if (a.space === MINT_SIZE) return 'mint';
+  if (a.space === TOKEN_ACCOUNT_SIZE) return 'token_account';
+  if (a.space <= TOKEN_ACCOUNT_SIZE || a.space === MULTISIG_SIZE) return 'other';
+  const type = Buffer.from(a.data[0], 'base64')[0];
+  return type === 1 ? 'mint' : type === 2 ? 'token_account' : 'other';
+}
+
 const MINT_TTL = 3_600_000;
 const EPOCH_TTL = 600_000;
 const FEE_TTL = 60_000;
@@ -61,9 +88,11 @@ export class SolanaRpc {
   private readonly mints: TtlCache<MintFacts | null>;
   private readonly epochCache: TtlCache<number>;
   private readonly feeCache: TtlCache<NetworkFee>;
+  private readonly kinds: TtlCache<AccountKind>;
 
   constructor(private readonly ctx: EngineContext) {
     this.mints = new TtlCache(MINT_TTL, ctx.now, 20_000);
+    this.kinds = new TtlCache(MINT_TTL, ctx.now, 20_000);
     this.epochCache = new TtlCache(EPOCH_TTL, ctx.now, 2);
     this.feeCache = new TtlCache(FEE_TTL, ctx.now, 2);
   }
@@ -102,6 +131,20 @@ export class SolanaRpc {
       budget,
     });
     return r.ok ? { ...r, value: r.value.result.value } : r;
+  }
+
+  /**
+   * Whether an address is a token mint (or a token account) rather than a wallet: one getMultipleAccounts with a
+   * one-byte slice, so the answer is small whatever the account holds. Cached for an hour per address.
+   */
+  async accountKind(address: string, deadline?: number, budget?: Budget | null): Promise<CallResult<AccountKind>> {
+    const hit = this.kinds.fresh(address);
+    if (hit) return { ok: true, value: hit.value, at: hit.at, ms: 0 };
+    const r = await this.call('getMultipleAccounts', [[address], { encoding: 'base64', dataSlice: { offset: TOKEN_ACCOUNT_SIZE, length: 1 }, commitment: 'confirmed' }], GetAccountKinds, { deadline, budget });
+    if (!r.ok) return r;
+    const kind = accountKindOf(r.value.result.value[0] ?? null);
+    this.kinds.set(address, kind, r.at);
+    return { ...r, value: kind };
   }
 
   async epoch(deadline?: number, budget?: Budget | null): Promise<CallResult<number>> {

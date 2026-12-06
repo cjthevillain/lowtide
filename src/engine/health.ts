@@ -8,10 +8,12 @@
  *  degraded  some recent calls failed (for example rate limits)
  *  down      every recent call failed
  */
-import type { ExternalSource, SourceHealth, SourceStatus } from '@/contracts/client';
+import type { CoinGeckoKeyStatus, ExternalSource, SourceHealth, SourceStatus } from '@/contracts/client';
 import { SOURCE_NOUN } from '@/contracts/labels';
 
 const WINDOW_MS = 120_000;
+/** CoinGecko's error code for a call the key's plan does not include (sent with a 401). */
+const PLAN_RESTRICTED = 10005;
 /** A source answering slower than this (median over the window) counts as slow. */
 const SLOW_MS: Record<ExternalSource, number> = { coingecko: 2500, jupiter: 2500, solana_rpc: 2500 };
 
@@ -23,12 +25,32 @@ export class SourceHealthTracker {
   private checkedAt: number | null = null;
   private cachedFrom: number | null = null;
   private waitingUntil = 0;
+  /** CoinGecko only: the key's status; undefined while a key is set and no call has said. */
+  private key: CoinGeckoKeyStatus | undefined;
 
   constructor(
     readonly source: ExternalSource,
     private readonly now: () => number,
     private readonly offline = false,
-  ) {}
+    keySet?: boolean,
+  ) {
+    if (source === 'coingecko' && keySet === false) this.key = 'missing';
+  }
+
+  /**
+   * CoinGecko answered a call made with the key: 401 or 403 is a rejected key, any other answer an accepted one. A 401
+   * that says "Plan Restricted" (error code 10005) is a call outside the key's plan: the key itself was accepted.
+   */
+  keyAnswered(httpStatus: number, body?: unknown): void {
+    if (this.key === 'missing') return;
+    const code = (body as { status?: { error_code?: unknown } } | null)?.status?.error_code;
+    this.key = (httpStatus === 401 || httpStatus === 403) && code !== PLAN_RESTRICTED ? 'rejected' : 'ok';
+  }
+
+  /** The key's status (CoinGecko only; undefined while not known). Never the key. */
+  keyStatus(): CoinGeckoKeyStatus | undefined {
+    return this.source === 'coingecko' ? this.key : undefined;
+  }
 
   record(ok: boolean, ms: number, rateLimited = false): void {
     const at = this.now();
@@ -61,7 +83,8 @@ export class SourceHealthTracker {
     this.prune(now);
     const iso = (t: number | null) => (t === null ? null : new Date(t).toISOString());
     const noun = SOURCE_NOUN[this.source];
-    const base = { source: this.source, checkedAt: iso(this.checkedAt), lastOkAt: iso(this.lastOkAt), showingCachedFrom: iso(this.cachedFrom) };
+    const key = this.keyStatus();
+    const base = { source: this.source, checkedAt: iso(this.checkedAt), lastOkAt: iso(this.lastOkAt), showingCachedFrom: iso(this.cachedFrom), ...(key ? { keyStatus: key } : {}) };
     const rateLimited = this.events.some((e) => e.rateLimited) || now < this.waitingUntil;
     const make = (status: SourceStatus, message: string | null): SourceHealth => ({ ...base, status, message, rateLimited });
 
@@ -89,9 +112,9 @@ export class SourceHealthTracker {
 
 export type HealthBoard = Record<ExternalSource, SourceHealthTracker>;
 
-export function createHealthBoard(now: () => number, offline: boolean): HealthBoard {
+export function createHealthBoard(now: () => number, offline: boolean, coingeckoKeySet = true): HealthBoard {
   return {
-    coingecko: new SourceHealthTracker('coingecko', now, offline),
+    coingecko: new SourceHealthTracker('coingecko', now, offline, coingeckoKeySet),
     jupiter: new SourceHealthTracker('jupiter', now, offline),
     solana_rpc: new SourceHealthTracker('solana_rpc', now, offline),
   };

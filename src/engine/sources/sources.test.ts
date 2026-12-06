@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createContext } from '../context';
 import type { FetchLike } from '../upstream';
-import { CoinGecko } from './coingecko';
+import { CoinGecko, listedPoolsOf, tokensMultiOf } from './coingecko';
 import { Jupiter } from './jupiter';
-import { activeTransferFee, oneSignerMessage, parseMint, TOKEN_2022_PROGRAM, WSOL_MINT } from './rpc';
+import { accountKindOf, activeTransferFee, oneSignerMessage, parseMint, SolanaRpc, SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM, WSOL_MINT } from './rpc';
+import { CgCoinsList, CgPoolList, CgTokensMulti, decodeEntities, GetBalance } from './schemas';
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const JUP = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
@@ -103,6 +104,30 @@ describe('CoinGecko', () => {
     expect((await new CoinGecko(drift.ctx).tokenPrices([JUP])).get(JUP)).toMatchObject({ kind: 'error', error: { error: 'bad_response' } });
   });
 
+  it('decodes HTML entities in names and symbols once, as they come in (test data)', () => {
+    expect(decodeEntities('Fish &amp; Chips')).toBe('Fish & Chips');
+    expect(decodeEntities('&lt;3 &quot;Moon&quot; &#39;24 &#x27;25 &apos;26&nbsp;!')).toBe('<3 "Moon" \'24 \'25 \'26\u00a0!');
+    expect(decodeEntities('&amp;amp;')).toBe('&amp;'); // once, not twice
+    expect(decodeEntities('AT&T & Co &copy; &#0; &#xD800; &bogus;')).toBe('AT&T & Co &copy; &#0; &#xD800; &bogus;');
+    expect(decodeEntities('Plain')).toBe('Plain');
+
+    const multi = CgTokensMulti.parse({
+      data: [{ id: `solana_${JUP}`, attributes: { address: JUP, name: 'Fish &amp; Chips', symbol: 'F&amp;C', price_usd: '1', total_reserve_in_usd: '10' }, relationships: { top_pools: { data: [{ id: `solana_${POOL}` }] } } }],
+      included: [{ id: `solana_${POOL}`, type: 'pool', attributes: { address: POOL, name: 'F&amp;C / SOL', reserve_in_usd: '10', pool_fee_percentage: null } }],
+    });
+    const t = tokensMultiOf(multi, 0).get(JUP)!;
+    expect([t.name, t.symbol, t.topPools[0]!.name]).toEqual(['Fish & Chips', 'F&C', 'F&C / SOL']);
+
+    const list = listedPoolsOf(
+      CgPoolList.parse({
+        data: [{ id: `solana_${POOL}`, type: 'pool', attributes: { address: POOL, name: 'F&amp;C / SOL', reserve_in_usd: '10' }, relationships: { base_token: { data: { id: `solana_${JUP}` } } } }],
+        included: [{ id: `solana_${JUP}`, type: 'token', attributes: { address: JUP, name: 'Fish &amp; Chips', symbol: 'F&amp;C' } }],
+      }),
+    );
+    expect([list[0]!.name, list[0]!.base.name, list[0]!.base.symbol]).toEqual(['F&C / SOL', 'Fish & Chips', 'F&C']);
+    expect(CgCoinsList.parse([{ id: 'x', symbol: 'f&amp;c', name: 'Fish &amp; Chips' }])[0]).toMatchObject({ symbol: 'f&c', name: 'Fish & Chips' });
+  });
+
   it('token info: 404 means not listed (null), not an error', async () => {
     const { ctx } = ctxWith(async () => res(404, { errors: [{ status: '404' }] }));
     expect(await new CoinGecko(ctx).tokenInfo(JUP)).toMatchObject({ ok: true, value: null });
@@ -136,6 +161,46 @@ describe('Solana RPC parsing', () => {
   it('a transfer-fee extension we cannot read leaves the fee unknown, not 0', () => {
     const f = parseMint(JUP, mintAcct([{ extension: 'transferFeeConfig', state: { something: 'else' } }]) as never)!;
     expect(f.transferFeeReadable).toBe(false);
+  });
+
+  it('reads a SOL balance above 2^53 lamports (about 9 million SOL), as the RPC sends it, instead of failing the answer', async () => {
+    const big = 9_300_000_000_000_000; // 9.3 million SOL: above Number.MAX_SAFE_INTEGER lamports
+    const { ctx } = ctxWith(async () => new Response(`{"jsonrpc":"2.0","result":{"context":{"slot":1},"value":${big}},"id":1}`, { status: 200 }));
+    const r = await new SolanaRpc(ctx).balance(POOL);
+    expect(r).toMatchObject({ ok: true, value: big });
+    expect(r.ok && BigInt(r.value)).toBe(9_300_000_000_000_000n);
+    expect(GetBalance.safeParse({ result: { context: { slot: 1 }, value: 1.5 } }).success).toBe(false);
+    expect(GetBalance.safeParse({ result: { context: { slot: 1 }, value: -1 } }).success).toBe(false);
+  });
+
+  it('tells a token mint from a token account and a wallet by owner, size and the Token-2022 account-type byte', () => {
+    const byte = (b: number) => Buffer.from([b]).toString('base64');
+    const acct = (owner: string, space: number | undefined, data = '') => ({ owner, space, data: [data, 'base64'] as [string, string] });
+    const SYSTEM = POOL; // any owner that is not a token program (the generated test key stands in for the system program)
+    expect(accountKindOf(acct(SPL_TOKEN_PROGRAM, 82))).toBe('mint');
+    expect(accountKindOf(acct(TOKEN_2022_PROGRAM, 82))).toBe('mint');
+    expect(accountKindOf(acct(SPL_TOKEN_PROGRAM, 165))).toBe('token_account');
+    expect(accountKindOf(acct(TOKEN_2022_PROGRAM, 866, byte(1)))).toBe('mint');
+    expect(accountKindOf(acct(TOKEN_2022_PROGRAM, 182, byte(2)))).toBe('token_account');
+    expect(accountKindOf(acct(SPL_TOKEN_PROGRAM, 355))).toBe('other');
+    expect(accountKindOf(acct(SYSTEM, 0))).toBe('other');
+    expect(accountKindOf(acct(SYSTEM, 82))).toBe('other');
+    expect(accountKindOf(null)).toBe('other');
+    // An RPC that sends no size: read as a wallet, as before.
+    expect(accountKindOf(acct(SPL_TOKEN_PROGRAM, undefined))).toBe('other');
+  });
+
+  it('reads the account kind with one small getMultipleAccounts and keeps it for an hour', async () => {
+    const bodies: string[] = [];
+    const { ctx } = ctxWith(async (_url, init) => {
+      bodies.push(String(init?.body));
+      return new Response(JSON.stringify({ result: { context: { slot: 1 }, value: [{ owner: SPL_TOKEN_PROGRAM, space: 82, data: ['', 'base64'], lamports: 1, executable: false }] } }), { status: 200 });
+    });
+    const rpc = new SolanaRpc(ctx);
+    expect(await rpc.accountKind(POOL)).toMatchObject({ ok: true, value: 'mint' });
+    expect(await rpc.accountKind(POOL)).toMatchObject({ ok: true, value: 'mint' });
+    expect(bodies).toHaveLength(1);
+    expect(JSON.parse(bodies[0]!)).toMatchObject({ method: 'getMultipleAccounts', params: [[POOL], { encoding: 'base64', dataSlice: { offset: 165, length: 1 } }] });
   });
 
   it('builds a one-signer fee message with the all-zero key', () => {

@@ -41,6 +41,13 @@ export function setWalletInView(address: string) {
   emit();
 }
 
+/** A wallet in view that turned out not to be one (a token mint): the Wallet tab stops pointing at it. */
+export function forgetWalletInView(address: string) {
+  if (state.walletInView !== address) return;
+  state = { ...state, walletInView: null };
+  emit();
+}
+
 export function setConnected(c: Session["connected"]) {
   state = { ...state, connected: c };
   emit();

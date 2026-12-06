@@ -171,7 +171,9 @@ export function minReceivedOf(snap: WalletSnapshot, q: Extract<QuoteResult, { ki
 /** The route of a quote, step by step, with the symbols the snapshot knows. */
 export function routeStepsOf(snap: WalletSnapshot, q: Extract<QuoteResult, { kind: 'route' }>): RouteStep[] | null {
   if (!q.legs.length) return null;
-  const symbolOf = (mint: string) => (mint === USDC_MINT ? 'USDC' : mint === WSOL_MINT ? 'SOL' : (snap.rowFor(mint)?.token.symbol ?? null));
+  // USDC and SOL, a token of this wallet, else the symbol CoinGecko's coin list gives the mint (USDT...); null if none.
+  const symbolOf = (mint: string) =>
+    mint === USDC_MINT ? 'USDC' : mint === WSOL_MINT ? 'SOL' : (snap.rowFor(mint)?.token.symbol ?? cleanLabel(snap.coinIndex?.bySolanaMint.get(mint)?.symbol.toUpperCase(), 40));
   return q.legs.slice(0, 16).map((l) => ({
     venue: cleanLabel(l.label, 60) ?? 'Unknown venue',
     pool: l.ammKey,

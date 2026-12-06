@@ -67,6 +67,8 @@ function fakeFetch(opts: { rpcDown?: boolean; calls?: string[] } = {}): (url: st
           : [account(105, EMPTY_T22, '0', 2_074_080, 'initialized', TOKEN_2022_PROGRAM, [{ extension: 'transferFeeAmount', state: { withheldAmount: 25 } }])];
         return json({ result: { ...ctx, value } });
       }
+      // The wallet's own account, read to tell a wallet from a token mint: an address with no account is a wallet.
+      if (method === 'getMultipleAccounts' && (params[1] as { encoding?: string }).encoding === 'base64') return json({ result: { ...ctx, value: (params[0] as string[]).map(() => null) } });
       if (method === 'getMultipleAccounts') return json({ result: { ...ctx, value: (params[0] as string[]).map(() => mintAccount) } });
       if (method === 'getEpochInfo') return json({ result: { epoch: 800 } });
       if (method === 'getLatestBlockhash') return json({ result: { ...ctx, value: { blockhash: testMint(50) } } });

@@ -517,8 +517,16 @@ describe('SourceHealth, WatchAlert, API errors and health', () => {
     expect(ApiErrorBody.safeParse({ error: e }).success).toBe(true);
     expect(ApiErrorBody.safeParse({ error: { code: 'no_buyers', message: 'x' } }).success).toBe(false);
     expect(Object.keys(API_ERROR_STATUS).sort()).toEqual(
-      ['internal', 'invalid_address', 'invalid_request', 'method_not_allowed', 'not_found', 'not_implemented', 'rate_limited', 'service_unavailable', 'upstream_unavailable'].sort(),
+      ['internal', 'invalid_address', 'invalid_request', 'method_not_allowed', 'not_a_wallet', 'not_found', 'not_implemented', 'rate_limited', 'service_unavailable', 'too_many_accounts', 'upstream_unavailable'].sort(),
     );
+    const many: ApiError = { code: 'too_many_accounts', message: 'We could not read the balances just now.', limit: 500, found: 590 };
+    expect(ApiErrorBody.safeParse({ error: many }).success).toBe(true);
+    expect(API_ERROR_STATUS.too_many_accounts).toBe(422);
+    expect(ApiErrorBody.safeParse({ error: { ...many, found: 0 } }).success).toBe(false);
+    const mint: ApiError = { code: 'not_a_wallet', message: 'That address is a token, not a wallet.', isMint: true };
+    expect(ApiErrorBody.safeParse({ error: mint }).success).toBe(true);
+    expect(API_ERROR_STATUS.not_a_wallet).toBe(422);
+    expect(ApiErrorBody.safeParse({ error: { code: 'not_a_wallet', message: 'x' } }).success).toBe(false);
     for (const coingeckoPlan of ['pro', 'demo', 'none']) {
       expect(Health.safeParse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 3, coingeckoPlan, sources: [] }).success).toBe(true);
     }

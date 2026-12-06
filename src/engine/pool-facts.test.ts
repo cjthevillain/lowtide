@@ -11,7 +11,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CREATOR_FLAG_PCT, NEW_POOL_HOURS, TOP10_FLAG_PCT, creatorIsHigh, poolIsNew, top10IsHigh } from '@/contracts/rules';
 import { formatHours } from '@/lib/format';
-import { bestPool } from './classify';
+import { bestPool, idlePool, poolMoneyForSale } from './classify';
 import { poolMoneyOf } from './report';
 import { CgTokensMulti } from './sources/schemas';
 import { tokensMultiOf } from './sources/coingecko';
@@ -72,6 +72,36 @@ describe('all the money in the pools is never below the biggest pool (recorded C
     expect(poolMoneyOf({ totalReserve: null, topPools: [pool], poolList: [pool] })!.usd).toBe(pool.reserveUsd);
     expect(poolMoneyOf({ totalReserve: { usd: 5, at: 1 }, topPools: [pool], poolList: null })).toEqual({ usd: 5, at: 1 });
     expect(poolMoneyOf({ totalReserve: null, topPools: [], poolList: null })).toBeNull();
+  });
+});
+
+describe('what the biggest pool holds for a sale is never more than the token’s liquidity (Check’s Liquidity)', () => {
+  it('takes the smaller of the pool’s reserve and the token’s liquidity, or the one that is known', () => {
+    // TEST DATA, the shape seen live: a pool counting its unsold tokens at the last price ($600,695) in a token with
+    // $22.93 of liquidity.
+    expect(poolMoneyForSale(600_695, 22.93)).toBe(22.93);
+    expect(poolMoneyForSale(5_000, 5_010)).toBe(5_000);
+    expect(poolMoneyForSale(5_000, null)).toBe(5_000);
+    expect(poolMoneyForSale(null, 23)).toBe(23);
+    expect(poolMoneyForSale(null, null)).toBeNull();
+    expect(poolMoneyForSale(Number.NaN, -1)).toBeNull();
+  });
+
+  it('keeps the recorded Ted Crypto lines in order: biggest pool ≤ all the money in the pools', () => {
+    const ted = tokens.find((t) => t.symbol === 'TED')!;
+    const biggest = poolMoneyForSale(bestPool(ted.topPools)!.reserveUsd, ted.totalReserveUsd)!;
+    expect(usdWords(biggest)).toBe('$0.00000037');
+    const all = poolMoneyOf({ totalReserve: { usd: ted.totalReserveUsd!, at: ted.at }, topPools: ted.topPools, poolList: null })!.usd;
+    expect(biggest).toBeLessThanOrEqual(all);
+  });
+
+  it('flags a pool that claims real money but traded under $1 in 24 hours (the Dead rule’s lines)', () => {
+    expect(idlePool({ reserveUsd: 600_695, volume24hUsd: 0 })).toBe(true);
+    expect(idlePool({ reserveUsd: 100, volume24hUsd: 0.99 })).toBe(true);
+    expect(idlePool({ reserveUsd: 99.99, volume24hUsd: 0 })).toBe(false);
+    expect(idlePool({ reserveUsd: 600_695, volume24hUsd: 1 })).toBe(false);
+    expect(idlePool({ reserveUsd: 600_695, volume24hUsd: null })).toBe(false);
+    expect(idlePool(null)).toBe(false);
   });
 });
 

@@ -26,9 +26,12 @@ import {
   WalletAddress,
   measured,
 } from './primitives';
+import { WALLET_HOLDINGS_MAX } from './constants';
 import { QuoteOutcome } from './quote';
 import { SharePayload } from './share';
 import { SourceHealthList } from './source-health';
+
+export { WALLET_HOLDINGS_MAX };
 
 export { SELLS_IN_FULL_LINE } from './rules';
 
@@ -183,6 +186,17 @@ export const HoldingShape = z.object({
    * 4 Dec.
    */
   biggestPoolReserveUsd: Usd.optional(),
+  /**
+   * The token's liquidity as CoinGecko totals it (`total_reserve_in_usd`), the same number Check shows as Liquidity.
+   * A pool's reserve counts both of its tokens at CoinGecko's last price, so a pool whose token side nobody buys can
+   * claim far more than the token's liquidity. Left out when CoinGecko has none. Since 6 Dec.
+   */
+  liquidityUsd: Usd.optional(),
+  /**
+   * True when that biggest pool claims real money (a reserve of DEAD_RESERVE_USD or more) but traded under
+   * DEAD_VOLUME_24H_USD in 24 hours: money on paper with no trades. Not shown on screen yet. Since 6 Dec.
+   */
+  biggestPoolIdle: z.boolean().optional(),
 });
 export const Holding = HoldingShape.superRefine((h, ctx) => addIssues(ctx, checkHolding(h)));
 export type Holding = z.infer<typeof HoldingShape>;
@@ -336,7 +350,7 @@ export const WalletReportShape = z.object({
   sourceHealth: SourceHealthList,
   totals: Totals,
   /** Sorted by the engine: biggest gap first. */
-  holdings: z.array(HoldingShape).max(500),
+  holdings: z.array(HoldingShape).max(WALLET_HOLDINGS_MAX),
   cleanup: Cleanup,
   /** Token accounts the engine found but did not price (count only), e.g. unknown mints. */
   unpricedAccounts: Count,

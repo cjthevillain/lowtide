@@ -7,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { EXAMPLE_ADDRESS, SOURCE_NOUN } from "@/contracts/client";
 import { EmptyState } from "@/components/EmptyState";
+import { NO_SCRIPT_LINE } from "@/components/landing/NoScript";
 import type { LoadError } from "../data/api";
 import { Skeleton, buttonClass } from "../ui/primitives";
 
@@ -38,12 +39,10 @@ export function loadErrorWords(error: LoadError, what: string): { title: string;
         tone: "neutral",
       };
     case "upstream_unavailable":
-      return {
-        title: `${SOURCE_NOUN[e.source]} are down right now`,
-        body: `We could not check ${what} because a data source is not answering. This is not the same as no buyers. Try again soon.`,
-        retry: true,
-        tone: "error",
-      };
+      return sourceDownWords(SOURCE_NOUN[e.source], what);
+    case "too_many_accounts":
+      // More tokens than one report carries. It keeps the words it had before it had its own code (a failed balances read).
+      return sourceDownWords(SOURCE_NOUN.solana_rpc, what);
     case "not_implemented":
       return { title: "Not ready yet", body: `Checking ${what} opens soon.`, retry: false, tone: "neutral" };
     case "invalid_address":
@@ -58,6 +57,16 @@ export function loadErrorWords(error: LoadError, what: string): { title: string;
     default:
       return { title: "Something went wrong", body: `We could not check ${what}. Try again in a moment.`, retry: true, tone: "error" };
   }
+}
+
+/** A data source is not answering ("Balances are down right now"). */
+function sourceDownWords(noun: string, what: string): { title: string; body: string; retry: boolean; tone: "error" } {
+  return {
+    title: `${noun} are down right now`,
+    body: `We could not check ${what} because a data source is not answering. This is not the same as no buyers. Try again soon.`,
+    retry: true,
+    tone: "error",
+  };
 }
 
 /**
@@ -140,7 +149,11 @@ export function LoadErrorState({
  * The wallet report while it loads: the hero says in words what is happening (it is in the server's HTML, so the
  * first paint already carries the page's main text), then the gauge card and three rows (phone), or the two cards and
  * the table.
+ *
+ * Without JavaScript the report never loads: the hero's words give way to the landing's still line, in the landing's
+ * look (centred, 15/22 px, text-2). Both sit in <noscript>, so with JavaScript on nothing changes.
  */
+const NO_SCRIPT_CSS = ".lt-js{display:none}";
 export function ReportSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" data-testid="report-loading">
@@ -148,9 +161,15 @@ export function ReportSkeleton() {
         <div className="flex flex-col lg:h-[280px] lg:rounded-card lg:bg-surface-1 lg:p-6">
           <div className="flex flex-col gap-2 px-2 py-8 lg:p-0">
             <span className="text-callout text-fg-2">If sold now</span>
-            <p className="max-w-md text-title text-fg-2" role="status" data-testid="report-loading-words">
+            <p className="lt-js max-w-md text-title text-fg-2" role="status" data-testid="report-loading-words">
               Getting prices and live sell quotes for each token in this wallet
             </p>
+            <noscript>
+              <style>{NO_SCRIPT_CSS}</style>
+              <p className="py-4 text-center text-[15px] leading-[22px] font-normal text-fg-2 [text-wrap:balance]" data-testid="report-noscript">
+                {NO_SCRIPT_LINE}
+              </p>
+            </noscript>
           </div>
           <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:bg-transparent lg:p-0">
             <div className="flex items-center gap-3 lg:hidden">

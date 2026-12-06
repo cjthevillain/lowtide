@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { Decimals, ExternalSource, IsoUtc, Label, PlainText, RawAmount, SolanaAddress } from './primitives';
 
+/** Jupiter's two kinds of "no route": none for this amount, or it does not trade the token at all. */
+export const NoRouteReason = z.enum(['no_route', 'not_tradable']);
+export type NoRouteReason = z.infer<typeof NoRouteReason>;
+
 /** What went wrong when a source call failed. Never the same thing as "no buyers". */
 export const SourceErrorCode = z.enum(['rate_limited', 'timeout', 'http_error', 'bad_response', 'network']);
 export type SourceErrorCode = z.infer<typeof SourceErrorCode>;
@@ -37,6 +41,12 @@ export const QuoteOutcome = z.discriminatedUnion('kind', [
     at: IsoUtc,
     inMint: SolanaAddress,
     inAmountRaw: RawAmount,
+    /**
+     * Why no route came back: `not_tradable` when Jupiter said it does not trade the token at all (TOKEN_NOT_TRADABLE),
+     * `no_route` when it looked and found no route for this amount. Both read as "No buyers right now" for now.
+     * Since 6 Dec.
+     */
+    noRouteReason: NoRouteReason.optional(),
   }),
   z.object({
     kind: z.literal('error'),
@@ -63,7 +73,7 @@ export const RouteStep = z.object({
   pool: SolanaAddress,
   inMint: SolanaAddress,
   outMint: SolanaAddress,
-  /** Symbols when Lowtide knows them (the token, USDC, SOL, other tokens of the same snapshot); else null. */
+  /** Symbols when Lowtide knows them (the token, USDC, SOL, other tokens of the same snapshot, CoinGecko's coin list); else null. */
   inSymbol: Label.nullable(),
   outSymbol: Label.nullable(),
   inAmountRaw: RawAmount,

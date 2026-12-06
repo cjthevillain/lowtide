@@ -8,9 +8,10 @@ import { ATTRIBUTION, ROUND_TRIP_ASSUMPTION_TEXT, type QuoteOutcome, type Reason
 import { ROUND_TRIP_SIZES_USD } from '@/contracts/rules';
 import { unitsOf, usdOf } from './amounts';
 import { errorReason, iso } from './report';
-import type { Jupiter, QuoteResult } from './sources/jupiter';
+import { noRouteReasonOf, type Jupiter, type QuoteResult } from './sources/jupiter';
 import { USDC_DECIMALS, USDC_MINT, newSnapshotId } from './snapshot';
-import { pctRealWords, pctWords, usdWords } from './words';
+import { formatComesBackPct } from '@/lib/format';
+import { pctWords, usdWords } from './words';
 
 export const CHECK_PRIORITY = 1e14;
 
@@ -56,7 +57,7 @@ export async function roundTripOf(
     q.kind === 'route'
       ? quoted(q, outDecimals, outUsd(q))
       : q.kind === 'no_route'
-        ? { kind: 'no_route', source: 'jupiter', at: iso(q.at), inMint: q.inMint, inAmountRaw: q.inAmount.toString() }
+        ? { kind: 'no_route', source: 'jupiter', at: iso(q.at), inMint: q.inMint, inAmountRaw: q.inAmount.toString(), noRouteReason: noRouteReasonOf(q.code) }
         : { kind: 'error', source: 'jupiter', at: iso(q.at), error: q.error, message: q.message.slice(0, 280) || null };
 
   const rows: RoundTripRow[] = await Promise.all(
@@ -99,7 +100,7 @@ export async function roundTripOf(
     reasons.push({
       code: 'round_trip',
       tone: sel.comesBackPct.value >= 95 ? 'good' : sel.comesBackPct.value >= 80 ? 'warn' : 'bad',
-      text: `${usdWords(selectedUsd)} in comes back as ${usdWords(sel.backOutUsd.value)} (${pctRealWords(sel.comesBackPct.value)}), ${ROUND_TRIP_ASSUMPTION_TEXT}.`,
+      text: `${usdWords(selectedUsd)} in comes back as ${usdWords(sel.backOutUsd.value)} (${formatComesBackPct(sel.comesBackPct.value)}), ${ROUND_TRIP_ASSUMPTION_TEXT}.`,
       source: 'jupiter',
       at,
     });

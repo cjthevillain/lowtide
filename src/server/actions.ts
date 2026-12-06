@@ -323,7 +323,8 @@ export async function postCheck(request: Request, d: ActionDeps = deps()): Promi
     const ip = clientIp(request);
     const wait = d.requests.take(ip) || d.work.take(ip);
     if (wait) return actionError({ code: 'rate_limited', message: TOO_MANY, retryAfterSec: wait });
-    const got = await withDeadline(d.engine().wallet(w.address, { waitMs: d.settleMs }), d.deadlineMs);
+    // The Blink still reads a token mint like a wallet (the tokens sent to the mint account).
+    const got = await withDeadline(d.engine().wallet(w.address, { waitMs: d.settleMs, allowMint: true }), d.deadlineMs);
     if (got !== 'late' && !got.ok) return actionError(got.error);
     return actionJson(checkNext(originOf(request), w.address, got === 'late' ? null : got.value));
   } catch (e) {

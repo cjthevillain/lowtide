@@ -23,7 +23,13 @@ const B58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 export const RpcError = z.object({ error: z.object({ code: z.number(), message: z.string() }) });
 export const rpcResult = <T extends z.ZodType>(result: T) => z.object({ result });
 
-export const GetBalance = rpcResult(z.object({ context: z.object({ slot: z.number() }), value: z.number().int().nonnegative() }));
+/**
+ * Lamports as the RPC sends them: a JSON integer, up to a u64. zod's `int()` takes safe integers only (up to 2^53 - 1),
+ * so a balance above about 9,007,199 SOL failed the answer and the wallet read as "Balances are down". Above 2^53 a JSON
+ * number is no longer exact: such a balance reads within a few lamports of the true one.
+ */
+export const Lamports = z.number().nonnegative().refine(Number.isInteger, 'a whole number of lamports');
+export const GetBalance = rpcResult(z.object({ context: z.object({ slot: z.number() }), value: Lamports }));
 
 const TokenAccountExtension = z.object({ extension: z.string(), state: z.unknown().optional() });
 export const ParsedTokenAccount = z.object({
@@ -74,6 +80,16 @@ export const ParsedMintAccount = z.object({
   ]),
 });
 export const GetMultipleMints = rpcResult(z.object({ context: z.object({ slot: z.number() }), value: z.array(ParsedMintAccount.nullable()) }));
+/**
+ * Accounts read with a one-byte data slice at offset 165 (base64): the owner, the size (`space`, sent by current RPC
+ * nodes) and, for an account longer than 165 bytes, the byte where Token-2022 says mint (1) or token account (2).
+ */
+export const GetAccountKinds = rpcResult(
+  z.object({
+    context: z.object({ slot: z.number() }),
+    value: z.array(z.object({ owner: B58, space: z.number().int().nonnegative().optional(), data: z.tuple([z.string(), z.literal('base64')]) }).nullable()),
+  }),
+);
 export const GetMultipleRaw = rpcResult(
   z.object({ context: z.object({ slot: z.number() }), value: z.array(z.object({ owner: B58, data: z.tuple([z.string(), z.literal('base64')]) }).nullable()) }),
 );
@@ -83,6 +99,22 @@ export const GetFeeForMessage = rpcResult(z.object({ value: z.number().int().non
 export const GetRecentPrioritizationFees = rpcResult(z.array(z.object({ slot: z.number(), prioritizationFee: z.number().nonnegative() })));
 
 // ---------------------------------------------------------------- CoinGecko (on-chain and coins)
+
+const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+/**
+ * HTML entities in a name or symbol as CoinGecko sends some ("Fish &amp; Chips"), decoded once: named (&amp; &lt; &gt;
+ * &quot; &apos; &nbsp;) and numeric (&#39; &#x27;). One pass, so "&amp;amp;" reads "&amp;". Anything else stays as sent.
+ */
+export function decodeEntities(s: string): string {
+  if (!s.includes('&')) return s;
+  return s.replace(/&(#[0-9]{1,7}|#x[0-9a-f]{1,6}|[a-z]{2,4});/gi, (all, body: string) => {
+    if (body[0] !== '#') return NAMED_ENTITIES[body.toLowerCase()] ?? all;
+    const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+    return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : all;
+  });
+}
+/** A CoinGecko name or symbol, with its HTML entities decoded. */
+const CgText = z.string().transform(decodeEntities);
 
 const NullableStrMap = z.record(z.string(), z.union([z.string(), z.number(), z.null()]));
 export const CgSimpleTokenPrice = z.object({
@@ -123,7 +155,7 @@ const CgPoolPriceChange = z
 
 const CgPoolAttributes = z.object({
   address: B58,
-  name: z.string(),
+  name: CgText,
   reserve_in_usd: NumLikeNullable,
   volume_usd: z.object({ h24: NumLikeNullable }).partial().nullable().optional(),
   pool_created_at: z.string().nullable().optional(),
@@ -146,8 +178,8 @@ export const CgTokensMulti = z.object({
       id: z.string(),
       attributes: z.object({
         address: B58,
-        name: z.string().nullable(),
-        symbol: z.string().nullable(),
+        name: CgText.nullable(),
+        symbol: CgText.nullable(),
         decimals: z.number().int().nullable().optional(),
         image_url: z.string().nullable().optional(),
         coingecko_coin_id: z.string().nullable().optional(),
@@ -169,8 +201,8 @@ export const CgIncludedToken = z.object({
   type: z.literal('token'),
   attributes: z.object({
     address: B58,
-    name: z.string().nullable(),
-    symbol: z.string().nullable(),
+    name: CgText.nullable(),
+    symbol: CgText.nullable(),
     image_url: z.string().nullable().optional(),
   }),
 });
@@ -187,7 +219,7 @@ export const CgListedPool = z.object({
   type: z.literal('pool'),
   attributes: z.object({
     address: B58,
-    name: z.string(),
+    name: CgText,
     reserve_in_usd: NumLikeNullable,
     volume_usd: z.object({ h24: NumLikeNullable }).partial().nullable().optional(),
     pool_created_at: z.string().nullable().optional(),
@@ -216,8 +248,8 @@ export const CgTokenInfo = z.object({
   }),
 });
 
-export const CgCoinsList = z.array(z.object({ id: z.string(), symbol: z.string(), name: z.string(), platforms: z.record(z.string(), z.string().nullable()).nullable().optional() }));
-export const CgCoinsMarkets = z.array(z.object({ id: z.string(), symbol: z.string(), name: z.string(), market_cap_rank: z.number().nullable().optional() }));
+export const CgCoinsList = z.array(z.object({ id: z.string(), symbol: CgText, name: CgText, platforms: z.record(z.string(), z.string().nullable()).nullable().optional() }));
+export const CgCoinsMarkets = z.array(z.object({ id: z.string(), symbol: CgText, name: CgText, market_cap_rank: z.number().nullable().optional() }));
 
 // ---------------------------------------------------------------- Jupiter
 

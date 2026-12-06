@@ -36,7 +36,7 @@ function retryDelayMs(error: LoadError, attempt: number): number {
 }
 
 /** A failure that another poll will not fix. */
-const final = (error: LoadError) => error.kind === "api" && ["invalid_address", "invalid_request", "not_found"].includes(error.error.code);
+const final = (error: LoadError) => error.kind === "api" && ["invalid_address", "invalid_request", "not_found", "too_many_accounts", "not_a_wallet"].includes(error.error.code);
 
 export const isPartial = (r: WalletReport) => !r.progress.complete;
 

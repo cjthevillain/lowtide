@@ -4,7 +4,7 @@
  * rules. No Demo key was used anywhere: the Demo numbers come from CoinGecko's docs (see the README's table).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MarketLists, TokenDetail, TokenInfo, WalletReport } from '@/contracts';
+import { Health, MarketLists, SourceHealth, TokenDetail, TokenInfo, WalletReport } from '@/contracts';
 import { TEST_WALLET, testMint } from '@/contracts/test-factory';
 import { COINGECKO_DEMO_BASE, COINGECKO_PRO_BASE, configFromEnv, createBudget, createContext, type EngineConfig } from './context';
 import { createEngine, marketListsFor } from './engine';
@@ -88,6 +88,53 @@ describe('which CoinGecko API a key is sent to', () => {
   it('a key given without its plan (the recording scripts, older tests) is a Pro key, as before', () => {
     const { cg } = sourceWith({ coingeckoKey: 'k' });
     expect(cg.plan.base).toBe(COINGECKO_PRO_BASE);
+  });
+});
+
+describe('the CoinGecko key in the health payloads: missing, rejected or ok, never the key', () => {
+  const answering = (status: number, body: unknown = { status: { error_code: 10002, error_message: 'API Key Missing' } }) =>
+    createEngine({
+      fetch: async (url) => (url.includes('coingecko') ? (status === 200 ? priceAnswer(url) : json(body, status)) : json({}, 500)),
+      config: { coingeckoKey: PRO_KEY, coingeckoPlan: 'pro', offline: false, rpcUrl: 'https://rpc.test', jupiterBase: 'https://jup.test' },
+    });
+  const cgHealth = (e: ReturnType<typeof createEngine>) => e.health().find((h) => h.source === 'coingecko')!;
+  const healthBody = (e: ReturnType<typeof createEngine>) =>
+    Health.parse({ ok: true, name: 'lowtide', version: '0.1.0', commit: null, uptimeSec: 1, coingeckoPlan: e.coingeckoPlan(), coingeckoKey: e.coingeckoKey(), sources: e.health() });
+
+  it('missing: no key set, before any call', () => {
+    const e = createEngine({ fetch: async () => json({}, 500), config: { coingeckoKey: null, offline: false, rpcUrl: 'https://rpc.test', jupiterBase: 'https://jup.test' } });
+    expect(e.coingeckoKey()).toBe('missing');
+    expect(cgHealth(e).keyStatus).toBe('missing');
+    expect(healthBody(e).coingeckoKey).toBe('missing');
+  });
+
+  it.each([401, 403])('rejected: CoinGecko answers %i', async (status) => {
+    const e = answering(status);
+    expect(e.coingeckoKey()).toBeUndefined(); // set, not tried yet
+    await e.tokenInfo(testMint(9));
+    expect(e.coingeckoKey()).toBe('rejected');
+    expect(cgHealth(e).keyStatus).toBe('rejected');
+    const body = JSON.stringify(healthBody(e));
+    expect(body).toContain('"coingeckoKey":"rejected"');
+    expect(body).not.toContain(PRO_KEY);
+    expect(body).not.toContain(PRO_KEY.slice(3, 12));
+  });
+
+  it('ok: CoinGecko accepts it, and a call outside the plan (401, Plan Restricted) is still an accepted key', async () => {
+    const e = answering(200);
+    await e.tokenInfo(testMint(9));
+    expect(e.coingeckoKey()).toBe('ok');
+    const restricted = answering(401, { status: { error_code: 10005, error_message: 'This request is not available on your plan.' } });
+    await restricted.tokenInfo(testMint(9));
+    expect(restricted.coingeckoKey()).toBe('ok');
+  });
+
+  it('only CoinGecko carries a key status', () => {
+    const jup = { source: 'jupiter', status: 'ok', checkedAt: null, lastOkAt: null, message: null, rateLimited: false, showingCachedFrom: null };
+    expect(SourceHealth.safeParse(jup).success).toBe(true);
+    expect(SourceHealth.safeParse({ ...jup, keyStatus: 'ok' }).success).toBe(false);
+    expect(SourceHealth.safeParse({ ...jup, source: 'coingecko', keyStatus: 'rejected' }).success).toBe(true);
+    expect(SourceHealth.safeParse({ ...jup, source: 'coingecko', keyStatus: 'expired' }).success).toBe(false);
   });
 });
 
@@ -190,6 +237,7 @@ function demoEngine(refuse: RegExp | null, seen: Seen[] = []) {
           const account = { pubkey: testMint(64), account: { lamports: 2_074_080, owner: TOKEN_2022_PROGRAM, data: { program: 'spl-token-2022', parsed: { type: 'account', info: { mint: TOKEN, state: 'initialized', tokenAmount: { amount: '1000000000', decimals: 6 } } } } } };
           return json({ result: { ...ctx, value: t22 ? [account] : [] } });
         }
+        if (method === 'getMultipleAccounts' && (params[1] as { encoding?: string }).encoding === 'base64') return json({ result: { ...ctx, value: [null] } });
         if (method === 'getMultipleAccounts') {
           const extensions = [{ extension: 'tokenMetadata', state: { name: 'Test Token', symbol: 'TST' } }];
           const mint = { owner: TOKEN_2022_PROGRAM, lamports: 1_461_600, data: { program: 'spl-token-2022', parsed: { type: 'mint', info: { decimals: 6, supply: '1000000000000000', mintAuthority: null, freezeAuthority: null, extensions } } } };

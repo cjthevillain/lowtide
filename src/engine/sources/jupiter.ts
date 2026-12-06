@@ -39,6 +39,9 @@ export type QuoteResult =
   | { kind: 'no_route'; at: number; inMint: string; inAmount: bigint; code: string }
   | { kind: 'error'; at: number; error: CallErr['error']; message: string; retryAfterMs: number | null };
 
+/** Jupiter's TOKEN_NOT_TRADABLE is its own answer (it does not trade the token at all); its other no-route codes are not. */
+export const noRouteReasonOf = (code: string): 'no_route' | 'not_tradable' => (code === 'TOKEN_NOT_TRADABLE' ? 'not_tradable' : 'no_route');
+
 const QUOTE_TTL = FRESHNESS_TTL_SEC.jupiter * 1000;
 const STALE_FACTOR = 10;
 /** Pause the queue when the window has this few calls left. */

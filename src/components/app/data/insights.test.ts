@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WalletReport, type Holding } from '@/contracts';
+import { STATUS_LABEL, WalletReport, type Holding } from '@/contracts';
 import { centsAddingUpTo, formatLoss, moneyShown } from '@/lib/format';
 import { change24h, countPills, gapRows, lossOf, pctRealText, wholeShares, whatWeSee } from './insights';
 
@@ -81,6 +81,13 @@ function basketWithGains(): WalletReport {
 }
 
 describe('where the gap comes from', () => {
+  it('a token Holdings calls Dead reads Dead here too, not No buyers (test data)', () => {
+    const r = example();
+    row(r, 'Ted Crypto').status = 'dead';
+    const { rows } = gapRows(r);
+    expect(rows[0]).toMatchObject({ name: 'Ted Crypto', reason: STATUS_LABEL.dead, tone: 'down' });
+  });
+
   it('the example basket: the top three on their own rows, the rest on one, shares adding up to 100', () => {
     const r = example();
     const { rows, gapUsd, anyLoss } = gapRows(r);
@@ -228,6 +235,18 @@ describe('what we see', () => {
     expect(size(0.004)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds less than a cent.');
     expect(size(12.4)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $12.40.');
     expect(size(40_400)).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $40.4K.');
+  });
+
+  it('the biggest pool never reads more than the token’s liquidity, the number Check shows (test data)', () => {
+    const r = example();
+    const ted = row(r, 'Ted Crypto');
+    // A pool that counts 213 million unsold tokens at the last price, in a token CoinGecko gives $22.93 of liquidity.
+    ted.biggestPoolReserveUsd = { value: 600_695, source: 'coingecko', at };
+    ted.liquidityUsd = { value: 22.93, source: 'coingecko', at };
+    expect(whatWeSee(r)[0]!.text).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $22.93.');
+    // A pool below the token's liquidity keeps its own reserve.
+    ted.biggestPoolReserveUsd = { value: 12.4, source: 'coingecko', at };
+    expect(whatWeSee(r)[0]!.text).toBe('No sell route came back for Ted Crypto. Its biggest pool holds $12.40.');
   });
 
   it('a wallet where every token sells in full: the biggest gap in %, and the test sales within a few %', () => {

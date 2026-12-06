@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import { ExternalSource, PlainText } from './primitives';
-import { SourceHealthList } from './source-health';
+import { CoinGeckoKeyStatus, SourceHealthList } from './source-health';
 
 /** HTTP methods an API route can answer (for 405 method_not_allowed). */
 export const HttpMethod = z.enum(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
@@ -46,6 +46,17 @@ export const ApiError = z.discriminatedUnion('code', [
    */
   z.object({ code: z.literal('method_not_allowed'), message: PlainText, allow: z.array(HttpMethod).min(1) }),
   z.object({ code: z.literal('internal'), message: PlainText, requestId: z.string().nullable() }),
+  /**
+   * The address asked for as a wallet is not one: `isMint` when it is a token mint (its account belongs to a token
+   * program and has a mint's size). The app sends the visitor to Check with that token instead. Since 6 Dec.
+   */
+  z.object({ code: z.literal('not_a_wallet'), message: PlainText, isMint: z.boolean() }),
+  /**
+   * The wallet holds more tokens than one report carries: `found` rows (priced tokens, lookalikes, dust and frozen
+   * rows) against the report's `limit` (WALLET_HOLDINGS_MAX). Not an outage, and asking again gives the same answer.
+   * Since 6 Dec.
+   */
+  z.object({ code: z.literal('too_many_accounts'), message: PlainText, limit: z.number().int().positive(), found: z.number().int().positive() }),
 ]);
 export type ApiError = z.infer<typeof ApiError>;
 export type ApiErrorCode = ApiError['code'];
@@ -63,6 +74,8 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   service_unavailable: 503,
   method_not_allowed: 405,
   internal: 500,
+  too_many_accounts: 422,
+  not_a_wallet: 422,
 };
 
 /** GET /api/health: always 200 while the process runs; per-source health says what works. */
@@ -74,6 +87,11 @@ export const Health = z.object({
   uptimeSec: z.number().int().nonnegative(),
   /** Which CoinGecko plan the server's key is for: "pro", "demo", or "none" (no key). Never the key itself. */
   coingeckoPlan: z.enum(['pro', 'demo', 'none']),
+  /**
+   * Whether that key is `missing`, `rejected` by CoinGecko (401 or 403) or `ok`, the same as the CoinGecko entry in
+   * `sources`. Left out while a key is set but no call has said yet. Never the key itself. Since 6 Dec.
+   */
+  coingeckoKey: CoinGeckoKeyStatus.optional(),
   sources: SourceHealthList,
 });
 export type Health = z.infer<typeof Health>;

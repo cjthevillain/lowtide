@@ -12,9 +12,10 @@
  *
  * Every payload is parsed against its zod contract before it leaves: a payload that breaks a rule is a 500
  * `internal`, never a wrong number. A source that cannot give the basics (balances, prices) is a 503
- * `upstream_unavailable`. "No buyers" is never an error.
+ * `upstream_unavailable`; a token mint asked for as a wallet is a 422 `not_a_wallet`, and a wallet with more rows than
+ * one report carries a 422 `too_many_accounts`. "No buyers" is never an error.
  */
-import { MarketLists, RoundTripCheck, TokenDetail, TokenInfo, WalletReport, type ApiError, type SourceHealth } from '@/contracts';
+import { MarketLists, RoundTripCheck, TokenDetail, TokenInfo, WALLET_HOLDINGS_MAX, WalletReport, type ApiError, type CoinGeckoKeyStatus, type SourceHealth } from '@/contracts';
 import { TtlCache } from './cache';
 import { roundTripOf } from './check';
 import { bestPool, noRouteStatus } from './classify';
@@ -24,7 +25,7 @@ import { walletReportOf } from './report';
 import { CoinGecko } from './sources/coingecko';
 import { Jupiter } from './sources/jupiter';
 import { activeTransferFee, SolanaRpc, WSOL_MINT } from './sources/rpc';
-import { BaseError, USDC_MINT, WalletSnapshot, WATCH_QUOTE_DEADLINE_MS } from './snapshot';
+import { BaseError, USDC_MINT, WalletSnapshot, WalletUnreadable, WATCH_QUOTE_DEADLINE_MS } from './snapshot';
 import { findLookalike } from './lookalike';
 import { marketListsOf } from './market-lists';
 import { hasCurve, TOKEN_PAGE_PRIORITY, tokenDetailOf } from './token';
@@ -62,6 +63,9 @@ const CHECK_TTL_MS = 20_000;
 /** A token's info (name, price, pools) is reused for this long: the CoinGecko price refresh target. */
 const TOKEN_INFO_TTL_MS = 60_000;
 
+/** A token mint asked for as a wallet. The app sends the visitor to Check with it instead. */
+const NOT_A_WALLET: ApiError = { code: 'not_a_wallet', message: 'That address is a token, not a wallet.', isMint: true };
+
 const SOURCE_DOWN: Record<'solana_rpc' | 'coingecko' | 'jupiter', string> = {
   solana_rpc: 'We could not read the balances just now. Try again in a minute.',
   coingecko: 'Prices are not available just now. Try again in a minute.',
@@ -94,8 +98,27 @@ export class Engine {
     return coingeckoPlanOf(this.ctx.config);
   }
 
+  /** Whether the CoinGecko key is missing, rejected or ok (undefined until a call says), for /api/health. Never the key. */
+  coingeckoKey(): CoinGeckoKeyStatus | undefined {
+    return this.ctx.health.coingecko.keyStatus();
+  }
+
   private upstream(source: 'solana_rpc' | 'coingecko' | 'jupiter', retryAfterSec: number | null): EngineResult<never> {
     return { ok: false, error: { code: 'upstream_unavailable', message: SOURCE_DOWN[source], source, retryAfterSec: retryAfterSec && retryAfterSec > 0 ? retryAfterSec : null } };
+  }
+
+  /**
+   * A snapshot that could not be read: a source that could not give the basics is a 503; an address no report can
+   * answer is its own error. Anything else is a bug and is thrown on.
+   */
+  private failed(e: unknown): EngineResult<never> {
+    if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
+    if (e instanceof WalletUnreadable) {
+      if (e.kind === 'not_a_wallet') return { ok: false, error: NOT_A_WALLET };
+      // Until its own words are written, too many accounts reads like the balances read that failed before it.
+      return { ok: false, error: { code: 'too_many_accounts', message: SOURCE_DOWN.solana_rpc, limit: WALLET_HOLDINGS_MAX, found: e.found } };
+    }
+    throw e;
   }
 
   private internal(what: string, issues: { path: PropertyKey[]; message: string }[]): EngineResult<never> {
@@ -149,8 +172,11 @@ export class Engine {
     return this.health();
   }
 
-  /** The snapshot for an address: the one asked for by id, else a fresh-enough one, else a new one. */
-  snapshotFor(address: string, snapshotId?: string | null): WalletSnapshot {
+  /**
+   * The snapshot for an address: the one asked for by id, else a fresh-enough one, else a new one. `allowMint` makes a
+   * new one read a token mint like a wallet (the Blink); a reused one is checked by the caller (`isMint`).
+   */
+  snapshotFor(address: string, snapshotId?: string | null, opts: { allowMint?: boolean } = {}): WalletSnapshot {
     const now = this.ctx.now();
     for (const [id, s] of this.byId) {
       if (now - s.createdAt > SNAPSHOT_KEEP_MS || this.byId.size > SNAPSHOT_MAX) this.byId.delete(id);
@@ -158,7 +184,7 @@ export class Engine {
     }
     const reuse = this.existing(address, snapshotId);
     if (reuse) return reuse;
-    const s = new WalletSnapshot(this.ctx, { rpc: this.rpc, cg: this.cg, jup: this.jup }, address);
+    const s = new WalletSnapshot(this.ctx, { rpc: this.rpc, cg: this.cg, jup: this.jup }, address, { allowMint: opts.allowMint });
     this.byAddress.set(address, s);
     this.byId.set(s.id, s);
     s.ready.catch(() => {
@@ -173,9 +199,13 @@ export class Engine {
     return s;
   }
 
-  async wallet(address: string, opts: { snapshotId?: string | null; waitMs?: number } = {}): Promise<EngineResult<WalletReport>> {
+  /**
+   * The wallet report for an address. A token mint is `not_a_wallet`, unless `allowMint` (the Blink, which still reads
+   * a mint's own token accounts like a wallet's).
+   */
+  async wallet(address: string, opts: { snapshotId?: string | null; waitMs?: number; allowMint?: boolean } = {}): Promise<EngineResult<WalletReport>> {
     const start = this.ctx.now();
-    const s = this.snapshotFor(address, opts.snapshotId);
+    const s = this.snapshotFor(address, opts.snapshotId, { allowMint: opts.allowMint });
     try {
       if (opts.snapshotId && s.id === opts.snapshotId) await s.nextChange(opts.waitMs ?? POLL_WAIT_MS);
       else {
@@ -184,9 +214,12 @@ export class Engine {
         await s.settle(opts.waitMs === undefined ? Math.max(MIN_QUOTE_WAIT_MS, left) : Math.max(0, left));
       }
     } catch (e) {
-      if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
-      throw e;
+      // A visitor's snapshot that stopped at the mint is not the Blink's answer: it reads the mint afresh (the failed
+      // snapshot is already forgotten, so this makes a new one).
+      if (opts.allowMint && !s.allowMint && e instanceof WalletUnreadable && e.kind === 'not_a_wallet') return this.wallet(address, { ...opts, snapshotId: null });
+      return this.failed(e);
     }
+    if (s.isMint && !opts.allowMint) return this.failed(new WalletUnreadable('not_a_wallet'));
     const report = walletReportOf(s, this.health(), this.ctx.now());
     const parsed = WalletReport.safeParse(report);
     return parsed.success ? { ok: true, value: parsed.data } : this.internal('wallet report', parsed.error.issues);
@@ -204,9 +237,9 @@ export class Engine {
       await s.ready;
       await s.settle(WATCH_SETTLE_MS);
     } catch (e) {
-      if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
-      throw e;
+      return this.failed(e);
     }
+    if (s.isMint) return this.failed(new WalletUnreadable('not_a_wallet'));
     const parsed = WalletReport.safeParse(walletReportOf(s, this.health(), this.ctx.now()));
     if (!parsed.success) return this.internal('watch report', parsed.error.issues);
     const reserves = new Map(s.rows.flatMap((r) => (r.totalReserve ? [[r.mint, r.totalReserve] as const] : [])));
@@ -222,9 +255,9 @@ export class Engine {
     try {
       await s.ready;
     } catch (e) {
-      if (e instanceof BaseError) return this.upstream(e.source, e.retryAfterSec);
-      throw e;
+      return this.failed(e);
     }
+    if (s.isMint) return this.failed(new WalletUnreadable('not_a_wallet'));
     const row = s.rowFor(mint);
     if (!row) return { ok: false, error: { code: 'not_found', message: s.example ? 'This token is not in the example basket.' : 'This wallet does not hold this token right now, or it has no price.' } };
     if (row.plan === 'quote' && !row.done) {

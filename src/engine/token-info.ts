@@ -4,6 +4,7 @@
  * The engine gathers the inputs (engine.ts, tokenInfo); this file only shapes and words them.
  */
 import { ATTRIBUTION, SolanaAddress, TOKEN_INFO_POOLS_LISTED_MAX, TOKEN_INFO_TOP_POOLS, type PoolSummary, type Reason, type SourceHealth, type TokenInfo, type TokenRef, type Unknown } from '@/contracts';
+import { idlePool } from './classify';
 import type { LookalikeHit } from './lookalike';
 import { errorReason, freshnessOf, iso, lookalikeRefOf, lookalikeWords } from './report';
 import type { CgPoolMeta, CgPrice, CgToken, Lookup } from './sources/coingecko';
@@ -40,6 +41,7 @@ function poolOf(p: CgPoolMeta): PoolSummary {
     volume24hUsd: cgValue(p.volume24hUsd, p.at),
     createdAt: p.createdAt && Number.isFinite(Date.parse(p.createdAt)) ? new Date(p.createdAt).toISOString() : null,
     feePct: p.feePct,
+    idle: idlePool(p),
   };
 }
 

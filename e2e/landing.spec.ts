@@ -8,6 +8,8 @@ import { NO_SCRIPT_LINE } from '../src/components/landing/NoScript';
 import { COPY } from '../scripts/ci/copy-rules.mjs';
 import { TEST_WALLET, expect, expectNoSeriousA11y, readOut, test } from './fixtures';
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from './landing-mock';
+import { apiError, exampleReport, marketLists, tokenInfo } from './app-data';
+import { mockMarketLists, mockTokenInfo, mockWallet } from './app-mock';
 
 const isPoll = (u: URL) => u.pathname === '/api/wallet/example-basket' && u.searchParams.has('snapshot');
 /** S10 (the final call) was removed on 3 Dec: S9 runs straight into the S11 footer. */
@@ -266,6 +268,20 @@ test.describe('landing (Sea glass)', () => {
     await go.click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
     expect(unexpected(errors).filter((e) => !e.includes('/w/'))).toEqual([]);
+  });
+
+  test('a token address in the ask box opens Check with that token (test data)', async ({ page }) => {
+    await mockLanding(page);
+    const delia = exampleReport().holdings.find((h) => h.token.symbol === 'DELIA')!.token.mint;
+    await mockWallet(page, delia, apiError.notAWallet);
+    await mockTokenInfo(page, delia, tokenInfo('DELIA'));
+    await mockMarketLists(page, marketLists());
+    await page.goto('/');
+    const form = page.getByTestId('s1').getByRole('search', { name: 'Check a wallet' });
+    await form.getByLabel('Solana address').fill(delia);
+    await form.getByRole('button', { name: 'See my real value' }).click();
+    await expect(page).toHaveURL(new RegExp(`/check\\?mint=${delia}$`));
+    await expect(page.getByTestId('token-info')).toBeVisible();
   });
 
   test('"Try the example" in the hero ask box opens the example basket', async ({ page }) => {

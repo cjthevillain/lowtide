@@ -163,6 +163,14 @@ export function pctRealWhole(n: number): number {
   return Math.max(0, Math.floor(n + 1e-9));
 }
 
+/**
+ * How much of the money comes back on Check, to a tenth and rounded DOWN (99.86 -> "99.8%"), so it never reads more
+ * than came back. The result table and the "What we see" sentence both use it.
+ */
+export function formatComesBackPct(n: number): string {
+  return `${(Math.max(0, Math.floor(n * 10 + 1e-9)) / 10).toFixed(1)}%`;
+}
+
 /** A 24h change: "+611.8%", "−3.7%". */
 export function formatPctChange(n: number): string {
   const s = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });

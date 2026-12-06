@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MINUS,
   formatAgo,
+  formatComesBackPct,
   formatHours,
   formatLoss,
   formatMeasured,
@@ -108,6 +109,14 @@ describe("format", () => {
     expect(formatAgo("2026-12-02T14:09:48.000Z", now)).toBe("12s ago");
     expect(formatAgo("2026-12-02T14:01:00.000Z", now)).toBe("9 min ago");
     expect(formatHours(16.2)).toBe("16 hours");
+  });
+  it("says how much comes back on Check to a tenth, rounded down, in the table and the sentence alike", () => {
+    expect(formatComesBackPct(99.86)).toBe("99.8%");
+    expect(formatComesBackPct(92.8)).toBe("92.8%");
+    expect(formatComesBackPct(0)).toBe("0.0%");
+    expect(formatComesBackPct(100.04)).toBe("100.0%");
+    expect(formatComesBackPct(0.7 * 100)).toBe("70.0%"); // 70.00000000000001 and 69.99999999999999 both read 70.0%
+    expect(formatComesBackPct(69.99999999999999)).toBe("70.0%");
   });
   it("shortens addresses", () => {
     expect(shortAddress("US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx")).toBe("US51…ELFx");

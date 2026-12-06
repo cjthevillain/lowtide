@@ -182,7 +182,7 @@ export function createContext(overrides: ContextOverrides = {}): EngineContext {
     sleep: overrides.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
     random: overrides.random ?? Math.random,
     offline: config.offline,
-    health: createHealthBoard(now, config.offline),
+    health: createHealthBoard(now, config.offline, !!config.coingeckoKey),
     limiters: {
       jupiter: new RateLimiter({ maxConcurrent: 8, maxPerWindow: 90, windowMs: 10_000 }, clock),
       // One limiter for every CoinGecko call, at the plan's rate (see COINGECKO_PLANS).

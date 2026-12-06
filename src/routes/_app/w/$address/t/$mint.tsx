@@ -17,6 +17,7 @@ import { restoreWalletScrollNext, setWalletInView, useTableSort } from "@/compon
 import { listRows, sortRows } from "@/components/app/data/report";
 import { peek, useResource } from "@/components/app/data/store";
 import { useWalletResource } from "@/components/app/data/wallet";
+import { useMintRedirect } from "@/components/app/data/mint-redirect";
 import { FreshnessLabel } from "@/components/app/report/Freshness";
 import { CompactHoldings } from "@/components/app/report/Holdings";
 import { LoadErrorState } from "@/components/app/report/States";
@@ -69,6 +70,8 @@ function TokenPage() {
   // The wallet report: loaded for the desktop list, only read (if already here) on phones.
   const wallet = useWalletResource(address, desktop);
   useEffect(() => setWalletInView(address), [address]);
+  // A token address used as the wallet goes to Check with that token.
+  const toCheck = useMintRedirect(address, res.error);
   useRefreshWhileChecking(res.data, res.reload);
   usePublishSourceHealth(res.data?.sourceHealth ?? NO_SOURCES, res.reload);
   const detail = res.data;
@@ -106,7 +109,7 @@ function TokenPage() {
       {/* On a phone the credit sits at the foot of this short page (the wrapper below fills the screen). */}
       <Attribution className="mt-auto text-center" />
     </>
-  ) : detail ? null : res.status === "error" && res.error ? (
+  ) : detail ? null : res.status === "error" && res.error && !toCheck ? (
     <>
       <LoadErrorState error={res.error} what="this token" onRetry={res.reload} offerExample={address !== EXAMPLE_ADDRESS} />
       <Attribution className="mt-auto text-center" />

@@ -152,6 +152,7 @@ export class CoinGecko {
       deadline: opts.deadline,
       timeoutMs: opts.timeoutMs ?? 12_000,
       accept: (status, body) => {
+        ctx.health.coingecko.keyAnswered(status, body);
         if (status === 404 && opts.notFoundOk) return { ok: true, value: null };
         if (status !== 200) return { ok: false, error: 'http_error', message: `CoinGecko answered ${status}.` };
         const p = schema.safeParse(body);

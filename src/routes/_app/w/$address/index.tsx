@@ -11,6 +11,7 @@ import { earlyWalletScript } from "@/components/app/data/api";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { shortAddress } from "@/lib/format";
 import { saveWalletScroll, useHistory } from "@/components/app/data/session";
+import { useMintRedirect } from "@/components/app/data/mint-redirect";
 import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
 import { ReportFooter, ReportHeader, ShareButton, reportTitle, useWalletReport } from "@/components/app/report/ReportParts";
 import { useIsDesktop } from "@/components/app/ui/motion";
@@ -55,6 +56,8 @@ function WalletReportPage() {
   const openSources = () => setSheet("sources");
   const hasReport = report !== null;
   const guide = useGuide(address, report, res.error !== null);
+  // A token address pasted as a wallet goes to Check with that token.
+  const toCheck = useMintRedirect(address, res.error);
   useEffect(() => {
     if (!hasReport) return;
     return whenIdle(() => {
@@ -95,7 +98,7 @@ function WalletReportPage() {
   // it down the screen (a layout shift); with the report, or with the error that stands in for it.
   if (!report) {
     body =
-      res.status === "error" && res.error ? (
+      res.status === "error" && res.error && !toCheck ? (
         <>
           <LoadErrorState
             error={res.error}

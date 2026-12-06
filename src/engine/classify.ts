@@ -38,6 +38,27 @@ export function noRouteStatus(best: PoolFacts | null): 'dead' | 'no_buyers' {
   return empty && idle ? 'dead' : 'no_buyers';
 }
 
+/**
+ * A pool that claims real money but does not trade: a reserve of DEAD_RESERVE_USD or more and a known 24h volume under
+ * DEAD_VOLUME_24H_USD. Its reserve counts its tokens at the last price, which nobody may pay now. False when either
+ * number is unknown.
+ */
+export function idlePool(p: { reserveUsd: number | null; volume24hUsd: number | null } | null): boolean {
+  return !!p && p.reserveUsd !== null && p.reserveUsd >= DEAD_RESERVE_USD && p.volume24hUsd !== null && p.volume24hUsd < DEAD_VOLUME_24H_USD;
+}
+
+/**
+ * The money a sale could reach in the token's biggest pool: the pool's reserve, never more than the token's liquidity
+ * (CoinGecko's total for the token, the Liquidity on Check). The pool's reserve counts both of its tokens at the last
+ * price; a pool holding a token nobody buys can claim far more than anyone could get out of it. Null when neither is
+ * known.
+ */
+export function poolMoneyForSale(poolReserveUsd: number | null, liquidityUsd: number | null): number | null {
+  const ok = (v: number | null): v is number => v !== null && Number.isFinite(v) && v >= 0;
+  if (ok(poolReserveUsd) && ok(liquidityUsd)) return Math.min(poolReserveUsd, liquidityUsd);
+  return ok(poolReserveUsd) ? poolReserveUsd : ok(liquidityUsd) ? liquidityUsd : null;
+}
+
 /** Under the dust line a row is not quoted (Not checked). */
 export const isDust = (onScreenUsd: number) => onScreenUsd < DUST_LINE_USD;
 

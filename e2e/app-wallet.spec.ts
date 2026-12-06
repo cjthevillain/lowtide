@@ -4,11 +4,12 @@
  */
 import type { Page } from '@playwright/test';
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from './fixtures';
-import { apiError, emptyReport, exampleReport, nothingQuotedReport, partialReport, retotal, slowReport, staleReport, statesReport, tokenDetail, walletReport } from './app-data';
-import { mockToken, mockWallet, mockWalletSequence } from './app-mock';
+import { apiError, emptyReport, exampleReport, marketLists, nothingQuotedReport, partialReport, retotal, slowReport, staleReport, statesReport, tokenDetail, tokenInfo, walletReport } from './app-data';
+import { mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from './app-mock';
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from './app-motion';
 import { formatUsd, formatUsdWhole, pctRealWhole } from '../src/lib/format';
 import type { WalletReport } from '../src/contracts';
+import { NO_SCRIPT_LINE } from '../src/components/landing/NoScript';
 
 const visible = (page: Page, testId: string) => page.getByTestId(testId).locator('visible=true').first();
 const pctOf = (r: WalletReport) => `${pctRealWhole(r.totals.pctReal.value!)}%`;
@@ -40,6 +41,32 @@ test.describe('start', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a token address pasted as a wallet opens Check with that token, from the field, a link or a token page (test data)', async ({ page, errors }) => {
+    const DELIA = mintOf('DELIA');
+    await mockWallet(page, DELIA, apiError.notAWallet);
+    await mockToken(page, mintOf('JUP'), apiError.notAWallet);
+    await mockTokenInfo(page, DELIA, tokenInfo('DELIA'));
+    await mockMarketLists(page, marketLists());
+    const onCheck = async () => {
+      await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}$`));
+      await expect(page.getByTestId('token-info')).toBeVisible();
+      await expect(page.getByTestId('empty-state')).toHaveCount(0);
+    };
+    // Pasted in the field: Check replaces the wallet URL, so Back returns to the field.
+    await page.goto('/w');
+    await page.getByRole('textbox', { name: 'Solana address' }).fill(DELIA);
+    await page.getByRole('button', { name: 'Check wallet' }).click();
+    await onCheck();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/w$/);
+    // A wallet link to it, and a token page under it.
+    await page.goto(`/w/${DELIA}`);
+    await onCheck();
+    await page.goto(`/w/${DELIA}/t/${mintOf('JUP')}`);
+    await onCheck();
+    expect(errors).toEqual([]);
+  });
+
   test('the example link and the protect sheet', async ({ page }) => {
     await page.goto('/w');
     await expect(page.getByText('Read-only, no sign-up.')).toBeVisible();
@@ -54,6 +81,19 @@ test.describe('start', () => {
     await expect(sheet).toBeHidden();
     await page.getByRole('link', { name: 'Try an example basket' }).click();
     await expect(page).toHaveURL(/\/w\/example-basket$/);
+  });
+});
+
+test.describe('wallet page without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('says the landing’s line in the landing’s look, in place of the loading words', async ({ page }) => {
+    await page.goto(`/w/${TEST_WALLET}`);
+    const line = page.getByTestId('report-noscript');
+    await expect(line).toHaveText(NO_SCRIPT_LINE);
+    await expect(line).toBeVisible();
+    for (const [prop, value] of [['font-size', '15px'], ['line-height', '22px'], ['font-weight', '400'], ['text-align', 'center']]) await expect(line).toHaveCSS(prop!, value!);
+    await expect(page.getByTestId('report-loading-words')).toBeHidden();
   });
 });
 
@@ -241,6 +281,8 @@ test.describe('wallet report', () => {
     ['a source down (503)', apiError.jupiterDown, /Sell quotes are down right now.*This is not the same as no buyers/s, true],
     ['offline', 'network', /You seem to be offline/, true],
     ['our side failed (500)', apiError.internal, /Something went wrong/, true],
+    // More tokens than one report carries: the balances-down words until it has its own.
+    ['too many accounts (422)', apiError.tooManyAccounts, /Balances are down right now.*This is not the same as no buyers/s, true],
   ];
   for (const [name, reply, words, retry] of failures) {
     test(`a failed load reads as its own state: ${name}`, async ({ page, errors }) => {
@@ -293,6 +335,9 @@ test.describe('wallet report', () => {
     await expect(page.getByTestId('report-loading')).toBeVisible();
     await expect(page.getByTestId('report-loading')).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByTestId('report-loading-words')).toHaveText('Getting prices and live sell quotes for each token in this wallet');
+    await expect(page.getByTestId('report-loading-words')).toBeVisible();
+    // The no-JavaScript line is in the server HTML, never drawn with JavaScript on.
+    await expect(page.getByText(NO_SCRIPT_LINE)).toHaveCount(0);
     await expect(page.getByTestId('hero-value')).toHaveCount(0);
     await expectNoSeriousA11y(page);
   });

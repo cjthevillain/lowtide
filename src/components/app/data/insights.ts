@@ -46,9 +46,9 @@ export function lossOf(h: Holding): number {
   return on === null || sell === null ? 0 : on - sell;
 }
 
-/** The status in words for the gap rows. */
+/** The status in words for the gap rows: the row's own status, as Holdings says it (Dead stays Dead). */
 export function statusWords(s: StatusPill): string {
-  if (s === "no_buyers" || s === "dead") return GAP_LABEL.noBuyers;
+  if (s === "no_buyers") return GAP_LABEL.noBuyers;
   if (s === "price_slips") return GAP_LABEL.priceSlips;
   if (s === "sells_in_full") return "Sells in full";
   return STATUS_LABEL[s];
@@ -213,7 +213,11 @@ export function whatWeSee(report: WalletReport): Sentence[] {
   const top = first?.tokens[0] ?? null;
   if (first && top) {
     if (top.status === "no_buyers" || top.status === "dead") {
-      const pool = top.biggestPoolReserveUsd?.value ?? null;
+      // Never more than the token's liquidity (what Check shows): a pool's reserve counts both of its tokens at the
+      // last price, so a pool of a token nobody buys can claim far more than a sale could get.
+      const reserve = top.biggestPoolReserveUsd?.value ?? null;
+      const liquidity = top.liquidityUsd?.value ?? null;
+      const pool = reserve !== null && liquidity !== null ? Math.min(reserve, liquidity) : (reserve ?? liquidity);
       out.push({
         key: "biggest_gap",
         tone: "down",

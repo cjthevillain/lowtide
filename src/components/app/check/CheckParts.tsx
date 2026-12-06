@@ -17,7 +17,7 @@ import {
 } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
-import { formatLoss, formatPctChange, formatPrice, formatUsd, formatUsdCompact, formatUsdWhole, formatUtc, shortAddress } from "@/lib/format";
+import { formatComesBackPct, formatLoss, formatPctChange, formatPrice, formatUsd, formatUsdCompact, formatUsdWhole, formatUtc, shortAddress } from "@/lib/format";
 import { HeroValue } from "../ui/HeroValue";
 import { Sheet } from "../ui/Sheet";
 import { TokenLogo, buttonClass } from "../ui/primitives";
@@ -472,7 +472,7 @@ export function AmountStep({
 /** The colour of what comes back: the same mapping wherever a check result is shown (result, Recently checked). */
 export const backToneOf = (p: number | null) => (p === null ? "text-fg-2" : p >= SELLS_IN_FULL_LINE ? "text-up" : p > 0 ? "text-warn" : "text-down");
 const backTone = (row: RoundTripRow) => backToneOf(row.comesBackPct.value);
-const pctText = (v: number | null) => (v === null ? NOT_AVAILABLE : `${(Math.floor(v * 10) / 10).toFixed(1)}%`);
+const pctText = (v: number | null) => (v === null ? NOT_AVAILABLE : formatComesBackPct(v));
 
 export function RoundTripResult({ check }: { check: RoundTripCheck }) {
   const row = check.rows.find((r) => r.putInUsd === check.selectedUsd) ?? check.rows[0]!;

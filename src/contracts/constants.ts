@@ -9,5 +9,11 @@ export const COINGECKO_ATTRIBUTION_TEXT = 'Powered by CoinGecko API' as const;
 export const COINGECKO_API_URL = 'https://www.coingecko.com/en/api' as const;
 export const ATTRIBUTION = { text: COINGECKO_ATTRIBUTION_TEXT, url: COINGECKO_API_URL, quotes: 'Jupiter' } as const;
 
+/**
+ * The most rows one wallet report carries (priced tokens, lookalikes, dust and frozen rows). A wallet with more is
+ * answered `too_many_accounts`, not a report.
+ */
+export const WALLET_HOLDINGS_MAX = 500;
+
 /** Round-trip copy always carries this assumption. */
 export const ROUND_TRIP_ASSUMPTION_TEXT = 'if the price stays the same' as const;

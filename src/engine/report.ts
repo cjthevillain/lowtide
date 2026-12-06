@@ -27,10 +27,10 @@ import {
 } from '@/contracts';
 import { CROSS_CHECK_MIN_BAG_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD, sharePctOf } from '@/contracts/rules';
 import { transferFeeRaw, unitsOf, usdOf } from './amounts';
-import { bestPool, compareUnitPrices, exitDoorOf, noRouteStatus, pctOfBag, routedStatus, unitPriceOf, type DoorSample } from './classify';
+import { bestPool, compareUnitPrices, exitDoorOf, idlePool, noRouteStatus, pctOfBag, poolMoneyForSale, routedStatus, unitPriceOf, type DoorSample } from './classify';
 import { EXAMPLE_LABEL } from './example-basket';
 import type { LookalikeHit } from './lookalike';
-import type { QuoteResult } from './sources/jupiter';
+import { noRouteReasonOf, type QuoteResult } from './sources/jupiter';
 import { WSOL_MINT } from './sources/rpc';
 import type { Row, WalletSnapshot } from './snapshot';
 import { cleanLabel, higherWords, moreWords, pctWords, saleSizeWords, usdWords } from './words';
@@ -109,6 +109,8 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
 
   // The biggest pool CoinGecko names for the token (its top pool, plus its pool list when that was read).
   const biggest = bestPool([...r.topPools, ...(r.poolList ?? [])]) as (typeof r.topPools)[number] | null;
+  // The token's liquidity (CoinGecko's total for the token): the same number Check shows.
+  const liquidity = r.totalReserve && Number.isFinite(r.totalReserve.usd) && r.totalReserve.usd >= 0 ? r.totalReserve : null;
   const base = {
     snapshotId: snap.id,
     token: r.token,
@@ -120,6 +122,8 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
     ...(biggest && biggest.reserveUsd !== null && Number.isFinite(biggest.reserveUsd) && biggest.reserveUsd >= 0
       ? { biggestPoolReserveUsd: { value: biggest.reserveUsd, source: 'coingecko' as const, at: iso(biggest.at) } }
       : {}),
+    ...(liquidity ? { liquidityUsd: { value: liquidity.usd, source: 'coingecko' as const, at: iso(liquidity.at) } } : {}),
+    ...(biggest ? { biggestPoolIdle: idlePool(biggest) } : {}),
   };
   const screenAtCg = (): Pick<Holding, 'priceUsd' | 'onScreenUsd'> =>
     cgPrice === null
@@ -216,12 +220,15 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
     // The named top pool, and every pool of the token's list when it was read (snapshot.ts).
     const best = bestPool([...r.topPools, ...(r.poolList ?? [])]);
     const status = r.lookalike ? 'lookalike' : noRouteStatus(best);
+    // What the biggest pool holds for a sale: never more than the token's liquidity, so the wallet and Check agree.
+    const poolMoney = best ? poolMoneyForSale(best.reserveUsd, liquidity?.usd ?? null) : null;
     if (!best) say('no_pool', 'bad', 'CoinGecko lists no pool for this token.', 'coingecko', r.price.at);
     else if (status === 'dead' || (r.lookalike && noRouteStatus(best) === 'dead')) {
-      say('pool_empty', 'bad', `The biggest pool holds ${usdWords(best.reserveUsd ?? 0)} and traded under ${usdWords(DEAD_VOLUME_24H_USD)} in 24 hours.`, 'coingecko', r.price.at);
+      say('pool_empty', 'bad', `The biggest pool holds ${usdWords(poolMoney ?? 0)} and traded under ${usdWords(DEAD_VOLUME_24H_USD)} in 24 hours.`, 'coingecko', r.price.at);
     } else {
+      // TOKEN_NOT_TRADABLE reads as no route for now (quote.noRouteReason keeps it apart).
       say('no_route', 'bad', 'No route came back for a sale of this size right now.', 'jupiter', full.at);
-      if (best.reserveUsd !== null) say('pool_size', 'neutral', `The biggest pool still holds ${usdWords(best.reserveUsd)}.`, 'coingecko', r.price.at);
+      if (poolMoney !== null) say('pool_size', 'neutral', `The biggest pool still holds ${usdWords(poolMoney)}.`, 'coingecko', r.price.at);
     }
     const smallOut = small?.kind === 'route' ? quoteOutUsd(snap, small) : null;
     if (small?.kind === 'route' && smallOut !== null && smallOut > 0 && r.smallRaw !== null) {
@@ -233,7 +240,7 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
       onScreenUsd,
       sellNowUsd: { value: 0, source: 'jupiter', at: iso(full.at) },
       pctReal: pctRealOf(0, onScreen, iso(full.at), [amountSrc, 'coingecko', 'jupiter']),
-      quote: { kind: 'no_route', source: 'jupiter', at: iso(full.at), inMint: r.mint, inAmountRaw: r.amountRaw.toString() },
+      quote: { kind: 'no_route', source: 'jupiter', at: iso(full.at), inMint: r.mint, inAmountRaw: r.amountRaw.toString(), noRouteReason: noRouteReasonOf(full.code) },
       crossCheck,
       screenAboveSmallSale: crossCheck.kind === 'screen_above',
       status,

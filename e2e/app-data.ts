@@ -687,6 +687,8 @@ export const apiError = {
   tokenNotHeld: { status: 404, body: { error: { code: 'not_found', message: 'This wallet does not hold this token right now, or it has no price.' } } },
   notAToken: { status: 404, body: { error: { code: 'not_found', message: 'That address is not a token.' } } },
   pollBusy: { status: 429, body: { error: { code: 'rate_limited', message: 'Too many requests', retryAfterSec: 1 } } },
+  notAWallet: { status: 422, body: { error: { code: 'not_a_wallet', message: 'That address is a token, not a wallet.', isMint: true } } },
+  tooManyAccounts: { status: 422, body: { error: { code: 'too_many_accounts', message: 'We could not read the balances just now. Try again in a minute.', limit: 500, found: 590 } } },
 } as const;
 
 // ---------------------------------------------------------------- watch (TEST DATA)

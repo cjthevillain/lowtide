@@ -27,6 +27,11 @@ export const PoolSummary = z.object({
   createdAt: IsoUtc.nullable(),
   /** The pool fee as CoinGecko lists it, in percent; null when it is not listed (true for most pools). */
   feePct: z.number().min(0).max(100).nullable(),
+  /**
+   * True when the pool claims real money (a reserve of DEAD_RESERVE_USD or more) but traded under DEAD_VOLUME_24H_USD
+   * in 24 hours: money on paper with no trades. Not shown on screen yet. Since 6 Dec.
+   */
+  idle: z.boolean().optional(),
 });
 export type PoolSummary = z.infer<typeof PoolSummary>;
 
