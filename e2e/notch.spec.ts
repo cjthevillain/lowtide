@@ -85,9 +85,10 @@ test.describe("notch, from 768", () => {
     await readAt(page, "s2");
     await bar(page).getByRole("link", { name: "Questions" }).click();
     await expect(bar(page).locator('[aria-current="location"]')).toHaveText("Questions");
+    // It stops 76 down, clear of the notch.
     await expect
       .poll(() => page.getByTestId("s9").evaluate((el) => Math.round(el.getBoundingClientRect().top)))
-      .toBe(0);
+      .toBe(76);
     await expect(bar(page).getByRole("link", { name: "How we calculate" })).toHaveAttribute("href", "/how");
     await bar(page).getByRole("link", { name: "Back to top" }).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(10);
@@ -121,8 +122,8 @@ test.describe("notch, from 768", () => {
     for (const sel of [".nt-bar", ".nt-pill"])
       await expect(page.locator(sel)).toHaveCSS("transition-property", "opacity");
     await bar(page).getByRole("link", { name: "Questions" }).click();
-    // No smooth scroll: the section is at the top straight away.
-    expect(await page.getByTestId("s9").evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0);
+    // No smooth scroll: the section is in place straight away, 76 down, clear of the notch.
+    expect(await page.getByTestId("s9").evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(76);
   });
 
   test("with motion: it drops in over 320 ms and the pill slides in 420 ms", async ({ page }) => {

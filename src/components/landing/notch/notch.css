@@ -340,6 +340,23 @@
   }
 }
 
+/* An anchor jump lands its section's words clear of the notch: the bar ends 64 down, the island 56 (plus the safe
+   area). #faq and #share start their words at the section's top, so they stop 76 down (64 on phones); on phones the
+   other landing sections, whose words start 56 in, stop 8 down. */
+.sg-sec#faq,
+.sg-sec#share {
+  scroll-margin-top: 76px;
+}
+@media (max-width: 767.98px) {
+  .sg-sec[id] {
+    scroll-margin-top: calc(8px + env(safe-area-inset-top));
+  }
+  .sg-sec#faq,
+  .sg-sec#share {
+    scroll-margin-top: calc(64px + env(safe-area-inset-top));
+  }
+}
+
 /* Reduced motion: no moves; the notch, the pill, the label and the menu only fade (120 ms here; the site-wide
    reduced-motion rule in styles.css shortens every transition to a cut). The line still follows the scroll (it is a
    position, not an animation). */

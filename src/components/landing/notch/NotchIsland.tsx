@@ -44,7 +44,10 @@ function Chevron() {
 
 type Label = { id: number; text: string; phase: "idle" | "in" | "out" };
 
-/** The label, swapped with a short move: the old one up and out, the new one in from below. */
+/**
+ * The label, swapped with a short move: the old one up and out, the new one in from below. A quick run of changes
+ * (a jump across several sections) cancels the frames of the swaps it overtakes, so only the newest label settles.
+ */
 function useLabels(text: string) {
   const [labels, setLabels] = useState<Label[]>([{ id: 0, text, phase: "idle" }]);
   const last = useRef({ id: 0, text });
@@ -52,15 +55,17 @@ function useLabels(text: string) {
     if (last.current.text === text) return;
     const id = last.current.id + 1;
     last.current = { id, text };
-    const swap = requestAnimationFrame(() => {
+    const frames: number[] = [];
+    const frame = (f: () => void) => frames.push(requestAnimationFrame(f));
+    frame(() => {
       setLabels((ls) => [...ls.map((l) => ({ ...l, phase: "out" as const })), { id, text, phase: "in" }]);
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => setLabels((ls) => ls.map((l) => (l.id === id ? { ...l, phase: "idle" } : l)))),
+      frame(() =>
+        frame(() => setLabels((ls) => ls.map((l) => (l.id === id && l.phase === "in" ? { ...l, phase: "idle" } : l)))),
       );
     });
     const t = setTimeout(() => setLabels((ls) => ls.filter((l) => l.phase !== "out")), SWAP_MS + 32);
     return () => {
-      cancelAnimationFrame(swap);
+      frames.forEach(cancelAnimationFrame);
       clearTimeout(t);
     };
   }, [text]);

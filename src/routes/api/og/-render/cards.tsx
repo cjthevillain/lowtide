@@ -129,28 +129,75 @@ export function SiteCard() {
   );
 }
 
-/** The site card, square: the same hero, a quarter larger, centred, with the aurora rising under the words. */
+/** The B1 glows' falloff: each glow's strength, as a share of its centre, every tenth of the way out. */
+const FALLOFF = [1, 0.963, 0.851, 0.676, 0.469, 0.277, 0.135, 0.054, 0.017, 0.003, 0];
+const glow = (x: number, y: number, rx: number, ry: number, rgb: string, alpha: number): Glow => ({
+  x,
+  y,
+  rx,
+  ry,
+  rgb,
+  stops: FALLOFF.map((k) => Number((alpha * k).toFixed(3))),
+});
+/** Teal low on the left, lilac on the right, amber rising from the bottom edge. */
+const SQUARE_SITE_GLOWS: Glow[] = [
+  glow(290, 760, 620, 560, SEA_DARK.a1, 0.78),
+  glow(830, 560, 700, 640, SEA_DARK.a2, 0.8),
+  glow(560, 1060, 560, 420, SEA_DARK.a3, 0.72),
+];
+
+/**
+ * The site card, square (the neutral Blink's icon): the lockup top left, and the question and the sub centred in the
+ * card, the question on three lines.
+ */
 export function SquareSiteCard() {
-  const k = 1.25;
   return (
-    <SiteFrame size={SQUARE} glows={heroGlows(SQUARE.width / 2 - 720 * k, 80, k)}>
-      <div style={{ position: "absolute", left: 64, top: 56, display: "flex" }}>
-        <Lockup height={44} />
+    <SiteFrame size={SQUARE} glows={SQUARE_SITE_GLOWS}>
+      <div style={{ position: "absolute", left: 80, top: 80, display: "flex" }}>
+        <Lockup height={48} />
       </div>
       <div
         style={{
           position: "absolute",
-          left: 0,
-          top: 300,
-          width: SQUARE.width,
+          left: 80,
+          top: 0,
+          width: SQUARE.width - 160,
+          height: SQUARE.height,
           display: "flex",
           flexDirection: "column",
+          justifyContent: "center",
           alignItems: "center",
-          gap: 32,
+          textAlign: "center",
         }}
       >
-        <HeroTitle size={96} />
-        <HeroSub size={28} width={SQUARE.width - 200} />
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            fontSize: 112,
+            lineHeight: "112px",
+            letterSpacing: -3.92, // -0.035em
+            fontWeight: 600,
+          }}
+        >
+          <span>What’s your</span>
+          <span>wallet really</span>
+          <span>worth?</span>
+        </div>
+        <div
+          style={{
+            display: "block",
+            maxWidth: 760,
+            marginTop: 44,
+            fontSize: 36,
+            lineHeight: "50px",
+            color: SEA_DARK.t2,
+          }}
+        >
+          <span style={{ color: SEA_DARK.t1, fontWeight: 500 }}>A price isn’t a payout.</span> See what each token would
+          really sell for.
+        </div>
       </div>
     </SiteFrame>
   );
