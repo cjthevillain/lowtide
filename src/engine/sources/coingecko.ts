@@ -14,7 +14,7 @@
  * to 10x its refresh target old is served instead and the source health says so.
  */
 import type { z } from 'zod';
-import { FRESHNESS_TTL_SEC } from '@/contracts/rules';
+import { CACHE_TTL_SEC, FRESHNESS_TTL_SEC } from '@/contracts/rules';
 import { TtlCache } from '../cache';
 import { COINGECKO_PLANS, type Budget, type EngineContext } from '../context';
 import type { PoolFacts } from '../classify';
@@ -98,9 +98,9 @@ export type Lookup<V> = { kind: 'ok'; value: V } | { kind: 'not_listed'; at: num
 
 const PRICE_TTL = FRESHNESS_TTL_SEC.coingecko * 1000;
 const TOKEN_TTL = 5 * 60_000;
-const POOL_TTL = 60 * 60_000;
+const POOL_TTL = CACHE_TTL_SEC.pools * 1000;
 const INFO_TTL = 15 * 60_000;
-const INDEX_TTL = 24 * 3_600_000;
+const INDEX_TTL = CACHE_TTL_SEC.coinList * 1000;
 /** The market lists change by the minute; 60 s, like the prices. */
 export const MARKET_LIST_TTL = 60_000;
 const STALE_FACTOR = 10;

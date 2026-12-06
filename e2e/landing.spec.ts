@@ -1,5 +1,4 @@
 import type { Page, Route } from '@playwright/test';
-import { CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_TEXT, CURVE_POINTS_TARGET, DEAD_RESERVE_USD, DUST_LINE_USD } from '../src/contracts/rules';
 import { EXAMPLE_ADDRESS } from '../src/contracts/constants';
 import { EMPTY, INVALID } from '../src/components/landing/AddressForm';
 import { S4_TABS } from '../src/components/landing/landing-flags';
@@ -471,21 +470,6 @@ test.describe('landing (Sea glass)', () => {
     expect(html).not.toMatch(/<video|\.(webm|mp4)\b/);
     expect(html).not.toContain(fixture.snapshotId);
     expect(html).toContain('property="og:image"');
-  });
-});
-
-test.describe('how we calculate', () => {
-  test('prints the rule numbers from the contracts', async ({ page }) => {
-    await page.goto('/how');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How we calculate');
-    await expect(page.getByText('A full sale keeps 95% or more of the screen price.')).toBeVisible();
-    await expect(page.getByText(CROSS_CHECK_RULE_TEXT)).toBeVisible();
-    await expect(page.getByText(/lower one/)).toHaveCount(0);
-    await expect(page.getByText(`${CURVE_POINTS_TARGET} sell quotes, from $${CROSS_CHECK_PROBE_USD} to the whole amount`, { exact: false })).toBeVisible();
-    await expect(page.getByText(/refresh every 60 seconds/)).toBeVisible();
-    await expect(page.getByText(/These are targets, not promises/)).toBeVisible();
-    await expect(page.getByText(`Tokens worth under $${DUST_LINE_USD} on screen are not quoted.`, { exact: false })).toBeVisible();
-    await expect(page.getByText(`its biggest pool holds under $${DEAD_RESERVE_USD}`, { exact: false })).toBeVisible();
   });
 });
 

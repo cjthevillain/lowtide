@@ -12,8 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ActionsDotjsonRouteImport } from './routes/actions[.]json'
+import { Route as HowRouteImport } from './routes/how'
 import { Route as AppCheckRouteImport } from './routes/_app/check'
-import { Route as AppHowRouteImport } from './routes/_app/how'
 import { Route as AppWatchRouteImport } from './routes/_app/watch'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -54,14 +54,14 @@ const ActionsDotjsonRoute = ActionsDotjsonRouteImport.update({
   path: '/actions.json',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HowRoute = HowRouteImport.update({
+  id: '/how',
+  path: '/how',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppCheckRoute = AppCheckRouteImport.update({
   id: '/check',
   path: '/check',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppHowRoute = AppHowRouteImport.update({
-  id: '/how',
-  path: '/how',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWatchRoute = AppWatchRouteImport.update({
@@ -193,8 +193,8 @@ const AppWAddressTMintRoute = AppWAddressTMintRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/actions.json': typeof ActionsDotjsonRoute
+  '/how': typeof HowRoute
   '/check': typeof AppCheckRoute
-  '/how': typeof AppHowRoute
   '/watch': typeof AppWatchRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
@@ -224,8 +224,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/actions.json': typeof ActionsDotjsonRoute
+  '/how': typeof HowRoute
   '/check': typeof AppCheckRoute
-  '/how': typeof AppHowRoute
   '/watch': typeof AppWatchRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
@@ -256,8 +256,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/actions.json': typeof ActionsDotjsonRoute
+  '/how': typeof HowRoute
   '/_app/check': typeof AppCheckRoute
-  '/_app/how': typeof AppHowRoute
   '/_app/watch': typeof AppWatchRoute
   '/api/check': typeof ApiCheckRoute
   '/api/health': typeof ApiHealthRoute
@@ -289,8 +289,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/actions.json'
-    | '/check'
     | '/how'
+    | '/check'
     | '/watch'
     | '/api/check'
     | '/api/health'
@@ -320,8 +320,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/actions.json'
-    | '/check'
     | '/how'
+    | '/check'
     | '/watch'
     | '/api/check'
     | '/api/health'
@@ -351,8 +351,8 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/actions.json'
+    | '/how'
     | '/_app/check'
-    | '/_app/how'
     | '/_app/watch'
     | '/api/check'
     | '/api/health'
@@ -384,6 +384,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   ActionsDotjsonRoute: typeof ActionsDotjsonRoute
+  HowRoute: typeof HowRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMarketListsRoute: typeof ApiMarketListsRoute
@@ -428,18 +429,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ActionsDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/how': {
+      id: '/how'
+      path: '/how'
+      fullPath: '/how'
+      preLoaderRoute: typeof HowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/check': {
       id: '/_app/check'
       path: '/check'
       fullPath: '/check'
       preLoaderRoute: typeof AppCheckRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/how': {
-      id: '/_app/how'
-      path: '/how'
-      fullPath: '/how'
-      preLoaderRoute: typeof AppHowRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/watch': {
@@ -637,7 +638,6 @@ const AppWAddressRouteRouteWithChildren =
 
 interface AppRouteChildren {
   AppCheckRoute: typeof AppCheckRoute
-  AppHowRoute: typeof AppHowRoute
   AppWatchRoute: typeof AppWatchRoute
   AppWAddressRouteRoute: typeof AppWAddressRouteRouteWithChildren
   AppWIndexRoute: typeof AppWIndexRoute
@@ -645,7 +645,6 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppCheckRoute: AppCheckRoute,
-  AppHowRoute: AppHowRoute,
   AppWatchRoute: AppWatchRoute,
   AppWAddressRouteRoute: AppWAddressRouteRouteWithChildren,
   AppWIndexRoute: AppWIndexRoute,
@@ -657,6 +656,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   ActionsDotjsonRoute: ActionsDotjsonRoute,
+  HowRoute: HowRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiMarketListsRoute: ApiMarketListsRoute,

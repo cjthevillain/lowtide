@@ -27,7 +27,12 @@ import { barWeights, peekRows, quotedAt, type PeekRow } from "./sea-view";
 import { heroOrigin, inView, motionOn, settle, sinceOrigin, watch } from "./sea-motion";
 import { listRows } from "@/components/app/data/report";
 
-export function SeaNav() {
+/**
+ * `page`: the page the nav sits on. On the landing its section links are bare hashes; on How we calculate they lead
+ * back to the landing's sections, and "How we calculate" is the current page.
+ */
+export function SeaNav({ page = "landing" }: { page?: "landing" | "how" }) {
+  const home = page === "landing" ? "" : "/";
   return (
     <header className="sg-top">
       <nav className="sg-nav sg-in" aria-label="Site">
@@ -35,10 +40,12 @@ export function SeaNav() {
           <SeaLockup width={112} intro />
         </a>
         <div className="sg-nav-links">
-          <a href="#how-it-works">How it works</a>
-          <a href="#features">Features</a>
-          <Link to="/how">How we calculate</Link>
-          <a href="#faq">Questions</a>
+          <a href={`${home}#how-it-works`}>How it works</a>
+          <a href={`${home}#features`}>Features</a>
+          <Link to="/how" aria-current={page === "how" ? "page" : undefined}>
+            How we calculate
+          </Link>
+          <a href={`${home}#faq`}>Questions</a>
         </div>
         <div className="sg-nav-end">
           <ThemeButton />

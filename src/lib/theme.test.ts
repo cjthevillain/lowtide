@@ -67,9 +67,11 @@ describe('the theme resolver', () => {
     for (const v of [null, undefined, '', 'auto', 'Light', 'DARK']) expect(pickOf(v)).toBe('auto');
   });
 
-  it('bar colours: the app page is black, the landing #0C0D10, both #FAFAF7 in light', () => {
+  it('bar colours: the app page is black, the landing and How we calculate #0C0D10, all #FAFAF7 in light', () => {
     expect(themeColor('dark', '/w')).toBe('#000000');
     expect(themeColor('dark', '/')).toBe('#0C0D10');
+    expect(themeColor('dark', '/how')).toBe('#0C0D10');
+    expect(themeColor('dark', '/howl')).toBe('#000000');
     expect(themeColor('light', '/')).toBe('#FAFAF7');
     expect(themeColor('light', '/how')).toBe('#FAFAF7');
     expect(THEME_COLOR.app.light).toBe(THEME_COLOR.landing.light);

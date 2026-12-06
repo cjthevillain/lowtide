@@ -157,7 +157,7 @@ test.describe('device QA fixes, wide screens', () => {
 
   test('How we calculate from 1024 to 1440: the number table stays inside its card and readable', async ({ page }) => {
     await page.goto('/how');
-    const card = page.locator('section[aria-labelledby=numbers]');
+    const card = page.locator('#numbers');
     for (const width of [1024, 1180, 1279, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(150);
@@ -170,8 +170,9 @@ test.describe('device QA fixes, wide screens', () => {
       expect(m.cells).toBe(15);
       expect(m.over, `${width}: nothing runs past the card`).toBe(0);
       expect(m.narrowest, `${width}: the meanings have room`).toBeGreaterThanOrEqual(160);
-      // The three-column head shows from 1024: one column of cards up to 1279 gives the table its room (15 in qa-calls.spec.ts).
-      await expect(card.getByText('Where it comes from')).toBeVisible();
+      // Each source shows as a chip on its row from 1024 (15 in qa-calls.spec.ts).
+      await expect(card.locator('.hw-src-chip')).toHaveCount(5);
+      for (const chip of await card.locator('.hw-src-chip').all()) await expect(chip).toBeVisible();
     }
   });
 });

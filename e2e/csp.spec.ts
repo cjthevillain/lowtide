@@ -59,6 +59,14 @@ const INTERACT = {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check before you buy');
     expect(await kept(page)).toBe(true);
   },
+  // How we calculate: a footer link the router follows into the app without a page load.
+  how: async (page) => {
+    await mark(page);
+    await visibleLink(page, 'Check before you buy').click();
+    await expect(page).toHaveURL(/\/check$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check before you buy');
+    expect(await kept(page)).toBe(true);
+  },
 } satisfies Record<string, (page: Page) => Promise<void>>;
 
 const PAGES: [string, string, keyof typeof INTERACT][] = [
@@ -67,7 +75,7 @@ const PAGES: [string, string, keyof typeof INTERACT][] = [
   ['holdings', `/w/${TEST_WALLET}/holdings`, 'nav'],
   ['check', '/check', 'picker'],
   ['watch', '/watch', 'nav'],
-  ['how', '/how', 'nav'],
+  ['how', '/how', 'how'],
   ['share', '/s/72', 'landing'],
 ];
 

@@ -61,19 +61,20 @@ test.describe('light and dark', () => {
     test(`no flash on a hard reload: ${device} device, ${pick ?? 'Auto'} picked, so ${want}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: device, reducedMotion: 'reduce' });
       const csp = await watchCsp(page);
-      await page.goto('/how');
+      await page.goto('/w');
       await store(page, pick);
       // The first paint: the server's page and the head script, with every script file of the app blocked (so nothing
       // after the head script can have changed it).
       await page.route('**/assets/*.js', (r) => r.abort());
       for (const [path, bar] of [
-        ['/how', BAR.app[want]],
+        ['/w', BAR.app[want]],
+        ['/how', BAR.landing[want]],
         ['/', BAR.landing[want]],
       ] as const) {
         await page.goto(path);
         const s = await state(page);
         expect(s, `${path} before the app's code`).toMatchObject({ theme: want, pick: pick ?? 'auto', scheme: want, bar, bars: 1, media: 0 });
-        if (path === '/how') {
+        if (path === '/w') {
           expect(s.bg).toBe(BG[want]);
           // The control shows the pick before the app's code runs (from data-pick).
           const shown = appearance(page).locator(`[data-value="${pick ?? 'auto'}"]`);
@@ -83,7 +84,7 @@ test.describe('light and dark', () => {
       }
       // With the app's code: the same theme after hydration, and after a hard reload.
       await page.unrouteAll({ behavior: 'ignoreErrors' });
-      await page.goto('/how');
+      await page.goto('/w');
       await expect(appearance(page).getByRole('radio', { name: pick ? (pick === 'light' ? 'Light' : 'Dark') : 'Auto' })).toBeChecked();
       await page.reload();
       await expect(appearance(page).getByRole('radio', { checked: true })).toHaveCount(1);
@@ -94,7 +95,7 @@ test.describe('light and dark', () => {
 
   test('Auto follows the device as it changes, without a reload; a pick holds', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-    await page.goto('/how');
+    await page.goto('/w');
     await expect(appearance(page).getByRole('radio', { name: 'Auto' })).toBeChecked();
     await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
     expect(await state(page)).toMatchObject({ theme: 'light', bg: BG.light, bar: BAR.app.light });
@@ -114,7 +115,7 @@ test.describe('light and dark', () => {
 
   test('a pick survives a reload and carries to the landing; Auto clears it', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await page.goto('/how');
+    await page.goto('/w');
     await appearance(page).getByRole('radio', { name: 'Light' }).click();
     expect(await stored(page)).toBe('light');
     expect(await state(page)).toMatchObject({ theme: 'light', bg: BG.light, bar: BAR.app.light });
@@ -124,7 +125,7 @@ test.describe('light and dark', () => {
     // The landing reads the same pick, and its colours follow it (more in landing-theme.spec.ts).
     await page.goto('/');
     expect(await state(page)).toMatchObject({ theme: 'light', bg: BG.light, bar: BAR.landing.light });
-    await page.goto('/how');
+    await page.goto('/w');
     await appearance(page).getByRole('radio', { name: 'Auto' }).click();
     expect(await stored(page)).toBeNull();
     expect(await state(page)).toMatchObject({ theme: 'dark', pick: 'auto', bg: BG.dark });
@@ -135,10 +136,10 @@ test.describe('light and dark', () => {
 
   test('another open tab follows a pick', async ({ page, context }) => {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await page.goto('/how');
+    await page.goto('/w');
     const other = await context.newPage();
     await other.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await other.goto('/how');
+    await other.goto('/w');
     await expect(appearance(other).getByRole('radio', { name: 'Auto' })).toBeChecked();
     await appearance(page).getByRole('radio', { name: 'Light' }).click();
     await expect.poll(() => themeOf(other)).toBe('light');
@@ -151,7 +152,7 @@ test.describe('light and dark', () => {
   test('a share page stays dark with a light pick, and has no switch', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     const csp = await watchCsp(page);
-    await page.goto('/how');
+    await page.goto('/w');
     await store(page, 'light');
     await page.goto('/s/72');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('72%');
@@ -180,7 +181,7 @@ test.describe('light and dark', () => {
 
   test('Appearance: a labelled radio group with arrow keys, where the design puts it, focus rings in both themes', async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await page.goto('/how');
+    await page.goto('/watch');
     const group = appearance(page);
     await expect(group).toHaveCount(1);
     await expect(group).toBeVisible();
@@ -206,12 +207,14 @@ test.describe('light and dark', () => {
       await expect(row).toBeVisible();
       await expect(row.getByText('Appearance', { exact: true })).toHaveCSS('font-size', '14px');
       expect(Math.round(box.width)).toBe(240);
-      // After the page's content, 16 px under its last line (the credit on this long page).
+      // After the page's content: "How we calculate" 16 px under its last line (on this long page), the row 4 under it.
       const main = (await page.locator('#main').boundingBox())!;
       const rowBox = (await row.boundingBox())!;
+      const how = (await page.getByTestId('foot-how').boundingBox())!;
       const last = (await page.locator('#main > :last-child').boundingBox())!;
-      expect(Math.round(rowBox.y - (main.y + main.height))).toBe(0);
-      expect(Math.round(rowBox.y - (last.y + last.height))).toBe(16);
+      expect(Math.round(how.y - (main.y + main.height))).toBe(0);
+      expect(Math.round(how.y - (last.y + last.height))).toBe(16);
+      expect(Math.round(rowBox.y - (how.y + how.height))).toBe(4);
     }
     const ring = async (name: string, theme: Theme) => {
       const r = group.getByRole('radio', { name });
@@ -253,7 +256,7 @@ test.describe('light and dark', () => {
       });
     // Pages whose content does not change once loaded: the server's page (every script file blocked) and the
     // hydrated one lay the row out the same.
-    for (const path of ['/how', '/w']) {
+    for (const path of ['/w']) {
       await page.route('**/assets/*.js', (r) => r.abort());
       await page.goto(path);
       const first = await foot();
@@ -325,7 +328,7 @@ test.describe('light and dark', () => {
       expect(Math.round(m.rowTop - m.creditBottom), `${path}: the credit at the foot of the content`).toBeLessThanOrEqual(32);
     }
     // A long page keeps them after its content: the page scrolls to the row, which clears the tab bar.
-    await page.goto('/how');
+    await page.goto('/watch');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const row = (await page.getByTestId('appearance-row').boundingBox())!;
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(0);
@@ -346,7 +349,7 @@ test.describe('light and dark', () => {
     });
     const fades = () => page.evaluate(() => (window as unknown as { __fades: number }).__fades);
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
-    await page.goto('/how');
+    await page.goto('/w');
     await expect(appearance(page).getByRole('radio', { name: 'Auto' })).toBeChecked();
     await appearance(page).getByRole('radio', { name: 'Light' }).click();
     await expect.poll(() => themeOf(page)).toBe('light');

@@ -67,6 +67,27 @@ export const CROSS_CHECK_RULE_TEXT =
   `"Price slips as you sell".`;
 
 /**
+ * The same rule in parts, for the page that shows it as a lead, two cases and a note. Each part keeps the rule's own
+ * words; the two case heads name the case.
+ */
+export const CROSS_CHECK_RULE_PARTS = {
+  lead:
+    `"On screen" is always the CoinGecko price times your amount. We also ask Jupiter what a tiny sale gets right now: ` +
+    `$${CROSS_CHECK_PROBE_USD}, or the whole bag if it is worth less.`,
+  screenAbove: {
+    head: `CoinGecko more than ${CROSS_CHECK_LINE_PCT}% above the tiny sale`,
+    body: `We flag the token and say so. The difference stays in "Price slips as you sell".`,
+  },
+  quoteAbove: {
+    head: `The tiny sale more than ${CROSS_CHECK_LINE_PCT}% above CoinGecko`,
+    body: 'The screen price is behind, and a sale that beats it shows as about 100%.',
+  },
+  note:
+    `A bag worth less than $${CROSS_CHECK_MIN_BAG_USD} on screen is not flagged: its whole sale is the tiny sale, and its ` +
+    `gap counts in "Price slips as you sell".`,
+} as const;
+
+/**
  * Dust line. A row worth less than this on screen (USD, at the CoinGecko price) is not quoted: its quote is
  * `not_quoted: dust`, its status is Not checked and it stays out of the totals. Jupiter often finds no route for
  * amounts this small, which would wrongly read as "No buyers".
@@ -99,6 +120,9 @@ export const QUOTE_SLIPPAGE_BPS = 50;
 
 /** Refresh targets per source, in seconds (the caching plan in docs/ARCHITECTURE.md). Freshness is judged by these. */
 export const FRESHNESS_TTL_SEC = { coingecko: 60, jupiter: 20, solana_rpc: 30 } as const;
+
+/** How long the slower CoinGecko facts are kept, in seconds: pool facts and the coin list (the lookalike reference). */
+export const CACHE_TTL_SEC = { pools: 3_600, coinList: 86_400 } as const;
 
 /** Exit-door curve: how many quote sizes the engine samples (the sizes below plus the probe), and the allowed range. */
 export const CURVE_POINTS_TARGET = 17;

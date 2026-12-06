@@ -97,7 +97,7 @@ test.describe('layout chrome', () => {
   });
 
   test('tabular figures are on and Geist is the font', async ({ page }) => {
-    await page.goto('/how');
+    await page.goto('/w');
     const body = await page.evaluate(() => getComputedStyle(document.body));
     expect(body.fontVariantNumeric).toContain('tabular-nums');
     expect(body.fontFamily).toMatch(/^"?Geist"?/);

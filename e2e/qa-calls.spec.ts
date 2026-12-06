@@ -3,7 +3,7 @@
  *  - 12: the wallet summary under 390 wide: Share takes its own full row, so the words beside the gauge keep two lines.
  *  - 14: the iPhone Home Screen hint is at most 420 wide and centred; on a phone held sideways it shows only while the
  *    footer is in view, so it never covers the hero.
- *  - 15: How we calculate from 1024 to 1279: one column of cards, the number table and the status rows in their columns.
+ *  - 15: How we calculate from 1024 to 1279: the 1440 sections, the number table and the status rows in their columns.
  * TEST DATA: app-data.ts and the landing fixture; every /api answer mocked.
  */
 import type { Locator, Page } from '@playwright/test';
@@ -122,31 +122,31 @@ test.describe('14 · the Home Screen hint', () => {
 test.describe('15 · How we calculate from 1024 to 1279', () => {
   test.skip(({ isMobile }) => isMobile, 'one desktop window, resized');
 
-  test('one column of cards with the table in three columns from 1024; two columns from 1280, as before', async ({ page }) => {
-    const card = (id: string) => page.locator(`section[aria-labelledby="${id}"]`);
+  test('the contents column beside the sections from 1280 and a row of chips above them below, the table in three columns, the status words side by side', async ({ page }) => {
+    const card = (id: string) => page.locator(`#${id}`);
     for (const width of [1024, 1180, 1279, 1280, 1440]) {
       const at = `${width}`;
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/how');
       await expect(card('numbers'), at).toBeVisible();
       expect(await sideways(page), at).toBe(0);
-      // The table: three columns, the source right-aligned on the term's line.
-      const head = card('numbers').locator('dl > div').first();
-      expect(await head.evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length), at).toBe(3);
+      // The table: three columns, the source chip on the term's line, at the right.
       const row = card('numbers').locator('dl > div').nth(1);
+      expect(await row.evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length), at).toBe(3);
       const [term, source] = [(await row.locator('dt').boundingBox())!, (await row.locator('dd').nth(1).boundingBox())!];
       expect(Math.abs(term.y - source.y), `${at}: source on the term's line`).toBeLessThanOrEqual(4);
-      expect(await row.locator('dd').nth(1).evaluate((e) => getComputedStyle(e).textAlign), at).toBe('right');
-      // Status rows side by side.
-      const status = card('status-words').locator('li').first();
-      expect(await status.evaluate((e) => getComputedStyle(e).flexDirection), at).toBe('row');
-      // Columns of cards.
-      const [numbers, freshness] = [(await card('numbers').boundingBox())!, (await card('freshness').boundingBox())!];
+      const dl = (await card('numbers').locator('dl').boundingBox())!;
+      expect(Math.round(dl.x + dl.width - (source.x + source.width)), `${at}: the chip at the right`).toBe(32);
+      // Status words in two columns.
+      expect(await card('status-words').locator('ul').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length), at).toBe(2);
+      // The contents: a 200 column at the left of the sections from 1280, a full-width row above them below.
+      const [toc, numbers] = [(await page.getByTestId('how-contents').boundingBox())!, (await card('numbers').boundingBox())!];
       if (width >= 1280) {
-        expect(freshness.x, `${at}: two columns`).toBeGreaterThan(numbers.x + numbers.width);
+        expect(toc.x + toc.width, at).toBeLessThan(numbers.x);
+        expect(Math.round(toc.width), at).toBe(200);
       } else {
-        expect(Math.round(freshness.x), `${at}: one column`).toBe(Math.round(numbers.x));
-        expect(freshness.y, `${at}: Freshness under Status words`).toBeGreaterThan((await card('status-words').boundingBox())!.y);
+        expect(toc.y + toc.height, at).toBeLessThan(numbers.y);
+        expect(Math.round(toc.width), at).toBe(width);
       }
     }
   });

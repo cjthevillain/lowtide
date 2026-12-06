@@ -802,8 +802,10 @@ function TideNow() {
  * One big "lowtide" cut by a waterline. Above the line it is text, read once; the copy below it, in the water, is decor
  * drawn by CSS (its letters at 22% are not text to read, so no contrast check counts them). Both copies rise into their
  * clips together as the footer comes in (data-reveal="word", sea-motion.ts and sea.css).
+ * `page`: on How we calculate the section links lead back to the landing's sections.
  */
-export function SeaFooter() {
+export function SeaFooter({ page = "landing" }: { page?: "landing" | "how" }) {
+  const home = page === "landing" ? "" : "/";
   return (
     <footer className="sg-foot" data-testid="s11" data-reveal="word">
       <div className="sg-foot-in sg-foot-top">
@@ -819,7 +821,7 @@ export function SeaFooter() {
               <Link to="/watch">Watch</Link>
             </li>
             <li>
-              <a href="#share">Share</a>
+              <a href={`${home}#share`}>Share</a>
             </li>
           </ul>
           <ul className="sg-foot-learn">
@@ -827,10 +829,10 @@ export function SeaFooter() {
               <Link to="/how">How we calculate</Link>
             </li>
             <li>
-              <a href="#research">What we found</a>
+              <a href={`${home}#research`}>What we found</a>
             </li>
             <li>
-              <a href="#faq">Questions</a>
+              <a href={`${home}#faq`}>Questions</a>
             </li>
           </ul>
         </nav>

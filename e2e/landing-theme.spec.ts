@@ -191,13 +191,13 @@ test.describe('landing light and dark', () => {
 
     // From the landing to a fresh load of an app page.
     await button(page).click();
-    await page.goto('/how');
+    await page.goto('/w');
     await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked();
     expect(await app()).toEqual(['dark', APP_BG.dark]);
 
     // Auto in the app: the landing follows the device again (dark here), and the button shows it.
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await page.goto('/how');
+    await page.goto('/w');
     await appearance(page).getByRole('radio', { name: 'Auto' }).click();
     expect(await stored(page)).toBeNull();
     await page.goto('/');

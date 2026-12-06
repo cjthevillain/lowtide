@@ -464,14 +464,11 @@ test.describe('How we calculate at the foot of every app page', () => {
         expect(await sideways(page)).toBe(0);
       }
     }
-    // On the page it links to, it is not there.
-    await page.goto('/how');
-    await expect(page.getByTestId('appearance-row')).toBeVisible();
-    await expect(page.getByTestId('foot-how')).toHaveCount(0);
-    // It opens How we calculate.
+    // It opens How we calculate, a page of its own (no app foot there).
     await page.goto('/check');
     await page.getByTestId('foot-how').click();
     await expect(page).toHaveURL(/\/how$/);
+    await expect(page.getByTestId('appearance-row')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

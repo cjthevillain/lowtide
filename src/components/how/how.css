@@ -1,0 +1,1013 @@
+/*
+ * How we calculate ("/how", linked from its head after sea.css): the page in the landing's Sea glass look. Colours are
+ * sea.css's variables on the .sg root, so light and dark follow the same pick as the landing.
+ * Widths:
+ *  - from 1280: the content at most 1200 wide, at least 48 in (120 at 1440): the hero, then a 200 contents column
+ *    64 from the sections.
+ *  - 1024 to 1279: the same sections in one centred column (at most 936, 48 in), the contents as a sticky row of
+ *    chips under the hero.
+ *  - 768 to 1023: the phone layout in a centred column (at most 640, 32 in); below 768 the phone layout, 16 in.
+ * Room for a floating nav at the top of the page: the contents column sticks at 88, the chip row at 76 from 768 (at
+ * 0 on phones, which keep the chip row alone).
+ */
+
+.hw {
+  --hw-card-sh: 0 12px 32px #1011140d;
+  /* the column the hero and the body share */
+  --hw-col: min(1200px, calc(100% - 96px));
+}
+
+/* The landing's nav, its edges on the content's, as the hero and body below it. */
+@media (min-width: 1280px) {
+  .hw .sg-nav {
+    width: var(--hw-col);
+  }
+}
+.hw .sg-nav-links a[aria-current="page"] {
+  color: var(--t1);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.hw-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: var(--hw-col);
+  margin-inline: auto;
+  /* The nav (80 high) is laid over the top of the page, as on the landing. */
+  padding: calc(80px + 72px) 0 56px;
+}
+.hw-h1 {
+  font-size: 64px;
+  line-height: 68px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.hw-hero-lead {
+  max-width: 720px;
+  font-size: 19px;
+  line-height: 30px;
+  color: var(--t2);
+}
+.hw-credit {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--t2);
+}
+
+/* ---------------------------------------------------------------- body: contents and sections */
+
+.hw-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 64px;
+  width: var(--hw-col);
+  margin-inline: auto;
+  padding-bottom: 96px;
+}
+.hw-toc {
+  position: sticky;
+  /* under a floating nav to come: 12 + 52 + 24 */
+  top: 88px;
+  padding-top: 8px;
+}
+.hw-toc-label {
+  margin-bottom: 12px;
+  padding-left: 14px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--t3);
+}
+.hw-toc ul {
+  display: flex;
+  flex-direction: column;
+}
+.hw-toc a {
+  position: relative;
+  display: block;
+  padding: 8px 0 8px 14px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--t2);
+  transition: color 160ms var(--glide);
+}
+.hw-toc a[aria-current] {
+  color: var(--t1);
+  font-weight: 600;
+}
+.hw-toc a[aria-current]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 2px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--acc);
+}
+@media (hover: hover) {
+  .hw-toc a:hover {
+    color: var(--t1);
+  }
+}
+.hw-toc-short {
+  display: none;
+}
+
+.hw-main {
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+  min-width: 0;
+}
+.hw-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  scroll-margin-top: 88px;
+}
+.hw-sec-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hw-h2 {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.hw-lead {
+  max-width: 640px;
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--t2);
+}
+.hw-lead-wide {
+  max-width: 720px;
+}
+.hw-card {
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: var(--hw-card-sh);
+}
+.hw-tag,
+.hw-src-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--ctl);
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--t2);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- the worked example */
+
+.hw-ex {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  grid-template-areas:
+    "head head"
+    "rc gauge"
+    "bar bar"
+    "legend legend"
+    "foot foot";
+  gap: 28px 40px;
+  padding: 40px;
+}
+.hw-ex-head {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hw-ex-read {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--t2);
+}
+/* Over the head's top-right corner (the title is short), so the read line can run the card's width. */
+.hw-ex-tag {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  align-self: start;
+  margin-top: 4px;
+}
+.hw-rc {
+  grid-area: rc;
+}
+.hw-rc-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--div);
+}
+.hw-rc-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.hw-rc-row:last-child {
+  padding-bottom: 0;
+}
+.hw-rc dt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.hw-rc dt small {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--t3);
+}
+.hw-rc dd {
+  flex: none;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hw-rc-total dt {
+  font-weight: 600;
+}
+.hw-rc-total dd {
+  font-size: 20px;
+  font-weight: 600;
+}
+.hw-rc-slip dd {
+  color: var(--warn-t);
+}
+.hw-rc-none dd {
+  color: var(--down-t);
+}
+
+.hw-ex-gauge {
+  grid-area: gauge;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.hw-gauge {
+  position: relative;
+  flex: none;
+  width: 168px;
+  height: 168px;
+}
+.hw-gauge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hw-gauge-t {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hw-gauge-t b {
+  font-size: 56px;
+  line-height: 58px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.hw-gauge-t > span:last-child {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--t2);
+}
+.hw-ratio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.hw-ratio b {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+}
+.hw-ratio span {
+  display: none;
+}
+.sg-bar.hw-bar {
+  grid-area: bar;
+  height: 10px;
+  gap: 2px;
+  margin-top: -8px;
+}
+.hw-legend {
+  grid-area: legend;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: -16px;
+  font-size: 13px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.hw-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hw-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}
+.hw-lg-k {
+  color: var(--t2);
+}
+.hw-lg-k i {
+  background: var(--bar-k);
+}
+.hw-lg-s {
+  color: var(--warn-t);
+}
+.hw-lg-s i {
+  background: var(--bar-s);
+}
+.hw-lg-n {
+  color: var(--down-t);
+}
+.hw-lg-n i {
+  background: var(--bar-n);
+}
+.hw-ex-foot {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--div);
+}
+.hw-ex-foot p {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t3);
+}
+.hw-guide {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--up-bg);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--acc);
+  white-space: nowrap;
+  transition: background-color 160ms var(--glide);
+}
+.hw-guide svg {
+  stroke-width: 1.6;
+}
+@media (hover: hover) {
+  .hw-guide:hover {
+    background: var(--up-bd);
+  }
+}
+
+/* ---------------------------------------------------------------- what each number means */
+
+.hw-num {
+  padding: 8px 32px;
+}
+.hw-num-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--div);
+}
+.hw-num-row:first-child {
+  border-top: 0;
+}
+.hw-num dt {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.hw-num-text {
+  padding-top: 1px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--t2);
+}
+
+/* ---------------------------------------------------------------- where the numbers come from */
+
+.hw-srcs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.hw-src {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+.hw-src-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hw-src-name {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.hw-src-sub {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--acc);
+}
+.hw-src-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--t2);
+}
+.hw-src-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--div);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--t3);
+}
+.hw-src-credit {
+  color: var(--t1);
+}
+
+/* ---------------------------------------------------------------- status words */
+
+.hw-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 40px;
+  padding: 12px 32px;
+}
+.hw-status li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--div);
+}
+.hw-status li:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+.hw-status p {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--t2);
+}
+.sg-pill.hw-pill {
+  gap: 5px;
+  padding: 0 10px 0 6px;
+  font-weight: 500;
+}
+
+/* Dead or No buyers?: four columns of steps with arrows between (150 / 32 / 176 / 32 / 216 / 32 / the rest at
+   1440), shrinking with the box; when the box is under 760 wide (up to 1279) the steps run top to bottom, as on
+   phones, in a column up to 520 wide. */
+.hw-dec {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 32px;
+  border-radius: 28px;
+  background: var(--chip);
+}
+.hw-dec-title {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.hw-dec .sg-pill[data-tone="neutral"] {
+  background: var(--card);
+}
+.hw-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 150fr) 32px minmax(0, 176fr) 32px minmax(0, 216fr) 32px minmax(0, 174fr);
+  align-items: start;
+  column-gap: 10px;
+}
+.hw-f-step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hw-f-q {
+  padding: 16px;
+  border: 1px solid var(--ctl);
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.hw-f-out {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 14px;
+}
+.hw-f-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--t3);
+}
+.hw-f-lbl .hw-arrow {
+  width: 12px;
+  height: 12px;
+}
+.hw-f-go {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 26px;
+  color: var(--t3);
+}
+.hw-f-go .hw-arrow {
+  width: 20px;
+  height: 20px;
+}
+.hw-f-go .hw-f-lbl {
+  position: absolute;
+  top: 8px;
+}
+.hw-f-go .hw-arrow-down,
+.hw-f-out .hw-arrow-right {
+  display: none;
+}
+.hw-f-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 20px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t2);
+}
+@container (max-width: 759.98px) {
+  .hw-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 520px;
+  }
+  .hw-f-step {
+    gap: 0;
+    border: 1px solid var(--ctl);
+    border-radius: 16px;
+    background: var(--card);
+  }
+  .hw-f-q {
+    padding: 14px 16px;
+    border: 0;
+    background: none;
+  }
+  .hw-f-out {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 16px;
+    padding: 10px 0 12px;
+    border-top: 1px solid var(--div);
+  }
+  .hw-f-go {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0 8px 18px;
+  }
+  .hw-f-go .hw-f-lbl {
+    position: static;
+    order: 2;
+  }
+  .hw-f-go .hw-arrow-right,
+  .hw-f-out .hw-arrow-down {
+    display: none;
+  }
+  .hw-f-go .hw-arrow-down,
+  .hw-f-out .hw-arrow-right {
+    display: block;
+  }
+  .hw-f-end {
+    padding: 0 0 0 4px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+}
+
+/* ---------------------------------------------------------------- freshness */
+
+.hw-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.hw-card.hw-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border-radius: 20px;
+}
+.hw-tile-l {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--t3);
+}
+.hw-tile-f {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.hw-tile p,
+.hw-after {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--t2);
+}
+.hw-after {
+  margin-top: -4px;
+}
+
+/* ---------------------------------------------------------------- missing data, limits */
+
+.hw-rows {
+  padding: 8px 32px;
+}
+.hw-rows > li {
+  padding: 20px 0;
+  border-top: 1px solid var(--div);
+  font-size: 15px;
+  line-height: 22px;
+}
+.hw-rows > li:first-child {
+  border-top: 0;
+}
+.hw-cross {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hw-cases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.hw-case {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  color: var(--t2);
+}
+.hw-case b {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.hw-case-warn {
+  background: var(--warn-bg);
+}
+.hw-case-warn b {
+  color: var(--warn-t);
+}
+.hw-case-up {
+  background: var(--up-bg);
+}
+.hw-case-up b {
+  color: var(--up-t);
+}
+.hw-cross-note {
+  color: var(--t2);
+}
+
+/* ---------------------------------------------------------------- 1024 to 1279 */
+
+/* The 1440 sections in one centred column (at most 936, 48 in); the contents become a row of chips under the hero,
+ * sticky once the page scrolls, with a fade at the right edge only when the chips overflow. */
+@media (max-width: 1279.98px) {
+  .hw {
+    --hw-w: min(936px, calc(100% - 96px));
+    --hw-row-pad: max(48px, calc((100% - 936px) / 2));
+  }
+  .hw-hero {
+    width: var(--hw-w);
+    padding-bottom: 40px;
+  }
+  .hw-body {
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+
+  .hw-toc {
+    /* under a floating nav to come: 12 + 52 + 12 */
+    top: 76px;
+    z-index: 4;
+    padding: 0;
+    border-block: 1px solid var(--div);
+    background: var(--page);
+  }
+  .hw-toc[data-overflow]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 48px;
+    background: linear-gradient(to right, transparent, var(--page));
+    pointer-events: none;
+  }
+  .hw-toc-label {
+    display: none;
+  }
+  .hw-toc ul {
+    flex-direction: row;
+    gap: 8px;
+    padding: 10px var(--hw-row-pad);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hw-toc ul::-webkit-scrollbar {
+    display: none;
+  }
+  .hw-toc li {
+    flex: none;
+  }
+  .hw-toc a {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--chip);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .hw-toc a[aria-current] {
+    background: var(--t1);
+    color: var(--page);
+    font-weight: 500;
+  }
+  .hw-toc a[aria-current]::before {
+    display: none;
+  }
+  .hw-toc-long {
+    display: none;
+  }
+  .hw-toc-short {
+    display: inline;
+  }
+
+  .hw-main {
+    width: var(--hw-w);
+    margin-inline: auto;
+    padding: 40px 0 96px;
+  }
+  .hw-sec {
+    /* the floating nav's 76, the chip row (58 high) and 18 */
+    scroll-margin-top: 152px;
+  }
+}
+
+/* ---------------------------------------------------------------- phones and tablets (below 1024) */
+
+/* The phone layout; from 768 in a centred column at most 640 wide, 32 in. */
+@media (max-width: 1023.98px) {
+  .hw {
+    --hw-w: min(640px, calc(100% - 2 * var(--gut)));
+    --hw-row-pad: max(var(--gut), calc((100% - 640px) / 2));
+  }
+  .hw-hero {
+    gap: 14px;
+    padding: calc(76px + 28px) 0 20px;
+  }
+  .hw-h1 {
+    font-size: 40px;
+    line-height: 44px;
+    letter-spacing: -0.035em;
+  }
+  .hw-hero-lead {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .hw-credit > span {
+    display: block;
+  }
+  .hw-credit > .hw-credit-dot {
+    display: none;
+  }
+
+  .hw-main {
+    gap: 48px;
+    padding: 24px 0 56px;
+  }
+  .hw-sec {
+    gap: 16px;
+  }
+  .hw-h2 {
+    font-size: 28px;
+    line-height: 32px;
+    letter-spacing: -0.03em;
+  }
+  .hw-card {
+    border-radius: 20px;
+  }
+
+  .hw-ex {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "tag"
+      "head"
+      "gauge"
+      "rc"
+      "bar"
+      "legend"
+      "foot";
+    gap: 20px;
+    padding: 20px;
+  }
+  .hw-ex-tag {
+    grid-area: tag;
+    justify-self: start;
+    margin: 0 0 -8px;
+  }
+  .hw-ex-head {
+    gap: 8px;
+  }
+  .hw-ex-gauge {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: var(--chip);
+  }
+  .hw-gauge {
+    width: 96px;
+    height: 96px;
+  }
+  .hw-gauge-t b {
+    font-size: 32px;
+    line-height: 34px;
+  }
+  .hw-gauge-t > span:last-child {
+    font-size: 12px;
+    line-height: 14px;
+  }
+  .hw-ratio {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .hw-ratio b {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--t1);
+  }
+  .hw-ratio span {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--t3);
+  }
+  .hw-rc dt {
+    font-size: 16px;
+  }
+  .hw-rc dd {
+    font-size: 16px;
+  }
+  .hw-rc-total dd {
+    font-size: 18px;
+  }
+  .sg-bar.hw-bar {
+    margin-top: -4px;
+  }
+  .hw-legend {
+    gap: 6px 16px;
+    margin-top: -12px;
+  }
+  .hw-ex-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hw-num {
+    padding: 4px 20px;
+  }
+  .hw-num-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "term src"
+      "text text";
+    gap: 8px 12px;
+    padding: 16px 0;
+  }
+  .hw-num dt {
+    grid-area: term;
+  }
+  .hw-num-text {
+    grid-area: text;
+  }
+  .hw-num-src {
+    grid-area: src;
+  }
+
+  .hw-srcs,
+  .hw-tiles,
+  .hw-cases,
+  .hw-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-src,
+  .hw-card.hw-tile {
+    padding: 20px;
+  }
+  .hw-status {
+    padding: 4px 20px;
+  }
+  .hw-status li:nth-last-child(2) {
+    border-bottom: 1px solid var(--div);
+  }
+  .hw-dec {
+    padding: 20px;
+    border-radius: 20px;
+  }
+  .hw-rows {
+    padding: 4px 20px;
+  }
+  .hw-rows > li {
+    padding: 16px 0;
+  }
+}
+/* Phones keep no floating nav: the chip row sticks at the very top. */
+@media (max-width: 767.98px) {
+  .hw-hero {
+    padding-top: calc(68px + 28px);
+  }
+  .hw-toc {
+    top: 0;
+  }
+  .hw-sec {
+    /* the sticky chip row (58 high) and 18 */
+    scroll-margin-top: 76px;
+  }
+}

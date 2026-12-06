@@ -459,7 +459,8 @@ test.describe('first-visit guide', () => {
     // A later visit to the same wallet does not bring it back: the ask was used.
     await page.keyboard.press('Escape');
     await nav.getByRole('link', { name: 'How we calculate' }).click();
-    await nav.getByRole('link', { name: 'Wallet', exact: true }).click();
+    await expect(page).toHaveURL(/\/how$/);
+    await page.goBack();
     await expect(visible(page, 'hero-value')).toBeVisible();
     await noGuide(page);
   });
