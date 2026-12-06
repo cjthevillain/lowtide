@@ -30,7 +30,9 @@ $3,321. Of the gap, 72% was the price slipping on tokens that have buyers and 28
 How I measured it, on 2 Dec 2026, read-only: recent buyers in the 30 newest Solana pools (from CoinGecko's on-chain
 trades), bot-like wallets dropped, balances from Solana RPC, on-screen value from CoinGecko prices, sale value from
 live Jupiter quotes for each whole balance. The method, numbers and limits are in [docs/RESEARCH.md](docs/RESEARCH.md)
-(no wallet addresses).
+(no wallet addresses). The data is in [research/wallet-study-2dec/](research/wallet-study-2dec/): one row per token
+held, wallets numbered W01 to W40 instead of their addresses, and `python3 analyze.py` in that folder recomputes every
+number above.
 
 ## What you can do
 
@@ -176,7 +178,7 @@ I built Lowtide with a Pro (Analyst plan) key.
 
 ## Run it locally
 
-You need **Node.js 20.19 or newer** (`engines` in `package.json`; the Docker image uses Node 20), npm and git, and a
+You need **Node.js 22.22 or newer** (`engines` in `package.json`; the Docker image uses Node 22), npm and git, and a
 **CoinGecko API key: either a Pro key or a free Demo key works** (Pro preferred). Without a key every page loads, but
 there is no wallet data (see below).
 
@@ -228,7 +230,7 @@ npm run build                  # writes .output/
 PORT=4310 npm start            # node --env-file-if-exists=.env.local .output/server/index.mjs (port 3000 if PORT is empty)
 ```
 
-**Docker** (Node 20 slim, runs as `node`, healthcheck on `/api/health`; no key is built into the image):
+**Docker** (Node 22 slim, runs as `node`, healthcheck on `/api/health`; no key is built into the image):
 
 ```bash
 docker build -t lowtide .              # optional: --build-arg VITE_SITE_URL=https://your.domain

@@ -15,7 +15,7 @@ comes from, and the checks I ran along the way.
 | Type | Geist variable, self-hosted subset, tabular figures on by default |
 | Contracts | zod 4 schemas with inferred types (`src/contracts/`) |
 | Tests | Vitest (unit), Playwright with axe (phone and desktop), Lighthouse (budgets) |
-| Image | `Dockerfile`: Node 20 slim, healthcheck on `/api/health`, runs as `node` |
+| Image | `Dockerfile`: Node 22 slim, healthcheck on `/api/health`, runs as `node` |
 
 ## Module map
 
