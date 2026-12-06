@@ -6,7 +6,7 @@
  * Watch alerts arrive as web pushes ({ title, body, url, tag }, see src/contracts/watch.ts, WatchPushPayload): the
  * worker shows them, and a click focuses an open Lowtide tab on the alert's page or opens it.
  */
-const VERSION = "lowtide-static-v1";
+const VERSION = "lowtide-static-v2";
 const PRECACHE = ["/offline.html", "/brand/lockup-flat.svg", "/brand/favicon.svg", "/brand/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -96,6 +96,7 @@ self.addEventListener("push", (event) => {
       body,
       tag,
       icon: "/brand/icon-192.png",
+      badge: "/brand/badge-96.png",
       data: { url: samePath(data.url) },
     }),
   );

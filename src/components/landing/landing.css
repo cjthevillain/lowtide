@@ -365,17 +365,16 @@
   align-items: center;
   border-radius: 8px;
 }
-/* 36 to 40 tall as drawn; its hit area reaches 44 or more. */
+/* 32 tall as drawn, like the landing nav; its hit area reaches 44. */
 .lt-logo::before {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -6px 0;
 }
-.lt-logo svg {
+.lt-logo img {
   display: block;
-  height: 40px;
+  height: 32px;
   width: auto;
-  overflow: visible;
 }
 
 .lt-copy {
@@ -622,103 +621,6 @@
   32%,
   100% {
     transform: translateX(320%) skewX(-24deg);
-  }
-}
-
-/* ---------------------------------------------------------------- the Vessel logo intro (plays once, 3 s from 0.3 s)
-   Drain from the on-screen line (y 186) to the real line (y 338) with a small settle, light sweep, wordmark resolves.
-   Values sampled from the logo prototype's timeline; the last frame equals the static lockup. */
-.lv {
-  --lv-d: 0.3s;
-}
-.lv .lv-mark {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: lv-scale 0.9s cubic-bezier(0.33, 1, 0.68, 1) var(--lv-d) both;
-}
-.lv .lv-appear {
-  animation: lv-appear 0.5s cubic-bezier(0.33, 1, 0.68, 1) var(--lv-d) both;
-}
-.lv .lv-level {
-  animation: lv-level 3s linear var(--lv-d) both;
-}
-.lv .lv-surf {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: lv-surf 3s linear var(--lv-d) both;
-}
-.lv .lv-tideline {
-  animation: lv-tideline 3s linear var(--lv-d) both;
-}
-.lv .lv-sweep {
-  transform-box: view-box;
-  transform-origin: 0 0;
-  transform: skewX(-22deg);
-  animation: lv-sweep 3s linear var(--lv-d) both;
-}
-.lv .lv-word {
-  animation: lv-word 0.95s cubic-bezier(0.33, 1, 0.68, 1) calc(var(--lv-d) + 1.75s) both;
-}
-@keyframes lv-scale {
-  from {
-    transform: scale(1.12);
-  }
-}
-@keyframes lv-appear {
-  from {
-    opacity: 0;
-    filter: blur(1.5px);
-  }
-}
-@keyframes lv-level {
-  0%, 11.67% { transform: translateY(-152px); }
-  16.67% { transform: translateY(-151.54px); }
-  21.67% { transform: translateY(-148.35px); }
-  26.67% { transform: translateY(-139.67px); }
-  31.67% { transform: translateY(-122.76px); }
-  36.67% { transform: translateY(-94.9px); }
-  41.67% { transform: translateY(-57.1px); }
-  46.67% { transform: translateY(-29.24px); }
-  51.67% { transform: translateY(-12.33px); }
-  56.67% { transform: translateY(-3.65px); }
-  61.67% { transform: translateY(-0.46px); }
-  66.67% { transform: translateY(0); }
-  70% { transform: translateY(2.5px); }
-  74% { transform: translateY(1.2px); }
-  79% { transform: translateY(-0.6px); }
-  86%, 100% { transform: translateY(0); }
-}
-@keyframes lv-surf {
-  0%, 11.67% { transform: scale(1.0294); }
-  21.67% { transform: scale(1.0373); }
-  26.67% { transform: scale(1.0542); }
-  31.67% { transform: scale(1.0797); }
-  36.67% { transform: scale(1.1022); }
-  41.67% { transform: scale(1.0954); }
-  46.67% { transform: scale(1.0626); }
-  51.67% { transform: scale(1.0302); }
-  56.67% { transform: scale(1.0096); }
-  66.67%, 100% { transform: scale(1); }
-}
-@keyframes lv-tideline {
-  0%, 16.67% { opacity: 0; }
-  40%, 66.67% { opacity: 0.22; }
-  100% { opacity: 0.1; }
-}
-@keyframes lv-sweep {
-  0%, 70% {
-    transform: skewX(-22deg) translateX(0);
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-  }
-  100% {
-    transform: skewX(-22deg) translateX(900px);
-  }
-}
-@keyframes lv-word {
-  from {
-    opacity: 0;
-    transform: translateX(26px);
-    filter: blur(3px);
   }
 }
 

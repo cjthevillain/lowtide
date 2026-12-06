@@ -38,9 +38,9 @@ export const Route = createRootRoute({
     links: [
       { rel: "preload", href: geist, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
-      { rel: "icon", href: "/brand/favicon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png" },
+      { rel: "icon", href: "/favicon.ico?v=2", sizes: "32x32" },
+      { rel: "icon", href: "/brand/favicon.svg?v=2", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png?v=2" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
