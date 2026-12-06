@@ -43,8 +43,8 @@ export const QuoteOutcome = z.discriminatedUnion("kind", [
     inAmountRaw: RawAmount,
     /**
      * Why no route came back: `not_tradable` when Jupiter said it does not trade the token at all (TOKEN_NOT_TRADABLE),
-     * `no_route` when it looked and found no route for this amount. Both read as "No buyers right now" for now.
-     * Since 6 Dec.
+     * `no_route` when it looked and found no route for this amount. Both keep the status words "No buyers right now";
+     * `not_tradable` gets its own line (NOT_TRADABLE_WORDS).
      */
     noRouteReason: NoRouteReason.optional(),
   }),

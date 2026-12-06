@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { findLookalike } from "./lookalike";
 import { lookalikeRefOf, lookalikeWords } from "./report";
 import type { CoinIndex } from "./sources/coingecko";
-import { higherWords, moreWords, pctWords, usdWords } from "./words";
+import { usdWords } from "@/lib/format";
+import { higherWords, moreWords, pctWords } from "./words";
 
 describe("lookalikes", () => {
   const jup = { id: "jupiter", symbol: "jup", name: "Jupiter", mint: "MintOfRealJup", rank: 60 };

@@ -1,5 +1,5 @@
 /**
- * The landing's motion (3 Dec 2026): calm and fast, one move per element, only transform and opacity (plus
+ * The landing's motion: calm and fast, one move per element, only transform and opacity (plus
  * one blur on the H1), CSS keyframes and shared IntersectionObservers, no scroll library.
  *
  * Nothing hides without JavaScript. The server renders every element at rest. MOTION_HEAD_SCRIPT runs in the page

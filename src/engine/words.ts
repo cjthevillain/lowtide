@@ -1,22 +1,5 @@
 /** Small number formats for the plain-English "What we see" lines the engine writes. */
-import { formatHours } from "@/lib/format";
-
-const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const usd2 = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const usdSig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 2 });
-
-/** $24,816 · $12.50 · $0.0000008 */
-export function usdWords(v: number): string {
-  if (!Number.isFinite(v)) return "an unknown amount";
-  const a = Math.abs(v);
-  const s = a >= 1000 ? usd0.format(a) : a >= 1 ? usd2.format(a) : a === 0 ? "$0" : usdSig.format(a);
-  return v < 0 ? `−${s}` : s;
-}
+import { formatHours, usdWords } from "@/lib/format";
 
 /** A sale size: whole dollars read as "$1" or "$50" (not "$1.00"); anything else as usdWords. */
 export function saleSizeWords(v: number): string {

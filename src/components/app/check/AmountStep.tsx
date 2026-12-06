@@ -1,0 +1,133 @@
+/**
+ * Check before you buy: the amount step (keypad on phones, a field on desktop, quick amounts).
+ */
+import { ROUND_TRIP_MAX_USD } from "@/contracts/client";
+import { Icon } from "@/components/Icon";
+import { formatUsdWhole } from "@/lib/format";
+import { buttonClass } from "../ui/primitives";
+
+export const QUICK_AMOUNTS = [50, 100, 500, 1000];
+
+/** Keep what the keypad builds a valid amount: digits, one dot, two decimals, at most 1,000,000. */
+export function pressKey(cur: string, key: string): string {
+  if (key === "back") return cur.slice(0, -1);
+  if (key === ".") return cur.includes(".") ? cur : (cur || "0") + ".";
+  const next = cur === "0" ? key : cur + key;
+  const [, dec] = next.split(".");
+  if (dec && dec.length > 2) return cur;
+  return Number(next) > ROUND_TRIP_MAX_USD ? cur : next;
+}
+
+export function amountText(s: string): string {
+  if (!s) return "$0";
+  const [whole, dec] = s.split(".");
+  const w = Number(whole || "0").toLocaleString("en-US");
+  return dec !== undefined ? `$${w}.${dec}` : `$${w}`;
+}
+
+export function AmountStep({
+  amount,
+  setAmount,
+  desktop,
+  onReview,
+  busy,
+}: {
+  amount: string;
+  setAmount: (s: string) => void;
+  desktop: boolean;
+  onReview: () => void;
+  busy: boolean;
+}) {
+  const n = Number(amount);
+  const valid = n > 0 && n <= ROUND_TRIP_MAX_USD;
+  return (
+    <div className="flex flex-col gap-6">
+      {desktop ? (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="usd" className="text-callout text-fg-2">
+            You put in
+          </label>
+          <div className="flex items-baseline text-display text-fg-1">
+            <span aria-hidden>$</span>
+            <input
+              id="usd"
+              className="lt-amount w-full min-w-0 bg-transparent text-display text-fg-1 outline-none placeholder:text-fg-dim focus-visible:outline-none"
+              inputMode="decimal"
+              autoComplete="off"
+              value={amount}
+              placeholder="0"
+              onChange={(e) => {
+                const v = e.target.value.replace(/[^0-9.]/g, "");
+                if (v === "" || /^\d{0,7}(\.\d{0,2})?$/.test(v)) setAmount(Number(v) > ROUND_TRIP_MAX_USD ? amount : v);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && valid) onReview();
+              }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-1 pt-2">
+          <p className="text-callout text-fg-2" id="put-in">
+            You put in
+          </p>
+          <p className="text-display text-fg-1" aria-live="polite" data-testid="amount">
+            {amountText(amount)}
+          </p>
+        </div>
+      )}
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Quick amounts">
+        {QUICK_AMOUNTS.map((v) => {
+          const on = n === v;
+          return (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setAmount(String(v))}
+              className={`min-h-chip rounded-pill text-callout font-semibold transition-colors ${on ? "bg-accent text-on-light" : "bg-surface-2 text-fg-1 hover:bg-surface-3"}`}
+            >
+              {formatUsdWhole(v)}
+            </button>
+          );
+        })}
+      </div>
+      {desktop ? null : (
+        <div className="grid grid-cols-3" role="group" aria-label="Keypad">
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setAmount(pressKey(amount, k))}
+              aria-label={k === "back" ? "Delete" : undefined}
+              className="flex h-14 items-center justify-center rounded-tile text-[28px] text-fg-1 active:bg-surface-2"
+            >
+              {k === "back" ? (
+                <Icon name="backspace" size={28} />
+              ) : k === "." ? (
+                <>
+                  <span aria-hidden>.</span>
+                  <span className="sr-only">Decimal point</span>
+                </>
+              ) : (
+                k
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={onReview}
+          disabled={!valid || busy}
+          className={buttonClass("primary", "control", "w-full")}
+          data-testid="review"
+        >
+          Review
+        </button>
+        <p className="text-center text-footnote text-fg-2">Quotes only. Nothing is bought or signed here.</p>
+      </div>
+    </div>
+  );
+}

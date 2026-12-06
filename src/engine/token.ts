@@ -18,16 +18,17 @@ import {
   type TokenDetail,
   type Unknown,
 } from "@/contracts";
-import { SELLS_IN_FULL_LINE, creatorIsHigh, poolIsNew, top10IsHigh } from "@/contracts/rules";
+import { SELLS_IN_FULL_LINE, creatorIsHigh, poolIsNew, poolMoneyForSale, top10IsHigh } from "@/contracts/rules";
 import { usdOf } from "./amounts";
-import { bestPool, curvePlan, exitDoorOf, idlePool, poolMoneyForSale, probeRaw, type DoorSample } from "./classify";
+import { bestPool, curvePlan, exitDoorOf, idlePool, probeRaw, type DoorSample } from "./classify";
 import { EXAMPLE_LABEL } from "./example-basket";
 import { errorReason, feeEstimatesOf, freshnessOf, holdingOf, iso, quoteOutUsd } from "./report";
 import type { CgInfo, CgPoolMeta, CoinGecko } from "./sources/coingecko";
 import type { Jupiter, QuoteResult } from "./sources/jupiter";
 import { WSOL_MINT } from "./sources/rpc";
 import { USDC_MINT, type Row, type WalletSnapshot } from "./snapshot";
-import { ageWords, cleanLabel, pctRealWords, pctWords, poolAgeHours, usdWords } from "./words";
+import { usdWords } from "@/lib/format";
+import { ageWords, cleanLabel, pctRealWords, pctWords, poolAgeHours } from "./words";
 
 /** Token-page quotes go ahead of wallet rows in the queue. */
 export const TOKEN_PAGE_PRIORITY = 1e15;
@@ -79,6 +80,34 @@ export async function tokenDetailOf(
     const quotes = await curveQuotes(deps.jup, r, deadline);
     const points: CurvePoint[] = [];
     const samples: DoorSample[] = [];
+    // A size whose quote failed or could not be priced: an error point on the curve and an error sample for the door.
+    const failed = (
+      c: (typeof quotes)[number],
+      sizeUsd: number,
+      at: string,
+      errorReason: DoorSample["errorReason"],
+    ) => {
+      points.push({
+        sizeRaw: c.raw.toString(),
+        sizeUsd,
+        pctOfBag: c.pctOfBag,
+        outcome: "error",
+        receivedUsd: null,
+        pctReceived: null,
+        at,
+        minReceived: null,
+        route: null,
+      });
+      samples.push({
+        pctOfBag: c.pctOfBag,
+        amountRaw: c.raw,
+        screenUsd: sizeUsd,
+        outcome: "error",
+        keepsPct: null,
+        at,
+        errorReason,
+      });
+    };
     for (const c of quotes) {
       const sizeUsd = usdOf(c.raw, r.facts.decimals, price);
       if (points.length && !(sizeUsd > points.at(-1)!.sizeUsd)) continue;
@@ -87,26 +116,7 @@ export async function tokenDetailOf(
       if (c.q.kind === "route") {
         const out = quoteOutUsd(snap, c.q);
         if (out === null) {
-          points.push({
-            sizeRaw: c.raw.toString(),
-            sizeUsd,
-            pctOfBag: c.pctOfBag,
-            outcome: "error",
-            receivedUsd: null,
-            pctReceived: null,
-            at,
-            minReceived: null,
-            route: null,
-          });
-          samples.push({
-            pctOfBag: c.pctOfBag,
-            amountRaw: c.raw,
-            screenUsd: sizeUsd,
-            outcome: "error",
-            keepsPct: null,
-            at,
-            errorReason: "no_price",
-          });
+          failed(c, sizeUsd, at, "no_price");
         } else {
           const pct = sizeUsd > 0 ? (out / sizeUsd) * 100 : 0;
           points.push({
@@ -150,26 +160,7 @@ export async function tokenDetailOf(
           at,
         });
       } else {
-        points.push({
-          sizeRaw: c.raw.toString(),
-          sizeUsd,
-          pctOfBag: c.pctOfBag,
-          outcome: "error",
-          receivedUsd: null,
-          pctReceived: null,
-          at,
-          minReceived: null,
-          route: null,
-        });
-        samples.push({
-          pctOfBag: c.pctOfBag,
-          amountRaw: c.raw,
-          screenUsd: sizeUsd,
-          outcome: "error",
-          keepsPct: null,
-          at,
-          errorReason: errorReason(c.q.error),
-        });
+        failed(c, sizeUsd, at, errorReason(c.q.error));
       }
     }
     if (points.length >= 2) {

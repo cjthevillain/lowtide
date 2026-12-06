@@ -2,7 +2,7 @@
  * Watch: alerts about pools a wallet holds (the old recorder becomes the watcher) and the rules a person turns on.
  * Alerts on the landing page are marked `example: true` and labelled "Example alert".
  *
- * The Watch API (3 Dec 2026; docs/ARCHITECTURE.md, Watch) adds the request and answer shapes below:
+ * The Watch API (docs/ARCHITECTURE.md, Watch) adds the request and answer shapes below:
  * WatchId, WatchPush, WatchCreateRequest, WatchUpdateRequest, WatchConfig, WatchState and WatchPushPayload.
  */
 import { z } from "zod";
@@ -58,8 +58,8 @@ export const WatchRules = z.object({
   noBuyers: z.boolean(),
   poolDropsByHalf: z.boolean(),
   /**
-   * Tokens leave this wallet: token_left and wallet_emptied. Added on 3 Dec; a request or a stored watch without
-   * it reads as on.
+   * Tokens leave this wallet: token_left and wallet_emptied. A request or a stored watch without it
+   * reads as on.
    */
   tokensLeave: z.boolean().default(true),
   /** Alert when % real falls below this; null = off. */

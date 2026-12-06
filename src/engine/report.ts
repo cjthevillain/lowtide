@@ -26,7 +26,13 @@ import {
   type Usd,
   type WalletReport,
 } from "@/contracts";
-import { CROSS_CHECK_MIN_BAG_USD, DEAD_VOLUME_24H_USD, DUST_LINE_USD, sharePctOf } from "@/contracts/rules";
+import {
+  CROSS_CHECK_MIN_BAG_USD,
+  DEAD_VOLUME_24H_USD,
+  DUST_LINE_USD,
+  poolMoneyForSale,
+  sharePctOf,
+} from "@/contracts/rules";
 import { transferFeeRaw, unitsOf, usdOf } from "./amounts";
 import {
   bestPool,
@@ -35,7 +41,6 @@ import {
   idlePool,
   noRouteStatus,
   pctOfBag,
-  poolMoneyForSale,
   routedStatus,
   unitPriceOf,
   type DoorSample,
@@ -45,7 +50,8 @@ import type { LookalikeHit } from "./lookalike";
 import { noRouteReasonOf, type QuoteResult } from "./sources/jupiter";
 import { WSOL_MINT } from "./sources/rpc";
 import type { Row, WalletSnapshot } from "./snapshot";
-import { cleanLabel, higherWords, moreWords, pctWords, saleSizeWords, usdWords } from "./words";
+import { usdWords } from "@/lib/format";
+import { cleanLabel, higherWords, moreWords, pctWords, saleSizeWords } from "./words";
 
 export const iso = (ms: number) => new Date(ms).toISOString();
 type Src = "coingecko" | "jupiter" | "solana_rpc" | "example";
@@ -350,7 +356,7 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
         r.price.at,
       );
     } else {
-      // TOKEN_NOT_TRADABLE reads as no route for now (quote.noRouteReason keeps it apart).
+      // TOKEN_NOT_TRADABLE is a no-route answer too; quote.noRouteReason keeps it apart.
       say("no_route", "bad", "No route came back for a sale of this size right now.", "jupiter", full.at);
       if (poolMoney !== null)
         say("pool_size", "neutral", `The biggest pool still holds ${usdWords(poolMoney)}.`, "coingecko", r.price.at);

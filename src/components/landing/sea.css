@@ -842,7 +842,7 @@ html:has(.sg) {
 
 /* The theme switch (K1 A, ThemeButton.tsx): 8 px left of Connect wallet at every width. It hangs off Connect wallet's
    box and takes no room in the nav, so the links stay where the mock-up's boards put them, with or without JavaScript. */
-/* The theme button sits in the row, 8 left of Connect wallet, as on the mock-up navs (4 Dec): on desktop the links
+/* The theme button sits in the row, 8 left of Connect wallet, as on the mock-up navs: on desktop the links
    between the logo and this group centre in the space left, as the mock-up's do. */
 .sg-nav-end {
   position: relative;
@@ -3115,7 +3115,7 @@ html:has(.sg) {
   transition: opacity 200ms var(--glide) 60ms;
 }
 
-/* ---------------------------------------------------------------- S11 footer: F1 "Waterline" (chosen 4 Dec)
+/* ---------------------------------------------------------------- S11 footer: F1 "Waterline" 
    One big "lowtide" cut by a teal waterline: above the line the word in text-1, below it the same letters in teal at
    22% inside the water band, where the credits sit. The two copies share one font size, line height and top, so their
    baselines meet at the line; the copy in the water sits a little to the right, like light bending in water.
@@ -4681,7 +4681,7 @@ html:has(.sg) {
   }
 }
 
-/* ================================================================ motion (3 Dec 2026)
+/* ================================================================ motion
    Calm and fast: one move per element. Only transform (translate, scale) and opacity animate, plus one blur on the
    H1 (the logo intro is kept as built). The server renders everything at rest: html.lt-motion, added by the head
    script before the first paint and never under reduced motion, arms the hero's load sequence, and sea-motion.ts arms
@@ -5040,7 +5040,7 @@ html.lt-motion :is(.sg-ch[data-rvg="in"] .sg-ch-ui:not([data-rv]), .sg-ch-ui[dat
 }
 
 /* S3: the cards 100 ms apart (one by one where they stack). Each card's mini UI plays once when the card is fully in
-   view: the address line wipes into the ask box, the pills fade in 120 ms apart, the gauge draws (SeaSections);
+   view: the address line wipes into the ask box, the pills fade in 120 ms apart, the gauge draws (sections/How.tsx);
    Bonk's "Checking" ring turns only while the card is on screen. */
 .sg-steprow:nth-child(2) {
   --i: 1;

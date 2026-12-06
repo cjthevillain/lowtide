@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Icon } from "@/components/Icon";
-import { MODE_WORD, useWalletMode } from "./WalletMenu";
+import { MODE_WORD, useWalletMode } from "./wallet-mode";
 import { disconnectWallet, openConnect } from "./wallet/connect";
 import { askForGuide } from "./guide/state";
 import { Sheet } from "./ui/Sheet";

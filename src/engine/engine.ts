@@ -75,8 +75,8 @@ const SNAPSHOT_KEEP_MS = 10 * 60_000;
 const SNAPSHOT_MAX = 300;
 /**
  * The first answer goes out about this long after the request, with whatever is ready: balances and prices always,
- * the rows whose quotes are still on their way say Checking and polls fill them in (since 3 Dec: a
- * 181-token wallet waited 8.2 s for its first answer with the old 8 s wait)...
+ * the rows whose quotes are still on their way say Checking and polls fill them in (a
+ * 181-token wallet waited 8.2 s for its first answer with an 8 s wait)...
  */
 export const FIRST_WAIT_MS = 2_000;
 /** ...but it waits for the balances and prices, and then gives the quotes at least this long. */

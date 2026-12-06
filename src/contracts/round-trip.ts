@@ -8,14 +8,14 @@ import { Attribution, IsoUtc, Reason, SnapshotId, SolanaAddress, TokenRef, Usd }
 import { QuoteOutcome } from "./quote";
 import { SourceHealthList } from "./source-health";
 
-import { ROUND_TRIP_ASSUMPTION_TEXT } from "./constants";
+import { ROUND_TRIP_ASSUMPTION_TEXT, ROUND_TRIP_MAX_USD } from "./constants";
 
 export { ROUND_TRIP_ASSUMPTION_TEXT };
 
 /** Query for GET /api/check. */
 export const RoundTripRequest = z.object({
   mint: SolanaAddress,
-  usd: z.coerce.number().positive().max(1_000_000),
+  usd: z.coerce.number().positive().max(ROUND_TRIP_MAX_USD),
 });
 export type RoundTripRequest = z.infer<typeof RoundTripRequest>;
 

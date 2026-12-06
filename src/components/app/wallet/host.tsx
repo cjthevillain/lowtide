@@ -21,7 +21,7 @@ import backpackLogo from "@/assets/wallets/backpack.png?url&no-inline";
 import { setConnected } from "../data/session";
 import { Sheet } from "../ui/Sheet";
 import { Spinner } from "../ui/primitives";
-import type { ConnectOptions } from "./connect";
+import type { ConnectOptions } from "./connect-options";
 
 // ---------------------------------------------------------------- host state
 

@@ -15,14 +15,15 @@ import {
   TOP10_FLAG_PCT,
   creatorIsHigh,
   poolIsNew,
+  poolMoneyForSale,
   top10IsHigh,
 } from "@/contracts/rules";
-import { formatHours } from "@/lib/format";
-import { bestPool, idlePool, poolMoneyForSale } from "./classify";
+import { formatHours, usdWords } from "@/lib/format";
+import { bestPool, idlePool } from "./classify";
 import { poolMoneyOf } from "./report";
 import { CgTokensMulti } from "./sources/schemas";
 import { tokensMultiOf } from "./sources/coingecko";
-import { ageWords, poolAgeHours, usdWords } from "./words";
+import { ageWords, poolAgeHours } from "./words";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const recorded = JSON.parse(
@@ -102,17 +103,6 @@ describe("all the money in the pools is never below the biggest pool (recorded C
 });
 
 describe("what the biggest pool holds for a sale is never more than the token’s liquidity (Check’s Liquidity)", () => {
-  it("takes the smaller of the pool’s reserve and the token’s liquidity, or the one that is known", () => {
-    // TEST DATA, the shape seen live: a pool counting its unsold tokens at the last price ($600,695) in a token with
-    // $22.93 of liquidity.
-    expect(poolMoneyForSale(600_695, 22.93)).toBe(22.93);
-    expect(poolMoneyForSale(5_000, 5_010)).toBe(5_000);
-    expect(poolMoneyForSale(5_000, null)).toBe(5_000);
-    expect(poolMoneyForSale(null, 23)).toBe(23);
-    expect(poolMoneyForSale(null, null)).toBeNull();
-    expect(poolMoneyForSale(Number.NaN, -1)).toBeNull();
-  });
-
   it("keeps the recorded Ted Crypto lines in order: biggest pool ≤ all the money in the pools", () => {
     const ted = tokens.find((t) => t.symbol === "TED")!;
     const biggest = poolMoneyForSale(bestPool(ted.topPools)!.reserveUsd, ted.totalReserveUsd)!;

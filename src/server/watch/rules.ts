@@ -47,8 +47,8 @@ import {
   type WatchAlert,
   type WatchRules,
 } from "@/contracts";
-import { pctWords, usdWords } from "@/engine/words";
-import { formatTokenAmountShort } from "@/lib/format";
+import { pctWords } from "@/engine/words";
+import { formatTokenAmountShort, usdWords } from "@/lib/format";
 
 const MINUTE = 60_000;
 
@@ -161,7 +161,7 @@ const TokenMemory = z.object({
   screenUsd: z.number().nonnegative().nullable(),
   /**
    * The last check that had this token as a row: the token, the balance and the bag on screen (the "before" of
-   * token_left). Added on 3 Dec: a watch saved before reads as null until its next check.
+   * token_left). A watch saved before this field existed reads as null until its next check.
    */
   last: z
     .object({ token: TokenRefSchema, amount: Amount.nullable(), screen: Seen.nullable() })
@@ -188,7 +188,7 @@ export const WatchMemory = z.object({
   sent: z.record(z.string(), z.number()),
   /**
    * The wallet_emptied state: the last judged reading at or above WATCH_MIN_BAG_USD (the "before"), the judged checks
-   * in a row under it since, and whether the wallet is empty as last alerted (or as first seen). Added on 3 Dec.
+   * in a row under it since, and whether the wallet is empty as last alerted (or as first seen).
    */
   wallet: z
     .object({ before: WalletReading.nullable(), under: z.number().int().nonnegative(), empty: z.boolean() })

@@ -17,14 +17,15 @@ import {
   type TokenRef,
   type Unknown,
 } from "@/contracts";
-import { idlePool, poolMoneyForSale } from "./classify";
+import { idlePool } from "./classify";
 import type { LookalikeHit } from "./lookalike";
 import { errorReason, freshnessOf, iso, lookalikeRefOf, lookalikeWords } from "./report";
 import type { CgPoolMeta, CgPrice, CgToken, Lookup } from "./sources/coingecko";
 import type { MintFacts } from "./sources/rpc";
 import type { CallResult } from "./upstream";
-import { poolIsNew } from "@/contracts/rules";
-import { ageWords, cleanLabel, pctWords, poolAgeHours, usdWords } from "./words";
+import { poolIsNew, poolMoneyForSale } from "@/contracts/rules";
+import { usdWords } from "@/lib/format";
+import { ageWords, cleanLabel, pctWords, poolAgeHours } from "./words";
 
 export type TokenInfoInput = {
   token: TokenRef;

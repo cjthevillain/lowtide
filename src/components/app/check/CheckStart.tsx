@@ -31,7 +31,9 @@ import { listRows, sortRows, toneOf, TONE_FILL } from "../data/report";
 import { useTableSort } from "../data/session";
 import type { ResourceState } from "../data/store";
 import { Skeleton, StatusPill, TokenLogo } from "../ui/primitives";
-import { MintForm, backToneOf, type TokenChoice } from "./CheckParts";
+import { backToneOf } from "./RoundTripResult";
+import type { TokenChoice } from "./token-choice";
+import { MintForm } from "./TokenPicker";
 import { useCheckedStatus, useRecentChecks, type NoRouteStatus, type RecentCheck } from "./recent";
 
 /** A tap on a list row checks the token at this amount. */

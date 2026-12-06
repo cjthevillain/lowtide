@@ -204,24 +204,23 @@ export const HoldingShape = z.object({
   reasons: z.array(Reason).max(8),
   /**
    * The money in the token's biggest pool on CoinGecko (its named top pool, plus its pool list when that was read):
-   * the wallet's "What we see" says it for a token with no sell route. Left out when no pool reserve is known. Since
-   * 4 Dec.
+   * the wallet's "What we see" says it for a token with no sell route. Left out when no pool reserve is known.
    */
   biggestPoolReserveUsd: Usd.optional(),
   /**
    * The token's liquidity as CoinGecko totals it (`total_reserve_in_usd`), the same number Check shows as Liquidity.
    * A pool's reserve counts both of its tokens at CoinGecko's last price, so a pool whose token side nobody buys can
-   * claim far more than the token's liquidity. Left out when CoinGecko has none. Since 6 Dec.
+   * claim far more than the token's liquidity. Left out when CoinGecko has none.
    */
   liquidityUsd: Usd.optional(),
   /**
    * True when that biggest pool claims real money (a reserve of DEAD_RESERVE_USD or more) but traded under
-   * DEAD_VOLUME_24H_USD in 24 hours: money on paper with no trades. Not shown on screen yet. Since 6 Dec.
+   * DEAD_VOLUME_24H_USD in 24 hours: money on paper with no trades.
    */
   biggestPoolIdle: z.boolean().optional(),
   /**
    * What traded through that biggest pool in 24 hours (CoinGecko), for the idle pool's words ("only $0.42 traded
-   * there"). Left out when CoinGecko has no volume for it. Since 6 Dec.
+   * there"). Left out when CoinGecko has no volume for it.
    */
   biggestPoolVolume24hUsd: Usd.optional(),
 });
@@ -328,7 +327,7 @@ export const Cleanup = z.union([
       accounts: z.array(CleanupAccount).max(CLEANUP_ACCOUNTS_MAX).optional(),
       /**
        * reclaimableLamports in USD at SOL's CoinGecko price ("about $2.80 back"); left out when that price is not
-       * known (the screen keeps the SOL amount). Since 6 Dec.
+       * known (the screen keeps the SOL amount).
        */
       reclaimableUsd: Usd.optional(),
     })
@@ -375,7 +374,7 @@ export const Progress = z.object({
   /**
    * When the newest sell quote of this report landed: the latest quote that answered (a route or no route; the
    * cross-check probes included, failed calls not). Null before the first answer. Count "Updated Xs ago" from it.
-   * It falls inside quotedFrom..quotedTo. Sent by the engine since 3 Dec; optional so older payloads parse.
+   * It falls inside quotedFrom..quotedTo. Optional so older payloads parse.
    */
   lastQuoteAt: IsoUtc.nullable().optional(),
 });

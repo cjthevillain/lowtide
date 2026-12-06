@@ -93,7 +93,7 @@ export const Tile = z
     /**
      * Pool size only: the pool claims money but did not trade in 24 hours (classify.ts, idlePool). Its value is then
      * the money a sale could reach, never more than the token's liquidity (the figure the wallet and Check show), and
-     * the tile says "No trades in 24 h". Since 6 Dec.
+     * the tile says "No trades in 24 h".
      */
     idle: z.boolean().optional(),
   })
@@ -117,7 +117,7 @@ export type PoolTradeWindow = z.infer<typeof PoolTradeWindow>;
 /**
  * Pool activity on the token page: the trades of the token's biggest pool (CoinGecko's top pool for the token, from
  * the tokens/multi answer the wallet already reads; no extra call). Sent only when CoinGecko gives every window and
- * the token is the pool's base token (the buys and sells are of it). Since 4 Dec.
+ * the token is the pool's base token (the buys and sells are of it).
  */
 export const PoolActivity = z
   .object({
@@ -182,7 +182,7 @@ export const TokenDetailShape = z.object({
    * the engine since v2.
    */
   fees: FeeEstimates.optional(),
-  /** The biggest pool's trades (see PoolActivity); null when CoinGecko did not send them. Since 4 Dec. */
+  /** The biggest pool's trades (see PoolActivity); null when CoinGecko did not send them. */
   poolActivity: PoolActivity.nullable().optional(),
   freshness: FreshnessBySource,
   sourceHealth: SourceHealthList,

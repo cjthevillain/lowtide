@@ -13,7 +13,7 @@ import { Icon } from "@/components/Icon";
 import { capitalise, formatRawAmount, formatUsd, formatUtc } from "@/lib/format";
 import { networkFeeWords } from "../data/report";
 import { USDC_MINT, jupiterSellUrl } from "@/lib/jupiter-link";
-import { useWalletMode } from "../WalletMenu";
+import { useWalletMode } from "../wallet-mode";
 import { ProtectList, Sheet } from "../ui/Sheet";
 import { buttonClass } from "../ui/primitives";
 import { RouteSteps, atLeastLabel, stepsWords } from "../token/RouteSteps";

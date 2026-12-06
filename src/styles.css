@@ -126,7 +126,7 @@
 }
 
 /*
- * Light and dark (4 Dec 2026; behaviour in src/lib/theme.ts). The values above are Midnight, the dark theme
+ * Light and dark (behaviour in src/lib/theme.ts). The values above are Midnight, the dark theme
  * and the look without JavaScript. The head script puts data-theme="light" or "dark" on <html> before the first
  * paint; light is one block of overrides (b). A nested data-theme="dark" (the Share sheet's card preview) re-declares
  * every Midnight value (c), and the --lt-* aliases sit on every theme root so a nested one re-resolves them (d).

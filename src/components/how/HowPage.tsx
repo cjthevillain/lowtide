@@ -10,7 +10,7 @@ import { CREDIT_TEXT } from "@/components/Attribution";
 import { LiveExampleProvider } from "@/components/landing/live";
 import { NoScriptStyle } from "@/components/landing/NoScript";
 import { SeaNav } from "@/components/landing/SeaHero";
-import { SeaFooter } from "@/components/landing/SeaSections";
+import { SeaFooter } from "@/components/landing/sections/Footer";
 import { useMotionSwitch, useReveals } from "@/components/landing/sea-motion";
 import { Contents } from "./Contents";
 import {

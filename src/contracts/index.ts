@@ -6,6 +6,7 @@ export * from "./primitives";
 export * from "./rules";
 export * from "./quote";
 export * from "./source-health";
+export * from "./source-health-rank";
 export * from "./wallet-report";
 export * from "./token-detail";
 export * from "./round-trip";

@@ -4,7 +4,7 @@
  * "Example" with their quote times. The chapter 3 push uses the app's real "no buyers" alert wording, live from the
  * example snapshot when TED has no route in it (sea-view.ts).
  *
- * Each chapter starts with its H3 (the numbered labels were dropped on 3 Dec).
+ * Each chapter starts with its H3, with no numbered label.
  *
  * Motion: each chapter rises 24 as it comes in; its text follows (title, body, bullets) and the UI card rises
  * after 200 ms (on its own on phones, as it enters). Inside the cards: the reasons step in, the four bars grow and

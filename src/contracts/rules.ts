@@ -6,6 +6,18 @@
 /** A full sale must keep at least this share of the screen price to count as "Sells in full" (the 95% line). */
 export const SELLS_IN_FULL_LINE = 95;
 
+/**
+ * The money a sale could reach in a token's pool: the pool's reserve, never more than the token's liquidity
+ * (CoinGecko's total for the token, the Liquidity on Check). The pool's reserve counts both of its tokens at the last
+ * price; a pool holding a token nobody buys can claim far more than anyone could get out of it. Null when neither is
+ * known. The engine's lines, the wallet, the token page's Pool size tile and Check all use this one rule.
+ */
+export function poolMoneyForSale(poolReserveUsd: number | null, liquidityUsd: number | null): number | null {
+  const ok = (v: number | null): v is number => v !== null && Number.isFinite(v) && v >= 0;
+  if (ok(poolReserveUsd) && ok(liquidityUsd)) return Math.min(poolReserveUsd, liquidityUsd);
+  return ok(poolReserveUsd) ? poolReserveUsd : ok(liquidityUsd) ? liquidityUsd : null;
+}
+
 /** Sums are compared with this tolerance: 1 micro-dollar absolute plus 1e-9 relative (float rounding only). */
 export function nearlyEqual(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-6 + 1e-9 * Math.max(Math.abs(a), Math.abs(b));
@@ -29,7 +41,7 @@ export const CROSS_CHECK_LINE_PCT = 10;
 /** Size of the cross-check probe sale, in USD at the CoinGecko price (or the whole bag when it is worth less). */
 export const CROSS_CHECK_PROBE_USD = 1;
 /**
- * Tiny bags (3 Dec): a bag worth less than this on screen is never flagged. Its whole sale IS the
+ * Tiny bags: a bag worth less than this on screen is never flagged. Its whole sale IS the
  * probe, so there is no separate small sale to compare with: the cross-check is `not_checked` (`not_applicable`) and
  * the gap simply counts in "Price slips as you sell".
  */

@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 /**
- * The Watch API (spec: 3 Dec 2026; docs/ARCHITECTURE.md, Watch). No accounts: creating a watch returns
+ * The Watch API (spec: docs/ARCHITECTURE.md, Watch). No accounts: creating a watch returns
  * a watchId, the only key to it. Errors use the ApiError contract.
  *
  *   GET    /api/watch/config         -> WatchConfig

@@ -29,7 +29,7 @@ export const ApiError = z.discriminatedUnion("code", [
     retryAfterSec: z.number().int().positive().nullable(),
     /**
      * CoinGecko only, when the cause is the server's key: none is set (`missing`) or CoinGecko turned it down
-     * (`rejected`). Asking again does not help until the key is fixed. Never the key itself. Since 6 Dec.
+     * (`rejected`). Asking again does not help until the key is fixed. Never the key itself.
      */
     keyStatus: z.enum(["missing", "rejected"]).optional(),
   }),
@@ -46,20 +46,19 @@ export const ApiError = z.discriminatedUnion("code", [
     retryAfterSec: z.number().int().positive().nullable(),
   }),
   /**
-   * The path is one of our API routes, but it does not answer this method (since 4 Dec). `allow` lists the methods it
+   * The path is one of our API routes, but it does not answer this method. `allow` lists the methods it
    * does answer, the same list as the response's Allow header.
    */
   z.object({ code: z.literal("method_not_allowed"), message: PlainText, allow: z.array(HttpMethod).min(1) }),
   z.object({ code: z.literal("internal"), message: PlainText, requestId: z.string().nullable() }),
   /**
    * The address asked for as a wallet is not one: `isMint` when it is a token mint (its account belongs to a token
-   * program and has a mint's size). The app sends the visitor to Check with that token instead. Since 6 Dec.
+   * program and has a mint's size). The app sends the visitor to Check with that token instead.
    */
   z.object({ code: z.literal("not_a_wallet"), message: PlainText, isMint: z.boolean() }),
   /**
    * The wallet holds more tokens than one report carries: `found` rows (priced tokens, lookalikes, dust and frozen
    * rows) against the report's `limit` (WALLET_HOLDINGS_MAX). Not an outage, and asking again gives the same answer.
-   * Since 6 Dec.
    */
   z.object({
     code: z.literal("too_many_accounts"),
@@ -99,7 +98,7 @@ export const Health = z.object({
   coingeckoPlan: z.enum(["pro", "demo", "none"]),
   /**
    * Whether that key is `missing`, `rejected` by CoinGecko (401 or 403) or `ok`, the same as the CoinGecko entry in
-   * `sources`. Left out while a key is set but no call has said yet. Never the key itself. Since 6 Dec.
+   * `sources`. Left out while a key is set but no call has said yet. Never the key itself.
    */
   coingeckoKey: CoinGeckoKeyStatus.optional(),
   sources: SourceHealthList,

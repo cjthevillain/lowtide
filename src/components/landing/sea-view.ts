@@ -11,7 +11,7 @@ import {
   type WalletReport,
 } from "@/contracts/client";
 import { listRows } from "@/components/app/data/report";
-import { usdWords } from "@/engine/words";
+import { usdWords } from "@/lib/format";
 import { wholePct } from "./pct";
 
 export type SeaTone = "up" | "warn" | "down" | "neutral";

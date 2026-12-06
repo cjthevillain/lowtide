@@ -19,8 +19,8 @@ import { unitsOf, usdOf } from "./amounts";
 import { errorReason, iso } from "./report";
 import { noRouteReasonOf, type Jupiter, type QuoteResult } from "./sources/jupiter";
 import { USDC_DECIMALS, USDC_MINT, newSnapshotId } from "./snapshot";
-import { formatComesBackPct } from "@/lib/format";
-import { pctWords, usdWords } from "./words";
+import { formatComesBackPct, usdWords } from "@/lib/format";
+import { pctWords } from "./words";
 
 export const CHECK_PRIORITY = 1e14;
 

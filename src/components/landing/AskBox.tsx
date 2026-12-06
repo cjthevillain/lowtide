@@ -1,5 +1,5 @@
 /**
- * The Sea glass ask box (the hero's; the landing has no second one since S10 was removed on 3 Dec): "Paste a Solana
+ * The Sea glass ask box (the hero's; the landing has no second one): "Paste a Solana
  * address…", the chips "Try the example" and "Paste",
  * and the round go button. Same rules as the landing's address form (AddressForm.tsx): checked in the browser
  * (base58, 32 bytes; an explorer link works too), then /w/<address>. Nothing is stored or sent until the wallet page

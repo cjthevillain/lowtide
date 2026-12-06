@@ -33,7 +33,7 @@ export const SourceHealth = z
     showingCachedFrom: IsoUtc.nullable(),
     /**
      * CoinGecko only: the server's key (CoinGeckoKeyStatus). Left out for the other sources, and while a key is set
-     * but no call has said yet. Not shown on screen yet. Since 6 Dec.
+     * but no call has said yet.
      */
     keyStatus: CoinGeckoKeyStatus.optional(),
   })
@@ -53,5 +53,3 @@ export const SourceHealthList = z
   .max(3)
   .refine((l) => new Set(l.map((h) => h.source)).size === l.length, "each source appears once");
 export type SourceHealthList = z.infer<typeof SourceHealthList>;
-
-export { STATUS_SEVERITY, worstSource } from "./source-health-rank";

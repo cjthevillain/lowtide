@@ -31,8 +31,7 @@ import { sharePayloadOf } from "./report";
 import { parseMint } from "./sources/rpc";
 import { replayFetch, requestKey, type Exchange } from "./transport";
 import { pctRealText, whatWeSee } from "@/components/app/data/insights";
-import { formatHours, pctRealWhole } from "@/lib/format";
-import { usdWords } from "./words";
+import { formatHours, pctRealWhole, usdWords } from "@/lib/format";
 
 const dir = newestEngineRecording();
 const { manifest, exchanges, expected } = loadEngineRecording(dir);

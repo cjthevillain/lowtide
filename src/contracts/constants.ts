@@ -17,3 +17,6 @@ export const WALLET_HOLDINGS_MAX = 500;
 
 /** Round-trip copy always carries this assumption. */
 export const ROUND_TRIP_ASSUMPTION_TEXT = "if the price stays the same" as const;
+
+/** The largest amount a round-trip check takes, in USD: GET /api/check?usd=…, a /check link and the amount step. */
+export const ROUND_TRIP_MAX_USD = 1_000_000;

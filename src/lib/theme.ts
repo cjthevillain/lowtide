@@ -1,5 +1,5 @@
 /**
- * Light and dark (4 Dec 2026). One pick per device, shared by the landing and the app:
+ * Light and dark. One pick per device, shared by the landing and the app:
  * localStorage["lowtide-theme"] is "light" or "dark"; with no key the theme is Auto and follows the device.
  *
  * Working out the theme: a share page (/s/…) is always dark (it matches the card that was shared); otherwise the stored

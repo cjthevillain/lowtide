@@ -1,7 +1,8 @@
 /**
  * The landing page ("/"), Sea glass: what is your wallet really worth?
  * S1 hero and peek card, S2 what we found, S3 how it works, S4 the app, S5 what it does, S6 a few more things,
- * S7 share, S8 nothing hidden, S9 questions, S11 footer (no S10: the final call was removed on 3 Dec).
+ * S7 share, S8 nothing hidden, S9 questions, S11 footer (there is no S10: S9 runs straight into the footer).
+ * S1 is SeaHero.tsx, S4 SeaApp.tsx, S5 SeaChapters.tsx; the other sections have a file each in sections/.
  * Styles: sea.css (linked by the route), scoped to the .sg root: light by default, dark when <html> has
  * data-theme="dark" (the visitor's pick, or the device on Auto; the nav's ThemeButton switches it). Without
  * JavaScript the device decides. Live numbers: live.tsx (one example-basket snapshot).
@@ -14,7 +15,13 @@ import { NoScriptStyle } from "./NoScript";
 import { SeaApp } from "./SeaApp";
 import { SeaChapters } from "./SeaChapters";
 import { SeaHero, SeaNav } from "./SeaHero";
-import { SeaFooter, SeaHidden, SeaHow, SeaMore, SeaQuestions, SeaResearch, SeaShare } from "./SeaSections";
+import { SeaFooter } from "./sections/Footer";
+import { SeaHidden } from "./sections/Hidden";
+import { SeaHow } from "./sections/How";
+import { SeaMore } from "./sections/More";
+import { SeaQuestions } from "./sections/Questions";
+import { SeaResearch } from "./sections/Research";
+import { SeaShare } from "./sections/Share";
 import { useMotionSwitch, useReveals } from "./sea-motion";
 
 export function Landing() {

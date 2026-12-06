@@ -12,6 +12,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   COINGECKO_API_URL,
+  ROUND_TRIP_MAX_USD,
   isSolanaAddress,
   type MarketLists,
   type RoundTripCheck,
@@ -27,18 +28,11 @@ import { useSession } from "@/components/app/data/session";
 import { clearMintRedirect, mintRedirectedTo } from "@/components/app/data/mint-redirect";
 import { load, peek, useResource } from "@/components/app/data/store";
 import { useWalletResource } from "@/components/app/data/wallet";
-import {
-  AmountStep,
-  MAX_USD,
-  RoundTripResult,
-  TokenCard,
-  TokenInfoCard,
-  TokenInfoSkeleton,
-  TokenPickerSheet,
-  choiceFromInfo,
-  tokenChoices,
-  type TokenChoice,
-} from "@/components/app/check/CheckParts";
+import { AmountStep } from "@/components/app/check/AmountStep";
+import { RoundTripResult } from "@/components/app/check/RoundTripResult";
+import { choiceFromInfo, tokenChoices, type TokenChoice } from "@/components/app/check/token-choice";
+import { TokenInfoCard, TokenInfoSkeleton } from "@/components/app/check/TokenInfoCard";
+import { TokenCard, TokenPickerSheet } from "@/components/app/check/TokenPicker";
 import { CheckStart, type StartProps } from "@/components/app/check/CheckStart";
 import { rememberCheck } from "@/components/app/check/recent";
 import { LoadErrorState } from "@/components/app/report/States";
@@ -55,7 +49,8 @@ export const Route = createFileRoute("/_app/check")({
     const usd = Number(s.usd);
     return {
       mint,
-      usd: mint && isSolanaAddress(mint) && usd > 0 && usd <= MAX_USD ? Math.round(usd * 100) / 100 : undefined,
+      usd:
+        mint && isSolanaAddress(mint) && usd > 0 && usd <= ROUND_TRIP_MAX_USD ? Math.round(usd * 100) / 100 : undefined,
     };
   },
   head: () => ({ meta: [{ title: "Check before you buy · Lowtide" }] }),

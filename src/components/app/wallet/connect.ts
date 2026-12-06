@@ -5,13 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { setConnected } from "../data/session";
-
-export type ConnectOptions = {
-  /** Called with the base58 address once a wallet connects. */
-  onConnected?: (address: string) => void;
-  /** "Paste an address instead". */
-  onPasteInstead?: () => void;
-};
+import type { ConnectOptions } from "./connect-options";
 
 type Host = typeof import("./host");
 

@@ -3,7 +3,7 @@
  * stored history, so it starts with the first check and never invents earlier ones. The live example basket gets a
  * point per check like any wallet; only a recorded example says it has a single check.
  *
- * Since 4 Dec it is the History view of "Where the gap comes from" (GapCard), whose head already names it and whose switch
+ * It is the History view of "Where the gap comes from" (GapCard), whose head already names it and whose switch
  * counts the checks, so inside the card the body is the values and the drawing only (no title block, no divider):
  * from 1280 px the latest values with one check and the line chart with two or more; from 1024 to 1279 px one check's
  * values in a row, or with two or more the latest values, their change and a spark of the last 20 checks; on phones the

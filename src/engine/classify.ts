@@ -53,18 +53,6 @@ export function idlePool(p: { reserveUsd: number | null; volume24hUsd: number | 
   );
 }
 
-/**
- * The money a sale could reach in the token's biggest pool: the pool's reserve, never more than the token's liquidity
- * (CoinGecko's total for the token, the Liquidity on Check). The pool's reserve counts both of its tokens at the last
- * price; a pool holding a token nobody buys can claim far more than anyone could get out of it. Null when neither is
- * known.
- */
-export function poolMoneyForSale(poolReserveUsd: number | null, liquidityUsd: number | null): number | null {
-  const ok = (v: number | null): v is number => v !== null && Number.isFinite(v) && v >= 0;
-  if (ok(poolReserveUsd) && ok(liquidityUsd)) return Math.min(poolReserveUsd, liquidityUsd);
-  return ok(poolReserveUsd) ? poolReserveUsd : ok(liquidityUsd) ? liquidityUsd : null;
-}
-
 /** Under the dust line a row is not quoted (Not checked). */
 export const isDust = (onScreenUsd: number) => onScreenUsd < DUST_LINE_USD;
 

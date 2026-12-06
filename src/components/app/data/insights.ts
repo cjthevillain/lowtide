@@ -11,6 +11,7 @@ import {
   NOT_TRADABLE_WORDS,
   STATUS_LABEL,
   idlePoolWords,
+  poolMoneyForSale,
   type Holding,
   type StatusPill,
   type WalletReport,
@@ -196,15 +197,9 @@ export function poolFigure(v: number): string {
   return v >= 0.01 && v < 1000 ? formatUsd(v) : formatUsdCompact(v);
 }
 
-/**
- * What a sale could reach in the row's biggest pool: the pool's reserve, never more than the token's liquidity (what
- * Check shows). A pool's reserve counts both of its tokens at the last price, so the pool of a token nobody buys can
- * claim far more than a sale could get. Null when neither is known.
- */
+/** What a sale could reach in the row's biggest pool (poolMoneyForSale: never more than the token's liquidity). */
 export function poolForSale(h: Holding): number | null {
-  const reserve = h.biggestPoolReserveUsd?.value ?? null;
-  const liquidity = h.liquidityUsd?.value ?? null;
-  return reserve !== null && liquidity !== null ? Math.min(reserve, liquidity) : (reserve ?? liquidity);
+  return poolMoneyForSale(h.biggestPoolReserveUsd?.value ?? null, h.liquidityUsd?.value ?? null);
 }
 
 /**

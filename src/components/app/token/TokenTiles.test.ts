@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { CREATOR_FLAG_PCT, NEW_POOL_HOURS, TOP10_FLAG_PCT, type Tile } from "@/contracts/client";
-import { tileFlag } from "./TokenView";
+import { tileFlag } from "./TokenTiles";
 
 const AT = "2026-12-04T04:21:00.000Z";
 const tile = (id: Tile["id"], value: number | null, unit: Tile["unit"]): Tile => ({

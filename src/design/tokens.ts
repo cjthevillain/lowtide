@@ -28,7 +28,7 @@ export const colors = {
 export type ColorToken = keyof typeof colors;
 
 /**
- * The light theme (4 Dec 2026): the same names with light values, block b in styles.css. On light, `on-light`
+ * The light theme: the same names with light values, block b in styles.css. On light, `on-light`
  * keeps its name and means "text on a filled button" (white on the ink fill). Worst-case contrast is on surface-3.
  */
 export const lightColors: Record<ColorToken, string> = {

@@ -5,12 +5,11 @@
  */
 import { Suspense, lazy, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { shortAddress } from "@/lib/format";
-import { useSession } from "./data/session";
 import { useMountedOnce } from "./ui/lazy";
 import { WalletAvatar, buttonClass } from "./ui/primitives";
+import { MODE_WORD, useWalletMode } from "./wallet-mode";
 
 const loadMenu = () => import("./WalletMenuSheet");
 const WalletMenuSheet = lazy(loadMenu);
@@ -25,15 +24,6 @@ function WalletMenu({ address, open, onClose }: { address: string; open: boolean
     </Suspense>
   );
 }
-
-/** "Read-only", "Connected" or "Example basket" for an address in view. */
-export function useWalletMode(address: string): "example" | "connected" | "read-only" {
-  const connected = useSession((s) => s.connected?.address ?? null);
-  if (address === EXAMPLE_ADDRESS) return "example";
-  return connected === address ? "connected" : "read-only";
-}
-
-export const MODE_WORD = { example: "Example basket", connected: "Connected", "read-only": "Read-only" } as const;
 
 /** Phone header chip: avatar, short address, chevron. */
 export function WalletChipButton({ address }: { address: string }) {

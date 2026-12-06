@@ -134,6 +134,19 @@ export function formatUsdWhole(n: number): string {
   return minus(usd0.format(n));
 }
 
+const usdSig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 2 });
+
+/**
+ * A dollar amount inside a sentence: "$24,816", "$12.50", "$0.0000008". The engine's "What we see" lines, the Watch
+ * alerts and the landing's example alert all write amounts this way.
+ */
+export function usdWords(v: number): string {
+  if (!Number.isFinite(v)) return "an unknown amount";
+  const a = Math.abs(v);
+  const s = a >= 1000 ? usd0.format(a) : a >= 1 ? usd2.format(a) : a === 0 ? "$0" : usdSig.format(a);
+  return v < 0 ? `${MINUS}${s}` : s;
+}
+
 /** The hero value split for the dimmed decimals: { whole: "$8,605", decimals: ".58" }. */
 export function splitUsd(n: number): { whole: string; decimals: string } {
   const s = formatUsd(n);
