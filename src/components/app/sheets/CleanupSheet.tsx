@@ -23,14 +23,24 @@ export function splitAccounts(accounts: CleanupAccount[]) {
   return { closable, held, closableLamports: sum(closable), heldLamports: sum(held) };
 }
 
-/** "2 accounts × 0.00203928 SOL, 1 account × 0.00148844 SOL": the rents as measured, biggest first. */
-export function rentGroups(accounts: CleanupAccount[]): string {
-  const groups = new Map<string, number>();
-  for (const a of accounts) groups.set(a.lamports, (groups.get(a.lamports) ?? 0) + 1);
-  return [...groups.entries()]
-    .sort((a, b) => (BigInt(b[0]) > BigInt(a[0]) ? 1 : BigInt(b[0]) < BigInt(a[0]) ? -1 : 0))
-    .map(([lamports, n]) => `${n} ${n === 1 ? "account" : "accounts"} × ${formatSol(lamports)}`)
-    .join(", ");
+/** SOL to two significant figures, never in exponent form: 0.00203928 is "0.0020", 0.00148844 is "0.0015". */
+export function solTwoFigures(lamports: string): string {
+  const sol = Number(BigInt(lamports)) / 1e9;
+  if (sol === 0) return "0";
+  const rounded = Number(sol.toPrecision(2));
+  return rounded.toFixed(Math.max(0, 1 - Math.floor(Math.log10(rounded))));
+}
+
+/**
+ * One line for the rents, however many accounts: "Each holds 0.0015 to 0.0022 SOL.", or "Each holds 0.0020 SOL." when
+ * they all read the same at two significant figures. The rows below keep each exact amount.
+ */
+export function rentRange(accounts: CleanupAccount[]): string {
+  const lamports = accounts.map((a) => BigInt(a.lamports));
+  const min = lamports.reduce((m, x) => (x < m ? x : m)).toString();
+  const max = lamports.reduce((m, x) => (x > m ? x : m)).toString();
+  const [lo, hi] = [solTwoFigures(min), solTwoFigures(max)];
+  return lo === hi ? `Each holds ${lo} SOL.` : `Each holds ${lo} to ${hi} SOL.`;
 }
 
 const accountsWord = (n: number) => `${n} empty ${n === 1 ? "account" : "accounts"}`;
@@ -48,7 +58,7 @@ export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClos
       : split
         ? (BigInt(cleanup.reclaimableLamports) - BigInt(split.heldLamports)).toString()
         : cleanup.reclaimableLamports;
-  const rent = split && split.closable.length ? rentGroups(split.closable) : null;
+  const rent = split && split.closable.length ? rentRange(split.closable) : null;
   return (
     <Sheet open={open} onClose={onClose} title="Clean up" sub="A small extra, not a payout." testId="cleanup-sheet">
       <div className="flex flex-col gap-1 rounded-card bg-surface-1 p-4" data-testid="light-cleanup">
@@ -80,7 +90,7 @@ export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClos
   );
 }
 
-/** Every empty account with its own rent, biggest first, folded away until asked for. The rents grouped come first. */
+/** Every empty account with its own rent, biggest first, folded away until asked for. The rents' range comes first. */
 function AccountList({ accounts, total, rent }: { accounts: CleanupAccount[]; total: number; rent: string | null }) {
   const shown = accounts.slice(0, LIST_MAX);
   const more = total - shown.length;

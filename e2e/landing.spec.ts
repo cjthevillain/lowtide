@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import { EXAMPLE_ADDRESS } from "../src/contracts/constants";
-import { EMPTY, INVALID } from "../src/components/landing/AddressForm";
+import { EMPTY, INVALID } from "../src/components/landing/address";
 import { S4_TABS } from "../src/components/landing/landing-flags";
 import { NO_SCRIPT_LINE } from "../src/components/landing/NoScript";
 // @ts-expect-error plain .mjs helper without types

@@ -92,10 +92,11 @@ const unsettled = (page: Page) =>
     // Without JavaScript (the still line is drawn) the live slots' placeholders are hidden on purpose under it.
     const still = document.querySelector(".sg-nojs") ? ".sg-live > :not(noscript)" : null;
     for (const el of document.querySelectorAll(".sg *")) {
-      // Decor, screen-reader text, closed answers and SVG parts (the logo's water clip) are not reading content.
+      // Decor, screen-reader text, closed answers and SVG parts (the logo's water clip) are not reading content; the
+      // notch comes and goes with the scroll by design (notch.spec.ts covers it).
       if (
         !(el instanceof HTMLElement) ||
-        el.closest('[aria-hidden="true"], [hidden], .sg-sr, .sg-qa:not(.is-open) .sg-qa-a')
+        el.closest('[aria-hidden="true"], [hidden], .sg-sr, .sg-qa:not(.is-open) .sg-qa-a, .nt')
       )
         continue;
       if (still && el.closest(still)) continue;
@@ -107,7 +108,10 @@ const unsettled = (page: Page) =>
       if (Number(cs.opacity) < 0.99 || cs.visibility === "hidden" || moved || cs.clipPath !== "none")
         faint.push(`${el.tagName.toLowerCase()}.${el.className}`);
     }
-    const moving = document.getAnimations().map((a) => (a as CSSAnimation).animationName ?? "transition");
+    const moving = document
+      .getAnimations()
+      .filter((a) => !((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest(".nt"))
+      .map((a) => (a as CSSAnimation).animationName ?? "transition");
     return { faint: faint.slice(0, 10), moving };
   });
 

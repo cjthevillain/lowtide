@@ -14,7 +14,7 @@ const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const
 
 type Width = {
   width: number;
-  /** The mock-up's section heights, S1 to S9 (S4 with its tab row). */
+  /** The mock-up's section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed). */
   heights: number[];
   /** Height of the mock-up's S4 tab row, left out while the tabs are switched off (S4_TABS in landing-flags.ts). */
   tabRow: number;
@@ -29,7 +29,7 @@ type Width = {
 const WIDTHS: Width[] = [
   {
     width: 1440,
-    heights: [980, 1016, 894, 1176, 2208, 848, 680, 845, 706],
+    heights: [980, 1016, 894, 1176, 2208, 848, 680, 845, 886],
     tabRow: 98,
     faq: [32, 14, "1.8px"],
     shareCard: "rgba(16, 17, 20, 0.12) 0px 24px 56px 0px",
@@ -37,7 +37,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 768,
-    heights: [1220, 908, 958, 828, 1674, 633, 528, 858, 622],
+    heights: [1220, 908, 958, 828, 1674, 633, 528, 858, 762],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
@@ -45,7 +45,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 390,
-    heights: [1000, 1034, 1280, 848, 2152, 719, 576, 926, 614],
+    heights: [1000, 1034, 1280, 848, 2152, 719, 576, 926, 754],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

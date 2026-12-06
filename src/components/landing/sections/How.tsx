@@ -120,14 +120,15 @@ export function SeaHow() {
         <div className="sg-head sg-head-c" data-reveal="group">
           <Kicker ri={0}>How it works</Kicker>
           <h2 id="sg-how-title" className="sg-h2" data-ri="1">
-            Three steps. Nothing to sign.
+            Ask the market, not the price tag.
           </h2>
           <p className="sg-lead" data-ri="2">
             <span className="sg-only-d">
-              No account and no app to install. Paste any Solana address, or connect a wallet to look at your own.
+              Three steps. No account, nothing to sign. Paste any Solana address, or connect a wallet to look at your
+              own.
             </span>
             <span className="sg-only-m">
-              No account and no app to install. Paste any Solana address, or connect a wallet.
+              Three steps. No account, nothing to sign. Paste any address or connect a wallet.
             </span>
           </p>
         </div>
@@ -144,7 +145,7 @@ export function SeaHow() {
             tint="2"
             art={<StepRows report={report} />}
             title="We ask for real sell quotes"
-            body="Jupiter quotes your whole bag of each token. CoinGecko gives the screen price."
+            body="Jupiter quotes selling all of each token. CoinGecko gives the screen price."
           />
           <Step
             n="03"

@@ -8,7 +8,15 @@ import { useNavigate } from "@tanstack/react-router";
 
 const loadConnect = () => import("@/components/app/wallet/connect");
 
-export function NavConnect({ className = "lt-btn", srClass = "lt-sr" }: { className?: string; srClass?: string }) {
+export function NavConnect({
+  className = "sg-btn sg-btn-ink",
+  srClass = "sg-sr",
+  testId = "nav-connect",
+}: {
+  className?: string;
+  srClass?: string;
+  testId?: string;
+}) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -35,7 +43,7 @@ export function NavConnect({ className = "lt-btn", srClass = "lt-sr" }: { classN
         onClick={() => void open()}
         onPointerEnter={() => void loadConnect()}
         onFocus={() => void loadConnect()}
-        data-testid="nav-connect"
+        data-testid={testId}
       >
         {failed ? "Try again" : "Connect wallet"}
       </button>

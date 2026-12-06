@@ -9,6 +9,7 @@ import { COINGECKO_API_URL } from "@/contracts/client";
 import { CREDIT_TEXT } from "@/components/Attribution";
 import { LiveExampleProvider } from "@/components/landing/live";
 import { NoScriptStyle } from "@/components/landing/NoScript";
+import { Notch } from "@/components/landing/notch/Notch";
 import { SeaNav } from "@/components/landing/SeaHero";
 import { SeaFooter } from "@/components/landing/sections/Footer";
 import { useMotionSwitch, useReveals } from "@/components/landing/sea-motion";
@@ -53,6 +54,7 @@ export function HowPage() {
           Skip to content
         </a>
         <SeaNav page="how" />
+        <Notch page="how" />
         <main id="main">
           <header className="hw-hero">
             <h1 className="hw-h1">How we calculate</h1>

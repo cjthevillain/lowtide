@@ -1,0 +1,86 @@
+/*
+ * The share page ("/s/72", SharePage.tsx), on top of sea.css: the landing's dark look, always. The hero holds the shared
+ * gauge, the sentence, the lead and the light pill; "See your wallet at low tide." follows with the landing's ask box.
+ * The aurora is the hero's (its blobs and sizes come from sea.css at every width), faded out at the hero's foot so it
+ * never ends on an edge.
+ */
+
+.sp-hero {
+  position: relative;
+  overflow: clip;
+  padding: 152px 0 96px;
+}
+.sp-hero .sg-aurora-hero {
+  height: 100%;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.sp-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: min(640px, calc(100% - 2 * var(--gut)));
+  margin-inline: auto;
+  text-align: center;
+}
+/* The gauge at 176, set as the wide share card's (number 60/66 at 52 from the top, "% real" under it). */
+.sp-gauge {
+  position: relative;
+  display: flex;
+  margin-bottom: 4px;
+}
+.sp-gauge .sg-gauge-n {
+  inset: 52px 0 auto;
+  display: block;
+  text-align: center;
+  font-size: 60px;
+  line-height: 66px;
+  letter-spacing: -0.04em;
+}
+/* "≈100" a size smaller, so it stays inside the arc. */
+.sp-gauge[data-long] .sg-gauge-n {
+  font-size: 48px;
+}
+.sp-gauge small {
+  position: absolute;
+  top: 118px;
+  left: 0;
+  right: 0;
+  font-size: 16px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--t2);
+}
+.sp-title {
+  text-wrap: balance;
+}
+.sp-lead {
+  max-width: 560px;
+  text-wrap: pretty;
+}
+.sp-in .sg-btn {
+  margin-top: 4px;
+}
+.sp-check {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: min(640px, calc(100% - 2 * var(--gut)));
+  margin-inline: auto;
+  padding: 24px 0 120px;
+  text-align: center;
+}
+.sp-check .sg-h2 {
+  text-wrap: balance;
+}
+
+@media (max-width: 767.98px) {
+  .sp-hero {
+    padding: 112px 0 64px;
+  }
+  .sp-check {
+    padding: 16px 0 88px;
+  }
+}

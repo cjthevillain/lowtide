@@ -35,9 +35,10 @@ function TideNow() {
  * One big "lowtide" cut by a waterline. Above the line it is text, read once; the copy below it, in the water, is decor
  * drawn by CSS (its letters at 22% are not text to read, so no contrast check counts them). Both copies rise into their
  * clips together as the footer comes in (data-reveal="word", sea-motion.ts and sea.css).
- * `page`: on How we calculate the section links lead back to the landing's sections.
+ * `page`: elsewhere than the landing the section links lead back to the landing's sections. The share page shows no
+ * "Low tide now" line: it loads no example basket.
  */
-export function SeaFooter({ page = "landing" }: { page?: "landing" | "how" }) {
+export function SeaFooter({ page = "landing" }: { page?: "landing" | "how" | "share" }) {
   const home = page === "landing" ? "" : "/";
   return (
     <footer className="sg-foot" data-testid="s11" data-reveal="word">
@@ -69,7 +70,7 @@ export function SeaFooter({ page = "landing" }: { page?: "landing" | "how" }) {
             </li>
           </ul>
         </nav>
-        <TideNow />
+        {page === "share" ? null : <TideNow />}
       </div>
       <div className="sg-wl-clip" data-testid="wl-clip">
         <p className="sg-wl-word sg-wl-ink">lowtide</p>

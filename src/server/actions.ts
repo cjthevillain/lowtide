@@ -160,7 +160,7 @@ export function neutralAction(origin: string): ActionGetResponse {
     type: "action",
     icon: `${origin}${SITE_ICON}`,
     title: "What’s your wallet really worth?",
-    description: `See what your Solana wallet would really pay out if sold now: ${HOW} ${CREDIT}`,
+    description: `A price isn’t a payout. See what your Solana wallet would really pay out if sold now: ${HOW} ${CREDIT}`,
     label: "Check my wallet",
     links: { actions: [checkMine(origin), checkAny(origin)] },
   });

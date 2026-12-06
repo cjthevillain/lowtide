@@ -149,7 +149,7 @@ test.describe("start", () => {
 
   test("the example link and the protect sheet", async ({ page }) => {
     await page.goto("/w");
-    await expect(page.getByText("Read-only, no sign-up.")).toBeVisible();
+    await expect(page.getByText("Read-only, nothing to sign.")).toBeVisible();
     // The sample figure is dated research, labelled as such (not live data).
     await expect(page.getByTestId("research-stat")).toContainText("Research, 2 Dec 2026 · 40 real wallets");
     await expect(page.getByTestId("research-stat")).toContainText("the middle wallet was 26.5% real");
@@ -826,7 +826,8 @@ test.describe("wallet report", () => {
     await expect(card.getByTestId("rent-groups")).toHaveCount(0);
     const list = sheet.getByTestId("cleanup-accounts");
     await list.locator("summary").click();
-    await expect(list.getByTestId("rent-groups")).toHaveText("2 accounts × 0.00203928 SOL");
+    // One line for the rents (the two closable accounts hold the same); the rows keep their exact amounts.
+    await expect(list.getByTestId("rent-groups")).toHaveText("Each holds 0.0020 SOL.");
     expect(await list.evaluate((d) => d.querySelector("summary + *")?.getAttribute("data-testid"))).toBe("rent-groups");
     await expect(list.getByTestId("cleanup-account")).toHaveCount(3);
     await expect(list.getByTestId("cleanup-account").first()).toContainText("0.0021576 SOL");
@@ -843,6 +844,42 @@ test.describe("wallet report", () => {
     // A plain card: no accent border.
     expect(await card.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
     await expectNoSeriousA11y(page);
+  });
+
+  test("the empty accounts' rent line is one line: a range when the rents differ (test data)", async ({ page }) => {
+    const r = walletReport();
+    // Many closable accounts with different rents: still one line, the smallest and the largest.
+    const c = r.cleanup!;
+    if (!("accounts" in c) || !c.accounts) throw new Error("the test wallet lists its empty accounts");
+    const base = c.accounts[1]!;
+    const safe = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      ...base,
+      account: `${base.account.slice(0, -2)}${safe[i % 24]}${safe[Math.floor(i / 24)]}`,
+      lamports: String(1_461_600 + i * 20_000),
+    }));
+    r.cleanup = {
+      ...c,
+      emptyAccounts: many.length,
+      accounts: many,
+      reclaimableLamports: many.reduce((s, a) => s + BigInt(a.lamports), 0n).toString(),
+    };
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    await page.getByTestId("cleanup-card").click();
+    const list = page.getByRole("dialog", { name: "Clean up" }).getByTestId("cleanup-accounts");
+    await list.locator("summary").click();
+    const line = list.getByTestId("rent-groups");
+    await expect(line).toHaveText("Each holds 0.0015 to 0.0020 SOL.");
+    const lines = await line.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const inner = el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      return Math.round(inner / parseFloat(cs.lineHeight));
+    });
+    expect(lines).toBe(1);
+    // The rows keep their exact amounts.
+    await expect(list.getByTestId("cleanup-account").first()).toContainText("0.0014616 SOL");
+    await expect(list.getByTestId("cleanup-account").last()).toContainText("0.0020416 SOL");
   });
 
   test("phone: the wallet menu says the wallet is read-only", async ({ page }, info) => {

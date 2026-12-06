@@ -1,62 +1,13 @@
 /**
  * Installing the app (it is a PWA: no store).
- *  - Android and desktop Chrome or Edge: an "Install the app" button appears once the browser says the app can be
- *    installed (beforeinstallprompt). Other browsers keep their own menu entry.
+ *  - Android and desktop Chrome or Edge: the browser's own install prompt and menu entry.
  *  - iPhone and iPad: there is no install prompt, so a small, dismissible hint explains Share, then Add to Home
  *    Screen. It waits until the visitor scrolls past the hero, then stays, and never shows inside the installed app.
  *    A phone held sideways has too little height for it over the page: there it shows only while the footer is in
  *    view, and goes again when the footer leaves, so it never covers the hero. At most 420 wide, centred (CSS).
  */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-
-type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-
-let deferred: InstallPrompt | null = null;
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((l) => l());
-
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferred = e as InstallPrompt;
-    notify();
-  });
-  window.addEventListener("appinstalled", () => {
-    deferred = null;
-    notify();
-  });
-}
-
-function useInstallPrompt(): InstallPrompt | null {
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => deferred,
-    () => null,
-  );
-}
-
-export function InstallButton() {
-  const prompt = useInstallPrompt();
-  if (!prompt) return null;
-  return (
-    <button
-      type="button"
-      className="lt-textbtn"
-      onClick={async () => {
-        await prompt.prompt();
-        await prompt.userChoice.catch(() => undefined);
-        deferred = null;
-        notify();
-      }}
-    >
-      Install the app
-    </button>
-  );
-}
 
 const DISMISSED = "lowtide:ios-install-hint";
 const PHONE_LANDSCAPE = "(orientation: landscape) and (max-height: 500px)";

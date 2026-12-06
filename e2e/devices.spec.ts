@@ -54,7 +54,7 @@ const PAGES: [string, string, (page: Page) => Promise<unknown>, string][] = [
   ["check", "/check", (p) => mockMarketLists(p, marketLists()), "[data-testid=market-row]"],
   ["watch", "/watch", (p) => mockWatchApi(p, { config: watchConfig("not_configured") }), "[data-testid=watch-pick]"],
   ["how we calculate", "/how", async () => {}, "[data-testid=attribution]"],
-  ["share page", "/s/72", async () => {}, "#lt-share-title"],
+  ["share page", "/s/72", async () => {}, "#sp-title"],
 ];
 
 /** Scrolls to the end as a visitor would (so the landing's reveals and the Home Screen hint run), then measures. */

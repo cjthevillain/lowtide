@@ -330,9 +330,9 @@ export function SeaApp() {
         </h2>
         <p className="sg-lead" data-ri="2">
           <span className="sg-only-d">
-            One number you can trust, and the reason behind every token. In your browser, on desktop and phone.
+            What it would pay out if sold now, and the reason behind every token. In your browser, on desktop and phone.
           </span>
-          <span className="sg-only-m">One number you can trust, and the reason behind every token.</span>
+          <span className="sg-only-m">What it would pay out if sold now, and the reason behind every token.</span>
         </p>
       </div>
       {S4_TABS ? (

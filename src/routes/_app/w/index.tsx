@@ -25,8 +25,10 @@ function StartPage() {
         <Logo height={28} />
       </div>
       <header className="flex flex-col gap-2 px-2 pb-8 pt-12 lg:pt-0">
-        <h1 className="text-title text-fg-1">What is your wallet really worth?</h1>
-        <p className="text-body text-fg-2">Paste any Solana address. Read-only, no sign-up.</p>
+        <h1 className="text-title text-fg-1">What’s your wallet really worth?</h1>
+        <p className="text-body text-fg-2">
+          Paste any Solana address to see what it would really sell for. Read-only, nothing to sign.
+        </p>
       </header>
 
       <div className="flex flex-col gap-3">

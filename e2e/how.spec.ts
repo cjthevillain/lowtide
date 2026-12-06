@@ -429,10 +429,10 @@ test.describe("How we calculate", () => {
           Math.round(m.x),
         );
         await expect(toc, `${at}: no fade`).not.toHaveAttribute("data-overflow");
-        // Once scrolled, the row sticks at the top (until a floating nav ships), and a section lands clear of it.
+        // Once scrolled, the row sticks under the notch (76 from the top), and a section lands clear of it.
         await toc.locator('a[href="#sources"]').click();
         const bar = (await toc.boundingBox())!;
-        expect(Math.round(bar.y), `${at}: the row at the top`).toBe(0);
+        expect(Math.round(bar.y), `${at}: the row under the notch`).toBe(76);
         const top = await page.locator("#sources").evaluate((e) => e.getBoundingClientRect().top);
         expect(top, `${at}: clear of the row`).toBeGreaterThanOrEqual(bar.y + bar.height);
       }

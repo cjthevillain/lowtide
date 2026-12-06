@@ -7,14 +7,16 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import seaCss from "@/components/landing/sea.css?url";
+import notchCss from "@/components/landing/notch/notch.css?url";
 import { Landing } from "@/components/landing/Landing";
 import { MOTION_HEAD_SCRIPT } from "@/components/landing/sea-motion";
 import { siteOrigin } from "@/components/landing/site-origin";
 
-const TITLE = "Lowtide: what is your wallet really worth?";
+const TITLE = "Lowtide: what’s your wallet really worth?";
 const DESCRIPTION =
-  "Paste any Solana address and see what your tokens would really pay out if sold now: the CoinGecko price next to live Jupiter sell quotes, in plain English.";
-const CARD_ALT = "Lowtide. The tide goes out. See what's really there.";
+  "A price isn’t a payout. See what each token in a Solana wallet would really sell for now: CoinGecko prices against live Jupiter sell quotes.";
+const CARD_ALT =
+  "Lowtide. What’s your wallet really worth? A price isn’t a payout. See what each token would really sell for.";
 
 export const Route = createFileRoute("/")({
   loader: () => ({ origin: siteOrigin() }),
@@ -43,6 +45,7 @@ export const Route = createFileRoute("/")({
       links: [
         { rel: "canonical", href: `${origin}/` },
         { rel: "stylesheet", href: seaCss },
+        { rel: "stylesheet", href: notchCss },
       ],
       scripts: [{ children: MOTION_HEAD_SCRIPT }],
     };

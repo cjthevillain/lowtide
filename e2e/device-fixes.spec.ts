@@ -5,7 +5,7 @@
  *  - Tap targets reach 44 px for a finger without changing the look: the segmented controls (Appearance, sell sizes),
  *    the Check list tabs, the landing's hero chip and address field, and the share page's logo and footer links.
  *  - The share page's footer "Questions" goes to the landing's questions.
- *  - The share sheet's square card: "Check yours" stays one line, and the sentence never leaves "is" alone on a line.
+ *  - The share sheet's square card: the posted card (no button), and the sentence never leaves "is" alone on a line.
  * TEST DATA: app-data.ts and the landing fixture; every /api answer mocked.
  */
 import type { Locator, Page } from "@playwright/test";
@@ -127,7 +127,7 @@ test.describe("device QA fixes", () => {
     await expect(field).toBeFocused();
   });
 
-  test("share sheet, square card: “Check yours” stays on one line and the sentence leaves no word alone on a line", async ({
+  test("share sheet, square card: the posted card, with no button, and the sentence leaves no word alone on a line", async ({
     page,
   }) => {
     await mockWallet(page, "example-basket", exampleReport());
@@ -140,23 +140,15 @@ test.describe("device QA fixes", () => {
       .click();
     const card = page.getByRole("dialog").getByTestId("share-card");
     await expect(card).toHaveAttribute("data-shape", "square");
-    const m = await card.evaluate((c) => {
-      // The line boxes of a text node (the CTA's arrow icon is left out).
-      const lines = (n: Node) => {
-        const r = document.createRange();
-        r.selectNodeContents(n);
-        return [...r.getClientRects()].filter((x) => x.width > 1);
-      };
-      const cta = [...c.querySelectorAll("span")].find((s) => s.textContent?.trim() === "Check yours")!;
-      const ctaText = [...cta.childNodes].find((n) => n.nodeType === 3)!;
-      const lead = [...c.querySelector("p")!.childNodes].find((n) => n.nodeType === 3)!;
-      return {
-        ctaTops: new Set(lines(ctaText).map((x) => Math.round(x.top))).size,
-        leadLines: lines(lead).map((x) => x.width),
-      };
+    await expect(card).not.toContainText("Check yours");
+    await expect(card.getByTestId("share-card-credit")).toHaveText("Powered by CoinGecko API");
+    const lines = await card.getByText(/ is \d+% real\.$/).evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return [...r.getClientRects()].filter((x) => x.width > 1).map((x) => x.width);
     });
-    expect(m.ctaTops, "“Check yours” is one line").toBe(1);
-    expect(Math.min(...m.leadLines), "no line is one short word").toBeGreaterThan(Math.max(...m.leadLines) * 0.4);
+    expect(lines.length, "the sentence takes two or three lines").toBeGreaterThan(1);
+    expect(Math.min(...lines), "no line is one short word").toBeGreaterThan(Math.max(...lines) * 0.4);
   });
 
   test("share page: the logo and the footer links reach 44 for a finger; Questions opens the landing’s questions", async ({

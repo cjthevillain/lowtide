@@ -8,6 +8,10 @@ import { ArrowIcon, Kicker } from "../SeaParts";
 const FAQ: [string, string][] = [
   ["Is this advice?", "No. We show what the market would pay right now. What you do with that is up to you."],
   [
+    "Where do the numbers come from?",
+    "Prices and pool data come from the CoinGecko API. Sell quotes come from Jupiter, for your whole amount of each token. Balances come from Solana. Every figure shows its source and the time it was quoted.",
+  ],
+  [
     "How accurate is it?",
     "Each value is a live sell quote with its time shown. Crypto moves every second, so treat it as a close estimate.",
   ],
@@ -16,6 +20,10 @@ const FAQ: [string, string][] = [
     "Wallet apps multiply your tokens by the last price. We ask what you would get if you sold your whole amount, which is often less.",
   ],
   ["What does “0% · Dead” mean?", "No sell route came back and no pool is worth trading."],
+  [
+    "Can Lowtide sell or move anything?",
+    "No. It reads public balances and asks for quotes, and never asks you to sign. Sell on Jupiter opens Jupiter’s own site, where any sale happens.",
+  ],
   [
     "Do you keep my address?",
     "A checked wallet’s report stays in memory for up to 10 minutes, then it’s gone. Watch keeps only the wallets you choose to watch.",

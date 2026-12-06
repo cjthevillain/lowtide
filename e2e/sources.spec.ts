@@ -570,6 +570,9 @@ test.describe("layout and access", () => {
       credit: (await foot.getByTestId("attribution").boundingBox())!,
       how: (await foot.getByRole("link", { name: "How we calculate" }).boundingBox())!,
     });
+    // Measured once the sheet has finished sliding up, or the two boxes come from different frames.
+    const settled = () => panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await settled();
     await panel.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     let { credit, how } = await parts();
     expect(Math.round(credit.height), "the credit is one line").toBe(16);
@@ -578,6 +581,7 @@ test.describe("layout and access", () => {
 
     await page.setViewportSize({ width: 320, height: 568 });
     await openFromLink(page);
+    await settled();
     const sizes = await panel.evaluate((el) => ({
       scroll: el.scrollHeight,
       client: el.clientHeight,

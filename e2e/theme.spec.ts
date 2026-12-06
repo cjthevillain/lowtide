@@ -14,6 +14,8 @@ type Theme = "light" | "dark";
 const KEY = "lowtide-theme";
 const BG: Record<Theme, string> = { light: "rgb(250, 250, 247)", dark: "rgb(0, 0, 0)" };
 const ACCENT: Record<Theme, string> = { light: "rgb(8, 106, 134)", dark: "rgb(98, 224, 255)" };
+/** The landing's dark page, which the share page and the share card wear. */
+const SEA_DARK_PAGE = "rgb(12, 13, 16)";
 const BAR = { app: { light: "#FAFAF7", dark: "#000000" }, landing: { light: "#FAFAF7", dark: "#0C0D10" } } as const;
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 
@@ -172,8 +174,8 @@ test.describe("light and dark", () => {
       theme: "dark",
       pick: "light",
       scheme: "dark",
-      bg: BG.dark,
-      bar: BAR.app.dark,
+      bg: SEA_DARK_PAGE,
+      bar: BAR.landing.dark,
       bars: 1,
     });
     await expect(appearance(page)).toHaveCount(0);
@@ -195,9 +197,9 @@ test.describe("light and dark", () => {
     await expect(sheet.getByTestId("share-card")).toBeVisible();
     await expect(sheet.getByTestId("share-preview")).toHaveAttribute("data-theme", "dark");
     await expect(sheet.getByTestId("share-preview")).toHaveCSS("color-scheme", "dark");
-    await expect(sheet.getByTestId("share-card")).toHaveCSS("background-color", BG.dark);
-    // The card's own words are Midnight's light text; the sheet's are the light theme's.
-    await expect(sheet.getByTestId("share-card").getByText("real.")).toHaveCSS("color", "rgb(244, 244, 246)");
+    await expect(sheet.getByTestId("share-card")).toHaveCSS("background-color", SEA_DARK_PAGE);
+    // The card's own words are the landing's dark text; the sheet's are the light theme's.
+    await expect(sheet.getByTestId("share-card").getByText("real.")).toHaveCSS("color", "rgb(243, 244, 241)");
     await expect(sheet.getByTestId("share-text")).toHaveCSS("color", "rgb(59, 63, 73)");
     await expect(sheet.locator(".lt-sheet-panel")).toHaveCSS("background-color", "rgb(234, 234, 229)");
   });

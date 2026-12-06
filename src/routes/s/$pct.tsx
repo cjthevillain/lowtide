@@ -4,7 +4,8 @@
  * share payload and nothing else; anything else in the number goes to the landing page.
  */
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import landingCss from "@/components/landing/landing.css?url";
+import seaCss from "@/components/landing/sea.css?url";
+import shareCss from "@/components/landing/share.css?url";
 import { SharePage } from "@/components/landing/SharePage";
 import { parseShareMarks, parseSharePct, shareHeadline, shareHref } from "@/components/landing/share-pct";
 import { siteOrigin } from "@/components/landing/site-origin";
@@ -59,7 +60,10 @@ export const Route = createFileRoute("/s/$pct")({
         { name: "twitter:image", content: image },
         { name: "twitter:image:alt", content: alt },
       ],
-      links: [{ rel: "stylesheet", href: landingCss }],
+      links: [
+        { rel: "stylesheet", href: seaCss },
+        { rel: "stylesheet", href: shareCss },
+      ],
     };
   },
   component: ShareRoute,

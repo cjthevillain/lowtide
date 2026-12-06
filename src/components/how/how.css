@@ -7,8 +7,8 @@
  *  - 1024 to 1279: the same sections in one centred column (at most 936, 48 in), the contents as a sticky row of
  *    chips under the hero.
  *  - 768 to 1023: the phone layout in a centred column (at most 640, 32 in); below 768 the phone layout, 16 in.
- * Room for a floating nav at the top of the page: the contents column sticks at 88. From 768 to 1279 the chip row
- * sticks at --hw-float, 0 until that nav ships, then 76; phones keep it at 0.
+ * Room for the notch at the top of the page: the contents column sticks at 88. From 768 to 1279 the chip row sticks
+ * at --hw-float, 76, under the notch; phones have no notch on this page and keep it at 0.
  */
 
 .hw {
@@ -751,8 +751,8 @@
   .hw {
     --hw-w: min(936px, calc(100% - 96px));
     --hw-row-pad: max(48px, calc((100% - 936px) / 2));
-    /* Room for a floating nav above the chip row: 0 until it ships, then 76 (12 + 52 + 12). */
-    --hw-float: 0px;
+    /* Room for the notch above the chip row: 76 (12 + 52 + 12). */
+    --hw-float: 76px;
   }
   .hw-hero {
     width: var(--hw-w);

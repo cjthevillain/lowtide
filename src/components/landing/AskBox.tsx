@@ -1,14 +1,14 @@
 /**
  * The Sea glass ask box (the hero's; the landing has no second one): "Paste a Solana
  * address…", the chips "Try the example" and "Paste",
- * and the round go button. Same rules as the landing's address form (AddressForm.tsx): checked in the browser
+ * and the round go button. Same rules as address.ts: checked in the browser
  * (base58, 32 bytes; an explorer link works too), then /w/<address>. Nothing is stored or sent until the wallet page
  * asks the server for its report.
  */
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS } from "@/contracts/client";
-import { EMPTY, INVALID, addressFrom } from "./AddressForm";
+import { EMPTY, INVALID, addressFrom } from "./address";
 import { ArrowIcon } from "./SeaParts";
 
 export function AskBox({ id, className = "" }: { id: string; className?: string }) {

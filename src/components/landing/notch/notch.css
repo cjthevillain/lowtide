@@ -1,0 +1,376 @@
+/*
+ * The notch (Notch.tsx, NotchIsland.tsx), on the landing and How we calculate, inside .sg so it takes sea.css's
+ * tokens; nothing new. From 768 the glass bar, top 12, centred; under 768 the island, top 8 below the safe area.
+ * The strip that holds them never moves (a moving parent would carry the phone menu with it): the bar and the
+ * island drop in themselves. Motion: arrive 16 px down in 320 ms settle with a 200 ms glide fade, leave in 200 ms
+ * glide; the pill slides in 420 ms settle; under reduced motion everything cuts over with a 120 ms fade.
+ */
+
+.nt {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+  pointer-events: none;
+}
+.nt-bar,
+.nt-isl {
+  translate: 0 -16px;
+  opacity: 0;
+  transition:
+    translate 200ms var(--glide),
+    opacity 200ms var(--glide);
+}
+.nt[data-on] .nt-bar,
+.nt[data-on] .nt-isl {
+  translate: 0 0;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    translate 320ms var(--settle),
+    opacity 200ms var(--glide),
+    width 320ms var(--settle);
+}
+.nt-glass {
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--ctl);
+  box-shadow: var(--sh-ui);
+}
+:root[data-theme="dark"] .nt-glass {
+  box-shadow: 0 16px 40px #00000066;
+}
+/* The landing's focus ring; the island keeps its shadow under it. */
+.nt :focus-visible {
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 2px var(--page),
+    0 0 0 4px var(--acc);
+}
+.nt .nt-isl:focus-visible {
+  box-shadow:
+    var(--sh-ui),
+    0 0 0 2px var(--page),
+    0 0 0 4px var(--acc);
+}
+
+/* ---------------------------------------------------------------- from 768: the bar */
+
+.nt-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  padding: 3px;
+  border-radius: 999px;
+}
+.nt-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+}
+.nt-links {
+  position: relative;
+  display: flex;
+}
+.nt-links a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  line-height: 18px;
+  color: var(--t2);
+  white-space: nowrap;
+  transition: color 200ms var(--glide);
+}
+/* Colour only, not weight: nothing shifts. */
+.nt-links a[aria-current] {
+  color: var(--t1);
+}
+.nt-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w, 0px);
+  height: 44px;
+  translate: var(--x, 0px) 0;
+  border-radius: 999px;
+  background: var(--chip);
+  transition:
+    translate 420ms var(--settle),
+    width 420ms var(--settle),
+    opacity 200ms var(--glide),
+    scale 240ms var(--settle);
+}
+.nt-pill[data-off] {
+  opacity: 0;
+  scale: 0.92;
+}
+/* Back from "none": placed where it belongs with no slide, then it fades and scales in there. */
+.nt-pill[data-still] {
+  transition:
+    opacity 200ms var(--glide),
+    scale 240ms var(--settle);
+}
+.nt-prog {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--acc) 20%, transparent);
+  transition: opacity 200ms var(--glide);
+}
+.nt-prog[data-off] {
+  opacity: 0;
+}
+.nt-prog i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.nt-cta.sg-btn {
+  height: 44px;
+  margin-left: 4px;
+  padding: 0 18px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- under 768: the island and its menu */
+
+.nt-isl {
+  display: none;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  width: var(--iw, auto);
+  height: 48px;
+  padding: 0 14px 0 13px;
+  overflow: hidden;
+  border-radius: 999px;
+  color: var(--t1);
+}
+.nt-isl > svg {
+  flex: none;
+}
+.nt-lab {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  overflow: hidden;
+}
+.nt-lab span,
+.nt-measure {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nt-lab span {
+  grid-area: 1 / 1;
+  transition:
+    translate 280ms var(--settle),
+    opacity 200ms var(--glide);
+}
+.nt-lab span[data-phase="in"] {
+  translate: 0 12px;
+  opacity: 0;
+}
+.nt-lab span[data-phase="out"] {
+  translate: 0 -12px;
+  opacity: 0;
+  transition:
+    translate 160ms var(--glide),
+    opacity 160ms var(--glide);
+}
+.nt-measure {
+  position: absolute;
+  visibility: hidden;
+}
+.nt-chev {
+  display: grid;
+  flex: none;
+  color: var(--t2);
+}
+.nt-isl .nt-prog {
+  left: 16px;
+  right: 16px;
+  bottom: 5px;
+}
+
+.nt-scrim {
+  position: fixed;
+  inset: 0;
+  background: #0c0d103d;
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 200ms var(--glide);
+}
+:root[data-theme="dark"] .nt-scrim {
+  background: #00000080;
+}
+.nt-scrim[data-on] {
+  opacity: 1;
+}
+.nt-menu {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  pointer-events: auto;
+  opacity: 0;
+  translate: 0 -8px;
+  transition:
+    opacity 240ms var(--glide),
+    translate 240ms var(--glide);
+}
+.nt-menu[data-on] {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 200ms var(--glide),
+    translate 280ms var(--settle);
+}
+.nt-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding-left: 13px;
+}
+.nt-menu-head b {
+  flex: 1;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--t3);
+}
+.nt-x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--t1);
+}
+.nt-rows {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 8px;
+}
+.nt-rows a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--t2);
+  opacity: 0;
+  transition: opacity 200ms var(--glide);
+}
+.nt-menu[data-on] .nt-rows a {
+  opacity: 1;
+}
+.nt-menu[data-on] .nt-rows a:nth-child(2) {
+  transition-delay: 30ms;
+}
+.nt-menu[data-on] .nt-rows a:nth-child(3) {
+  transition-delay: 60ms;
+}
+.nt-menu[data-on] .nt-rows a:nth-child(4) {
+  transition-delay: 90ms;
+}
+.nt-rows a[aria-current] {
+  background: var(--chip);
+  color: var(--t1);
+  font-weight: 500;
+}
+.nt-rows .nt-prog {
+  left: 16px;
+  right: auto;
+  width: 96px;
+  bottom: 7px;
+}
+.nt-menu-end {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--div);
+}
+.nt-menu-end .sg-btn {
+  flex: 1;
+}
+
+@media (max-width: 767.98px) {
+  .nt {
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  .nt-bar {
+    display: none;
+  }
+  .nt-isl {
+    display: flex;
+  }
+}
+
+/* Reduced motion: no moves; the notch, the pill, the label and the menu only fade (120 ms here; the site-wide
+   reduced-motion rule in styles.css shortens every transition to a cut). The line still follows the scroll (it is a
+   position, not an animation). */
+@media (prefers-reduced-motion: reduce) {
+  .nt-bar,
+  .nt-isl,
+  .nt[data-on] .nt-bar,
+  .nt[data-on] .nt-isl,
+  .nt-pill,
+  .nt-pill[data-still],
+  .nt-lab span,
+  .nt-lab span[data-phase="out"],
+  .nt-scrim,
+  .nt-menu,
+  .nt-menu[data-on] {
+    translate: 0 0;
+    transition: opacity 120ms linear;
+  }
+  .nt-pill {
+    translate: var(--x, 0px) 0;
+  }
+  .nt-pill[data-off] {
+    scale: 1;
+  }
+  .nt-menu[data-on] .nt-rows a {
+    transition-delay: 0ms;
+  }
+}
+
+@media print {
+  .nt {
+    display: none;
+  }
+}

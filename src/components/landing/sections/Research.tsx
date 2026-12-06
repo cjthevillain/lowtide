@@ -65,7 +65,7 @@ export function SeaResearch() {
                 If sold now
               </dt>
               <dd className="sg-rv">{RESEARCH.ifSoldNow}</dd>
-              <dd className="sg-rsub sg-only-d">What is really there</dd>
+              <dd className="sg-rsub sg-only-d">What’s really there</dd>
             </div>
             <div style={w(RESEARCH_USD.priceImpact)}>
               <dt>

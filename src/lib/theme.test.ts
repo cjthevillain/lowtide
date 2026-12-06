@@ -83,11 +83,12 @@ describe("the theme resolver", () => {
     for (const v of [null, undefined, "", "auto", "Light", "DARK"]) expect(pickOf(v)).toBe("auto");
   });
 
-  it("bar colours: the app page is black, the landing and How we calculate #0C0D10, all #FAFAF7 in light", () => {
+  it("bar colours: the app page is black, the landing, How we calculate and the share page #0C0D10, all #FAFAF7 in light", () => {
     expect(themeColor("dark", "/w")).toBe("#000000");
     expect(themeColor("dark", "/")).toBe("#0C0D10");
     expect(themeColor("dark", "/how")).toBe("#0C0D10");
     expect(themeColor("dark", "/howl")).toBe("#000000");
+    expect(themeColor("dark", "/s/72")).toBe("#0C0D10");
     expect(themeColor("light", "/")).toBe("#FAFAF7");
     expect(themeColor("light", "/how")).toBe("#FAFAF7");
     expect(THEME_COLOR.app.light).toBe(THEME_COLOR.landing.light);
@@ -272,6 +273,6 @@ describe("in the browser", () => {
     const t = await import("./theme");
     expect(t.applyTheme("/s/72")).toBe("dark");
     expect(page.attrs["data-pick"]).toBe("light");
-    expect(page.meta()?.content).toBe("#000000");
+    expect(page.meta()?.content).toBe("#0C0D10");
   });
 });

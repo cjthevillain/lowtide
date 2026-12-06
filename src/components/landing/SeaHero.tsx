@@ -38,10 +38,11 @@ import { listRows } from "@/components/app/data/report";
 import { Vessel } from "@/components/app/ui/Vessel";
 
 /**
- * `page`: the page the nav sits on. On the landing its section links are bare hashes; on How we calculate they lead
- * back to the landing's sections, and "How we calculate" is the current page.
+ * `page`: the page the nav sits on. On the landing its section links are bare hashes; elsewhere they lead back to the
+ * landing's sections. On How we calculate that link is the current page; the share page has no theme button, because
+ * it stays dark to match the card that was shared.
  */
-export function SeaNav({ page = "landing" }: { page?: "landing" | "how" }) {
+export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share" }) {
   const home = page === "landing" ? "" : "/";
   return (
     <header className="sg-top">
@@ -58,7 +59,7 @@ export function SeaNav({ page = "landing" }: { page?: "landing" | "how" }) {
           <a href={`${home}#faq`}>Questions</a>
         </div>
         <div className="sg-nav-end">
-          <ThemeButton />
+          {page === "share" ? null : <ThemeButton />}
           <NavConnect className="sg-btn sg-btn-ink sg-nav-cta" srClass="sg-sr" />
         </div>
       </nav>
@@ -109,10 +110,7 @@ export function SeaHero() {
           <span className="sg-h1-l">What’s your wallet</span> <span className="sg-h1-l">really worth?</span>
         </h1>
         <p className="sg-sub">
-          <span className="sg-only-d">Paste any Solana address. See what each token would really sell for.</span>
-          <span className="sg-only-m">
-            Paste any Solana address. See what each token would really sell for, right now.
-          </span>
+          <span className="sg-sub-lead">A price isn’t a payout.</span> See what each token would really sell for.
         </p>
         <AskBox id="sg-ask-hero" />
         <p className="sg-hcredit">

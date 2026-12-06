@@ -19,7 +19,10 @@ export type ThemePick = "auto" | Theme;
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
-/** The bar colour: the app's page is black in dark, the landing's (and How we calculate's) is #0C0D10; all are #FAFAF7 in light. */
+/**
+ * The bar colour: the app's page is black in dark, the landing's (and How we calculate's and the share page's) is
+ * #0C0D10; all are #FAFAF7 in light.
+ */
 export const THEME_COLOR = {
   app: { dark: "#000000", light: "#FAFAF7" },
   landing: { dark: "#0C0D10", light: "#FAFAF7" },
@@ -50,7 +53,7 @@ export function resolveTheme(path: string, pick: ThemePick | null, deviceDark: (
 export const SEA_PATHS: readonly string[] = ["/", "/how"];
 
 export function themeColor(theme: Theme, path: string): string {
-  return THEME_COLOR[SEA_PATHS.includes(path) ? "landing" : "app"][theme];
+  return THEME_COLOR[SEA_PATHS.includes(path) || isSharePath(path) ? "landing" : "app"][theme];
 }
 
 /**
@@ -63,7 +66,7 @@ export const THEME_HEAD_SCRIPT =
   `if(p.indexOf("/s/")!==0)t=k!=="auto"?k:matchMedia(${JSON.stringify(DARK_QUERY)}).matches?"dark":"light"}catch(e){t="dark"}` +
   `r.setAttribute("data-theme",t);r.setAttribute("data-pick",k);r.style.colorScheme=t;` +
   `var m=d.querySelector('meta[name="theme-color"]');if(!m){m=d.createElement("meta");m.name="theme-color";d.head.appendChild(m)}` +
-  `m.content=t==="light"?${JSON.stringify(THEME_COLOR.app.light)}:${JSON.stringify(SEA_PATHS)}.indexOf(p)>=0?${JSON.stringify(THEME_COLOR.landing.dark)}:${JSON.stringify(THEME_COLOR.app.dark)}})()`;
+  `m.content=t==="light"?${JSON.stringify(THEME_COLOR.app.light)}:(${JSON.stringify(SEA_PATHS)}.indexOf(p)>=0||p.indexOf("/s/")===0)?${JSON.stringify(THEME_COLOR.landing.dark)}:${JSON.stringify(THEME_COLOR.app.dark)}})()`;
 
 // ---------------------------------------------------------------- in the browser
 

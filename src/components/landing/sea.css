@@ -1,6 +1,6 @@
 /*
  * Sea glass landing styles (route "/" only, linked from its head). Every colour is a variable on the .sg root: light
- * by default, dark under :root[data-theme="dark"], which the head script sets before the first paint from the
+ * by default, dark under :root[data-theme="dark"] (always on the share page, .sg-dark), which the head script sets before the first paint from the
  * visitor's pick or, on Auto, the device (src/lib/theme.ts). Without JavaScript there is no data-theme and a copy of
  * the dark block under prefers-color-scheme: dark follows the device. Nothing here reaches the app screens.
  * Layout: desktop from 1024 px (1200 content, 120 px section padding), the phone layout below 768 and the phone
@@ -30,7 +30,8 @@ html:has(.sg) {
   background: #fafaf7;
   color-scheme: light;
 }
-:root[data-theme="dark"]:has(.sg) {
+:root[data-theme="dark"]:has(.sg),
+:root:has(.sg-dark) {
   background: #0c0d10;
   color-scheme: dark;
 }
@@ -138,8 +139,10 @@ html:has(.sg) {
   color-scheme: light;
 }
 
-/* Dark: the theme the head script set (a pick, or the device on Auto). */
-:root[data-theme="dark"] .sg {
+/* Dark: the theme the head script set (a pick, or the device on Auto). The share page is always dark (.sg-dark),
+   with or without JavaScript. */
+:root[data-theme="dark"] .sg,
+.sg.sg-dark {
   --page: #0c0d10;
   --card: #15171b;
   --chip: #1d2025;
@@ -442,6 +445,10 @@ html:has(.sg) {
   line-height: 28px;
   color: var(--t3);
   text-align: center;
+}
+.sg-sub-lead {
+  color: var(--t1);
+  font-weight: 500;
 }
 .sg-src {
   font-size: 13px;
