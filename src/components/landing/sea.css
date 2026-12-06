@@ -1615,36 +1615,6 @@ html:has(.sg) {
   position: relative;
   padding-inline: var(--gut);
 }
-.sg-tabs {
-  position: relative;
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--div2);
-  background: var(--chip);
-}
-.sg-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--t2);
-  position: relative;
-  z-index: 1;
-  transition: color 200ms var(--glide);
-}
-.sg-tab[aria-selected="true"] {
-  background: var(--card);
-  box-shadow: 0 2px 8px #10111414;
-  font-weight: 600;
-  color: var(--t1);
-}
 .sg-win {
   position: relative;
   width: min(1120px, calc(100% - 2 * var(--gut)));
@@ -1690,9 +1660,6 @@ html:has(.sg) {
 .sg-win-pad {
   width: 60px;
   flex: none;
-}
-.sg-panel[hidden] {
-  display: none;
 }
 .sg-wv {
   display: flex;
@@ -1854,12 +1821,6 @@ html:has(.sg) {
   height: 120px;
   text-align: left;
   color: var(--t2);
-}
-.sg-sv {
-  display: grid;
-  place-items: center;
-  min-height: 472px;
-  padding: 40px 32px;
 }
 .sg-app-foot {
   position: relative;
@@ -3792,7 +3753,7 @@ html:has(.sg) {
     text-align: left;
   }
 
-  /* S4: no window frame; the tabs, the summary, the button and the source line, 28 apart */
+  /* S4: no window frame; the summary, the button and the source line, 28 apart */
   .sg-app {
     gap: 28px;
     align-items: stretch;
@@ -3802,21 +3763,6 @@ html:has(.sg) {
   }
   .sg-app > .sg-head-c {
     padding: 0;
-  }
-  .sg-tabs {
-    align-self: flex-start;
-  }
-  .sg-tab {
-    height: 36px;
-    padding: 0 12px;
-    font-size: 14px;
-    line-height: 18px;
-  }
-  .sg-tab[aria-selected="true"] {
-    padding: 0 14px;
-  }
-  .sg-tab svg {
-    display: none;
   }
   .sg-win {
     width: 100%;
@@ -3854,10 +3800,6 @@ html:has(.sg) {
     height: 44px;
     padding: 0 16px;
     font-size: 15px;
-  }
-  .sg-sv {
-    min-height: 0;
-    padding: 0;
   }
   .sg-app-foot {
     flex-direction: column;
@@ -4654,9 +4596,6 @@ html:has(.sg) {
   .sg-chip {
     padding: 0 10px;
   }
-  .sg-tab {
-    padding: 0 6px;
-  }
   /* The nav: logo, theme switch and Connect wallet fit side by side down to 320 (logo 92 wide, the button 12 px in). */
   .sg-nav .sg-lockup {
     width: 92px;
@@ -5105,41 +5044,6 @@ html.lt-motion .sg-win[data-rv="in"] .sg-tbl tbody tr {
   --y: 8px;
   --s: 1;
   animation: sg-rv 400ms var(--settle) calc(300ms + var(--i) * 40ms) backwards;
-}
-.sg-tab-pill {
-  display: none;
-}
-.sg-tabs[data-pill] .sg-tab-pill {
-  display: block;
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  width: var(--pw);
-  translate: var(--px) 0;
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 0 2px 8px #10111414;
-}
-html.lt-motion .sg-tabs[data-pill] .sg-tab-pill {
-  transition:
-    translate 280ms var(--glide),
-    width 280ms var(--glide);
-}
-.sg-tabs[data-pill] .sg-tab[aria-selected="true"] {
-  background: transparent;
-  box-shadow: none;
-}
-html.lt-motion .sg-panel {
-  transition: opacity 120ms var(--glide);
-}
-.sg-panel.is-out {
-  opacity: 0;
-}
-html.lt-motion .sg-panel.is-in {
-  --y: 8px;
-  --s: 1;
-  animation: sg-rv 200ms var(--settle) backwards;
 }
 
 /* S5: each chapter rises 24 (700 ms); its text 80 ms apart, H3 then body (bullets 60, after the body); the UI card rises 48 over

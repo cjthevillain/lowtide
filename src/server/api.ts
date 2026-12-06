@@ -44,8 +44,15 @@ export function apiDeps(): ApiDeps {
 }
 const deps = apiDeps;
 
-/** Takes a request token, and a work token when the answer would start upstream calls. */
-function admit(d: ApiDeps, ip: string, startsWork: () => boolean): ApiResult<never> | null {
+/**
+ * Takes a request token, and a work token when the answer would start upstream calls. The data API and the Blink's
+ * check both admit through here.
+ */
+export function admit(
+  d: Pick<ApiDeps, "requests" | "work">,
+  ip: string,
+  startsWork: () => boolean,
+): ApiResult<never> | null {
   const wait = d.requests.take(ip) || (startsWork() ? d.work.take(ip) : 0);
   return wait ? fail({ code: "rate_limited", message: TOO_MANY, retryAfterSec: wait }) : null;
 }

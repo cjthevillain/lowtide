@@ -1,5 +1,4 @@
 import type { Page, Route } from "@playwright/test";
-import { S4_TABS } from "../src/components/landing/landing-flags";
 import { expect, test } from "./fixtures";
 import { fixture, mockLanding } from "./landing-mock";
 
@@ -16,7 +15,7 @@ type Width = {
   width: number;
   /** The mock-up's section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed). */
   heights: number[];
-  /** Height of the mock-up's S4 tab row, left out while the tabs are switched off (S4_TABS in landing-flags.ts). */
+  /** Height of the mock-up's S4 tab row, which the build leaves out. */
   tabRow: number;
   /** FAQ toggle: circle and icon size, icon stroke. */
   faq: [number, number, string];
@@ -77,7 +76,7 @@ test.describe("landing matches the mock-up artboards", () => {
       await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
       await page.evaluate(() => document.fonts.ready);
 
-      const want = w.heights.map((h, i) => (SECTIONS[i] === "s4" && !S4_TABS ? h - w.tabRow : h));
+      const want = w.heights.map((h, i) => (SECTIONS[i] === "s4" ? h - w.tabRow : h));
       const got: number[] = [];
       for (const s of SECTIONS) got.push(await height(page, s));
       expect(got, `section heights at ${w.width}`).toEqual(want);
@@ -161,7 +160,7 @@ test.describe("landing matches the mock-up artboards", () => {
       await expect(page.locator(".sg [aria-busy]")).toHaveCount(0);
       const loaded = await boxes();
       expect(loading, `loading vs loaded at ${w.width}`).toEqual(loaded);
-      const s4 = w.heights[3]! - (S4_TABS ? 0 : w.tabRow);
+      const s4 = w.heights[3]! - w.tabRow;
       expect([Math.round(loaded.s4), Math.round(loaded.s8)], `S4 and S8 at the mock-up's heights at ${w.width}`).toEqual([
         s4,
         w.heights[7],

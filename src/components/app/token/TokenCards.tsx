@@ -1,7 +1,6 @@
 /**
  * The token page's cards besides the chart and tiles: the status card that replaces the chart when a sale would not
- * work (or flags a lookalike), the note when the curve cannot be drawn, "What we see", the AI line and the loading
- * shape.
+ * work (or flags a lookalike), the note when the curve cannot be drawn, "What we see" and the loading shape.
  */
 import type { ReactNode } from "react";
 import {
@@ -149,19 +148,6 @@ export function WhatWeSee({ reasons, card, inset }: { reasons: Reason[]; card: s
         ))}
       </ul>
     </section>
-  );
-}
-
-/** The labelled AI line, shown only when AI_LINE_ENABLED is on (it is off). */
-export function AiCard({ text, label, card }: { text: string; label: string; card: string }) {
-  return (
-    <div className={`flex flex-col gap-3 rounded-card p-4 ${card}`} data-testid="ai-line">
-      <span className="inline-flex h-7 items-center gap-2 self-start rounded-pill bg-surface-3 px-3 text-footnote text-fg-1">
-        <Icon name="cleanup" size={14} className="text-accent" />
-        {label}
-      </span>
-      <p className="text-callout text-fg-1">{text}</p>
-    </div>
   );
 }
 

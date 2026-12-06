@@ -12,7 +12,8 @@ import "@tanstack/react-start/server-only";
  *   POST   /api/watch/$watchId/test  -> 202 WatchState    (one test push; at most one a minute per watch, else 429)
  *
  * Limits per IP: every Watch call takes from a requests bucket (bursts of 30, then one every 2 s) and creating a watch
- * from a smaller one (5, then one every 2 minutes). Bodies are JSON, at most 8 KB. The push endpoint must be a known
+ * from a smaller one (5, then one every 2 minutes); one network holds at most WATCH_MAX_PER_NETWORK watches. Watches
+ * end on their own when unused (lease.ts), so Watch never stays full. Bodies are JSON, at most 8 KB. The push endpoint must be a known
  * browser push service. The log never gets a watch id, an address or a push endpoint.
  */
 import { createHash } from "node:crypto";
@@ -42,6 +43,7 @@ import {
   type PushSender,
   type Vapid,
 } from "./push";
+import { creatorOf, endLeases, leaseEnded, renewed, WATCH_MAX_PER_NETWORK } from "./lease";
 import { emptyMemory } from "./rules";
 import { newWatchId, watchDir, WatchStore, type StoredWatch } from "./store";
 import { Watcher } from "./watcher";
@@ -216,11 +218,32 @@ export function configOf(d: WatchDeps): WatchConfig {
   });
 }
 
+/** The watch, or null when there is none or its lease has ended (then it is deleted now). */
 async function found(d: WatchDeps, id: string): Promise<StoredWatch | null> {
   if (!WatchId.safeParse(id).success) return null;
   await d.store.load();
-  return d.store.get(id);
+  const w = d.store.get(id);
+  if (w && leaseEnded(w, d.now(), d.everyMinutes)) {
+    await d.store.remove(w.watchId);
+    return null;
+  }
+  return w;
 }
+
+/** The device asked about its watch: renew the lease (saved at most once per WATCH_SEEN_SAVE_MS). */
+async function seen(d: WatchDeps, w: StoredWatch): Promise<StoredWatch> {
+  const next = renewed(w, d.now());
+  if (!next) return w;
+  await d.store.put(next);
+  return next;
+}
+
+const FULL = fail({
+  code: "service_unavailable",
+  feature: "watch",
+  message: "Watch is full right now: it checks only as many wallets as its share of the data limits allows.",
+  retryAfterSec: null,
+});
 
 export async function createResult(body: unknown, ip: string, d: WatchDeps): Promise<Result<WatchState>> {
   const stop = limited(d, ip, true);
@@ -247,15 +270,18 @@ export async function createResult(body: unknown, ip: string, d: WatchDeps): Pro
       { path: "push.keys.p256dh", message: "not a P-256 public key" },
     ]);
   await d.store.load();
-  const watched = d.store.all().some((w) => w.address === req.address);
-  if (d.store.size >= WATCH_MAX_WATCHES || (!watched && d.store.addresses() >= d.maxAddresses)) {
+  const now = d.now();
+  await endLeases(d.store, now, d.everyMinutes);
+  const creator = creatorOf(ip, d.vapid.privateKey);
+  if (d.store.all().filter((w) => w.creator === creator).length >= WATCH_MAX_PER_NETWORK)
     return fail({
       code: "service_unavailable",
       feature: "watch",
-      message: "Watch is full right now: it checks only as many wallets as its share of the data limits allows.",
+      message: `This connection already has ${WATCH_MAX_PER_NETWORK} watches. Stop one to start another.`,
       retryAfterSec: null,
     });
-  }
+  const watched = d.store.all().some((w) => w.address === req.address);
+  if (d.store.size >= WATCH_MAX_WATCHES || (!watched && d.store.addresses() >= d.maxAddresses)) return FULL;
   const w: StoredWatch = {
     v: 1,
     watchId: newWatchId(),
@@ -263,10 +289,13 @@ export async function createResult(body: unknown, ip: string, d: WatchDeps): Pro
     rules: req.rules,
     enabled: true,
     push: req.push,
-    createdAt: new Date(d.now()).toISOString(),
+    createdAt: new Date(now).toISOString(),
     lastCheckedAt: null,
     alerts: [],
     memory: emptyMemory(),
+    lastSeenAt: new Date(now).toISOString(),
+    emptyChecks: 0,
+    creator,
   };
   await d.store.put(w);
   return { ok: true, status: 201, value: stateOf(w, d) };
@@ -276,7 +305,7 @@ export async function getResult(id: string, ip: string, d: WatchDeps): Promise<R
   const stop = limited(d, ip);
   if (stop) return stop;
   const w = await found(d, id);
-  return w ? { ok: true, status: 200, value: stateOf(w, d) } : NOT_FOUND;
+  return w ? { ok: true, status: 200, value: stateOf(await seen(d, w), d) } : NOT_FOUND;
 }
 
 export async function updateResult(id: string, body: unknown, ip: string, d: WatchDeps): Promise<Result<WatchState>> {
@@ -289,7 +318,13 @@ export async function updateResult(id: string, body: unknown, ip: string, d: Wat
   const enabled = parsed.data.enabled ?? w.enabled;
   // A watch switched back on starts over: what it remembered may be days old.
   const memory = enabled && !w.enabled ? emptyMemory() : w.memory;
-  const next: StoredWatch = { ...w, enabled, rules: parsed.data.rules ?? w.rules, memory };
+  const next: StoredWatch = {
+    ...w,
+    enabled,
+    rules: parsed.data.rules ?? w.rules,
+    memory,
+    lastSeenAt: new Date(d.now()).toISOString(),
+  };
   await d.store.put(next);
   return { ok: true, status: 200, value: stateOf(next, d) };
 }
@@ -307,9 +342,10 @@ export async function deleteResult(id: string, ip: string, d: WatchDeps): Promis
 export async function testResult(id: string, ip: string, d: WatchDeps): Promise<Result<WatchState>> {
   const stop = limited(d, ip);
   if (stop) return stop;
-  const w = await found(d, id);
-  if (!w) return NOT_FOUND;
+  const asked = await found(d, id);
+  if (!asked) return NOT_FOUND;
   if (!d.send) return PUSH_OFF;
+  const w = await seen(d, asked);
   const now = d.now();
   const last = d.lastTest.get(w.watchId);
   if (last !== undefined && now - last < WATCH_TEST_EVERY_SEC * 1000) {

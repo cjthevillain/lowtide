@@ -8,6 +8,7 @@ export * from "./address";
 export * from "./rules";
 export * from "./labels";
 export * from "./source-health-rank";
+export * from "./origin";
 export type * from "./primitives";
 export type * from "./quote";
 export type * from "./source-health";

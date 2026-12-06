@@ -778,7 +778,6 @@ export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
         : { snapshotId: report.snapshotId, source: "jupiter", line: 95, points, at: report.quotedTo ?? at },
     tiles,
     reasons,
-    ai: null,
     fees: rowFees(report, h),
     poolActivity: poolActivityFor(h.token.mint, at),
     freshness: report.freshness,

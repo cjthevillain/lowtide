@@ -1,10 +1,9 @@
 /**
- * Layout at every width from 320 to 1920 px: the page never scrolls sideways and nothing is cut off or covered. Found
- * on 3 Dec: phone grids that grew to their widest unbreakable line (wallet at 320 px, Check at 320 px),
- * screen-reader tables that widened the page (token at 320 and 375 px, wallet at 1024 px), the holdings table that
- * needed 840 px of fixed columns at 1024 px (now fewer, wider columns that fit at every desktop width), the token
- * page's list that cut off its status pills (now one column below 1280 px), and the gauge card's words that ran under
- * Share on narrow phones. TEST DATA from app-data.ts, every /api answer mocked.
+ * Layout at every width from 320 to 1920 px: the page never scrolls sideways and nothing is cut off or covered. The
+ * cases it guards: phone grids that grow to their widest unbreakable line (wallet and Check at 320 px), screen-reader
+ * tables that widen the page (token at 320 and 375 px, wallet at 1024 px), the holdings table's columns at 1024 px,
+ * the token page's list and its status pills (one column below 1280 px), and the gauge card's words next to Share on
+ * narrow phones. TEST DATA from app-data.ts, every /api answer mocked.
  */
 import type { Page } from "@playwright/test";
 import { TEST_WALLET, expect, test } from "./fixtures";

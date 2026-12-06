@@ -414,12 +414,6 @@ function testDetail(): TokenDetailT {
     },
     tiles: [{ id: "pool_size", label: "Pool size", value: { value: 36500, source: "coingecko", at: T0 }, unit: "usd" }],
     reasons: [],
-    ai: {
-      label: "AI explanation",
-      text: "A big bag in a small pool. Each sale moves the price.",
-      generatedAt: T1,
-      basedOn: "numbers_on_this_page",
-    },
     freshness: report.freshness,
     sourceHealth: [],
     attribution: ATTRIBUTION,

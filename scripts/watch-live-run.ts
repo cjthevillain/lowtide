@@ -83,6 +83,9 @@ for (const address of addresses) {
     lastCheckedAt: null,
     alerts: [],
     memory: emptyMemory(),
+    lastSeenAt: new Date().toISOString(),
+    emptyChecks: 0,
+    creator: null,
   });
 }
 

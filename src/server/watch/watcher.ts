@@ -10,11 +10,14 @@ import "@tanstack/react-start/server-only";
  *    watch's quiet hours (saved, not pushed). A subscription the push service calls gone deletes the watch.
  *  - A failed check is tried again after 1, 2, 4... minutes (at most the check interval); lastCheckedAt only moves on
  *    a check that read the wallet.
+ *  - Each round first deletes the watches whose lease has ended (lease.ts); a complete check counts the empty checks
+ *    in a row that end one.
  * The loop never runs when the engine is offline (CI) or push is not configured.
  */
 import { randomBytes } from "node:crypto";
 import { WATCH_PUSH_TITLE, type WatchPushPayload } from "@/contracts";
 import type { EngineResult, WatchView } from "@/engine/engine";
+import { endLeases } from "./lease";
 import { evaluate, inQuietHours, seenIn, withNewAlerts } from "./rules";
 import type { StoredWatch, WatchStore } from "./store";
 import type { PushSender } from "./push";
@@ -113,6 +116,8 @@ export class Watcher {
         memory,
         lastCheckedAt: new Date(now).toISOString(),
         alerts: withNewAlerts(w.alerts, alerts),
+        // An incomplete check says nothing about an empty wallet: the count waits for a complete one.
+        emptyChecks: seen.complete ? (memory.wallet?.empty ? w.emptyChecks + 1 : 0) : w.emptyChecks,
       };
       await this.d.store.put(next);
       out.alerts += alerts.length;
@@ -135,8 +140,10 @@ export class Watcher {
     return out;
   }
 
-  /** One round: checks every due wallet, one at a time. */
+  /** One round: ends the watches whose lease is over, then checks every due wallet, one at a time. */
   async round(): Promise<CheckOutcome[]> {
+    const ended = await endLeases(this.d.store, this.d.now(), this.d.everyMinutes);
+    if (ended) this.d.log?.(`${ended} watch(es) ended: unused or empty`);
     const outcomes: CheckOutcome[] = [];
     for (const address of this.due()) {
       if (this.halted) break;

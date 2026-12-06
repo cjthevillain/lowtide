@@ -35,6 +35,9 @@ const watch = (over: Partial<StoredWatch> = {}): StoredWatch => ({
   lastCheckedAt: null,
   alerts: [],
   memory: emptyMemory(),
+  lastSeenAt: "2026-12-03T12:00:00.000Z",
+  emptyChecks: 0,
+  creator: null,
   ...over,
 });
 
@@ -95,7 +98,7 @@ describe("WatchStore", () => {
     expect(await store.remove(w.watchId)).toBe(false);
   });
 
-  it("a file saved before the tokens-leave rule (no tokensLeave, no wallet state, older token memory) reads with the rule on", async () => {
+  it("a file saved before the tokens-leave rule and leases (no tokensLeave, no wallet state, older token memory) reads with the rule on and a fresh lease", async () => {
     const dir = tempDir();
     const w = watch();
     const oldRules: Partial<StoredWatch["rules"]> = { ...w.rules };
@@ -110,7 +113,12 @@ describe("WatchStore", () => {
       pools: [],
       screenUsd: 1520,
     };
-    const old = { ...w, rules: oldRules, memory: { ...oldMemory, tokens: { [TEST_WALLET]: tokenMemory } } };
+    const old: Record<string, unknown> = {
+      ...w,
+      rules: oldRules,
+      memory: { ...oldMemory, tokens: { [TEST_WALLET]: tokenMemory } },
+    };
+    for (const leaseField of ["lastSeenAt", "emptyChecks", "creator"]) delete old[leaseField];
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `${w.watchId}.json`), JSON.stringify(old));
     const store = new WatchStore(dir);
@@ -119,6 +127,7 @@ describe("WatchStore", () => {
     expect(got?.rules).toEqual({ ...oldRules, tokensLeave: true });
     expect(got?.memory.wallet).toBeNull();
     expect(got?.memory.tokens[TEST_WALLET]).toEqual({ ...tokenMemory, last: null, gone: 0 });
+    expect(got).toMatchObject({ lastSeenAt: null, emptyChecks: 0, creator: null });
     // The next save writes the new fields.
     await store.put(got!);
     expect(JSON.parse(fs.readFileSync(path.join(dir, `${w.watchId}.json`), "utf8")).rules.tokensLeave).toBe(true);

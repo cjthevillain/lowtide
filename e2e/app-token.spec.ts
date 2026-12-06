@@ -132,7 +132,6 @@ test.describe("token: a token that sells", () => {
     await expect(hero).toContainText(`On screen ${formatUsd(half.sizeUsd)}`);
     await expect(page.getByTestId("tiles")).toContainText("Pool size");
     await expect(page.getByTestId("what-we-see")).toContainText("of the whole pool");
-    await expect(page.getByTestId("ai-line")).toHaveCount(0);
     await expect(page.getByTestId("attribution").locator("visible=true").first()).toContainText(
       "Powered by CoinGecko API",
     );

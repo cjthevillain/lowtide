@@ -1,5 +1,5 @@
 /**
- * Light and dark (4 Dec 2026): one pick per device in localStorage["lowtide-theme"], Auto when there is none.
+ * Light and dark: one pick per device in localStorage["lowtide-theme"], Auto when there is none.
  * The head script puts the theme on <html> before the first paint; Auto follows the device live; a share page is
  * always dark; the Share sheet's card preview stays dark. The app's control is Appearance (Auto, Light, Dark): in the
  * sidebar foot from 1024 px (desktop project), a row at the foot of every page below that (phone project).

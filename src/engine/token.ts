@@ -287,7 +287,6 @@ export async function tokenDetailOf(
     curve,
     tiles,
     reasons,
-    ai: null,
     poolActivity: poolActivityOf(r),
     fees: feeEstimatesOf(
       snap,

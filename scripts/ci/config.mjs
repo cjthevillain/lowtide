@@ -7,7 +7,7 @@ import { root } from "./lib-root.mjs";
 export const buildCommand = "npm run ci:build";
 
 /**
- * Ports this project may use on the shared machine: 4310-4314 (inclusive). The dev server takes 4310; CI servers and
+ * Ports this project may use: 4310-4314 (inclusive). The dev server takes 4310; CI servers and
  * the Lighthouse Chromium take the first free ones. Override with LOWTIDE_PORTS=4320-4324 on another machine.
  */
 export const portRange = (process.env.LOWTIDE_PORTS || "4310-4314").split("-").map(Number);

@@ -22,6 +22,7 @@ import {
   watchCapacity,
   type WatchDeps,
 } from "./service";
+import { emptyChecksToEnd, WATCH_LEASE_DAYS, WATCH_MAX_PER_NETWORK } from "./lease";
 import { WatchStore } from "./store";
 import { Watcher } from "./watcher";
 import { decryptPush, vapidClaims } from "../../../e2e/push-kit";
@@ -489,6 +490,104 @@ describe("the watcher", () => {
     await updateResult(s.watchId, { enabled: false }, "ip", deps);
     await updateResult(s.watchId, { enabled: true }, "ip", deps);
     expect(deps.store.get(s.watchId)!.memory.tokens).toEqual({});
+  });
+});
+
+describe("leases: Watch frees up on its own", () => {
+  const DAY = 24 * 60 * MIN;
+
+  it("capacity frees once a lease ends; a device that keeps asking keeps its watch", async () => {
+    const kept = await created(browser(1), TEST_WALLET, RULES, "ip-a");
+    const idle = await created(browser(2), OTHER_WALLET, RULES, "ip-b");
+    const third = testMint(98);
+    const ask = () => createResult({ address: third, rules: RULES, push: browser(3).push }, "ip-c", deps);
+    expect(await ask()).toMatchObject({ status: 503, error: { code: "service_unavailable", feature: "watch" } });
+    clock += 20 * DAY;
+    expect((await getResult(kept.watchId, "ip-a", deps)).ok).toBe(true); // opening Watch renews the lease
+    clock += WATCH_LEASE_DAYS * DAY - 20 * DAY + MIN;
+    expect(await getResult(idle.watchId, "ip-b", deps)).toMatchObject({ status: 404 });
+    expect((await getResult(kept.watchId, "ip-a", deps)).ok).toBe(true);
+    expect(await ask()).toMatchObject({ ok: true, status: 201 });
+  });
+
+  it("a renewal is saved at most once an hour; a watch saved before leases runs from its creation", async () => {
+    const s = await created();
+    const saved = () => deps.store.get(s.watchId)!.lastSeenAt;
+    clock += 30 * MIN;
+    await getResult(s.watchId, "ip", deps);
+    expect(saved()).toBe(new Date(START).toISOString());
+    clock += 30 * MIN;
+    await getResult(s.watchId, "ip", deps);
+    expect(saved()).toBe(new Date(clock).toISOString());
+    await deps.store.put({ ...deps.store.get(s.watchId)!, lastSeenAt: null });
+    clock = START + WATCH_LEASE_DAYS * DAY + MIN;
+    expect(await getResult(s.watchId, "ip", deps)).toMatchObject({ status: 404 });
+  });
+
+  it("a wallet that reads empty on every complete check for a day ends its watch; one with money resets the count", async () => {
+    const s = await created();
+    const n = emptyChecksToEnd(5);
+    expect(n).toBe(288);
+    const script = scripted([
+      testReport([]),
+      sells(640),
+      ...Array.from({ length: n }, () => testReport([])),
+      "down",
+      testReport([]),
+    ]);
+    const w = new Watcher({
+      store: deps.store,
+      view: script.view,
+      send: pushes.send,
+      now: () => clock,
+      everyMinutes: 5,
+    });
+    await w.round();
+    expect(deps.store.get(s.watchId)!.emptyChecks).toBe(1);
+    clock += 5 * MIN;
+    await w.round();
+    expect(deps.store.get(s.watchId)!.emptyChecks).toBe(0);
+    // The rules take an emptied wallet as empty from its second empty check (WATCH_CONFIRM_CHECKS).
+    for (let k = 0; k < n; k++) {
+      clock += 5 * MIN;
+      await w.round();
+    }
+    expect(deps.store.get(s.watchId)!.emptyChecks).toBe(n - 1);
+    clock += 5 * MIN;
+    await w.round(); // a failed check counts for nothing
+    expect(deps.store.get(s.watchId)!.emptyChecks).toBe(n - 1);
+    clock += 5 * MIN;
+    await w.round();
+    expect(deps.store.get(s.watchId)!.emptyChecks).toBe(n);
+    clock += 5 * MIN;
+    expect(await w.round()).toEqual([]);
+    expect(deps.store.get(s.watchId)).toBeNull();
+    expect(await getResult(s.watchId, "ip", deps)).toMatchObject({ status: 404 });
+  });
+
+  it("one network holds at most WATCH_MAX_PER_NETWORK watches; stopping one makes room", async () => {
+    deps = { ...deps, maxAddresses: 100 };
+    const mine = [];
+    for (let k = 0; k < WATCH_MAX_PER_NETWORK; k++) mine.push(await created(browser(k), testMint(k), RULES, "ip-home"));
+    clock += 10 * MIN; // the create bucket has refilled
+    const one = () => createResult({ address: testMint(50), rules: RULES, push: browser(50).push }, "ip-home", deps);
+    expect(await one()).toMatchObject({
+      status: 503,
+      error: {
+        code: "service_unavailable",
+        feature: "watch",
+        message: `This connection already has ${WATCH_MAX_PER_NETWORK} watches. Stop one to start another.`,
+      },
+    });
+    // Another network is not affected, and the store keeps only a keyed hash of the network.
+    expect(
+      (await createResult({ address: testMint(51), rules: RULES, push: browser(51).push }, "ip-away", deps)).ok,
+    ).toBe(true);
+    const creators = new Set(deps.store.all().map((w) => w.creator));
+    expect(creators.size).toBe(2);
+    for (const c of creators) expect(c).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    await deleteResult(mine[0]!.watchId, "ip-home", deps);
+    expect(await one()).toMatchObject({ ok: true, status: 201 });
   });
 });
 

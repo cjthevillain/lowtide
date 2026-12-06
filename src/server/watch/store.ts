@@ -1,14 +1,15 @@
 import "@tanstack/react-start/server-only";
 /**
  * The watch store: one JSON file per watch under <LOWTIDE_DATA_DIR>/watches/<watchId>.json (default .data/, which
- * git and Docker ignore), plus an in-memory copy of every watch. Node 20 has no built-in SQLite without a flag, and a
- * few hundred small records need no database: each write goes to a temporary file that is flushed and then renamed
- * over the old one (atomic on the same disk), one write at a time per watch. Folders are 0700, files 0600. Nothing is
+ * git and Docker ignore), plus an in-memory copy of every watch. A few hundred small records need no database: each
+ * write goes to a temporary file that is flushed and then renamed over the old one (atomic on the same disk), one
+ * write at a time per watch. Folders are 0700, files 0600. Nothing is
  * created on disk until the first watch is saved.
  *
  * A record holds only what the spec allows: the id, the address, the rules, enabled, the push subscription (endpoint
- * and keys), createdAt, lastCheckedAt, the last 20 alerts and what the rules remember between checks. Deleting a
- * watch deletes its file.
+ * and keys), createdAt, lastCheckedAt, the last 20 alerts and what the rules remember between checks, plus its lease
+ * (lease.ts): when the device last asked, the empty checks in a row and a keyed hash of the creating network.
+ * Deleting a watch deletes its file.
  */
 import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
@@ -28,6 +29,12 @@ export const StoredWatch = z.object({
   lastCheckedAt: IsoUtc.nullable(),
   alerts: z.array(WatchAlert).max(WATCH_ALERTS_MAX),
   memory: WatchMemory,
+  /** When the device last asked about the watch; null on a record saved before leases (createdAt stands in). */
+  lastSeenAt: IsoUtc.nullable().default(null),
+  /** Complete checks in a row that found the wallet empty. */
+  emptyChecks: z.number().int().nonnegative().default(0),
+  /** A keyed hash of the network that created the watch (lease.ts creatorOf); null on a record saved before. */
+  creator: z.string().max(64).nullable().default(null),
 });
 export type StoredWatch = z.infer<typeof StoredWatch>;
 

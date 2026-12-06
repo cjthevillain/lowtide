@@ -1,7 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import { EXAMPLE_ADDRESS } from "../src/contracts/constants";
 import { EMPTY, INVALID } from "../src/components/landing/address";
-import { S4_TABS } from "../src/components/landing/landing-flags";
 import { NO_SCRIPT_LINE } from "../src/components/landing/NoScript";
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "../scripts/ci/copy-rules.mjs";
@@ -196,11 +195,10 @@ test.describe("landing (Sea glass)", () => {
     await expect(page.getByTestId("peek")).toContainText("Price slips");
   });
 
-  test("while the tabs are switched off, S4 is the Wallet window only: no tab row, the summary and holdings, Share opens the example share page", async ({
+  test("S4 is the Wallet window: no tab row, the summary and holdings, Share opens the example share page", async ({
     page,
     errors,
   }) => {
-    test.skip(S4_TABS, "the S4 tabs are switched on");
     await mockLanding(page);
     await page.goto("/");
     const app = page.getByTestId("s4");
@@ -229,40 +227,6 @@ test.describe("landing (Sea glass)", () => {
       expect(await ch.evaluate((e) => e.firstElementChild?.tagName)).toBe("H3");
     }
     await expect(page.getByTestId("s5")).not.toContainText(/0[123] ·/);
-  });
-
-  test("the app tabs are real tabs: arrow keys, Home and End move the selection and the panel follows", async ({
-    page,
-  }) => {
-    test.skip(!S4_TABS, "the S4 tabs are switched off (S4_TABS in landing-flags.ts)");
-    await mockLanding(page);
-    await page.goto("/");
-    const list = page.getByRole("tablist", { name: "App views" });
-    const wallet = list.getByRole("tab", { name: "Wallet" });
-    const share = list.getByRole("tab", { name: "Share" });
-    await expect(wallet).toHaveAttribute("aria-selected", "true");
-    await expect(share).toHaveAttribute("tabindex", "-1");
-    await expect(page.locator("#sg-panel-wallet")).toBeVisible();
-    await wallet.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(share).toBeFocused();
-    await expect(share).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("#sg-panel-share")).toBeVisible();
-    await expect(page.locator("#sg-panel-wallet")).toBeHidden();
-    await expect(page.getByRole("tabpanel", { name: "Share" })).toContainText(`${PCT}% real`);
-    await page.keyboard.press("Home");
-    await expect(wallet).toBeFocused();
-    await expect(wallet).toHaveAttribute("aria-selected", "true");
-    await page.keyboard.press("End");
-    await expect(share).toHaveAttribute("aria-selected", "true");
-    await page.keyboard.press("ArrowLeft");
-    await expect(wallet).toHaveAttribute("aria-selected", "true");
-    // The Share button in the wallet view opens the Share tab.
-    await page
-      .locator("#sg-panel-wallet")
-      .getByRole("button", { name: /^Share/ })
-      .click();
-    await expect(share).toHaveAttribute("aria-selected", "true");
   });
 
   test("questions are an accordion: the first is open, Enter and Space open and close the others", async ({ page }) => {

@@ -9,7 +9,6 @@ import { Link } from "@tanstack/react-router";
 import type { ExitCurve, Reason, TokenDetail, WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { formatTokenAmountShort, formatUtc, shownGap } from "@/lib/format";
-import { AI_LINE_ENABLED } from "../flags";
 import { networkFeePerSale, networkFeePerSaleUsd } from "../data/report";
 import type { SellReview } from "../sheets/ReviewSellSheet";
 import { useMountedOnce } from "../ui/lazy";
@@ -20,7 +19,7 @@ import { Receipt } from "./Receipt";
 import { saleOfHolding, saleOfPoint, type ReceiptContext } from "./receipt-rows";
 import { SaleSlider } from "./SaleSlider";
 import { isTestSale, testSaleUsd } from "./sale-steps";
-import { AiCard, CurveUnavailable, StatusCard, WhatWeSee } from "./TokenCards";
+import { CurveUnavailable, StatusCard, WhatWeSee } from "./TokenCards";
 import { HoldingLines, SaleHero } from "./TokenHero";
 import { Tiles } from "./TokenTiles";
 
@@ -232,7 +231,6 @@ export function TokenView({
         <PoolActivityCard activity={detail.poolActivity} name={detail.token.name} card={card} />
       ) : null}
       <WhatWeSee reasons={reasons} card={card} inset={!column} />
-      {AI_LINE_ENABLED && detail.ai ? <AiCard text={detail.ai.text} label={detail.ai.label} card={card} /> : null}
 
       {column ? (
         // The credit on the left, the action on the right.

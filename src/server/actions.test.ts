@@ -44,9 +44,22 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
   });
 
 const roomy = () => new IpRateLimiter({ capacity: 1000, refillPerSec: 1 });
-/** Deps with a stand-in engine (or a real one) and generous limits unless a test says otherwise. */
-function deps(wallet: Pick<Engine, "wallet">["wallet"], over: Partial<ActionDeps> = {}): ActionDeps {
-  return { engine: () => ({ wallet }), requests: roomy(), work: roomy(), deadlineMs: 2_000, settleMs: 1_500, ...over };
+/**
+ * Deps with a stand-in engine (or a real one) and generous limits unless a test says otherwise. `startsWork`: whether
+ * the engine says a check would start upstream calls (true: nothing cached).
+ */
+function deps(
+  wallet: Pick<Engine, "wallet">["wallet"],
+  { startsWork = true, ...over }: Partial<ActionDeps> & { startsWork?: boolean } = {},
+): ActionDeps {
+  return {
+    engine: () => ({ wallet, startsWork: () => startsWork }),
+    requests: roomy(),
+    work: roomy(),
+    deadlineMs: 2_000,
+    settleMs: 1_500,
+    ...over,
+  };
 }
 const answers = (report: WalletReport) => deps(async () => ({ ok: true, value: report }));
 
@@ -118,12 +131,22 @@ describe("CORS and OPTIONS", () => {
 
 describe("the origin in links", () => {
   it("is VITE_SITE_URL when set, else the request (through a proxy too), ignoring a host that is not a host", () => {
-    expect(originOf(get("/x"), "https://lowtide.example/path")).toBe("https://lowtide.example");
-    expect(originOf(get("/x"), undefined)).toBe(O);
+    expect(originOf(get("/x"), "https://lowtide.example/path", true)).toBe("https://lowtide.example");
+    expect(originOf(get("/x"), undefined, false)).toBe(O);
     expect(
-      originOf(get("/x", { "x-forwarded-proto": "https", "x-forwarded-host": "lowtide.example" }), undefined),
+      originOf(get("/x", { "x-forwarded-proto": "https", "x-forwarded-host": "lowtide.example" }), undefined, false),
     ).toBe("https://lowtide.example");
-    expect(originOf(get("/x", { "x-forwarded-host": 'evil.example/"><' }), undefined)).toBe(O);
+    expect(originOf(get("/x", { "x-forwarded-host": 'evil.example/"><' }), undefined, false)).toBe(O);
+  });
+
+  it("in production without VITE_SITE_URL: the request's own host over https, never a forwarded host", () => {
+    const forwarded = { "x-forwarded-proto": "http", "x-forwarded-host": "evil.example" };
+    const at = (url: string) => new Request(url, { headers: forwarded });
+    expect(originOf(at("http://lowtide.example/x"), undefined, true)).toBe("https://lowtide.example");
+    // A build tried on this machine or a LAN keeps its own scheme.
+    expect(originOf(at("http://127.0.0.1:4335/x"), undefined, true)).toBe("http://127.0.0.1:4335");
+    expect(originOf(at("http://192.168.1.20:3000/x"), undefined, true)).toBe("http://192.168.1.20:3000");
+    expect(originOf(at("http://localhost:3000/x"), "", true)).toBe("http://localhost:3000");
   });
 });
 
@@ -359,6 +382,10 @@ describe("action POST: check a wallet", () => {
   it("takes a request and a work token per check from the per-IP buckets: 429 with Retry-After once empty", async () => {
     const d = { ...answers(testReport()), work: new IpRateLimiter({ capacity: 1, refillPerSec: 0.1 }) };
     const ip = { "x-forwarded-for": "203.0.113.5" };
+    // A wallet the engine already has (no new work) takes no work token, as on the data API.
+    const cached = deps(async () => ({ ok: true, value: testReport() }), { startsWork: false, work: d.work });
+    for (let k = 0; k < 3; k++)
+      await nextAction(await postCheck(post("/api/actions/check", { account: TEST_WALLET }, ip), cached));
     await nextAction(await postCheck(post("/api/actions/check", { account: TEST_WALLET }, ip), d));
     const r = await postCheck(post("/api/actions/check", { account: TEST_WALLET }, ip), d);
     const e = await errorOf(r, 429);

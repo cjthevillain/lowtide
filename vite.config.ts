@@ -19,7 +19,7 @@ function landingCacheRules() {
 }
 
 export default defineConfig({
-  // Dev server: ports 4310-4314 are reserved for this project on the shared machine (see docs/ARCHITECTURE.md).
+  // Dev server: port 4310, the first of the project's port range (LOWTIDE_PORTS, see docs/ARCHITECTURE.md).
   server: { port: 4310, strictPort: true },
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") },
@@ -34,11 +34,11 @@ export default defineConfig({
       server: { entry: "server-entry" },
       // Route code splitting (autoCodeSplitting) is on by default in Start 1.170: one chunk per route.
     }),
-    // Node server build: `node .output/server/index.mjs` (honours PORT and HOST). The plugin starts the Watch loop on
-    // boot (off when offline or without VAPID keys).
+    // Node server build: `node .output/server/index.mjs` (honours PORT and HOST). On boot the plugins start the Watch
+    // loop (off when offline or without VAPID keys) and say when VITE_SITE_URL is missing.
     nitro({
       preset: "node-server",
-      plugins: ["./src/server/plugins/watcher.ts"],
+      plugins: ["./src/server/plugins/watcher.ts", "./src/server/plugins/site-url.ts"],
       compressPublicAssets: { gzip: true, brotli: true },
       routeRules: landingCacheRules(),
     }),

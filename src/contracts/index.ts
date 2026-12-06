@@ -17,6 +17,7 @@ export * from "./share";
 export * from "./api";
 export * from "./actions";
 export * from "./labels";
+export * from "./origin";
 export {
   addIssues,
   checkHolding,

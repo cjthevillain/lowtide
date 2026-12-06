@@ -1,7 +1,7 @@
 /**
  * TokenDetail: one token inside a wallet report (or the example basket). Served by GET /api/token/$mint?address=...
- * Shows: you hold, price and 24h, the exit-door curve from about 16 real quotes, tiles, "What we see", one labelled
- * AI line, and the sell review entry point.
+ * Shows: you hold, price and 24h, the exit-door curve from about 16 real quotes, tiles, "What we see", and the sell
+ * review entry point.
  */
 import { z } from "zod";
 import { addIssues, checkTokenDetail } from "./invariants";
@@ -12,7 +12,6 @@ import {
   IsoUtc,
   Label,
   Percent,
-  PlainText,
   RawAmount,
   Reason,
   SnapshotId,
@@ -174,18 +173,6 @@ export const PoolActivity = z
   });
 export type PoolActivity = z.infer<typeof PoolActivity>;
 
-/**
- * The one labelled AI line. Written only from the numbers on this page, never names a model, never gives advice.
- * The UI always shows `label` with it.
- */
-export const AiLine = z.object({
-  label: z.literal("AI explanation"),
-  text: PlainText,
-  generatedAt: IsoUtc,
-  basedOn: z.literal("numbers_on_this_page"),
-});
-export type AiLine = z.infer<typeof AiLine>;
-
 export const TokenDetailShape = z.object({
   kind: z.literal("token_detail"),
   schemaVersion: z.literal(1),
@@ -200,7 +187,6 @@ export const TokenDetailShape = z.object({
   curve: z.union([ExitCurve, Unknown]),
   tiles: z.array(Tile).max(6),
   reasons: z.array(Reason).max(10),
-  ai: AiLine.nullable(),
   /**
    * Fees for selling this token, the same shape as the wallet totals' fees, for this one row: the network fee for its
    * sale (one sale when the whole bag has a route, else none; `networkFeePerSale*` is the fee for one sale either

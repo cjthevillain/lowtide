@@ -1,7 +1,7 @@
 /**
- * The landing in light and dark (4 Dec 2026): the head script puts the theme on <html> (the pick, or the
- * device on Auto) and sea.css follows data-theme. Button A (K1) sits 8 px left of Connect wallet and sets the other
- * theme as a pick, which the app shares. Without JavaScript there is no data-theme: the page follows the device and
+ * The landing in light and dark: the head script puts the theme on <html> (the pick, or the device on Auto) and
+ * sea.css follows data-theme. The theme button sits 8 px left of Connect wallet and sets the other theme as a pick,
+ * which the app shares. Without JavaScript there is no data-theme: the page follows the device and
  * the button is not shown. The live example is the test fixture (landing-mock.ts).
  */
 import type { Page } from "@playwright/test";

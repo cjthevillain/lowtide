@@ -19,8 +19,8 @@ import "@tanstack/react-start/server-only";
  * checking. Open the full report." (the snapshot keeps going, so the report page picks it up). Unknown % real stays
  * "Not available"; a source that is down is the engine's own 503, as the spec's error body.
  *
- * Limits: each POST takes a request and, for a check, a work token from the same per-IP buckets as the data API
- * (each check may start upstream calls). Bodies are JSON, at most ACTION_BODY_MAX_BYTES. The CORS and version headers
+ * Limits: each POST takes a request token from the same per-IP buckets as the data API, and a check takes a work token
+ * too when it would start upstream calls (admit() in api.ts, as for GET /api/wallet). Bodies are JSON, at most ACTION_BODY_MAX_BYTES. The CORS and version headers
  * come from actions-http.ts. Nothing here logs or answers an address in words; the address only travels in the links
  * of the person's own result (the report link and "Check again").
  */
@@ -30,6 +30,7 @@ import {
   ActionPostResponse,
   ActionsJson,
   COINGECKO_ATTRIBUTION_TEXT,
+  publicOrigin,
   WalletAddress,
   type ActionParameter,
   type ApiError,
@@ -49,7 +50,7 @@ import type { Engine } from "@/engine/engine";
 import { sharePayloadOf } from "@/engine/report";
 import { formatUtc } from "@/lib/format";
 import { actionError, actionJson } from "./actions-http";
-import { apiDeps, NOT_A_SOLANA_ADDRESS, TOO_MANY } from "./api";
+import { admit, apiDeps, NOT_A_SOLANA_ADDRESS, TOO_MANY } from "./api";
 import { clientIp, type IpRateLimiter } from "./rate-limit";
 
 /**
@@ -105,27 +106,16 @@ export const ADDRESS_FIELD: ActionParameter = {
 
 // ---------------------------------------------------------------- origin
 
-const first = (v: string | null) => v?.split(",")[0]?.trim() || undefined;
-const HOST = /^[A-Za-z0-9.-]{1,253}(?::\d{1,5})?$/;
-
 /**
- * The site's origin for absolute links (the spec wants an absolute icon; absolute links work in every client).
- * VITE_SITE_URL wins when set (production); else the request, honouring a proxy's x-forwarded-proto and -host, like
- * siteOrigin() for the share page's meta tags. A host that is not a plain host name is ignored.
+ * The site's origin for absolute links (the spec wants an absolute icon; absolute links work in every client), by the
+ * same rule as the share page's meta tags (publicOrigin): VITE_SITE_URL, which production should set.
  */
-export function originOf(request: Request, configured: string | undefined = import.meta.env.VITE_SITE_URL): string {
-  if (configured) {
-    try {
-      return new URL(configured).origin;
-    } catch {
-      /* fall through to the request */
-    }
-  }
-  const url = new URL(request.url);
-  const proto = first(request.headers.get("x-forwarded-proto")) ?? url.protocol.replace(":", "");
-  const fwdHost = first(request.headers.get("x-forwarded-host"));
-  const host = fwdHost && HOST.test(fwdHost) ? fwdHost : url.host;
-  return `${proto === "https" ? "https" : "http"}://${host}`;
+export function originOf(
+  request: Request,
+  configured: string | undefined = import.meta.env.VITE_SITE_URL,
+  production: boolean = import.meta.env.PROD,
+): string {
+  return publicOrigin({ url: request.url, header: (n) => request.headers.get(n), configured, production });
 }
 
 // ---------------------------------------------------------------- links
@@ -207,7 +197,7 @@ export const getCheckAction = (request: Request): Response =>
 
 // ---------------------------------------------------------------- POST
 
-type WalletSource = Pick<Engine, "wallet">;
+type WalletSource = Pick<Engine, "wallet" | "startsWork">;
 export type ActionDeps = {
   engine: () => WalletSource;
   requests: IpRateLimiter;
@@ -386,9 +376,8 @@ export async function postCheck(request: Request, d: ActionDeps = deps()): Promi
   try {
     const w = await who(request);
     if (!w.ok) return actionError(w.error);
-    const ip = clientIp(request);
-    const wait = d.requests.take(ip) || d.work.take(ip);
-    if (wait) return actionError({ code: "rate_limited", message: TOO_MANY, retryAfterSec: wait });
+    const limited = admit(d, clientIp(request), () => d.engine().startsWork({ kind: "wallet", address: w.address }));
+    if (limited?.ok === false) return actionError(limited.error);
     // A token mint or a token account is not a wallet: the engine's 422 says which, in the Blink's words.
     const got = await withDeadline(d.engine().wallet(w.address, { waitMs: d.settleMs }), d.deadlineMs);
     if (got !== "late" && !got.ok) return actionError(got.error);
