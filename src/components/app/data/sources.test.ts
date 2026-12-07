@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SAME_AS_BASE_LINE, WalletReport, type SourceHealth } from "@/contracts";
+import { USDC_MINT } from "@/contracts/constants";
 import {
   EXAMPLE_RPC_NOTE,
   NOT_USED,
@@ -130,6 +131,7 @@ describe("Check", () => {
     const notQuoted = { kind: "not_quoted", reason: "same_as_base" };
     const check = {
       snapshotAt: ago(5),
+      token: { mint: USDC_MINT },
       rows: [{ putInUsd: 100, buy: notQuoted, sell: notQuoted, backOutUsd: none, comesBackPct: none, lossUsd: none }],
       sourceHealth: [],
     } as never;
@@ -138,6 +140,13 @@ describe("Check", () => {
     expect(jup.usedFor).toEqual([]);
     expect(jup.notUsed).toBe(SAME_AS_BASE_LINE);
     // Never used for USDC, so not "yet".
+    expect(sourcePill(jup, NOW).text).toBe("Not used");
+  });
+
+  it("USDC before any round trip (Check never asks for one): known from the token info's mint", () => {
+    const info = { token: { mint: USDC_MINT }, freshness: wallet().freshness, sourceHealth: [] } as never;
+    const jup = sourcesModel({ screen: "check", lists: null, info, check: null }).rows[1]!;
+    expect(jup.notUsed).toBe(SAME_AS_BASE_LINE);
     expect(sourcePill(jup, NOW).text).toBe("Not used");
   });
 });

@@ -274,6 +274,13 @@ test.describe("check before you buy", () => {
       "The round trip buys with USDC, so USDC has none to check.",
     );
     await expect(page.getByRole("button", { name: "Review" })).toHaveCount(0);
+    // Sources: Jupiter is not used for USDC at all, and says why, though no round trip was asked for.
+    await page.getByRole("button", { name: "Sources", exact: true }).locator("visible=true").first().click();
+    const jup = page.getByRole("dialog", { name: "Where this data came from" }).getByTestId("source-jupiter");
+    await expect(jup.getByTestId("source-pill")).toHaveText("Not used");
+    await expect(jup.getByTestId("source-meta")).toHaveText(
+      "The round trip buys with USDC, so USDC has none to check.",
+    );
     expect(errors).toEqual([]);
   });
 
