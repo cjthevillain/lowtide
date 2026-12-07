@@ -81,17 +81,20 @@ export function pointWords(p: CurvePoint): { size: string; result: string } {
   return { size, result: `keep ${formatComesBackPct(p.pctReceived)}` };
 }
 
-/** Five grid lines with a round step. The top is 100% unless a quote beat the screen price (then above). */
-function yRange(points: CurvePoint[]): { lo: number; hi: number; step: number } {
+/**
+ * Five grid lines with a round step, the top one at 100% or the highest round step under the data. The plot itself
+ * reaches 100%, or the data's real maximum when a sale prices above the screen price, never a rounded-up value above it.
+ */
+export function yRange(points: CurvePoint[]): { lo: number; hi: number; labels: number[] } {
   const vals = points.map((p) => p.pctReceived).filter((v): v is number => v !== null);
   const min = vals.length ? Math.min(...vals) : 0;
-  const max = vals.length ? Math.max(...vals) : 100;
-  for (const step of [0.5, 1, 2, 2.5, 5, 10, 20, 25]) {
-    const hi = Math.max(100, Math.ceil(max / step) * step);
-    if (hi - 4 * step <= min) return { lo: hi - 4 * step, hi, step };
-  }
-  const hi = Math.max(100, Math.ceil(max / 25) * 25);
-  return { lo: hi - 100, hi, step: 25 };
+  const hi = Math.max(100, ...vals);
+  const steps = [0.5, 1, 2, 2.5, 5, 10, 20, 25];
+  const fits = (step: number) => Math.floor(hi / step + 1e-9) * step - 4 * step <= min;
+  const step = steps.find(fits) ?? 25;
+  const top = Math.floor(hi / step + 1e-9) * step;
+  const labels = [0, 1, 2, 3, 4].map((k) => top - k * step);
+  return { lo: Math.min(labels[4]!, min), hi, labels };
 }
 
 /** Two or three round sizes between $0 and the whole bag (the end is labelled on its own). */
@@ -165,8 +168,7 @@ export function ExitDoorChart({
   // The engine sends sizes in order; keep that order.
   const sorted = points;
   const maxX = Math.max(...sorted.map((p) => p.sizeUsd), 0);
-  const { lo, hi, step } = yRange(sorted);
-  const yLabels = [0, 1, 2, 3, 4].map((k) => hi - k * step);
+  const { lo, hi, labels: yLabels } = yRange(sorted);
   const padL = wide ? 0 : PAD_L;
   const axisGap = wide ? AXIS_GAP_WIDE : AXIS_GAP;
   const right = width - axisPadRight(yLabels.map(axisPct), wide ? PAD_R_WIDE : PAD_R, axisGap);

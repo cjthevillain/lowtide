@@ -13,6 +13,7 @@ import appCss from "@/styles.css?url";
 import geist from "@/assets/fonts-web/geist-subset.woff2?url";
 import { ServiceWorker } from "@/components/pwa/ServiceWorker";
 import { NOT_FOUND_TITLE } from "@/components/RouteStates";
+import { useRouteFocus } from "@/components/shell/route-focus";
 import { useThemeSync } from "@/components/shell/useThemeSync";
 import { THEME_HEAD_SCRIPT } from "@/lib/theme";
 
@@ -60,6 +61,7 @@ function RootComponent() {
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   useThemeSync();
+  useRouteFocus();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

@@ -242,7 +242,7 @@ export function walletReport(agoSec = 5): WalletReport {
       value: null,
       reason: "not_listed",
       source: "coingecko",
-      note: "No pool on these routes lists its fee.",
+      note: "Already inside the sale prices. Pools on these routes don’t publish their fees.",
     },
     poolFeeLegs: { withFee: 0, total: 0 },
     inIfSoldNow: false,
@@ -254,7 +254,7 @@ export function walletReport(agoSec = 5): WalletReport {
         value: null,
         reason: "not_listed",
         source: "coingecko",
-        note: "No pool on this route lists its fee.",
+        note: "Already inside the sale price. Pools on this route don’t publish their fees.",
       };
       h.feesInQuote.poolLegs = { withFee: 0, total: h.feesInQuote.poolLegs.total };
     }
@@ -591,7 +591,7 @@ export function partialReport(done = 2): WalletReport {
     value: null,
     reason: "pending",
     source: "coingecko",
-    note: "No pool on these routes lists its fee.",
+    note: "Already inside the sale prices. Pools on these routes don’t publish their fees.",
   };
   return retotal(r);
 }

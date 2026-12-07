@@ -197,8 +197,9 @@ for (const [width, height] of [
   });
 }
 
-for (const path of [`/check?mint=${DELIA}`, `/check?mint=${DELIA}&usd=500`]) {
-  test(`${path.includes("usd") ? "a Check result" : "Check"} opened by its link at 390 shifts at most ${MAX_CLS}: the credit waits for the content`, async ({
+for (const path of [`/check?mint=${DELIA}&step=amount`, `/check?mint=${DELIA}`, `/check?mint=${DELIA}&usd=500`]) {
+  const amountStep = path.includes("step=amount");
+  test(`${amountStep ? "Check's amount step" : path.includes("usd") ? "a Check result" : "a Check result at $100"} opened by its link at 390 shifts at most ${MAX_CLS}: the credit waits for the content`, async ({
     page,
     errors,
   }) => {
@@ -207,7 +208,7 @@ for (const path of [`/check?mint=${DELIA}`, `/check?mint=${DELIA}&usd=500`]) {
     const shifts = await trackShifts(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
-    await expect(page.getByTestId(path.includes("usd") ? "round-trip" : "token-info")).toBeVisible();
+    await expect(page.getByTestId(amountStep ? "token-info" : "round-trip")).toBeVisible();
     await page.waitForLoadState("networkidle");
     const cls = await shifts();
     console.log(`CLS at 390, ${path}: ${cls.toFixed(4)}`);

@@ -120,7 +120,7 @@ describe("receipt rows", () => {
     expect(receiptRows(s, ctx).find((r) => r.id === "swap-fees")).toMatchObject({
       value: "Not available",
       muted: true,
-      note: "No pool on this route lists its fee.",
+      note: "Already inside the sale price. Pools on this route don’t publish their fees.",
     });
     expect(receiptRows({ ...s, poolFeeLegs: null }, ctx).find((r) => r.id === "swap-fees")?.note).toBeUndefined();
     expect(receiptRows(s, ctx).find((r) => r.id === "transfer-tax")).toMatchObject({

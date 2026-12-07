@@ -163,7 +163,9 @@ test.describe("sell slider", () => {
   test("fee rows: unknown, known at every size, capped at the larger sizes, and at All", async ({ page }) => {
     await open(page);
     await expect(rowValue(page, "swap-fees")).toHaveText("Not available");
-    await expect(receipt(page).locator('[data-row="swap-fees"]')).toContainText("No pool on this route lists its fee.");
+    await expect(receipt(page).locator('[data-row="swap-fees"]')).toContainText(
+      "Already inside the sale price. Pools on this route don’t publish their fees.",
+    );
     await expect(receipt(page).locator('[data-row="transfer-tax"]')).toContainText("NoneDELIA has no transfer tax");
     // The newer mocks answer first.
     const fees = await open(page, sliderFees());

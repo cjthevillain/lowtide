@@ -34,8 +34,13 @@ async function walletInView(page: Page) {
 }
 
 test.describe("check before you buy", () => {
-  test("no token yet: the ask card, and a pasted address is checked before use", async ({ page, errors }) => {
+  test("no token yet: the ask card, and a pasted address is checked before use, then quoted at $100", async ({
+    page,
+    errors,
+    isMobile,
+  }) => {
     await mockMarketLists(page, marketLists());
+    const asked = await mockCheck(page, (usd: number) => roundTrip(usd));
     await page.goto("/check");
     const ask = page.getByTestId("ask-card");
     await expect(ask.getByRole("heading", { name: "Pick a token to check" })).toBeVisible();
@@ -75,7 +80,7 @@ test.describe("check before you buy", () => {
     await field.fill(DELIA);
     await expect(help).not.toContainText("isn’t");
     await check.click();
-    await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}$`));
+    await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}&usd=100$`));
     const busy = ask.getByRole("button", { name: "Checking…" });
     await expect(busy).toBeVisible();
     await expect(busy).toHaveAttribute("aria-disabled", "true");
@@ -85,6 +90,9 @@ test.describe("check before you buy", () => {
     await expect(ask.getByTestId("mint-found")).toHaveCount(0);
     await expectNoSeriousA11y(page);
     await expect(ask).toBeHidden();
+    // Once the token is known it is quoted at $100 at once; phones show that result, with the token a step back.
+    await expect.poll(() => asked).toEqual([`/api/check?mint=${DELIA}&usd=100`]);
+    if (isMobile) await page.getByRole("button", { name: "Change the amount" }).click();
     const card = page.getByTestId("token-info");
     await expect(card).toBeVisible();
     await expect(page.getByTestId("token-card")).toContainText(info.token.name);
@@ -120,8 +128,12 @@ test.describe("check before you buy", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a held token is at hand: Found, then Checking with its row until the token info is here", async ({ page }) => {
+  test("a held token is at hand: Found, then Checking with its row until the token info is here", async ({
+    page,
+    isMobile,
+  }) => {
     await mockMarketLists(page, marketLists());
+    await mockCheck(page, (usd: number) => roundTrip(usd));
     await walletInView(page);
     await nav(page, "Check").click();
     const sheet = page.getByTestId("ask-card");
@@ -139,6 +151,7 @@ test.describe("check before you buy", () => {
     await expect(found).toBeVisible();
     await expect(found).not.toContainText("Found");
     await expect(sheet).toBeHidden();
+    if (isMobile) await page.getByRole("button", { name: "Change the amount" }).click();
     await expect(page.getByTestId("token-info")).toBeVisible();
   });
 

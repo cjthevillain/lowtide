@@ -171,8 +171,8 @@ test.describe("token: a token that sells", () => {
   }) => {
     const r = walletReport();
     const d = tokenDetail(r, "DELIA");
-    // A quote a little above the screen price puts "102.5%" at the top of the axis (as on the preview, 3 Dec), and a
-    // big bag puts a long sale size at the end of the x axis.
+    // A quote a little above the screen price lifts the plot past 100% (the top label stays 100%), and a big bag puts
+    // a long sale size at the end of the x axis.
     const pts = pointsOf(d);
     const pcts = [101.2, 100.4, 99.1, 97.0, 96.1, 95.3, 94.6, 94.2].slice(0, pts.length - 1).concat(93.1);
     const scale = 12_345_678 / pts[pts.length - 1]!.sizeUsd;
@@ -188,7 +188,7 @@ test.describe("token: a token that sells", () => {
     };
     await openToken(page, r, "DELIA", d);
     await expect(page.getByTestId("exit-chart").locator("svg text").first()).toBeVisible();
-    await expect(page.getByTestId("exit-chart")).toContainText("102.5%");
+    await expect(page.getByTestId("exit-chart")).toContainText("100%");
     for (const width of [320, 375, 390, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(150);

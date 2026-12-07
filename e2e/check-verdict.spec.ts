@@ -24,7 +24,8 @@ const shown = (page: Page, id: string) => page.getByTestId(id).locator("visible=
 
 async function open(page: Page, mint: string, info: TokenInfo, delayMs = 0) {
   await mockTokenInfo(page, mint, info, delayMs);
-  await page.goto(`/check?mint=${mint}`);
+  // The amount step, before Review (a link without an amount would be quoted at $100 at once).
+  await page.goto(`/check?mint=${mint}&step=amount`);
 }
 
 test.describe("Check: what we see", () => {
@@ -235,8 +236,9 @@ test.describe("Check: where the verdict sits, and whether it starts open", () =>
       await open(page, TED, tokenInfo("TED"));
       const card = shown(page, "check-verdict");
       await expect(card).toHaveCount(1);
-      // One card in the page's flow at each size: the other copies are not shown, so they take no room.
-      await expect(page.getByTestId("check-verdict")).toHaveCount(3);
+      // One card in the page's flow at each size: the other copies (the phone result's among them) are not shown, so
+      // they take no room.
+      await expect(page.getByTestId("check-verdict")).toHaveCount(4);
       const box = async (loc: ReturnType<Page["locator"]>) => (await loc.boundingBox())!;
       const verdict = await box(card);
       const amount = await box(page.locator('section[aria-label="Amount"]'));

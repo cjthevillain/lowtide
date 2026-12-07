@@ -45,11 +45,12 @@ export function AppearanceControl({ className = "", testId }: { className?: stri
  * Below 1024 px: the foot of every app page, after <main> and over the tab bar's clearance: "How we calculate" (in the
  * sidebar from 1024 px), then 4 px, then the Appearance row. On a short page it sits at the
  * foot of the screen, 16 px under the credit; while the page loads it waits out of sight, so a page settling after it
- * loads never moves it on screen (see .app-page in styles.css).
+ * loads never moves it on screen (see .app-page in styles.css). A footer landmark, so nothing on the page sits outside
+ * one.
  */
 export function AppearanceRow() {
   return (
-    <div className="app-foot mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-4 lg:hidden">
+    <footer className="app-foot mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-4 lg:hidden">
       <Link
         to="/how"
         className="inline-flex min-h-chip items-center gap-1 self-start text-callout font-semibold text-accent"
@@ -65,6 +66,6 @@ export function AppearanceRow() {
         {/* 240 px, narrower only on the smallest phones so the row never scrolls sideways. */}
         <AppearanceControl className="min-w-0 max-w-60 flex-1" testId="appearance-foot" />
       </div>
-    </div>
+    </footer>
   );
 }

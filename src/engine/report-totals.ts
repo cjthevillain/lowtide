@@ -72,7 +72,7 @@ export function feeEstimatesOf(snap: WalletSnapshot, inT: Holding[], pending: bo
             value: null,
             reason: pending ? "pending" : "not_listed",
             source: "coingecko",
-            note: "No pool on these routes lists its fee.",
+            note: "Already inside the sale prices. Pools on these routes don’t publish their fees.",
           }
         : derived(pool, ["jupiter", "coingecko"]),
     poolFeeLegs: legs,

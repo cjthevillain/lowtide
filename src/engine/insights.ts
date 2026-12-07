@@ -3,7 +3,12 @@
  * them out here means every screen, and the golden run, see the same numbers.
  */
 import type { Holding, Insight } from "@/contracts";
-import { CHANGE_24H_MISSING_MAX_SHARE, CHANGE_24H_MOVERS_MIN_PCT } from "@/contracts/rules";
+import {
+  CHANGE_24H_MISSING_MAX_SHARE,
+  CHANGE_24H_MOVER_MIN_ADD_PCT,
+  CHANGE_24H_MOVERS_ENOUGH_PCT,
+  CHANGE_24H_MOVERS_MIN_PCT,
+} from "@/contracts/rules";
 import type { Src } from "./report-totals";
 
 /** Every insight the rows support, each kind once. */
@@ -15,8 +20,8 @@ export function insightsOf(holdings: Holding[], at: string, amountSrc: Src): Ins
 /**
  * The tokens' on-screen move over 24 hours, from each row's 24h change with the same amounts: the value 24 hours ago
  * is now / (1 + change). Only rows in the totals with a known change count; when the rows without one hold more than
- * CHANGE_24H_MISSING_MAX_SHARE of the on-screen value there is no figure. The movers are the one or two rows that move
- * it most in its own direction, named when together they make up at least CHANGE_24H_MOVERS_MIN_PCT of that move.
+ * CHANGE_24H_MISSING_MAX_SHARE of the on-screen value there is no figure. The movers (moversOf) are named when together
+ * they make up at least CHANGE_24H_MOVERS_MIN_PCT of that move.
  */
 export function change24hOf(holdings: Holding[], at: string, amountSrc: Src): Insight | null {
   const parts: { mint: string; move: number; before: number }[] = [];
@@ -42,12 +47,7 @@ export function change24hOf(holdings: Holding[], at: string, amountSrc: Src): In
   const same = parts
     .filter((p) => (down ? p.move < 0 : p.move > 0))
     .sort((a, b) => Math.abs(b.move) - Math.abs(a.move));
-  const sameTotal = same.reduce((a, p) => a + Math.abs(p.move), 0);
-  const named = same.slice(0, 2);
-  const sharePct =
-    named.length && sameTotal > 0
-      ? Math.floor((named.reduce((a, p) => a + Math.abs(p.move), 0) / sameTotal) * 100 + 1e-9)
-      : 0;
+  const { named, sharePct } = moversOf(same);
   return {
     kind: "change_24h",
     pct,
@@ -59,4 +59,24 @@ export function change24hOf(holdings: Holding[], at: string, amountSrc: Src): In
     from: [amountSrc, "coingecko"],
     at,
   };
+}
+
+/**
+ * The rows to name for a move, biggest first (`same`: the rows moving in its direction, sorted): at most two, stopping
+ * once the named ones make up CHANGE_24H_MOVERS_ENOUGH_PCT of the move, and never one that adds less than
+ * CHANGE_24H_MOVER_MIN_ADD_PCT. `sharePct` is their whole-number share of the move, rounded down.
+ */
+export function moversOf<T extends { move: number }>(same: T[]): { named: T[]; sharePct: number } {
+  const total = same.reduce((a, p) => a + Math.abs(p.move), 0);
+  const named: T[] = [];
+  let share = 0;
+  if (!(total > 0)) return { named, sharePct: 0 };
+  for (const p of same.slice(0, 2)) {
+    const adds = (Math.abs(p.move) / total) * 100;
+    if (adds < CHANGE_24H_MOVER_MIN_ADD_PCT) break;
+    named.push(p);
+    share += adds;
+    if (share >= CHANGE_24H_MOVERS_ENOUGH_PCT) break;
+  }
+  return { named, sharePct: named.length ? Math.floor(share + 1e-9) : 0 };
 }

@@ -7,19 +7,36 @@ import type { Holding, WalletReport } from "./wallet-report";
 import { centsAddingUpTo, moneyShown, toCents } from "./money-shown";
 
 /**
- * Whole-number shares of a total that add up to exactly 100: each share is rounded, a value above 0 never shows as
- * 0% (it gets 1), and whatever is left over (or too many) goes to the largest value. Values at or below 0 are left out
- * (share 0). Empty or all-zero input gives zeros.
+ * Whole-number shares of a total that add up to exactly 100, by largest remainder: each share is rounded down, and the
+ * points left go to the largest remainders. A value above 0 never shows as 0% (it gets 1); the points that floor
+ * costs come from the other rows, the most rounded-up first, so the largest row (the one sentences quote) keeps its
+ * true rounding whenever another row can spare a point. Values at or below 0 are left out (share 0). Empty or all-zero
+ * input gives zeros.
  */
 export function wholeShares(values: number[]): number[] {
   const total = values.reduce((a, v) => a + Math.max(0, v), 0);
   if (!(total > 0)) return values.map(() => 0);
-  const shares = values.map((v) => (v > 0 ? Math.max(1, Math.round((v / total) * 100)) : 0));
+  const exact = values.map((v) => (v > 0 ? (v / total) * 100 : 0));
+  const shares = exact.map((e) => Math.floor(e + 1e-9));
   let largest = 0;
   values.forEach((v, i) => {
     if (v > values[largest]!) largest = i;
   });
-  shares[largest] = shares[largest]! + (100 - shares.reduce((a, s) => a + s, 0));
+  const byRemainder = exact
+    .map((e, i) => i)
+    .sort((a, b) => exact[b]! - shares[b]! - (exact[a]! - shares[a]!) || values[b]! - values[a]! || a - b);
+  for (let left = 100 - shares.reduce((a, s) => a + s, 0), k = 0; left > 0; left--, k++)
+    shares[byRemainder[k % byRemainder.length]!]!++;
+  values.forEach((v, i) => {
+    if (v > 0 && shares[i] === 0) shares[i] = 1;
+  });
+  for (let over = shares.reduce((a, s) => a + s, 0) - 100; over > 0; over--) {
+    const spare = shares
+      .map((s, i) => i)
+      .filter((i) => i !== largest && shares[i]! >= 2)
+      .sort((a, b) => shares[b]! - exact[b]! - (shares[a]! - exact[a]!) || a - b);
+    shares[spare[0] ?? largest]!--;
+  }
   return shares;
 }
 

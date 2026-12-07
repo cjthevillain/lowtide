@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Holding } from "@/contracts";
 import { T1, testHolding } from "@/contracts/test-factory";
 import { withLoss } from "./holding";
-import { change24hOf, insightsOf } from "./insights";
+import { change24hOf, insightsOf, moversOf } from "./insights";
 import { partialTotalsOf } from "./report-totals";
 
 /** A row with a 24h change, in the totals. */
@@ -71,6 +71,20 @@ describe("the 24h move on screen", () => {
   it("names nobody when the top two make up less than half of the move", () => {
     const rows = [1, 2, 3, 4, 5].map((n) => moved(n, 90, -10));
     expect(change24hOf(rows, T1, "solana_rpc")!.movers).toBeNull();
+  });
+
+  it("stops naming once the named rows make up 90% of the move", () => {
+    // A day ago 200 and 100; now 2 (-198) and 98.6 (-1.4): the first is 99.3% of the drop.
+    const c = change24hOf([moved(1, 2, -99), moved(2, 98.6, -1.4)], T1, "solana_rpc")!;
+    expect(c.movers).toEqual({ mints: [testHolding(1, 1, 1).token.mint], sharePct: 99 });
+  });
+
+  it("never names a row that adds under 5% of the move, and names the second when it adds 5% or more", () => {
+    const m = (move: number) => ({ move });
+    expect(moversOf([m(-85), m(-4.9), m(-10.1)].sort((a, b) => a.move - b.move)).named).toEqual([m(-85), m(-10.1)]);
+    expect(moversOf([m(-80), m(-4), m(-4), m(-4), m(-4), m(-4)])).toEqual({ named: [m(-80)], sharePct: 80 });
+    expect(moversOf([m(-60), m(-35), m(-5)])).toEqual({ named: [m(-60), m(-35)], sharePct: 95 });
+    expect(moversOf([])).toEqual({ named: [], sharePct: 0 });
   });
 
   it("is left out when the rows without a change hold more than a tenth of the screen value", () => {

@@ -130,8 +130,9 @@ function feeRows(s: ReceiptSale, ctx: ReceiptContext): ReceiptRow[] {
           label: "of which swap fees",
           value: NOT_AVAILABLE,
           muted: true,
-          // Only when the pools were read and none lists a fee; a pool that could not be read says nothing.
-          note: legs ? "No pool on this route lists its fee." : undefined,
+          // Only when the pools were read and none lists a fee: the fee is still paid, inside the quote. A pool that
+          // could not be read says nothing.
+          note: legs ? "Already inside the sale price. Pools on this route don’t publish their fees." : undefined,
         };
   const bps = ctx.transferBps;
   const fee = s.transferFeeUsd ?? null;

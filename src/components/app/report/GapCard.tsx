@@ -404,7 +404,13 @@ function DeskRow({ row, last, p }: { row: TideRow; last: boolean; p: number }) {
       <span className="flex min-w-[84px] shrink-0 justify-end text-right">
         <Amount row={row} p={p} />
       </span>
-      <span className="w-10 shrink-0 text-right text-footnote text-fg-3" style={shareStyle(p)} data-testid="gap-share">
+      {/* A share's digits re-flow inside this fixed box as quotes come in (data-count: nothing else moves). */}
+      <span
+        className="w-10 shrink-0 text-right text-footnote text-fg-3"
+        style={shareStyle(p)}
+        data-testid="gap-share"
+        data-count
+      >
         <Share row={row} />
       </span>
     </li>
@@ -433,7 +439,7 @@ function PhoneRow({ row, first, p, streaming }: { row: TideRow; first: boolean; 
         >
           <Amount row={row} p={p} />
           {row.checking ? null : (
-            <span className="text-footnote text-fg-3" style={shareStyle(p)} data-testid="gap-share">
+            <span className="text-footnote text-fg-3" style={shareStyle(p)} data-testid="gap-share" data-count>
               <Share row={row} />
             </span>
           )}

@@ -67,19 +67,23 @@ test.describe("start", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a token address pasted as a wallet opens Check with that token, from the field, a link or a token page (test data)", async ({
+  test("a token address pasted as a wallet opens Check with that token, quoted at $100, from the field, a link or a token page (test data)", async ({
     page,
     errors,
+    isMobile,
   }) => {
     const DELIA = mintOf("DELIA");
     await mockWallet(page, DELIA, apiError.notAWallet);
     await mockToken(page, mintOf("JUP"), apiError.notAWallet);
     await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
     await mockMarketLists(page, marketLists());
+    await mockCheck(page, (usd: number) => roundTrip(usd));
     const note = page.getByTestId("mint-note");
     const onCheck = async () => {
-      await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}$`));
-      await expect(page.getByTestId("token-info")).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}&usd=100$`));
+      await expect(page.getByTestId("round-trip").getByRole("heading", { level: 2 }).first()).toContainText(
+        "Put in $100",
+      );
       await expect(page.getByTestId("empty-state")).toHaveCount(0);
       // On the redirected visit only: why this is Check, under the title, not announced.
       await expect(note).toHaveText("That’s a token address, not a wallet, so here it is in Check.");
@@ -100,12 +104,12 @@ test.describe("start", () => {
     await onCheck();
     await expectNoSeriousA11y(page);
     // The next check takes it away, and an ordinary visit to the same token never shows it.
-    await mockCheck(page, (usd: number) => roundTrip(usd));
+    if (isMobile) await page.getByRole("button", { name: "Change the amount" }).click();
     await page.getByTestId("review").click();
     await expect(page).toHaveURL(/usd=/);
     await expect(note).toHaveCount(0);
     await page.goto(`/check?mint=${DELIA}`);
-    await expect(page.getByTestId("token-info")).toBeVisible();
+    await expect(page.getByTestId("round-trip")).toBeVisible();
     await expect(note).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -116,6 +120,7 @@ test.describe("start", () => {
     const DELIA = mintOf("DELIA");
     await mockWallet(page, DELIA, apiError.notAWallet);
     await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
+    await mockCheck(page, (usd: number) => roundTrip(usd));
     await page.goto(`/w/${DELIA}`);
     const note = page.getByTestId("mint-note");
     await expect(note).toBeVisible();
@@ -124,7 +129,9 @@ test.describe("start", () => {
     await expect(note.locator("svg")).toHaveClass(/text-accent/);
     expect(await note.locator("svg").getAttribute("width")).toBe("20");
     const n = (await note.boundingBox())!;
-    const col = (await page.getByRole("region", { name: "Amount" }).boundingBox())!;
+    // Phones open on the $100 result, so the column under the note is the round trip's.
+    const column = page.getByRole("region", { name: info.project.name === "mobile" ? "Round trip" : "Amount" });
+    const col = (await column.boundingBox())!;
     // Under the title, as wide as the column below it (the left column from 1024 px).
     expect(Math.round(n.width)).toBe(Math.round(col.width));
     expect(n.y + n.height).toBeLessThanOrEqual(col.y);

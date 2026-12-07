@@ -116,6 +116,12 @@ export const CHANGE_24H_MISSING_MAX_SHARE = 0.1;
 /** The movers of the 24h move are named only when together they make up at least this share of it (in percent). */
 export const CHANGE_24H_MOVERS_MIN_PCT = 50;
 
+/** Naming movers stops once the named ones make up this share of the 24h move (in percent). */
+export const CHANGE_24H_MOVERS_ENOUGH_PCT = 90;
+
+/** A token that adds less than this share of the 24h move (in percent) is never named as a mover. */
+export const CHANGE_24H_MOVER_MIN_ADD_PCT = 5;
+
 /**
  * Dead vs No buyers, for a row whose full sale found no route:
  *  - Dead when CoinGecko lists no pool for the token, or when its best pool (the largest reserve) holds under

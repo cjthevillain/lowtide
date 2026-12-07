@@ -83,7 +83,7 @@ const SHEETS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
     name: "Pick a token",
     open: async (page) => {
       await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
-      await page.goto(`/check?mint=${DELIA}`);
+      await page.goto(`/check?mint=${DELIA}&step=amount`);
       await page.getByTestId("token-card").click();
       return page.getByRole("dialog", { name: "Pick a token" });
     },

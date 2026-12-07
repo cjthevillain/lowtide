@@ -64,7 +64,7 @@ const PAGES: [string, string, (page: Page) => Promise<void>, string][] = [
   ],
   [
     "check, amount",
-    `/check?mint=${DELIA}`,
+    `/check?mint=${DELIA}&step=amount`,
     (p) => mockTokenInfo(p, DELIA, tokenInfo("DELIA")).then(() => {}),
     "review",
   ],

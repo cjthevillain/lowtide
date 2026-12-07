@@ -6,7 +6,7 @@
  *
  * With no token picked, the starting screen (CheckStart): the address field, the last checks on this device, and
  * lists to start from (the wallet in view, then GET /api/market-lists: CoinGecko's Solana trending and new pools).
- * A tap on a list runs Check at $100; no quote is asked for before.
+ * A tap on a list, a pasted token or a link without an amount runs Check at $100; no quote is asked for before.
  */
 import { Suspense, lazy, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -21,22 +21,32 @@ import { RoundTripResult, SameAsBase } from "@/components/app/check/RoundTripRes
 import { TokenInfoCard, TokenInfoSkeleton } from "@/components/app/check/TokenInfoCard";
 import { TokenCard, TokenPickerSheet } from "@/components/app/check/TokenPicker";
 import { CheckStart } from "@/components/app/check/CheckStart";
+import { START_USD } from "@/components/app/check/MarketRow";
 import { useCheckFlow } from "@/components/app/check/useCheckFlow";
 import { LoadErrorState } from "@/components/app/report/States";
 import { useMountedOnce } from "@/components/app/ui/lazy";
 import { Skeleton, TokenLogo, buttonClass } from "@/components/app/ui/primitives";
 
-/** `mint` as in the link: a token address, or text that is not one (the page says so under the field). */
-type Search = { mint?: string; usd?: number };
+/**
+ * `mint` as in the link: a token address, or text that is not one (the page says so under the field). A token with no
+ * amount in the link is checked at START_USD at once, every way in; `step=amount` (from "Change the amount") and an
+ * amount that is not valid open the amount step instead.
+ */
+type Search = { mint?: string; usd?: number; step?: "amount" };
 
 export const Route = createFileRoute("/_app/check")({
   validateSearch: (s: Record<string, unknown>): Search => {
     const mint = typeof s.mint === "string" && s.mint.trim() ? s.mint.trim().slice(0, 100) : undefined;
-    const usd = Number(s.usd);
+    const token = !!mint && isSolanaAddress(mint);
+    const n = Number(s.usd);
+    const usd = token && n > 0 && n <= ROUND_TRIP_MAX_USD ? Math.round(n * 100) / 100 : undefined;
+    // Once validated, the link is written back without a bad amount: say amount step in it, or it would read as none.
+    const step = token && usd === undefined && (s.step === "amount" || s.usd !== undefined) ? "amount" : undefined;
+    // A token with no amount is quoted at $100 at once; USDC has no round trip to quote, so it stays before Review.
     return {
       mint,
-      usd:
-        mint && isSolanaAddress(mint) && usd > 0 && usd <= ROUND_TRIP_MAX_USD ? Math.round(usd * 100) / 100 : undefined,
+      usd: usd ?? (token && !step && mint !== USDC_MINT ? START_USD : undefined),
+      ...(step ? { step } : {}),
     };
   },
   head: () => ({ meta: [{ title: "Check before you buy · Lowtide" }] }),
@@ -163,8 +173,10 @@ function CheckPage() {
     />
   );
   // Phones show the result as its own step, with a back button to the amount; from 1024 px the amount and the result
-  // sit side by side. CSS picks one, so the server's page is already the right one.
-  const resultStep = Boolean(mint && usd);
+  // sit side by side. CSS picks one, so the server's page is already the right one. A pasted token still being looked
+  // up stays on the starting screen, and a token whose info failed shows why, with no round trip (unless one came back).
+  const infoFailed = info.status === "error" && !flow.known && !check;
+  const resultStep = Boolean(mint && usd) && !start && !infoFailed;
   // USDC's round trip would trade USDC for USDC: there is nothing to check, whatever the amount.
   const sameAsBase = mint === USDC_MINT;
   const loadingInfo = Boolean(mint) && !infoData && info.status !== "error";
@@ -238,20 +250,25 @@ function CheckPage() {
               <AmountStep amount={flow.amount} setAmount={flow.setAmount} onReview={flow.review} busy={false} />
             ) : null}
           </section>
-          <div className={`flex-col gap-6 lg:flex ${resultStep ? "flex" : "hidden"}`}>
-            {verdict("tall")}
-            {verdict("short")}
-            <section aria-label="Round trip" className="lg:rounded-card lg:bg-surface-1 lg:p-6">
-              {resultBody ??
-                (sameAsBase ? (
-                  <SameAsBase />
-                ) : (
-                  <p className="text-center text-callout text-fg-2">
-                    Pick an amount and press Review to see what comes back, if the price stays the same.
-                  </p>
-                ))}
-            </section>
-          </div>
+          {infoFailed ? null : (
+            <div className={`flex-col gap-6 lg:flex ${resultStep ? "flex" : "hidden"}`}>
+              {verdict("tall")}
+              {verdict("short")}
+              <section aria-label="Round trip" className="lg:rounded-card lg:bg-surface-1 lg:p-6">
+                {resultBody ??
+                  (sameAsBase ? (
+                    <SameAsBase />
+                  ) : (
+                    <p className="text-center text-callout text-fg-2">
+                      Pick an amount and press Review to see what comes back, if the price stays the same.
+                    </p>
+                  ))}
+              </section>
+              {/* Phones open on the result, so the verdict comes with it there too (the amount step is hidden). It sits
+                  under the round trip and shows once it is in: no skeleton above the numbers to shrink and pull them up. */}
+              {infoData?.verdict ? <CheckVerdict info={infoData} wide={false} className="lg:hidden" /> : null}
+            </div>
+          )}
         </div>
       )}
       {/* Phones: the credit waits until the token and the round trip have loaded. Painted with the skeletons, it sat

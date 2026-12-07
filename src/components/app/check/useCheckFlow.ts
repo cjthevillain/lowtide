@@ -2,8 +2,10 @@
  * Check before you buy, as state: which step the URL is on, the token and round trip it loads, the amount in the
  * field and the token picker. The page only lays these out (routes/_app/check.tsx).
  *
- * Steps live in the URL: no token yet, ?mint= (token info and the amount), ?mint=&usd= (the result). The amount field
- * follows the URL's amount on every history entry (Back and Forward included) until it is edited there.
+ * Steps live in the URL: no token yet, ?mint=&step=amount (token info and the amount), ?mint=&usd= (the result). A
+ * token with no amount in the link (a list, the field, the picker, a link, a token address opened as a wallet) is
+ * quoted at START_USD at once (the route's validateSearch); "Change the amount" opens the amount step. The amount
+ * field follows the URL's amount on every history entry (Back and Forward included) until it is edited there.
  */
 import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -14,11 +16,12 @@ import { clearMintRedirect, mintRedirectedTo } from "../data/mint-redirect";
 import { useSession } from "../data/session";
 import { load, peek, useResource } from "../data/store";
 import { useWalletResource } from "../data/wallet";
+import { START_USD } from "./MarketRow";
 import { rememberCheck } from "./recent";
 import { choiceFromInfo, tokenChoices, type TokenChoice } from "./token-choice";
 
 const NO_SOURCES: never[] = [];
-const FIRST_AMOUNT = "500";
+const FIRST_AMOUNT = String(START_USD);
 
 /** `mint` as in the link (a token address, or text that is not one), and the amount once one is reviewed. */
 export function useCheckFlow({ mint: asked, usd }: { mint?: string; usd?: number }) {
@@ -75,7 +78,7 @@ export function useCheckFlow({ mint: asked, usd }: { mint?: string; usd?: number
   // A token address opened as a wallet was sent here: say so on this visit, until the next check or navigation.
   const [redirected, setRedirected] = useState(() => mintRedirectedTo());
   useEffect(() => clearMintRedirect(), []);
-  const redirectNote = redirected !== null && redirected === mint && usd === undefined && !start;
+  const redirectNote = redirected !== null && redirected === mint && !start;
 
   const check = result.data;
   // "Recently checked": each result that comes back is kept on this device (the last three).
@@ -160,7 +163,7 @@ export function useCheckFlow({ mint: asked, usd }: { mint?: string; usd?: number
     /** Back from the result to the amount step (phones), with the result's amount in the field. */
     toAmount: () => {
       carryAmount(amount);
-      void navigate({ search: { mint } });
+      void navigate({ search: { mint, step: "amount" } });
     },
   };
 }

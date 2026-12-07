@@ -31,6 +31,7 @@ import { TokenSkeleton } from "@/components/app/token/TokenCards";
 import { TokenView } from "@/components/app/token/TokenView";
 import { PoolActivityCard } from "@/components/app/token/PoolActivity";
 import { TokenTopBar } from "@/components/app/token/TokenTopBar";
+import { usePanelEscape } from "@/components/app/token/usePanelEscape";
 import { useIsDesktop, useIsWide } from "@/components/app/ui/motion";
 import { useMountedOnce } from "@/components/app/ui/lazy";
 import { Skeleton, TokenLogo } from "@/components/app/ui/primitives";
@@ -86,6 +87,7 @@ function TokenPage() {
   const toCheck = useMintRedirect(address, res.error);
   useRefreshWhileChecking(res.data, res.reload);
   usePublishSourceHealth(res.data?.sourceHealth ?? NO_SOURCES, res.reload);
+  usePanelEscape(wide, address, mint);
   const detail = res.data;
   useTokenTab(mint, detail);
   const [sources, setSources] = useState(false);
@@ -168,6 +170,7 @@ function TokenPage() {
       <Link
         to="/w/$address"
         params={{ address }}
+        state={{ focusRow: mint }}
         aria-label="Close the token panel"
         className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-1 hover:bg-surface-3"
       >

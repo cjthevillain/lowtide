@@ -3,7 +3,8 @@
  * edge on 3 Dec), and the sale sizes under it never on top of each other or past the edge.
  */
 import { describe, expect, it } from "vitest";
-import { axisPadRight, axisPct, labelWidth, xAxisLabels } from "./ExitDoorChart";
+import type { CurvePoint } from "@/contracts";
+import { axisPadRight, axisPct, labelWidth, xAxisLabels, yRange } from "./ExitDoorChart";
 
 // Widths Chromium draws in Geist (px, from getComputedTextLength, 3 Dec 2026). The estimate must never be smaller.
 const DRAWN: [string, number, number][] = [
@@ -59,5 +60,25 @@ describe("chart axis labels", () => {
     );
     expect(out.ticks.map((t) => t.v)).toEqual([500, 1000]);
     expect(out.endAt).toBe(right);
+  });
+});
+
+describe("the % axis", () => {
+  const at = (...pcts: (number | null)[]) => pcts.map((pctReceived) => ({ pctReceived }) as CurvePoint);
+
+  it("tops out at 100% when no sale prices above the screen price", () => {
+    expect(yRange(at(99.9, 97.2, 94.1))).toEqual({ lo: 92, hi: 100, labels: [100, 98, 96, 94, 92] });
+    expect(yRange(at(null))).toEqual({ lo: 0, hi: 100, labels: [100, 75, 50, 25, 0] });
+  });
+
+  it("reaches a sale that prices a little above the screen price without a rounded-up top label", () => {
+    const r = yRange(at(100.05, 97, 94));
+    expect(r.labels[0]).toBe(100);
+    expect(r.hi).toBe(100.05);
+    expect(r.lo).toBeLessThanOrEqual(94);
+  });
+
+  it("labels the highest round step under the data when a sale prices well above the screen price", () => {
+    expect(yRange(at(108.3, 104))).toEqual({ lo: 104, hi: 108.3, labels: [108, 107, 106, 105, 104] });
   });
 });

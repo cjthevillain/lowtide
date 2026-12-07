@@ -283,9 +283,9 @@ test.describe("ways in", () => {
     await mockCheck(page, liveRoundTrip());
     await page.goto(`/check?mint=${DELIA}&usd=500`);
     await expect(page.getByTestId("round-trip")).toBeVisible();
-    await expect(page.getByTestId("attribution").locator("visible=true").first()).toContainText(
-      "Powered by CoinGecko API · Sources",
-    );
+    // The page's credit: in the header from 1024 px, at the foot on phones (the verdict above the result has its own).
+    const credits = page.getByTestId("attribution").locator("visible=true");
+    await expect(isPhone(page) ? credits.last() : credits.first()).toContainText("Powered by CoinGecko API · Sources");
     await openFromLink(page);
     await page.mouse.click(4, 4);
     await expect(sheetOf(page)).toBeHidden();

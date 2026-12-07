@@ -120,6 +120,22 @@ function measureTarget(target: GuideTarget, desktop: boolean): { box: Box; pad: 
 
 const STEPS_TARGETS: GuideTarget[] = ["on-screen", "sold-now", "real"];
 
+/** How long the page stays at rest (the tide reveal done, every target drawn) before the guide opens. */
+const REST_BEFORE_OPEN_MS = 300;
+
+/** Every target is on the page, drawn in full (not hidden or still fading in) and has a box to ring. */
+function targetsDrawn(desktop: boolean): boolean {
+  return STEPS_TARGETS.every((t) => {
+    const el = firstShown(`[data-guide="${t}"]`);
+    if (!el) return false;
+    if (getComputedStyle(el).visibility === "hidden") return false;
+    for (let n: Element | null = el; n && n !== document.body; n = n.parentElement)
+      if (Number(getComputedStyle(n).opacity) < 0.99) return false;
+    const m = measureTarget(t, desktop);
+    return !!m && m.box.right - m.box.left > 0 && m.box.bottom - m.box.top > 0;
+  });
+}
+
 /** The ring and the card for a step, with the page as it is now. `viewTop` is where the window is (or is going). */
 function computeLayout(
   target: GuideTarget,
@@ -252,15 +268,20 @@ export function FirstVisitGuide({
     }
   };
 
-  // Wait until the report's three numbers are on the page (its view may still be loading), then open.
+  // Wait until the report's three numbers are drawn in full (its view may still be loading) and the tide reveal has
+  // settled, then open REST_BEFORE_OPEN_MS later, so the reveal plays with nothing over it. With reduced motion there
+  // is no reveal to wait for: it opens once the numbers are there.
   useEffect(() => {
     if (opened) return;
-    let frame = requestAnimationFrame(function wait() {
-      if (STEPS_TARGETS.every((t) => measureTarget(t, desktop))) setOpened(true);
+    let restSince: number | null = null;
+    let frame = requestAnimationFrame(function wait(now) {
+      const rest = targetsDrawn(desktop) && (reduce || !document.querySelector('[data-tide="moving"]'));
+      restSince = rest ? (restSince ?? now) : null;
+      if (restSince !== null && (reduce || now - restSince >= REST_BEFORE_OPEN_MS)) setOpened(true);
       else frame = requestAnimationFrame(wait);
     });
     return () => cancelAnimationFrame(frame);
-  }, [opened, desktop]);
+  }, [opened, desktop, reduce]);
 
   // Each step: the target to the middle of the window, the ring moves there, the new card pops in beside it, and
   // focus goes to its main button.

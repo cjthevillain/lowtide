@@ -49,14 +49,18 @@ function reinsight(r: WalletReport) {
 }
 
 describe("whole-number shares", () => {
-  it("add up to exactly 100, the remainder going to the largest value", () => {
-    expect(wholeShares([401.74, 91.7, 53.23, 3.05])).toEqual([72, 17, 10, 1]);
+  it("add up to exactly 100 by largest remainder, the largest value keeping its true rounding", () => {
+    expect(wholeShares([401.74, 91.7, 53.23, 3.05])).toEqual([73, 16, 10, 1]);
     expect(wholeShares([1, 1, 1])).toEqual([34, 33, 33]);
     expect(wholeShares([0.004, 0.003]).reduce((a, b) => a + b, 0)).toBe(100);
     expect(wholeShares([0, 0])).toEqual([0, 0]);
     // A row that loses something never reads 0%.
     expect(wholeShares([500, 1.47])).toEqual([99, 1]);
-    expect(wholeShares([401.74, 66.93, 41.06, 1.47])).toEqual([78, 13, 8, 1]);
+    expect(wholeShares([401.74, 66.93, 41.06, 1.47])).toEqual([79, 13, 7, 1]);
+    // $401.74 of the $432.80 the losing rows lose is 92.8%: the 1% floor on the smallest row takes its point from the
+    // next row, not the largest.
+    expect(wholeShares([401.74, 30.43, 0.63])).toEqual([93, 6, 1]);
+    expect(wholeShares([2, 1, 1, 1, 0.01]).reduce((a, b) => a + b, 0)).toBe(100);
     expect(wholeShares([])).toEqual([]);
   });
 });
@@ -132,7 +136,7 @@ describe("where the gap comes from", () => {
     expect(rows.map((x) => x.merged)).toEqual([false, false, false, true]);
     expect(rows.map((x) => x.kind)).toEqual(["loss", "loss", "loss", "loss"]);
     expect(rows.reduce((a, x) => a + x.sharePct!, 0)).toBe(100);
-    expect(rows.map((x) => x.sharePct)).toEqual([72, 17, 10, 1]);
+    expect(rows.map((x) => x.sharePct)).toEqual([73, 16, 10, 1]);
     expect(anyLoss).toBe(true);
     expect(gapUsd).toBe(549.72);
     expect(rows.map((x) => formatLoss(x.lossUsd))).toEqual(["−$401.74", "−$91.70", "−$53.23", "−$3.05"]);
@@ -217,15 +221,15 @@ describe("where the gap comes from", () => {
     expect(formatLoss(gapRows(r).rows[3]!.lossUsd)).toBe("$0.00");
   });
 
-  it("losing rows: shares over the losing rows only, at least 1% each, adding up to 100 (the rest to the largest)", () => {
+  it("losing rows: shares over the losing rows only, at least 1% each, adding up to 100 (the largest keeps its rounding)", () => {
     const r = basketWithGains();
     sellsAt(row(r, "FORTNITE INFINITE"), 99.998, "sells_in_full"); // loses about 2 cents
     retotal(r);
     const { rows } = gapRows(r);
     const losing = rows.filter((x) => x.kind === "loss");
     expect(losing.map((x) => x.name)).toEqual(["Ted Crypto", "Delia", "FORTNITE INFINITE"]);
-    // 81.4 + 18.6 + 0.004: rounded 81 + 19 + 1 (the minimum) is 101, so the largest row gives one back.
-    expect(losing.map((x) => x.sharePct)).toEqual([80, 19, 1]);
+    // 81.4 + 18.6 + 0.004: rounded 81 + 19 + 1 (the minimum) is 101, so the next row, not the largest, gives one back.
+    expect(losing.map((x) => x.sharePct)).toEqual([81, 18, 1]);
     expect(losing.reduce((a, x) => a + x.sharePct!, 0)).toBe(100);
     expect(rows.filter((x) => x.kind !== "loss").every((x) => x.sharePct === null)).toBe(true);
     expect(sum(rowCents(r))).toBe(summaryCents(r));
@@ -379,7 +383,7 @@ describe("what we see", () => {
     // The recording has no pool size for Ted Crypto, so the second sentence is left out.
     expect(s[0]!.text).toBe("No sell route came back for Ted Crypto.");
     expect(s[1]!.text).toMatch(
-      /^At screen prices, the tokens you hold are down \d+\.\d% from 24 hours ago\. FORTNITE INFINITE and Jupiter make up \d+% of that drop\.$/,
+      /^At screen prices, the tokens you hold are down \d+\.\d% from 24 hours ago\. FORTNITE INFINITE makes up 99% of that drop\.$/,
     );
     expect(s[2]!.text).toBe("A $1 test sale of Delia lands 7% above CoinGecko’s price.");
   });
@@ -498,8 +502,9 @@ describe("what we see", () => {
     set({ ...all(0), Delia: 20, Jupiter: 1 });
     const up = whatWeSee(r).find((x) => x.key === "change_24h")!;
     expect(up.tone).toBe("up");
+    // Delia is 98% of the rise, so Jupiter is not named.
     expect(up.text).toMatch(
-      /^At screen prices, the tokens you hold are up \d+\.\d% from 24 hours ago\. Delia and Jupiter make up 100% of that rise\.$/,
+      /^At screen prices, the tokens you hold are up \d+\.\d% from 24 hours ago\. Delia makes up 98% of that rise\.$/,
     );
     // One token alone when it is the only one that moves that way.
     set({ ...all(0), Delia: 20 });

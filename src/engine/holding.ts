@@ -318,7 +318,10 @@ function feesInQuoteOf(r: QuotedRow, full: RouteQuote): NonNullable<Holding["fee
             value: null,
             reason: pf ? "not_listed" : "source_error",
             source: "coingecko",
-            note: "No pool on this route lists its fee.",
+            // Unknown, never 0: the fee is still paid, inside the quote's out amount.
+            note: pf
+              ? "Already inside the sale price. Pools on this route don’t publish their fees."
+              : "The pools on this route could not be read.",
           },
     poolLegs: { withFee: pf?.withFee ?? 0, total: pf?.total ?? full.legs.length },
   };

@@ -432,8 +432,9 @@ export type PartialTotals = z.infer<typeof PartialTotals>;
  *  change_24h  the tokens' on-screen move over 24 hours, from each row's CoinGecko 24h change (same amounts assumed),
  *              over the rows in the totals with a known change. Left out when the rows without one hold more than
  *              CHANGE_24H_MISSING_MAX_SHARE of the on-screen value. `movers`: the one or two tokens that move it most
- *              in its own direction, with their whole-number share of that move (rounded down); null when they make
- *              up less than CHANGE_24H_MOVERS_MIN_PCT of it.
+ *              in its own direction (the second only when the first makes up less than CHANGE_24H_MOVERS_ENOUGH_PCT
+ *              and it adds at least CHANGE_24H_MOVER_MIN_ADD_PCT), with their whole-number share of that move (rounded
+ *              down); null when they make up less than CHANGE_24H_MOVERS_MIN_PCT of it.
  */
 export const Insight = z.discriminatedUnion("kind", [
   z.object({
