@@ -135,6 +135,14 @@ export function summarise(run: GoldenRun) {
       tiles: t.tiles.filter((x) => x.id !== "pool_age").map((x) => [x.id, x.value.value]),
       reasons: t.reasons.map((r) => r.code),
       lostUsd: v(t.holding.lostUsd),
+      pricePath: t.poolActivity?.pricePath
+        ? {
+            candles: t.poolActivity.pricePath.closes.length,
+            firstUsd: t.poolActivity.pricePath.closes[0]!.usd,
+            nowUsd: t.poolActivity.pricePath.nowUsd,
+            fullSaleUsd: t.poolActivity.pricePath.fullSaleUsd,
+          }
+        : null,
     })),
     checks: run.checks.map((c) => ({
       symbol: c.token.symbol,
@@ -156,6 +164,9 @@ export function summarise(run: GoldenRun) {
       lookalikeOf: t.lookalikeOf?.coingeckoId ?? null,
       transferFeeBps: v(t.transferFeeBps),
       reasons: t.reasons.map((r) => r.code),
+      verdict: t.verdict
+        ? { standsOut: t.verdict.standsOut, checks: t.verdict.checks.map((c) => [c.id, c.value, c.standsOut]) }
+        : null,
     })),
   };
 }
@@ -167,6 +178,8 @@ export type Manifest = {
   finishedAt: string;
   calls: number;
   filtered: string[];
+  /** Calls added to the recording later (record-engine-misses.ts), with when each was recorded. */
+  added?: string[];
   addressesRemoved: { key: string; path: string }[];
 };
 

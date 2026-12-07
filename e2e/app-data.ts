@@ -26,11 +26,13 @@ import type { MarketList, MarketListRow, WatchConfig, WatchState } from "../src/
 import { MarketLists as MarketListsContract, RoundTripCheck as RoundTripContract } from "../src/contracts";
 import bs58 from "bs58";
 import { pctRealOf, sumKnown } from "../src/contracts/invariants";
-import { ageWords } from "../src/engine/words";
+import { exampleFacts } from "../src/engine/example-basket";
+import { tokenChecksOf } from "../src/engine/token-checks";
 import { marketListsOf } from "../src/engine/market-lists";
 import { sharePayloadOf } from "../src/engine/share";
-import { listedPoolsOf, tokensMultiOf } from "../src/engine/sources/coingecko";
-import { CgPoolList, CgTokensMulti } from "../src/engine/sources/schemas";
+import { candlesOf, listedPoolsOf, tokensMultiOf } from "../src/engine/sources/coingecko";
+import { CgPoolList, CgPoolOhlcv, CgTokensMulti } from "../src/engine/sources/schemas";
+import { pricePathOf } from "../src/engine/price-path";
 import { poolActivityOf } from "../src/engine/token";
 import { withLoss } from "../src/engine/holding";
 import { insightsOf } from "../src/engine/insights";
@@ -854,7 +856,7 @@ export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
     tiles,
     reasons,
     fees: rowFees(report, h),
-    poolActivity: poolActivityFor(h.token.mint, at),
+    poolActivity: poolActivityFor(h, at),
     freshness: report.freshness,
     sourceHealth: report.sourceHealth,
     attribution: report.attribution,
@@ -877,7 +879,8 @@ type RecordedPool = {
 
 /**
  * TokenInfo for one basket token, as GET /api/token-info answers it, from the recorded CoinGecko answers (price,
- * 24h change, liquidity, 24h volume, the top pool CoinGecko named). TEST DATA: the recording has no pool list page,
+ * 24h change, liquidity, 24h volume, the top pool CoinGecko named, the holder facts) and the verdict the engine's own
+ * checks make of them. TEST DATA: the recording has no pool list page,
  * so the pool count is the pools recorded for the token.
  */
 export function tokenInfo(symbol: string): TokenInfo {
@@ -897,6 +900,21 @@ export function tokenInfo(symbol: string): TokenInfo {
   const pools = body.included.filter((p) => ids.has(p.id));
   const a = attrsOf(symbol);
   const cg = <T>(value: T) => ({ value, source: "coingecko" as const, at });
+  const missing = { value: null, reason: "not_listed" as const, source: "coingecko" as const };
+  const holders = holdersOf(symbol);
+  const facts = exampleFacts().get(h.token.mint)!;
+  const t = Date.parse(at);
+  const created = pools[0]?.attributes.pool_created_at;
+  const known = <V>(value: V | null) => (value === null ? null : { value, at: t });
+  const checks = tokenChecksOf({
+    poolAgeHours: known(created ? (t - Date.parse(created)) / 3_600_000 : null),
+    change24hPct: known(h.change24hPct.value),
+    top10Pct: known(holders.top10),
+    creatorPct: known(holders.creator),
+    lookalike: { value: null, at: t },
+    transferBps: known(0),
+    authorities: known({ mint: facts.mintAuthority, freeze: facts.freezeAuthority }),
+  });
   return {
     kind: "token_info",
     schemaVersion: 1,
@@ -920,21 +938,15 @@ export function tokenInfo(symbol: string): TokenInfo {
     },
     lookalikeOf: null,
     transferFeeBps: { value: 0, source: "solana_rpc", at },
-    // The engine's pool-age line, worded by its own helper, from the recorded pool's opening time.
-    reasons: pools[0]?.attributes.pool_created_at
-      ? (() => {
-          const hours = (Date.parse(at) - Date.parse(pools[0].attributes.pool_created_at!)) / 3_600_000;
-          return [
-            reason(
-              "pool_age",
-              hours < 48 ? "warn" : "neutral",
-              `The largest pool opened ${ageWords(hours)}.`,
-              "coingecko",
-              at,
-            ),
-          ];
-        })()
-      : [],
+    holders: {
+      count: holders.count === null ? missing : cg(holders.count),
+      top10Pct: holders.top10 === null ? missing : cg(holders.top10),
+      creatorPct: holders.creator === null ? missing : cg(holders.creator),
+    },
+    // The engine's own checks and lines, from the recorded facts: the largest pool's opening time, the 24h change, the
+    // holder facts and the example basket's mint facts. No lookalike and no transfer fee, as the fields above say.
+    reasons: checks.lines,
+    verdict: { checks: checks.checks, standsOut: checks.checks.filter((c) => c.standsOut).length },
     freshness: { coingecko: r.freshness.coingecko, solana_rpc: r.freshness.solana_rpc },
     sourceHealth: [],
     attribution: r.attribution,
@@ -1286,14 +1298,26 @@ export function watchLeftState(over: Partial<WatchState> = {}): WatchState {
 
 /**
  * The token page's pool activity for a basket token: the engine's own reading (poolActivityOf) of the recorded
- * tokens/multi answer, its time moved to the report's. Null when the token's biggest pool is not its own (SOL).
+ * tokens/multi answer, its time moved to the report's. Null when the token's biggest pool is not its own (SOL). Its
+ * price path is the engine's (pricePathOf) from the top pool's recorded candles, which end where the recording does,
+ * moved to the report's time with the rest.
  */
-export function poolActivityFor(mint: string, at: string): TokenDetail["poolActivity"] {
-  const body = CgTokensMulti.parse(
-    readJson<{ response: { body: unknown } }>(path.join(RECORDED, "coingecko/tokens-multi.json")).response.body,
+export function poolActivityFor(h: Holding, at: string): TokenDetail["poolActivity"] {
+  const recorded = readJson<{ request: { at: string }; response: { body: unknown } }>(
+    path.join(RECORDED, "coingecko/tokens-multi.json"),
   );
-  const t = tokensMultiOf(body, Date.parse(at)).get(mint);
-  return t ? poolActivityOf({ mint, topPools: t.topPools }) : null;
+  const t = tokensMultiOf(CgTokensMulti.parse(recorded.response.body), Date.parse(at)).get(h.token.mint);
+  const activity = t ? poolActivityOf({ mint: h.token.mint, topPools: t.topPools }) : null;
+  if (!activity) return null;
+  const file = path.join(RECORDED, `coingecko/ohlcv-${h.token.symbol.toUpperCase()}.json`);
+  if (!fs.existsSync(file)) return activity;
+  const readAt = Date.parse(recorded.request.at);
+  const candles = candlesOf(CgPoolOhlcv.parse(readJson<{ response: { body: unknown } }>(file).response.body));
+  const path24 = pricePathOf({ candles, at: readAt }, h, readAt);
+  return {
+    ...activity,
+    pricePath: path24 && shiftTimes(path24, recorded.request.at, (Date.now() - Date.parse(at)) / 1000),
+  };
 }
 
 const MARKET_LISTS_DIR = path.join(root, "fixtures/market-lists/2026-12-03T21-06-18Z");

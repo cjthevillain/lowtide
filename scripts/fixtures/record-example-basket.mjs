@@ -5,7 +5,8 @@
 //
 // Calls, about one per second:
 //   CoinGecko Pro on-chain: simple token price (+24h change, reserve, volume) and tokens/multi (name, symbol,
-//     decimals, logo, top pool) for the basket plus USDC; tokens/{mint}/info for each basket token.
+//     decimals, logo, top pool) for the basket plus USDC; tokens/{mint}/info for each basket token; the 15-minute
+//     candles of each basket token's top pool for the last 24 hours (pools/{pool}/ohlcv/minute, the price path).
 //   Solana public RPC: getMultipleAccounts with a 1-byte data slice (decimals) so the response holds the token
 //     program and nothing that names a person (no mint or freeze authorities).
 //   Jupiter lite-api: sell quotes token -> USDC at 1%, 10%, 25%, 50% and 100% of each example amount.
@@ -153,6 +154,19 @@ for (const t of BASKET)
     `${CG}/networks/solana/tokens/${t.mint}/info`,
     cgInit,
   );
+
+// The top pool's candles for the last 24 hours (the token page's price path).
+const multi = JSON.parse(fs.readFileSync(path.join(dir, "coingecko/tokens-multi.json"), "utf8")).response.body;
+for (const t of BASKET) {
+  const top = multi?.data?.find((d) => d.attributes?.address === t.mint)?.relationships?.top_pools?.data?.[0]?.id;
+  if (top?.startsWith("solana_"))
+    await record(
+      `coingecko/ohlcv-${t.symbol}.json`,
+      "coingecko",
+      `${CG}/networks/solana/pools/${top.slice(7)}/ohlcv/minute?aggregate=15&limit=96`,
+      cgInit,
+    );
+}
 
 // 2. Solana RPC: token program (account owner) and decimals (1-byte slice at offset 44). No authorities.
 await record("solana-rpc/get-multiple-accounts.json", "solana_rpc", RPC, {

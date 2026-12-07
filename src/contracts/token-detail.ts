@@ -23,7 +23,7 @@ import {
   measured,
 } from "./primitives";
 import { MinReceived, RouteStep } from "./quote";
-import { CURVE_POINTS_MAX, CURVE_POINTS_MIN, SELLS_IN_FULL_LINE } from "./rules";
+import { CURVE_POINTS_MAX, CURVE_POINTS_MIN, PRICE_PATH_MIN_CANDLES, SELLS_IN_FULL_LINE } from "./rules";
 import { SourceHealthList } from "./source-health";
 import { FeeEstimates, HoldingShape } from "./wallet-report";
 
@@ -140,6 +140,30 @@ export const PoolTradeWindow = z
 export type PoolTradeWindow = z.infer<typeof PoolTradeWindow>;
 
 /**
+ * The pool's price over the last 24 hours, for the line at the top of Pool activity: CoinGecko's 15-minute candles
+ * (their closes, oldest first), then the screen price now as the last point. Sent only with at least
+ * PRICE_PATH_MIN_CANDLES candles in the last 24 hours.
+ */
+export const PricePath = z
+  .object({
+    source: z.literal("coingecko"),
+    at: IsoUtc,
+    closes: z
+      .array(z.object({ t: IsoUtc, usd: z.number().positive() }))
+      .min(PRICE_PATH_MIN_CANDLES)
+      .max(96),
+    /** The screen price (CoinGecko's, the holding's priceUsd): the line's last point. */
+    nowUsd: z.number().positive(),
+    /**
+     * What selling the whole holding now pays per token: the screen price times If sold now over On screen. Null when
+     * there is no full-sale quote, or when it is within PRICE_PATH_SALE_MIN_GAP_PCT of the screen price.
+     */
+    fullSaleUsd: z.number().positive().nullable(),
+  })
+  .refine((p) => p.closes.every((c, i) => i === 0 || c.t > p.closes[i - 1]!.t), "candles go from oldest to newest");
+export type PricePath = z.infer<typeof PricePath>;
+
+/**
  * Pool activity on the token page: the trades of the token's biggest pool (CoinGecko's top pool for the token, from
  * the tokens/multi answer the wallet already reads; no extra call). Sent only when CoinGecko gives every window and
  * the token is the pool's base token (the buys and sells are of it).
@@ -157,6 +181,8 @@ export const PoolActivity = z
     trades: z.object({ m5: PoolTradeWindow, h1: PoolTradeWindow, h6: PoolTradeWindow, h24: PoolTradeWindow }),
     /** The token's price change in the pool over 5 minutes, 1 hour and 6 hours, in percent; null when not sent. */
     priceChangePct: z.object({ m5: z.number().nullable(), h1: z.number().nullable(), h6: z.number().nullable() }),
+    /** The 24-hour price path (one more CoinGecko call, pools/{pool}/ohlcv); null when there is not enough of it. */
+    pricePath: PricePath.nullable().optional(),
   })
   .superRefine((a, ctx) => {
     const t = a.trades;

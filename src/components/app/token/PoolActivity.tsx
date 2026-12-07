@@ -1,11 +1,12 @@
 /**
  * "Pool activity": the trades of the token's biggest pool (TokenDetail.poolActivity, from the CoinGecko pool answer
- * the engine already reads): buys and sells in the last 24 hours with the wallets behind them, then 5 minutes, 1 hour
+ * the engine already reads), led by its 24-hour price path when the engine sends one (PricePath.tsx): buys and sells in the last 24 hours with the wallets behind them, then 5 minutes, 1 hour
  * and 6 hours with the price change. With no trades in 24 hours, one block says so instead of a table of zeros. Left
  * out when the page has no pool activity; never placeholder numbers.
  */
 import { COINGECKO_API_URL, NOT_AVAILABLE, type PoolActivity, type PoolTradeWindow } from "@/contracts/client";
 import { formatClockUtc, formatNumber, formatPctChange } from "@/lib/format";
+import { PricePathBlock } from "./PricePath";
 
 const count = (n: number) => formatNumber(n);
 
@@ -83,6 +84,8 @@ export function PoolActivityCard({
           Last 24 hours
         </span>
       </div>
+
+      {activity.pricePath ? <PricePathBlock path={activity.pricePath} /> : null}
 
       {day.buys + day.sells === 0 ? (
         // No trades in 24 hours: the 5 min, 1 hour and 6 hours windows sit inside it, so they are 0 too. One block.

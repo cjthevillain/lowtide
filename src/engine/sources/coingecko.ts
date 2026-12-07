@@ -7,6 +7,7 @@
  *  - networks/solana/pools/multi: pool reserve, volume, age and pool_fee_percentage, 30 per call on both (1 h)
  *  - networks/solana/tokens/{mint}/info: holders, top-10 share, creator share (15 min)
  *  - networks/solana/tokens/{mint}/pools: the token's pools, first page (up to 20), for token info (5 min)
+ *  - networks/solana/pools/{pool}/ohlcv/minute?aggregate=15&limit=96: the token page pool's 24-hour price path (5 min)
  *  - coins/list?include_platform=true and coins/markets: the lookalike reference (24 h)
  *  - networks/solana/trending_pools and new_pools (include=base_token, first page): Check's market lists (60 s)
  * Every endpoint, parameter and field used here is on the Demo plan too (CoinGecko's Demo API reference, 4 Dec 2026).
@@ -27,6 +28,7 @@ import {
   CgListedPool,
   CgPool,
   CgPoolList,
+  CgPoolOhlcv,
   CgPoolsMulti,
   CgSimpleTokenPrice,
   CgTokenInfo,
@@ -92,6 +94,10 @@ export type CgInfo = {
   freezeAuthority: boolean | null;
   at: number;
 };
+/** One candle's close: its start time (ms) and the closing price in USD. */
+export type CgCandle = { t: number; close: number };
+/** A pool's candles, oldest first, and when they were read. */
+export type CgCandles = { candles: CgCandle[]; at: number };
 export type CoinRef = { id: string; symbol: string; name: string };
 /** A big coin (top by market cap): its Solana mint, or null when CoinGecko lists none (Bitcoin, for one). */
 export type BigCoin = CoinRef & { mint: string | null; rank: number };
@@ -136,6 +142,7 @@ export class CoinGecko {
   private readonly poolLists: TtlCache<CgPoolMeta[] | null, CallErr>;
   private readonly index: TtlCache<CoinIndex, CallErr>;
   private readonly lists: TtlCache<CgMarketList, CallErr>;
+  private readonly candles: TtlCache<CgCandles | null, CallErr>;
 
   constructor(private readonly ctx: EngineContext) {
     this.prices = new TtlCache(PRICE_TTL, ctx.now, 20_000);
@@ -145,6 +152,7 @@ export class CoinGecko {
     this.poolLists = new TtlCache(TOKEN_TTL, ctx.now, 2_000);
     this.index = new TtlCache(INDEX_TTL, ctx.now, 1);
     this.lists = new TtlCache(MARKET_LIST_TTL, ctx.now, 2);
+    this.candles = new TtlCache(TOKEN_TTL, ctx.now, 2_000);
   }
 
   /** The key's plan: root URL, key header, addresses per call (the limiter in ctx.limiters follows it too). */
@@ -353,6 +361,22 @@ export class CoinGecko {
     );
   }
 
+  /**
+   * A pool's 15-minute candles for the last 24 hours (pools/{pool}/ohlcv/minute, 96 at most), oldest first, in USD of
+   * the pool's base token. Null when CoinGecko does not know the pool. Cached per pool for 5 minutes and coalesced.
+   */
+  poolCandles(pool: string, deadline?: number): Promise<CallResult<CgCandles | null>> {
+    return this.candles.cachedCall(
+      pool,
+      async () => {
+        const path = `/onchain/networks/solana/pools/${pool}/ohlcv/minute?aggregate=15&limit=96`;
+        const r = await this.get(path, CgPoolOhlcv, { deadline, notFoundOk: true });
+        return r.ok ? { ...r, value: r.value ? { candles: candlesOf(r.value), at: r.at } : null } : r;
+      },
+      this.stale(TOKEN_TTL),
+    );
+  }
+
   /** Whether both market lists are cached (asking for them costs no call). */
   hasMarketLists(): boolean {
     return (Object.keys(MARKET_LIST_PATHS) as MarketListKind[]).every((k) => this.lists.fresh(k) !== null);
@@ -423,6 +447,19 @@ function infoOf(body: z.infer<typeof CgTokenInfo>, at: number): CgInfo {
     freezeAuthority: yesNo(a.freeze_authority),
     at,
   };
+}
+
+/** Each candle's start and close, oldest first, each start once; a candle with no usable time or close is left out. */
+export function candlesOf(body: z.infer<typeof CgPoolOhlcv>): CgCandle[] {
+  const out: CgCandle[] = [];
+  for (const row of body.data.attributes.ohlcv_list) {
+    const t = Number(row[0]) * 1000;
+    const close = Number(row[4]);
+    if (row[0] !== null && row[4] !== null && Number.isFinite(t) && Number.isFinite(close) && close > 0)
+      out.push({ t, close });
+  }
+  out.sort((a, b) => a.t - b.t);
+  return out.filter((c, i) => i === 0 || c.t !== out[i - 1]!.t);
 }
 
 /** The coin index from the coin list and the market-cap pages (in page order: rank 1 is the biggest). */

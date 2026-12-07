@@ -419,8 +419,8 @@ export class Engine {
   }
 
   /**
-   * TokenInfo for "Check before you buy": name, symbol, logo, CoinGecko price, a short pool summary, the lookalike
-   * and transfer-fee lines. No quotes. Reused for TOKEN_INFO_TTL_MS; asks at the same time share one answer.
+   * TokenInfo for "Check before you buy": name, symbol, logo, CoinGecko price, a short pool summary, the holder facts
+   * and the verdict's seven checks. No quotes. Reused for TOKEN_INFO_TTL_MS; asks at the same time share one answer.
    */
   tokenInfo(mint: string): Promise<EngineResult<TokenInfo>> {
     return this.infos.cachedCall(mint, () => this.tokenInfoNow(mint));
@@ -428,11 +428,12 @@ export class Engine {
 
   private async tokenInfoNow(mint: string): Promise<EngineResult<TokenInfo>> {
     const deadline = this.ctx.now() + 12_000;
-    const [facts, prices, tokens, pools, index, epoch] = await Promise.all([
+    const [facts, prices, tokens, pools, holders, index, epoch] = await Promise.all([
       this.rpc.mintFacts([mint], deadline),
       this.cg.tokenPrices([mint], deadline),
       this.cg.tokenData([mint], deadline),
       this.cg.tokenPools(mint, deadline),
+      this.cg.tokenInfo(mint, deadline),
       this.cg.coinIndex(deadline),
       this.rpc.epoch(deadline),
     ]);
@@ -460,7 +461,9 @@ export class Engine {
         price,
         data,
         pools,
+        info: holders,
         lookalike: index.ok ? findLookalike(index.value, mint, symbol, name) : null,
+        lookalikeKnown: index.ok,
         transferBps: transferInForce(f, epoch)?.bps ?? null,
       },
       this.health(),

@@ -13,7 +13,14 @@ import {
   type TokenDetail,
   type Unknown,
 } from "@/contracts";
-import { SELLS_IN_FULL_LINE, creatorIsHigh, poolIsNew, poolMoneyForSale, top10IsHigh } from "@/contracts/rules";
+import {
+  PRICE_PATH_MIN_CANDLES,
+  SELLS_IN_FULL_LINE,
+  creatorIsHigh,
+  poolIsNew,
+  poolMoneyForSale,
+  top10IsHigh,
+} from "@/contracts/rules";
 import { bestPool, idlePool, liquidityOf } from "./classify";
 import { EXAMPLE_LABEL } from "./example-basket";
 import { holdingOf } from "./holding";
@@ -21,11 +28,13 @@ import { feeEstimatesOf } from "./report-totals";
 import type { Row } from "./rows";
 import type { WalletSnapshot } from "./snapshot";
 import { errorReason, freshnessOf, iso } from "./sourced";
-import type { CgInfo, CgPoolMeta, CoinGecko } from "./sources/coingecko";
+import { pricePathOf } from "./price-path";
+import type { CgCandles, CgInfo, CgPoolMeta, CoinGecko } from "./sources/coingecko";
 import type { Jupiter } from "./sources/jupiter";
 import { curveOf, type PoolLookups } from "./token-curve";
 import { usdWords } from "@/contracts/format";
-import { ageWords, cleanLabel, pctRealWords, pctWords, poolAgeHours } from "./words";
+import { FREEZE_LINE, MINT_LINE, creatorWords, top10Words } from "./token-checks";
+import { ageWords, cleanLabel, pctRealWords, poolAgeHours } from "./words";
 
 /** The most lines the token page carries (the contract's limit). */
 const PAGE_REASONS_MAX = 10;
@@ -41,9 +50,11 @@ export async function tokenDetailOf(snap: WalletSnapshot, r: Row, deps: PageDeps
   const { curve, times, pools } = await curveOf(snap, r, deps, deadline);
   // After the curve: its door is written back to the row, and the holding shows it.
   const holding = holdingOf(snap, r);
-  const [info, routePool] = await Promise.all([
+  const activity = poolActivityOf(r) ?? null;
+  const [info, routePool, candles] = await Promise.all([
     deps.cg.tokenInfo(r.mint, deadline),
     pools.then((known) => poolForPage(deps.cg, r, deadline, known)),
+    candlesFor(deps.cg, activity, deadline),
   ]);
   const now = deps.now();
   const infoValue = info.ok ? info.value : null;
@@ -55,7 +66,13 @@ export async function tokenDetailOf(snap: WalletSnapshot, r: Row, deps: PageDeps
     liquidityOf(r)?.usd ?? null,
   );
   const reasons = pageLinesOf(holding.reasons, curve, r, routePool, infoValue, now);
-  const cgTimes = [r.price.at, ...(infoValue ? [infoValue.at] : []), ...(routePool ? [routePool.at] : [])];
+  const pricePath = activity ? pricePathOf(candles, holding, now) : null;
+  const cgTimes = [
+    r.price.at,
+    ...(infoValue ? [infoValue.at] : []),
+    ...(routePool ? [routePool.at] : []),
+    ...(pricePath ? [Date.parse(pricePath.at)] : []),
+  ];
   const jupTimes = [...times, ...(r.full ? [r.full.at] : [])];
   return {
     kind: "token_detail",
@@ -70,7 +87,7 @@ export async function tokenDetailOf(snap: WalletSnapshot, r: Row, deps: PageDeps
     curve,
     tiles,
     reasons,
-    poolActivity: poolActivityOf(r),
+    poolActivity: activity && { ...activity, pricePath },
     fees: pageFeesOf(snap, r, holding, now),
     freshness: {
       coingecko: freshnessOf("coingecko", Math.max(...cgTimes), now),
@@ -125,18 +142,27 @@ function pageLinesOf(
       pool.at,
     );
   if (info && info.top10Pct !== null) {
-    const text = `The top 10 wallets hold ${pctWords(info.top10Pct)} of the supply.`;
+    const text = top10Words(info.top10Pct);
     say("top10", top10IsHigh(info.top10Pct) ? "warn" : "neutral", text, "coingecko", info.at);
   }
   if (info && info.creatorPct !== null && info.creatorPct > 0) {
-    const text = `The creator holds ${pctWords(info.creatorPct)} of the supply.`;
+    const text = creatorWords(info.creatorPct);
     say("creator_share", creatorIsHigh(info.creatorPct) ? "warn" : "neutral", text, "coingecko", info.at);
   }
-  if (r.facts.mintAuthority)
-    say("mint_authority", "warn", "Someone can still mint more of this token.", "solana_rpc", r.factsAt);
-  if (r.facts.freezeAuthority)
-    say("freeze_authority", "warn", "The token issuer can freeze accounts that hold it.", "solana_rpc", r.factsAt);
+  if (r.facts.mintAuthority) say("mint_authority", "warn", MINT_LINE, "solana_rpc", r.factsAt);
+  if (r.facts.freezeAuthority) say("freeze_authority", "warn", FREEZE_LINE, "solana_rpc", r.factsAt);
   return reasons;
+}
+
+/**
+ * The page pool's candles for its price path: one CoinGecko call, asked only when the pool made at least
+ * PRICE_PATH_MIN_CANDLES trades in 24 hours (with fewer, there cannot be that many candles). A failed call is no path.
+ */
+async function candlesFor(cg: CoinGecko, activity: PoolActivity | null, deadline: number): Promise<CgCandles | null> {
+  const day = activity?.trades.h24;
+  if (!activity || !day || day.buys + day.sells < PRICE_PATH_MIN_CANDLES) return null;
+  const r = await cg.poolCandles(activity.pool.address, deadline);
+  return r.ok ? r.value : null;
 }
 
 /** The pool the full sale goes into first (its first route leg), else the biggest pool CoinGecko names for the token. */

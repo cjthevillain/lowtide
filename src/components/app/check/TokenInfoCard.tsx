@@ -33,8 +33,8 @@ function idleFigure(reserve: number | null, liquidity: number | null): string {
 }
 
 /**
- * What CoinGecko says about a pasted token before any quote: its pools, liquidity and 24h volume, the largest pools,
- * and "What we see" (a lookalike, a transfer fee, a young pool...). Unknown values say "Not available", never 0.
+ * What CoinGecko says about a pasted token before any quote: its pools, liquidity and 24h volume, and the largest
+ * pools. What stands out is the verdict's (CheckVerdict). Unknown values say "Not available", never 0.
  */
 export function TokenInfoCard({ info }: { info: TokenInfo }) {
   const stats: [string, string][] = [
@@ -101,19 +101,6 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
             A pool’s size counts both of its tokens, so it can be more than the liquidity above.
           </p>
         </details>
-      ) : null}
-      {info.reasons.length ? (
-        <ul data-testid="token-info-reasons">
-          {info.reasons.map((r, i) => (
-            <li
-              key={`${r.code}-${i}`}
-              className={`flex min-h-11 items-center gap-3 py-2 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}
-            >
-              <span aria-hidden className={`size-2 shrink-0 rounded-pill ${REASON_DOT[r.tone]}`} />
-              {r.text}
-            </li>
-          ))}
-        </ul>
       ) : null}
       <Attribution quotes={false} note={`Price and pools as of ${formatUtc(info.at)}`} />
     </section>

@@ -3,7 +3,7 @@
   "clockMs": 1796294313043,
   "startedAt": "2026-12-03T10:38:33.043Z",
   "finishedAt": "2026-12-03T10:38:35.652Z",
-  "calls": 80,
+  "calls": 83,
   "filtered": [
     "coins/list: kept 20 of 21084 coins (same mint, symbol or name as a basket or token-info token)",
     "coins/markets page: kept 3 of 250 coins (the ones kept from the coin list)",
@@ -25,6 +25,15 @@
     {
       "key": "66eb2c1426670388619ed1c7",
       "path": "body.data.attributes.developer_address"
+    },
+    {
+      "key": "f7cedce98ad4d13738c7591c",
+      "path": "body.data.attributes.developer_address"
     }
+  ],
+  "added": [
+    "coingecko.com /api/v3/onchain/networks/solana/pools/{address}/ohlcv/minute?aggregate=15&limit=96 (status 200, recorded 2026-12-07T06:02:04.797Z, candles before the recorded clock)",
+    "coingecko.com /api/v3/onchain/networks/solana/pools/{address}/ohlcv/minute?aggregate=15&limit=96 (status 200, recorded 2026-12-07T06:02:06.517Z, candles before the recorded clock)",
+    "coingecko.com /api/v3/onchain/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/info (status 200, recorded 2026-12-07T06:02:08.257Z)"
   ]
 }

@@ -278,6 +278,13 @@ export const CgTokenInfo = z.object({
   }),
 });
 
+/** A pool's candles (pools/{pool}/ohlcv/minute): [unix seconds, open, high, low, close, volume], newest first. */
+export const CgPoolOhlcv = z.object({
+  data: z.object({
+    attributes: z.object({ ohlcv_list: z.array(z.array(z.union([z.number(), z.string(), z.null()]))) }),
+  }),
+});
+
 export const CgCoinsList = z.array(
   z.object({
     id: z.string(),

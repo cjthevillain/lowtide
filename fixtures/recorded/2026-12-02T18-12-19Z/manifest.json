@@ -363,5 +363,13 @@
       "file": "coingecko/token-info-TED.json",
       "path": "response.body.data.attributes.developer_address"
     }
+  ],
+  "added": [
+    "coingecko/ohlcv-SOL.json: candles before 2026-12-02T18:12:21.061Z, recorded 2026-12-07T06:06:40.658Z (status 200)",
+    "coingecko/ohlcv-JUP.json: candles before 2026-12-02T18:12:21.061Z, recorded 2026-12-07T06:06:42.118Z (status 200)",
+    "coingecko/ohlcv-BONK.json: candles before 2026-12-02T18:12:21.061Z, recorded 2026-12-07T06:06:43.476Z (status 200)",
+    "coingecko/ohlcv-DELIA.json: candles before 2026-12-02T18:12:21.061Z, recorded 2026-12-07T06:06:44.809Z (status 200)",
+    "coingecko/ohlcv-INFINITE.json: candles before 2026-12-02T18:12:21.061Z, recorded 2026-12-07T06:06:46.139Z (status 200)",
+    "coingecko/ohlcv-TED.json: candles before 2026-12-02T18:12:21.061Z, recorded 2026-12-07T06:06:47.467Z (status 200)"
   ]
 }

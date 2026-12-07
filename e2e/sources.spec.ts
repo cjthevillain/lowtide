@@ -60,6 +60,7 @@ const USED = {
       "Price and 24 h change",
       "Pools on the sell route",
       "Pool fee, size, age, volume",
+      "Pool price, last 24 hours",
       "Holders",
       "Top 10 share",
       "Creator share",
@@ -79,11 +80,12 @@ const USED = {
       "Token name, price and 24 h change",
       "Pools (first 20, 3 largest shown)",
       "Liquidity and 24 h volume",
+      "Holders, top 10 and creator share",
       "Top 500 coins (lookalike check)",
       "Trending and New lists",
     ],
     jupiter: ["Buy quote", "Sell-back quote", "Routes"],
-    solana_rpc: ["Token program", "Transfer fee"],
+    solana_rpc: ["Token program", "Transfer fee", "Mint and freeze settings"],
   },
 } as const;
 

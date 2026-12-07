@@ -336,7 +336,13 @@
     "pool_age",
     "top10"
    ],
-   "lostUsd": 65.75506913145989
+   "lostUsd": 65.75506913145989,
+   "pricePath": {
+    "candles": 96,
+    "firstUsd": 0.00016769247823980837,
+    "nowUsd": 0.00005841728090333026,
+    "fullSaleUsd": 0.00005335919866244873
+   }
   },
   {
    "symbol": "TED",
@@ -478,7 +484,13 @@
     "top10",
     "creator_share"
    ],
-   "lostUsd": 401.7428116358519
+   "lostUsd": 401.7428116358519,
+   "pricePath": {
+    "candles": 12,
+    "firstUsd": 0.00008968863847837237,
+    "nowUsd": 0.00014347957558423282,
+    "fullSaleUsd": null
+   }
   }
  ],
  "checks": [
@@ -651,8 +663,48 @@
    "lookalikeOf": null,
    "transferFeeBps": 0,
    "reasons": [
-    "pool_age"
-   ]
+    "price_move"
+   ],
+   "verdict": {
+    "standsOut": 1,
+    "checks": [
+     [
+      "pool_age",
+      "3 days",
+      false
+     ],
+     [
+      "price_24h",
+      "Down 60%",
+      true
+     ],
+     [
+      "top10",
+      "Hold 39%",
+      false
+     ],
+     [
+      "creator",
+      "Holds 0%",
+      false
+     ],
+     [
+      "lookalike",
+      "None found",
+      false
+     ],
+     [
+      "transfer_tax",
+      "None",
+      false
+     ],
+     [
+      "authorities",
+      "Both off",
+      false
+     ]
+    ]
+   }
   },
   {
    "symbol": "JUP",
@@ -683,8 +735,48 @@
    "lookalikeOf": null,
    "transferFeeBps": 0,
    "reasons": [
-    "pool_age"
-   ]
+    "top10"
+   ],
+   "verdict": {
+    "standsOut": 1,
+    "checks": [
+     [
+      "pool_age",
+      "989 days",
+      false
+     ],
+     [
+      "price_24h",
+      "Down 11%",
+      false
+     ],
+     [
+      "top10",
+      "Hold 65%",
+      true
+     ],
+     [
+      "creator",
+      "Holds 0%",
+      false
+     ],
+     [
+      "lookalike",
+      "None found",
+      false
+     ],
+     [
+      "transfer_tax",
+      "None",
+      false
+     ],
+     [
+      "authorities",
+      "Both off",
+      false
+     ]
+    ]
+   }
   }
  ]
 }

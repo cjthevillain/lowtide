@@ -1,0 +1,139 @@
+/**
+ * Check's verdict, "What we see": how many things stand out, their lines, then the checks that did not stand out,
+ * folded (open from 1024 px), the rule behind each, and the credit. Every word and count comes from the engine
+ * (TokenInfo.verdict and its lines); a check that could not be read says Not available and never stands out.
+ *
+ * The page renders it twice, one for each layout (under the token picker on a phone, at the top of the right column
+ * from 1024 px), and CSS shows one: the fold is open in one and closed in the other with no script.
+ */
+import { useId } from "react";
+import { NOT_AVAILABLE, TOKEN_CHECK_COUNT, TOKEN_CHECK_RULES_TEXT, type TokenInfo } from "@/contracts/client";
+import { Attribution } from "@/components/Attribution";
+import { Icon } from "@/components/Icon";
+import { formatUtc } from "@/lib/format";
+
+/** "Nothing stands out", "1 thing stands out", "3 things stand out". */
+export function verdictHeadline(n: number): string {
+  if (n === 0) return "Nothing stands out";
+  return n === 1 ? "1 thing stands out" : `${n} things stand out`;
+}
+
+const CARD = "flex-col gap-3 rounded-card bg-surface-1";
+
+export function CheckVerdict({
+  info,
+  wide,
+  className = "",
+}: {
+  info: TokenInfo;
+  /** The desktop card: more padding, and the other checks open. */
+  wide: boolean;
+  className?: string;
+}) {
+  const id = useId();
+  const verdict = info.verdict;
+  if (!verdict) return null;
+  const calm = verdict.checks.filter((c) => !c.standsOut);
+  const lines = info.reasons;
+  const settingsAt = info.freshness.solana_rpc.fetchedAt ?? info.at;
+  return (
+    <section
+      aria-labelledby={id}
+      className={`flex ${CARD} ${wide ? "p-6" : "p-4"} ${className}`}
+      data-testid="check-verdict"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id={id} className="text-callout font-medium text-fg-2">
+          What we see
+        </h2>
+        <span className="text-footnote text-fg-3">{TOKEN_CHECK_COUNT} checks</span>
+      </div>
+      <p className="text-headline text-fg-1" data-testid="verdict-headline">
+        {verdictHeadline(verdict.standsOut)}
+      </p>
+      {lines.length ? (
+        <ul data-testid="verdict-lines">
+          {lines.map((r, i) => (
+            <li key={`${r.code}-${i}`} className="flex min-h-11 items-center gap-3 text-callout text-fg-1">
+              <span
+                aria-hidden
+                className={`size-2 shrink-0 rounded-pill ${r.tone === "bad" ? "bg-down" : "bg-warn"}`}
+              />
+              {r.text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <details open={wide} className={`group ${lines.length ? "border-t border-hairline" : ""}`}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-callout text-fg-2 hover:text-fg-1 [&::-webkit-details-marker]:hidden">
+          <span>
+            {calm.length === TOKEN_CHECK_COUNT ? `See the ${calm.length} checks` : `The other ${calm.length} checks`}
+          </span>
+          <Icon name="down" size={16} className="shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <dl data-testid="verdict-checks">
+          {calm.map((c) => (
+            <div key={c.id} className="flex min-h-11 items-center gap-3 border-t border-hairline py-2 text-callout">
+              <span aria-hidden className="size-2 shrink-0 rounded-pill bg-fg-3" />
+              <dt className="flex-1 text-fg-2">{c.label}</dt>
+              <dd className={`text-right tabular-nums ${c.value === null ? "text-fg-2" : "text-fg-1"}`}>
+                {c.value ?? NOT_AVAILABLE}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
+      </details>
+      <Attribution quotes={false} note={`Token settings: Solana · as of ${formatUtc(settingsAt)}`} />
+    </section>
+  );
+}
+
+/**
+ * The verdict while the token info loads: its heading, a headline and the rows to come, nothing that reads as a
+ * result. On a phone, two lines and the folded checks; from 1024 px, the open fold's seven rows and the rule, so the
+ * card keeps about its final height and the round trip under it does not move when the verdict arrives.
+ */
+export function CheckVerdictSkeleton({ wide, className = "" }: { wide: boolean; className?: string }) {
+  const row = (key: number, border: boolean) => (
+    <span key={key} className={`flex min-h-11 items-center gap-3 ${border ? "border-t border-hairline" : ""}`}>
+      <span className="lt-skeleton block size-2 shrink-0 rounded-pill" />
+      <span className="lt-skeleton block h-4 w-1/2 rounded-tile" />
+    </span>
+  );
+  return (
+    <div
+      className={`flex ${CARD} ${wide ? "p-6" : "p-4"} ${className}`}
+      aria-hidden="true"
+      data-testid="check-verdict-loading"
+    >
+      <div className="flex items-baseline justify-between gap-3 text-callout text-fg-2">
+        <span>What we see</span>
+        <span className="text-footnote text-fg-3">{TOKEN_CHECK_COUNT} checks</span>
+      </div>
+      <span className="lt-skeleton block h-6 w-48 rounded-tile" />
+      {wide ? (
+        <div>
+          <span className="flex min-h-11 items-center text-callout text-fg-2">See the {TOKEN_CHECK_COUNT} checks</span>
+          {Array.from({ length: TOKEN_CHECK_COUNT }, (_, i) => row(i, true))}
+          <p className="pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
+        </div>
+      ) : (
+        <>
+          <div>{[0, 1].map((i) => row(i, false))}</div>
+          <span className="flex min-h-11 items-center border-t border-hairline text-callout text-fg-2">
+            See the {TOKEN_CHECK_COUNT} checks
+          </span>
+        </>
+      )}
+      {/* The credit's two 16 px lines. */}
+      <div className="flex flex-col">
+        {["w-40", "w-56"].map((w) => (
+          <span key={w} className="flex h-4 items-center">
+            <span className={`lt-skeleton block h-3 rounded-tile ${w}`} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

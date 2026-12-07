@@ -88,7 +88,9 @@ test.describe("check before you buy", () => {
     await expect(card.getByTestId("top-pools")).toContainText(info.pools.top[0]!.name);
     // A pool's reserve counts both tokens, so the top pool can be bigger than the token's liquidity: the card says so.
     await expect(card.getByTestId("pool-size-note")).toContainText("counts both of its tokens");
-    await expect(card.getByTestId("token-info-reasons")).toContainText(info.reasons[0]!.text);
+    // What stands out is the verdict's now, not a list inside About this token.
+    await expect(card.getByTestId("token-info-reasons")).toHaveCount(0);
+    await expect(page.getByTestId("check-verdict").locator("visible=true")).toContainText("Nothing stands out");
     await expect(card.getByTestId("attribution")).toContainText("Powered by CoinGecko API");
     await expect(page.getByTestId("review")).toBeEnabled();
     expect(calls()).toBe(1);
@@ -247,6 +249,7 @@ test.describe("check before you buy", () => {
       },
       ...rest,
     ];
+    // The idle pool's line is not one of the seven checks: it comes first and counts.
     info.reasons = [
       {
         code: "pool_idle",
@@ -255,7 +258,9 @@ test.describe("check before you buy", () => {
         source: "coingecko",
         at: info.at,
       },
+      ...info.reasons,
     ];
+    info.verdict = { ...info.verdict!, standsOut: info.verdict!.standsOut + 1 };
     await mockTokenInfo(page, DELIA, info);
     const rt = roundTrip(100);
     rt.rows = rt.rows.map((row) => ({
@@ -306,7 +311,7 @@ test.describe("check before you buy", () => {
     await expect(idle.getByTestId("pool-idle").locator("span")).toHaveClass(/text-warn/);
     // The other pools keep their own figures, and the note stays.
     await expect(card.getByTestId("pool-size-note")).toBeVisible();
-    await expect(card.getByTestId("token-info-reasons")).toContainText(
+    await expect(page.getByTestId("verdict-lines").locator("visible=true")).toContainText(
       "Its largest pool holds $22.93, and nobody traded there in the last 24 hours.",
     );
     await expect(card).not.toContainText("$601K");

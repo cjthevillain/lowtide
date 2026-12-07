@@ -16,6 +16,7 @@ import { Icon } from "@/components/Icon";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { formatUtc } from "@/lib/format";
 import { AmountStep } from "@/components/app/check/AmountStep";
+import { CheckVerdict, CheckVerdictSkeleton } from "@/components/app/check/CheckVerdict";
 import { RoundTripResult } from "@/components/app/check/RoundTripResult";
 import { TokenInfoCard, TokenInfoSkeleton } from "@/components/app/check/TokenInfoCard";
 import { TokenCard, TokenPickerSheet } from "@/components/app/check/TokenPicker";
@@ -73,6 +74,14 @@ function CheckPage() {
   ) : mint ? (
     <TokenInfoSkeleton />
   ) : null;
+
+  // The verdict: under the token picker on a phone, at the top of the right column from 1024 px (one shows). Hidden
+  // when the token info failed; About this token shows its own error.
+  const verdict = (wide: boolean) => {
+    const at = wide ? "hidden lg:flex" : "lg:hidden";
+    if (infoData?.verdict) return <CheckVerdict info={infoData} wide={wide} className={at} />;
+    return mint && !infoData && info.status !== "error" ? <CheckVerdictSkeleton wide={wide} className={at} /> : null;
+  };
 
   const note = `Buy and sell quotes: Jupiter${check ? ` · Quoted ${formatUtc(check.snapshotAt)}` : ""}`;
   const credit = (
@@ -196,22 +205,23 @@ function CheckPage() {
           >
             <div className="flex flex-col gap-3">
               <TokenCard choice={choice!} onOpen={flow.openPicker} />
+              {verdict(false)}
               {infoBody}
             </div>
             {flow.known ? (
               <AmountStep amount={flow.amount} setAmount={flow.setAmount} onReview={flow.review} busy={false} />
             ) : null}
           </section>
-          <section
-            aria-label="Round trip"
-            className={`lg:block lg:rounded-card lg:bg-surface-1 lg:p-6 ${resultStep ? "block" : "hidden"}`}
-          >
-            {resultBody ?? (
-              <p className="py-12 text-center text-callout text-fg-2">
-                Pick an amount and press Review to see what comes back, if the price stays the same.
-              </p>
-            )}
-          </section>
+          <div className={`flex-col gap-6 lg:flex ${resultStep ? "flex" : "hidden"}`}>
+            {verdict(true)}
+            <section aria-label="Round trip" className="lg:rounded-card lg:bg-surface-1 lg:p-6">
+              {resultBody ?? (
+                <p className="text-center text-callout text-fg-2">
+                  Pick an amount and press Review to see what comes back, if the price stays the same.
+                </p>
+              )}
+            </section>
+          </div>
         </div>
       )}
       {start ? null : <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>}

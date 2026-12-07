@@ -130,6 +130,25 @@ export const poolIsNew = (hours: number) => hours < NEW_POOL_HOURS;
 export const top10IsHigh = (pct: number) => pct >= TOP10_FLAG_PCT;
 export const creatorIsHigh = (pct: number) => pct >= CREATOR_FLAG_PCT;
 
+/** Check's verdict: a price that moved this much (up or down, in percent) in 24 hours stands out. */
+export const PRICE_MOVE_FLAG_PCT = 50;
+export const priceMoveIsBig = (pct: number) => Math.abs(pct) >= PRICE_MOVE_FLAG_PCT;
+
+/** How many checks Check's verdict runs, and the rule behind each, in one sentence. */
+export const TOKEN_CHECK_COUNT = 7;
+export const TOKEN_CHECK_RULES_TEXT =
+  `A check stands out when the pool is under ${NEW_POOL_HOURS} hours old, the price moved ${PRICE_MOVE_FLAG_PCT}% or more ` +
+  `in 24 hours, the top 10 wallets hold ${TOP10_FLAG_PCT}% or more, the creator holds ${CREATOR_FLAG_PCT}% or more, ` +
+  "the name copies a bigger coin, the token has a transfer tax, or someone can still mint or freeze it.";
+
+/**
+ * The 24-hour price path on the token page: the dashed full-sale line shows only when the whole-bag sale's price per
+ * token is more than this share (in percent) away from the screen price.
+ */
+export const PRICE_PATH_SALE_MIN_GAP_PCT = 1;
+/** Fewer candles than this in the last 24 hours, and the price path is left out. */
+export const PRICE_PATH_MIN_CANDLES = 4;
+
 /** Slippage sent with every quote. It sets the minimum the swap would accept; it does not change the quoted amount. */
 export const QUOTE_SLIPPAGE_BPS = 50;
 

@@ -6,9 +6,11 @@
  */
 import { z } from "zod";
 import { addIssues, findBlankLabels, findNonFinite, type Violation } from "./invariants";
+import { TOKEN_CHECK_COUNT } from "./rules";
 import {
   Attribution,
   Count,
+  ExternalSource,
   Freshness,
   IsoUtc,
   Label,
@@ -47,6 +49,41 @@ export const PoolSummary = z.object({
 });
 export type PoolSummary = z.infer<typeof PoolSummary>;
 
+/** The seven checks of Check's verdict, in the order it shows them. */
+export const TOKEN_CHECK_IDS = [
+  "pool_age",
+  "price_24h",
+  "top10",
+  "creator",
+  "lookalike",
+  "transfer_tax",
+  "authorities",
+] as const;
+export const TokenCheckId = z.enum(TOKEN_CHECK_IDS);
+
+/** The reason codes a check's lines use (mint and freeze are one check with up to two lines). */
+export const TOKEN_CHECK_LINE_CODES: Record<z.infer<typeof TokenCheckId>, readonly string[]> = {
+  pool_age: ["pool_age"],
+  price_24h: ["price_move"],
+  top10: ["top10"],
+  creator: ["creator_share"],
+  lookalike: ["lookalike"],
+  transfer_tax: ["transfer_fee"],
+  authorities: ["mint_authority", "freeze_authority"],
+};
+
+/** One check of the verdict: its value in words ("17 hours", "Up 574%"), or null when it could not be read. */
+export const TokenCheck = z
+  .object({
+    id: TokenCheckId,
+    label: Label,
+    value: Label.nullable(),
+    standsOut: z.boolean(),
+    source: ExternalSource,
+  })
+  .refine((c) => c.value !== null || !c.standsOut, "a check that could not be read never stands out");
+export type TokenCheck = z.infer<typeof TokenCheck>;
+
 export const TokenInfoShape = z.object({
   kind: z.literal("token_info"),
   schemaVersion: z.literal(1),
@@ -76,8 +113,21 @@ export const TokenInfoShape = z.object({
   lookalikeOf: LookalikeRef.nullable(),
   /** The Token-2022 transfer fee in force (0 for a plain SPL token), from Solana RPC. */
   transferFeeBps: measured(z.number().int().min(0).max(10_000)),
-  /** "What we see", plain English, at most six lines. */
-  reasons: z.array(Reason).max(6),
+  /** CoinGecko's holder facts: how many hold it, the top 10 wallets' share and the creator's share (percent). */
+  holders: z.object({ count: Count, top10Pct: Percent, creatorPct: Percent }).optional(),
+  /**
+   * "What we see", plain English: lines that are not among the seven checks first (not listed, no price, no pools,
+   * an idle pool), then the lines of the checks that stand out, in the checks' order.
+   */
+  reasons: z.array(Reason).max(12),
+  /**
+   * Check's verdict: the seven checks, and how many things stand out (the lines that are not checks, plus each check
+   * that stands out once, even with two lines). Null when it could not be put together.
+   */
+  verdict: z
+    .object({ checks: z.array(TokenCheck).length(TOKEN_CHECK_COUNT), standsOut: z.number().int().nonnegative() })
+    .nullable()
+    .optional(),
   freshness: z
     .object({ coingecko: Freshness, solana_rpc: Freshness })
     .refine(
@@ -104,6 +154,18 @@ export function checkTokenInfo(t: TokenInfo): Violation[] {
   });
   if (t.price.usd.value !== null && "source" in t.price.usd && t.price.usd.source !== "coingecko")
     bad(["price", "usd"], "the price is CoinGecko’s");
+  if (t.verdict) {
+    const v = t.verdict;
+    if (v.checks.some((c, i) => c.id !== TOKEN_CHECK_IDS[i])) bad(["verdict", "checks"], "the seven checks, in order");
+    const checkCodes = new Set(Object.values(TOKEN_CHECK_LINE_CODES).flat());
+    const others = t.reasons.filter((r) => !checkCodes.has(r.code)).length;
+    if (v.standsOut !== others + v.checks.filter((c) => c.standsOut).length)
+      bad(["verdict", "standsOut"], "what stands out is the other lines plus the checks that stand out");
+    v.checks.forEach((c, i) => {
+      const lines = t.reasons.filter((r) => TOKEN_CHECK_LINE_CODES[c.id].includes(r.code)).length;
+      if (c.standsOut !== lines > 0) bad(["verdict", "checks", i], "a check stands out exactly when it has a line");
+    });
+  }
   if (t.lookalikeOf && t.lookalikeOf.mint === t.token.mint)
     bad(["lookalikeOf", "mint"], "a token is never a lookalike of itself");
   v.push(...findNonFinite(t), ...findBlankLabels(t));

@@ -114,6 +114,17 @@ function fakeFetch(calls: string[]): (url: string, init?: RequestInit) => Promis
         included: [plainPools[1]],
       });
     }
+    // Holder facts: PLAIN's top 10 and creator both cross the flag lines; CoinGecko has no info for the others.
+    if (url.includes(`/tokens/${PLAIN}/info`))
+      return json({
+        data: {
+          attributes: {
+            holders: { count: 1234, distribution_percentage: { top_10: "62.5" } },
+            developer_holding_percentage: "12",
+          },
+        },
+      });
+    if (url.includes("/info")) return json({ status: { error_code: 404 } }, 404);
     if (url.includes(`/tokens/${PLAIN}/pools`))
       return poolListDown ? json({ error: "down" }, 500) : json({ data: plainPools });
     if (url.includes(`/tokens/${FAKE_BTC}/pools`)) return json({ data: [] });
@@ -161,7 +172,23 @@ describe('token info for "Check before you buy" (test data)', () => {
     expect(t.lookalikeOf).toBeNull();
     expect(t.transferFeeBps.value).toBe(0);
     expect(t.attribution.text).toBe("Powered by CoinGecko API");
-    expect(t.reasons.map((x) => x.code)).toEqual(["pool_age"]);
+    expect(t.holders).toMatchObject({ count: { value: 1234 }, top10Pct: { value: 62.5 }, creatorPct: { value: 12 } });
+    // The largest pool opened days ago, so its age does not stand out; the holder shares do.
+    expect(t.reasons.map((x) => x.code)).toEqual(["top10", "creator_share"]);
+    expect(t.reasons.map((x) => x.text)).toEqual([
+      "The top 10 wallets hold 63% of the supply.",
+      "The creator holds 12% of the supply.",
+    ]);
+    expect(t.verdict!.standsOut).toBe(2);
+    expect(t.verdict!.checks.map((c) => [c.id, c.value, c.standsOut])).toEqual([
+      ["pool_age", expect.stringMatching(/^\d+ days$/), false],
+      ["price_24h", "Down 3.5%", false],
+      ["top10", "Hold 63%", true],
+      ["creator", "Holds 12%", true],
+      ["lookalike", "None found", false],
+      ["transfer_tax", "None", false],
+      ["authorities", "Both off", false],
+    ]);
     expect(calls.some((u) => u.includes("jup.test"))).toBe(false);
   });
 
@@ -172,10 +199,23 @@ describe('token info for "Check before you buy" (test data)', () => {
     expect(t.lookalikeOf).toEqual({ mint: null, symbol: "BTC", name: "Bitcoin", coingeckoId: "bitcoin" });
     expect(t.transferFeeBps.value).toBe(150);
     expect(t.pools).toMatchObject({ count: { value: 0 }, countCapped: false, top: [] });
-    expect(t.reasons.map((x) => x.code)).toEqual(["lookalike", "no_pools", "transfer_fee", "mint_authority"]);
-    expect(t.reasons[0]!.text).toBe(
+    // The line that is not one of the seven checks first, then the checks that stand out, in their order.
+    expect(t.reasons.map((x) => x.code)).toEqual(["no_pools", "lookalike", "transfer_fee", "mint_authority"]);
+    expect(t.reasons[1]!.text).toBe(
       "Same symbol as Bitcoin (BTC), a bigger coin that CoinGecko lists with no Solana address.",
     );
+    expect(t.verdict!.standsOut).toBe(4);
+    // No pools, no 24h change and no holder facts: those checks are not available, never 0, and never stand out.
+    expect(t.verdict!.checks.map((c) => [c.id, c.value, c.standsOut])).toEqual([
+      ["pool_age", null, false],
+      ["price_24h", null, false],
+      ["top10", null, false],
+      ["creator", null, false],
+      ["lookalike", "Same symbol as Bitcoin", true],
+      ["transfer_tax", "1.5% each transfer", true],
+      ["authorities", "Mint still on", true],
+    ]);
+    expect(t.holders!.top10Pct).toMatchObject({ value: null, reason: "not_listed" });
   });
 
   it("a token CoinGecko does not list: the on-chain name, and the price is not available (never 0)", async () => {
