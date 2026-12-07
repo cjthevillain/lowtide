@@ -31,8 +31,9 @@ function StartPage() {
           <span className="block lg:inline">What’s your wallet</span>{" "}
           <span className="block lg:inline">really worth?</span>
         </h1>
-        <p className="text-body text-fg-2">
-          Paste any Solana address to see what it would really sell for. Read-only, nothing to sign.
+        <p className="text-body text-pretty text-fg-2">
+          Paste any Solana address to see what it would really sell for.{" "}
+          <span className="whitespace-nowrap">Read-only,</span> nothing to sign.
         </p>
       </header>
 

@@ -4024,10 +4024,12 @@ html:has(.sg) {
     height: 68px;
   }
 
-  /* S1: the copy at 92 with 18 gaps, the peek card 42 below it with 18 padding */
+  /* S1: the copy at 92 with 18 gaps, the peek card 42 below it. The hero grows with the card (a fixed 566 px in every
+     state) so no token row is cut, with the same 16 px under it as at 1440. */
   .sg-hero {
-    height: 1000px;
+    height: auto;
     padding-top: 92px;
+    padding-bottom: 16px;
   }
   .sg-hero-copy {
     gap: 18px;
@@ -4220,9 +4222,6 @@ html:has(.sg) {
 }
 
 @media (max-width: 359.98px) {
-  .sg-hero {
-    height: 1060px;
-  }
   .sg-prow-vals {
     font-size: 12px;
     line-height: 15px;

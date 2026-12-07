@@ -88,11 +88,12 @@ const loading = EXAMPLE_ADDRESSES.map((a) => <ExampleCard key={a} address={a} st
 export function ExampleCards() {
   return (
     <section aria-labelledby="examples-h" className="flex flex-col gap-3" data-testid="example-cards">
-      <div className="flex items-baseline justify-between gap-3 px-2">
-        <h2 id="examples-h" className="text-callout font-semibold text-fg-1">
+      {/* On narrow phones the note drops under the heading as one line, rather than both sides wrapping. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2">
+        <h2 id="examples-h" className="whitespace-nowrap text-callout font-semibold text-fg-1">
           Or open an example
         </h2>
-        <span className="text-footnote text-fg-3">Real tokens, example amounts</span>
+        <span className="whitespace-nowrap text-footnote text-fg-3">Real tokens, example amounts</span>
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Suspense fallback={loading}>

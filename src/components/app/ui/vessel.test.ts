@@ -47,7 +47,7 @@ describe("the Vessel's water body", () => {
     expect(clipped(html(createElement(Vessel, { size: 64, level: null, text: "–" })))).toEqual([]);
   });
 
-  it("at 0% every copy is the ring alone, no line and no body; at 1% the water is back", () => {
+  it("at a shown 0% (under 1%) every copy is the ring alone, no line and no body; at 1% the water is back", () => {
     const water = (markup: string) => [...markup.matchAll(/<path [^>]*\/?>/g)].length;
     const renderers = {
       app: (pct: number) => html(createElement(Vessel, { size: 64, level: pct, text: String(pct) })),
@@ -59,8 +59,11 @@ describe("the Vessel's water body", () => {
       card: (pct: number) => html(createElement(CardVessel, { id: "t", size: 176, pct, line: 2.5 })),
     };
     for (const [name, draw] of Object.entries(renderers)) {
-      expect(water(draw(0)), `${name} at 0%`).toBe(0);
-      expect(clipped(draw(0)), `${name} at 0%`).toEqual([]);
+      // Under 1% the label reads 0 (it rounds down), so the Vessel is the ring alone too.
+      for (const low of [0, 0.4, 0.99]) {
+        expect(water(draw(low)), `${name} at ${low}%`).toBe(0);
+        expect(clipped(draw(low)), `${name} at ${low}%`).toEqual([]);
+      }
       // The ring is still drawn.
       expect(draw(0), `${name} ring`).toMatch(/<circle cx="32" cy="32" r="[\d.]+" fill="none"/);
       const [body, line] = clipped(draw(1));

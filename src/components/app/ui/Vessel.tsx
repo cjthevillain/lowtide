@@ -10,6 +10,7 @@
  * its way, and the Checking chip.
  */
 import { useId } from "react";
+import { pctRealWhole } from "@/lib/format";
 
 /** The water body's strength under the surface line, the same in light and dark (the number on it stays over 13:1). */
 export const WATER_OPACITY = 0.12;
@@ -31,11 +32,12 @@ export function levelY(pct: number, rIn: number): number {
 }
 
 /**
- * Whether a Vessel at this level has water to draw. At 0 (and below) there is none: the surface line would sit on the
+ * Whether a Vessel at this level has water to draw. At a shown 0 (under 1%, and below) there is none: the surface line would sit on the
  * bottom of the clip as a short crescent that reads as a little water left. The ring and the "0" say it.
  */
 export function hasWater(pct: number | null): pct is number {
-  return pct !== null && pct > 0;
+  // Under 1% the label reads "0" (it rounds down), so the Vessel matches it: the ring alone.
+  return pct !== null && pctRealWhole(pct) > 0;
 }
 
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
