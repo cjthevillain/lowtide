@@ -428,9 +428,10 @@ export function SeaLockup({
 
 // ---------------------------------------------------------------- icons
 
-export function ArrowIcon({ size = 16 }: { size?: number }) {
+export function ArrowIcon({ size = 16, className }: { size?: number; className?: string }) {
   return (
     <svg
+      className={className}
       width={size}
       height={size}
       viewBox="0 0 16 16"

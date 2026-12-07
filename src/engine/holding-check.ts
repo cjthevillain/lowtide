@@ -41,7 +41,7 @@ function unavailableHoldingOf(snap: WalletSnapshot, r: Row): Holding {
       source: "jupiter",
       at,
       error: "bad_response",
-      message: "This row's numbers did not pass our checks, so it is left out.",
+      message: "This row’s numbers did not pass our checks, so it is left out.",
     },
     crossCheck: { kind: "not_checked", reason: "not_applicable" },
     screenAboveSmallSale: false,
@@ -57,7 +57,7 @@ function unavailableHoldingOf(snap: WalletSnapshot, r: Row): Holding {
       {
         code: "row_unchecked",
         tone: "neutral",
-        text: "We could not check this row's numbers just now, so it is left out of the totals.",
+        text: "We could not check this row’s numbers just now, so it is left out of the totals.",
         source: "lowtide",
         at,
       },

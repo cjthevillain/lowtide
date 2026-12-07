@@ -334,7 +334,7 @@ test.describe("every state", () => {
   test("out of date: the banner, and its Refresh is the label’s", async ({ page }) => {
     const urls = await mockWalletSequence(page, TEST_WALLET, [outOfDateReport(), liveReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(labelButton(page)).toHaveAccessibleName(/^Where this data came from\. Updated 10 min ago\.$/);
+    await expect(labelButton(page)).toHaveAccessibleName(/^Where this data came from\. Updated 10\smin ago\.$/);
     await labelButton(page).click();
     const banner = sheetOf(page).getByTestId("sources-stale");
     await expect(banner).toContainText("These numbers are from 10 min ago.");
@@ -402,8 +402,8 @@ test.describe("every state", () => {
   });
 
   for (const [keyStatus, line] of [
-    ["missing", "No API key is set, so prices can't load."],
-    ["rejected", "CoinGecko didn't accept the API key, so prices can't load."],
+    ["missing", "No API key is set, so prices can’t load."],
+    ["rejected", "CoinGecko didn’t accept the API key, so prices can’t load."],
   ] as const) {
     test(`the CoinGecko key ${keyStatus}: Down right now and why, with no Retry`, async ({ page }) => {
       await mockMarketLists(page, keyProblemLists(keyStatus));
@@ -449,7 +449,7 @@ test.describe("every state", () => {
     await page.getByTestId("token-view").getByRole("button", { name: "Sources" }).click();
     await expect(sheetOf(page).getByTestId("sources-stale")).toContainText("These numbers are from 10 min ago.");
     for (const s of ["coingecko", "jupiter", "solana_rpc"] as const)
-      await expectTile(page, s, "Out of date", /^Read 10 min ago · refresh target \d+s$/, { used: USED.token[s] });
+      await expectTile(page, s, "Out of date", /^Read 10\smin ago · refresh target \d+s$/, { used: USED.token[s] });
     const before = tokenCalls;
     await sheetOf(page).getByTestId("sources-stale").getByRole("button", { name: "Refresh" }).click();
     await expect.poll(() => tokenCalls).toBeGreaterThan(before);

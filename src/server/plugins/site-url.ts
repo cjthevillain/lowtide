@@ -8,5 +8,5 @@ import { configuredOrigin } from "@/contracts/origin";
  */
 export default definePlugin(() => {
   if (import.meta.env.PROD && !configuredOrigin(import.meta.env.VITE_SITE_URL))
-    console.warn("[site] VITE_SITE_URL is not set: links use each request's own host. Set it at build time.");
+    console.warn("[site] VITE_SITE_URL is not set: links use each request’s own host. Set it at build time.");
 });

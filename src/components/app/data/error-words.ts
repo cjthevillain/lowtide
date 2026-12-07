@@ -60,17 +60,17 @@ export function errorWords(error: LoadError, what: string): ErrorWords {
           title: "No CoinGecko API key",
           body: import.meta.env.DEV
             ? "Prices need a CoinGecko API key. Add one to .env.local and restart. The README shows how."
-            : "This site has no CoinGecko API key set up right now, so prices can't load. Please check back later.",
+            : "This site has no CoinGecko API key set up right now, so prices can’t load. Please check back later.",
           retry: false,
           tone: "neutral",
           icon: "info",
         };
       if (e.keyStatus === "rejected")
         return {
-          title: "CoinGecko didn't accept the key",
+          title: "CoinGecko didn’t accept the key",
           body: import.meta.env.DEV
             ? "Check the key in .env.local. Demo and Pro keys go on different lines: the README shows which."
-            : "CoinGecko didn't accept this site's API key, so prices can't load. Please check back later.",
+            : "CoinGecko didn’t accept this site’s API key, so prices can’t load. Please check back later.",
           retry: false,
           tone: "neutral",
           icon: "warning",
@@ -93,8 +93,8 @@ export function errorWords(error: LoadError, what: string): ErrorWords {
     case "not_a_wallet":
       // A token mint goes to Check instead (useMintRedirect); this is any other account a token program owns.
       return {
-        title: "That's not a wallet address",
-        body: "It's a Solana address, but not one that holds tokens like a wallet. Check it and paste again.",
+        title: "That’s not a wallet address",
+        body: "It’s a Solana address, but not one that holds tokens like a wallet. Check it and paste again.",
         retry: false,
         tone: "neutral",
         icon: "info",
@@ -143,8 +143,8 @@ export function featureOffWords(
 ): { title: string; body: string; retry: boolean } {
   if (feature === "push")
     return {
-      title: "Alerts aren't switched on yet",
-      body: "Lowtide can't send alerts from here yet, so there is nothing to turn on.",
+      title: "Alerts aren’t switched on yet",
+      body: "Lowtide can’t send alerts from here yet, so there is nothing to turn on.",
       retry: false,
     };
   const min = retryAfterSec === null ? null : Math.max(1, Math.ceil(retryAfterSec / 60));
@@ -201,8 +201,8 @@ export function errorLine(error: LoadError): { problem: Problem; line: string } 
       problem: "key",
       line:
         (e.keyStatus === "missing"
-          ? "No CoinGecko API key is set, so prices can't load."
-          : "CoinGecko didn't accept the API key, so prices can't load.") + fix,
+          ? "No CoinGecko API key is set, so prices can’t load."
+          : "CoinGecko didn’t accept the API key, so prices can’t load.") + fix,
     };
   }
   if (e.code === "upstream_unavailable")

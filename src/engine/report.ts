@@ -25,7 +25,7 @@ import { freshnessOf, iso } from "./sourced";
 function rentUsdOf(snap: Pick<WalletSnapshot, "quoteCurrency">, lamports: bigint, at: number): Usd {
   const sol = snap.quoteCurrency.get(WSOL_MINT);
   if (!sol || !Number.isFinite(sol.usd))
-    return { value: null, reason: "no_price", source: "coingecko", note: "SOL's price is not known." };
+    return { value: null, reason: "no_price", source: "coingecko", note: "SOL’s price is not known." };
   return {
     value: (Number(lamports) / 1e9) * sol.usd,
     source: "lowtide",

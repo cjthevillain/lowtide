@@ -137,7 +137,7 @@ export function WorkedExample() {
           {readLine(report)}
         </p>
       </div>
-      <p className="hw-tag hw-ex-tag">{r ? `Example basket · ${listRows(r).length} tokens` : "Example basket"}</p>
+      <p className="hw-tag hw-ex-tag">{r ? `Example basket · ${listRows(r).length}\u00a0tokens` : "Example basket"}</p>
       <dl className="hw-rc">
         <Row
           kind="total"

@@ -6,6 +6,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import { COINGECKO_API_URL, type MarketList, type MarketLists as Lists } from "@/contracts/client";
 import { formatClockUtc } from "@/lib/format";
 import type { ResourceState } from "../data/store";
+import { Thumb } from "../ui/Thumb";
 import { MarketRow, SkeletonRows, Unavailable } from "./MarketRow";
 import { useCheckedStatus } from "./recent";
 
@@ -172,9 +173,10 @@ export function MarketLists({
       <div
         role="tablist"
         aria-label="Which list"
-        className="flex gap-1 rounded-pill bg-surface-1 p-1 md:hidden"
+        className="relative flex gap-1 rounded-pill bg-surface-1 p-1 md:hidden"
         data-testid="market-switch"
       >
+        <Thumb at={kind} className="inset-y-1 rounded-pill bg-surface-3" />
         {OPTIONS.map(([k, label], i) => {
           const on = k === kind;
           return (
@@ -192,7 +194,7 @@ export function MarketLists({
               onClick={() => setKind(k)}
               onKeyDown={(e) => onKey(e, i)}
               // 40 tall in a 48 track: the hit area takes in 2 px above and below, so a finger gets 44.
-              className={`relative h-10 flex-1 rounded-pill text-callout transition-colors after:absolute after:inset-x-0 after:-inset-y-0.5 ${on ? "bg-surface-3 font-semibold text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
+              className={`relative z-[1] h-10 flex-1 rounded-pill text-callout transition-colors after:absolute after:inset-x-0 after:-inset-y-0.5 ${on ? "font-semibold text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
             >
               {label}
             </button>

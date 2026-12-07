@@ -142,7 +142,7 @@ function RecentRows({ recent, onCheck }: { recent: RecentCheck[]; onCheck: Start
             <button
               type="button"
               onClick={() => onCheck(r.mint, r.inUsd)}
-              className="flex h-14 w-full items-center gap-3 rounded-[16px] bg-surface-1 pl-2.5 pr-4 text-left hover:bg-surface-2"
+              className="lt-press flex h-14 w-full items-center gap-3 rounded-[16px] bg-surface-1 pl-2.5 pr-4 text-left hover:bg-surface-2"
               data-testid="recent-check"
             >
               <TokenLogo token={r} size={32} />

@@ -34,6 +34,7 @@ import { TokenTopBar } from "@/components/app/token/TokenTopBar";
 import { useIsDesktop, useIsWide } from "@/components/app/ui/motion";
 import { useMountedOnce } from "@/components/app/ui/lazy";
 import { Skeleton, TokenLogo } from "@/components/app/ui/primitives";
+import { useTokenTab } from "@/components/app/ui/tab";
 
 export const Route = createFileRoute("/_app/w/$address/t/$mint")({
   head: ({ params }) => ({ meta: [{ title: `Token ${shortAddress(params.mint)} · Lowtide` }] }),
@@ -86,6 +87,7 @@ function TokenPage() {
   useRefreshWhileChecking(res.data, res.reload);
   usePublishSourceHealth(res.data?.sourceHealth ?? NO_SOURCES, res.reload);
   const detail = res.data;
+  useTokenTab(mint, detail);
   const [sources, setSources] = useState(false);
   const sourcesMounted = useMountedOnce(sources);
   const openSources = detail ? () => setSources(true) : undefined;

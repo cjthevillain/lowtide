@@ -12,7 +12,7 @@ import type { NoRouteStatus } from "./recent";
 export const START_USD = 100;
 
 export const ROW =
-  "relative flex h-[60px] w-full items-center gap-3 rounded-tile px-3 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2";
+  "lt-press relative flex h-[60px] w-full items-center gap-3 rounded-tile px-3 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2";
 
 /** The base token's logo, or the first letter of its symbol (a leading "$" skipped) on surface 3. */
 function ListAvatar({ row }: { row: MarketListRow }) {

@@ -328,7 +328,8 @@ export function WatchedTokens({
             <Link
               to="/w/$address/t/$mint"
               params={{ address, mint: h.token.mint }}
-              className="-mx-3 flex min-h-14 items-center gap-3 rounded-tile px-3 hover:bg-surface-2"
+              className="lt-press -mx-3 flex min-h-14 items-center gap-3 rounded-tile px-3 hover:bg-surface-2"
+              data-testid="watched-token"
             >
               <TokenLogo token={h.token} size={32} />
               <span className="min-w-0 flex-1 truncate text-callout font-medium text-fg-1">{h.token.name}</span>

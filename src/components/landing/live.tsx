@@ -79,5 +79,5 @@ export function useLiveBusy(): true | undefined {
 
 /** "4 of 6 quotes in" while a partial report fills in. */
 export function quotesIn(r: WalletReport): string {
-  return `${r.progress.rowsDone} of ${r.progress.rowsToQuote} quotes in`;
+  return `${r.progress.rowsDone} of ${r.progress.rowsToQuote}\u00a0quotes in`;
 }

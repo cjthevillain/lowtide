@@ -55,7 +55,7 @@ function rowLines(r: Row): Reason[] {
   // A screen value no sale could ever reach: more than every pool of the token holds (it stays "On screen").
   const poolMoney = poolMoneyOf(r);
   if (r.onScreenCg !== null && r.onScreenCg >= DUST_LINE_USD && poolMoney && r.onScreenCg > poolMoney.usd) {
-    const text = `Your screen value is bigger than all the money in this token's pools (${usdWords(poolMoney.usd)}).`;
+    const text = `Your screen value is bigger than all the money in this token’s pools (${usdWords(poolMoney.usd)}).`;
     lines.push(line("screen_above_pools", "warn", text, "coingecko", poolMoney.at));
   }
   if (r.transfer && r.transfer.bps > 0) {

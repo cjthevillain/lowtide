@@ -67,6 +67,9 @@ export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share
 }
 
 /** "A 6-token basket is 81% real →": the count and the % come from the live snapshot. */
+/** The chip's trailing arrow, in a box of its own so it can nudge on hover (details.css). */
+const Nudge = () => <span className="lt-nudge">→</span>;
+
 function ExampleChip({ report }: { report: Live<WalletReport> }) {
   const r = report.state === "ready" ? report.data : null;
   const pct = r?.totals.pctReal.value ?? null;
@@ -77,17 +80,21 @@ function ExampleChip({ report }: { report: Live<WalletReport> }) {
       {report.state === "loading" ? (
         <span className="sg-hchip-t">
           A <span className="sg-skel sg-skel-in" style={{ width: "1.2ch" }} />
-          -token basket is <span className="sg-skel sg-skel-in" style={{ width: "2.4ch" }} />% real →
+          -token basket is <span className="sg-skel sg-skel-in" style={{ width: "2.4ch" }} />% real <Nudge />
         </span>
       ) : r && pct !== null ? (
         <span className="sg-hchip-t">
           A {listRows(r).length}-token basket is {about ? "≈" : ""}
-          {wholePct(pct)}% real →
+          {wholePct(pct)}% real <Nudge />
         </span>
       ) : report.state === "unavailable" && report.problem === "key" ? (
-        <span className="sg-hchip-t">Needs a CoinGecko API key →</span>
+        <span className="sg-hchip-t">
+          Needs a CoinGecko API key <Nudge />
+        </span>
       ) : (
-        <span className="sg-hchip-t">Example basket: {NOT_AVAILABLE} →</span>
+        <span className="sg-hchip-t">
+          Example basket: {NOT_AVAILABLE} <Nudge />
+        </span>
       )}
     </Link>
   );

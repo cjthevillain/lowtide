@@ -1,0 +1,164 @@
+/*
+ * Small touches on hover, press and change. Each uses the existing curves (settle cubic-bezier(0.2, 0.8, 0.2, 1),
+ * glide cubic-bezier(0.4, 0, 0.2, 1)) and colour tokens, and does nothing under reduced motion (the base layer in
+ * styles.css cuts every transition and animation to nothing; transforms are switched off below where they would
+ * still move something).
+ */
+
+/* Linked hover (report/linked-hover.ts): a gap row and its Holdings row light up together, the other gap rows dim.
+   Only where the device can hover and both cards are on screen. */
+@media (hover: hover) and (min-width: 64rem) {
+  [data-testid="gap-row"][data-mints],
+  [data-testid="holding-row"][data-mints] {
+    transition:
+      background-color 120ms cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 120ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 120ms cubic-bezier(0.4, 0, 0.2, 1),
+      scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  tr[data-mints][data-lit] {
+    background-color: var(--color-surface-2);
+    box-shadow: inset 2px 0 0 var(--color-accent);
+  }
+  /* The gap row's lit box reaches 12 px past its text on each side. It is drawn behind the row (::before), so the
+     row's own box never changes and nothing moves (no layout shift). */
+  li[data-mints] {
+    position: relative;
+    isolation: isolate;
+  }
+  li[data-mints]::before {
+    content: "";
+    position: absolute;
+    inset: 0 -12px;
+    z-index: -1;
+    border-radius: 12px;
+    background-color: var(--color-surface-2);
+    box-shadow: inset 2px 0 0 var(--color-accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  li[data-mints][data-lit]::before {
+    opacity: 1;
+  }
+  li[data-mints][data-lit] {
+    border-bottom-color: transparent;
+  }
+  [data-testid="gap-rows"]:has(> [data-lit]) > [data-testid="gap-row"]:not([data-lit]) {
+    opacity: 0.55;
+  }
+}
+
+/* Sliding selection (ui/Thumb.tsx): one thumb under a segmented control's options, sliding to the chosen one. */
+.lt-thumb {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lt-thumb:not([data-on]) {
+  visibility: hidden;
+}
+.lt-thumb[data-still] {
+  transition: none;
+}
+
+/* One ring from the live dot when fresh quotes land (report/ripple.ts). Not in light mode, where the dot does not
+   breathe either, and not under reduced motion. */
+.lt-ripple {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  color: var(--color-up);
+  opacity: 0;
+  pointer-events: none;
+}
+.lt-ripple-run {
+  animation: lt-ripple 700ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes lt-ripple {
+  from {
+    inset: 0;
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.6;
+  }
+  to {
+    inset: -9px;
+    opacity: 0;
+  }
+}
+[data-theme="light"] .lt-ripple {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-ripple {
+    display: none;
+  }
+}
+
+/* "/" goes to the address field (SlashKey.tsx): a small key at the field's right end, 12 px in, centred on the
+   input line. Shown only on devices with a fine pointer that can hover, while the field is empty and not focused. */
+.lt-slash {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  translate: 0 -50%;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 500;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lt-slash-field:has(> input:placeholder-shown:not(:focus)) > .lt-slash {
+    display: flex;
+  }
+}
+
+/* Press: rows (Holdings, Check's lists, Watch's tokens) darken a step and give way a little while pressed: in over
+   80 ms, out over 160 ms. Hover stays surface 2. Under reduced motion only the colour changes. */
+.lt-press {
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lt-press:active {
+  background-color: var(--color-surface-3);
+  transition-duration: 80ms;
+}
+
+/* Arrows at the end of a link or button move 2 px on hover: → to the right, ↗ up and to the right. */
+.lt-nudge,
+.lt-nudge-up {
+  transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+span.lt-nudge {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lt-press:active {
+    scale: 0.995;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a, button):hover .lt-nudge {
+    translate: 2px 0;
+  }
+  :is(a, button):hover .lt-nudge-up {
+    translate: 2px -2px;
+  }
+}

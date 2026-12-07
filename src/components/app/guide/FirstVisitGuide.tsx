@@ -435,7 +435,7 @@ export function FirstVisitGuide({
               className="inline-flex min-h-chip items-center gap-1.5 rounded-pill bg-fg-1 pl-5 pr-4 text-callout font-semibold text-on-light hover:brightness-95"
             >
               {last ? "Got it" : "Next"}
-              {last ? null : <Icon name="arrow" size={16} />}
+              {last ? null : <Icon name="arrow" size={16} className="lt-nudge" />}
             </button>
           </div>
         </div>

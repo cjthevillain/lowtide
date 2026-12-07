@@ -5,6 +5,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { STATUS_LABEL, type StatusPill as Status, type TokenRef } from "@/contracts/client";
 import { toneOf, type Tone } from "../data/report";
+import { Thumb } from "./Thumb";
 
 // ---------------------------------------------------------------- buttons
 
@@ -196,7 +197,7 @@ export function Toggle({
 }
 
 /**
- * Segmented control: one choice from a few (radio group semantics). Tab reaches the chosen option (the first one when
+ * Segmented control: one choice from a few (radio group semantics), with one thumb that slides to the chosen option. Tab reaches the chosen option (the first one when
  * none is chosen); the arrow keys move and pick, Home and End go to the ends, skipping disabled options. An option can
  * carry a 16 px icon before its label.
  */
@@ -243,8 +244,9 @@ export function Segmented<T extends string>({
       aria-label={label}
       data-testid={testId}
       {...data}
-      className={`flex h-11 rounded-pill p-1 ${track} ${className}`}
+      className={`relative flex h-11 rounded-pill p-1 ${track} ${className}`}
     >
+      <Thumb at={value} className="inset-y-1 rounded-pill bg-surface-3" />
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -259,7 +261,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, o.value)}
             // 36 tall in a 44 track: the hit area takes in the track's 4 px above and below, so a finger gets 44.
-            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1 disabled:text-fg-3 ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
+            className={`relative z-[1] flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1 disabled:text-fg-3 ${on ? "font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
           >
             {o.icon}
             {o.label}

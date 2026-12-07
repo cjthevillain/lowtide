@@ -140,7 +140,7 @@ export function TokenView({
   );
 
   const quoteNote = curve
-    ? `${points.length} quotes, ${formatUtc(curve.at)}`
+    ? `${points.length}\u00a0quotes, ${formatUtc(curve.at)}`
     : h.quote.kind === "no_route"
       ? `Quote tried ${formatUtc(h.quote.at)}`
       : h.quote.kind === "quoted"

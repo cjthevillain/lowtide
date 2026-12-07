@@ -520,7 +520,7 @@ html:has(.sg) {
 /* Text-link arrows are 1.6 in the mock-ups (button arrows stay 1.8). */
 .sg-link svg {
   stroke-width: 1.6;
-  transition: translate 200ms var(--settle);
+  transition: translate 160ms var(--settle);
 }
 @media (hover: hover) {
   .sg-link:hover {
@@ -1041,6 +1041,15 @@ html:has(.sg) {
 .sg-ask:has(input:focus-visible) {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
+}
+/* The input line, with the "/" key hint at its right end (details.css). */
+.sg-ask-line {
+  position: relative;
+  display: block;
+}
+.sg-slash {
+  border-color: var(--ctl);
+  color: var(--t3);
 }
 .sg-ask-row {
   display: flex;

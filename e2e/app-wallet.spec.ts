@@ -82,7 +82,7 @@ test.describe("start", () => {
       await expect(page.getByTestId("token-info")).toBeVisible();
       await expect(page.getByTestId("empty-state")).toHaveCount(0);
       // On the redirected visit only: why this is Check, under the title, not announced.
-      await expect(note).toHaveText("That's a token address, not a wallet, so here it is in Check.");
+      await expect(note).toHaveText("That’s a token address, not a wallet, so here it is in Check.");
       await expect(note).not.toHaveAttribute("role");
       await expect(note).not.toHaveAttribute("aria-live");
     };
@@ -140,9 +140,9 @@ test.describe("start", () => {
     await mockWallet(page, account, apiError.notAWalletAccount);
     await page.goto(`/w/${account}`);
     const state = page.getByTestId("empty-state");
-    await expect(state.getByRole("heading")).toHaveText("That's not a wallet address");
+    await expect(state.getByRole("heading")).toHaveText("That’s not a wallet address");
     await expect(state).toContainText(
-      "It's a Solana address, but not one that holds tokens like a wallet. Check it and paste again.",
+      "It’s a Solana address, but not one that holds tokens like a wallet. Check it and paste again.",
     );
     await expect(state.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/w/${account}$`));
@@ -446,7 +446,7 @@ test.describe("wallet report", () => {
       "too many accounts (422)",
       apiError.tooManyAccounts,
       "Too big to read here",
-      "This wallet has 2,803 token accounts, and Lowtide reads up to 500 on the public Solana RPC. It's a size limit, not an outage.",
+      "This wallet has 2,803 token accounts, and Lowtide reads up to 500 on the public Solana RPC. It’s a size limit, not an outage.",
       "info",
       true,
     ],
@@ -455,15 +455,15 @@ test.describe("wallet report", () => {
       apiError.keyMissing,
       "No CoinGecko API key",
       // The setup steps (.env.local, the README) show only in a dev build; this is the production build.
-      "This site has no CoinGecko API key set up right now, so prices can't load. Please check back later.",
+      "This site has no CoinGecko API key set up right now, so prices can’t load. Please check back later.",
       "info",
       false,
     ],
     [
       "a CoinGecko key turned down (local run)",
       apiError.keyRejected,
-      "CoinGecko didn't accept the key",
-      "CoinGecko didn't accept this site's API key, so prices can't load. Please check back later.",
+      "CoinGecko didn’t accept the key",
+      "CoinGecko didn’t accept this site’s API key, so prices can’t load. Please check back later.",
       "warning",
       false,
     ],
@@ -663,7 +663,7 @@ test.describe("wallet report", () => {
     await mockWallet(page, TEST_WALLET, retotal(r));
     await page.goto(`/w/${TEST_WALLET}`);
     const group = page.getByTestId("dust-group");
-    const toggle = group.getByRole("button", { name: /3 tokens worth under \$0\.01 each/ });
+    const toggle = group.getByRole("button", { name: /3\stokens worth under \$0\.01 each/ });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("dust-row")).toHaveCount(0);
     await toggle.click();

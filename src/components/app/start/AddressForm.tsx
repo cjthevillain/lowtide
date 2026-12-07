@@ -3,11 +3,12 @@
  * looks off until the field holds an address, and a submit (the button or Enter) says what is missing instead of doing
  * nothing. The example basket placeholder is accepted too, and so is an explorer link (ui/address-field.ts).
  */
-import { useId, type FormEvent } from "react";
+import { useId, useRef, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Icon } from "@/components/Icon";
 import { useAddressField } from "../ui/address-field";
 import { buttonClass } from "../ui/primitives";
+import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 
 export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
   const navigate = useNavigate();
@@ -15,6 +16,8 @@ export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
   const errorId = useId();
   const inputId = `${errorId}-input`;
   const showError = field.error !== null;
+  const input = useRef<HTMLInputElement>(null);
+  useSlashFocus(input);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -35,23 +38,28 @@ export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
       <div
         className={`flex h-control items-center rounded-pill border bg-surface-1 pl-5 pr-1.5 transition-colors focus-within:border-fg-2 ${showError ? "border-down" : "border-control"}`}
       >
-        <input
-          id={inputId}
-          value={field.value}
-          onChange={(e) => field.change(e.target.value)}
-          onBlur={field.blur}
-          placeholder="Solana address"
-          aria-label="Solana address"
-          aria-invalid={showError || undefined}
-          aria-describedby={showError ? errorId : undefined}
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          autoFocus={autoFocus}
-          className="min-w-0 flex-1 bg-transparent text-body text-fg-1 outline-none placeholder:text-fg-3"
-        />
+        <span className="lt-slash-field relative flex min-w-0 flex-1 self-stretch">
+          <input
+            ref={input}
+            id={inputId}
+            value={field.value}
+            onChange={(e) => field.change(e.target.value)}
+            onBlur={field.blur}
+            placeholder="Solana address"
+            aria-label="Solana address"
+            aria-invalid={showError || undefined}
+            aria-describedby={showError ? errorId : undefined}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            autoFocus={autoFocus}
+            aria-keyshortcuts="/"
+            className="min-w-0 flex-1 bg-transparent text-body text-fg-1 outline-none placeholder:text-fg-3"
+          />
+          <SlashHint className="border-hairline text-fg-3" />
+        </span>
         <button type="button" onClick={paste} className={buttonClass("secondary", "chip", "shrink-0")}>
           Paste
         </button>

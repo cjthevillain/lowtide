@@ -166,7 +166,7 @@ describe("the CoinGecko key in the health payloads: missing, rejected or ok, nev
     expect(cgHealth(e).keyStatus).toBe("missing");
     expect(healthBody(e).coingeckoKey).toBe("missing");
     // Down until a key is set, in plain words (the Sources sheet and /api/health).
-    expect(cgHealth(e)).toMatchObject({ status: "down", message: "No API key is set, so prices can't load." });
+    expect(cgHealth(e)).toMatchObject({ status: "down", message: "No API key is set, so prices can’t load." });
   });
 
   it("a report that needs prices says the key is the cause, with no wait to try again (the example basket)", async () => {
@@ -180,7 +180,7 @@ describe("the CoinGecko key in the health payloads: missing, rejected or ok, nev
       source: "coingecko",
       keyStatus: "missing",
       retryAfterSec: null,
-      message: "No API key is set, so prices can't load.",
+      message: "No API key is set, so prices can’t load.",
     });
     const turnedDown = answering(401);
     const b = await turnedDown.wallet("example-basket", { waitMs: 0 });
@@ -188,7 +188,7 @@ describe("the CoinGecko key in the health payloads: missing, rejected or ok, nev
       code: "upstream_unavailable",
       source: "coingecko",
       keyStatus: "rejected",
-      message: "CoinGecko didn't accept the API key, so prices can't load.",
+      message: "CoinGecko didn’t accept the API key, so prices can’t load.",
     });
     if (!b.ok) expect(ApiErrorBody.safeParse({ error: b.error }).success).toBe(true);
     // With live data off (CI), it is not the key: the usual words, and no key status.
@@ -206,7 +206,7 @@ describe("the CoinGecko key in the health payloads: missing, rejected or ok, nev
     expect(cgHealth(e).keyStatus).toBe("rejected");
     expect(cgHealth(e)).toMatchObject({
       status: "down",
-      message: "CoinGecko didn't accept the API key, so prices can't load.",
+      message: "CoinGecko didn’t accept the API key, so prices can’t load.",
     });
     const body = JSON.stringify(healthBody(e));
     expect(body).toContain('"coingeckoKey":"rejected"');

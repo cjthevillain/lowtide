@@ -191,7 +191,7 @@ function CheckPage() {
             data-testid="mint-note"
           >
             <Icon name="info" size={20} className="mt-0.5 shrink-0 text-accent" />
-            That&apos;s a token address, not a wallet, so here it is in Check.
+            That’s a token address, not a wallet, so here it is in Check.
           </p>
         </div>
       ) : null}

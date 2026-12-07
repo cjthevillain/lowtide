@@ -159,9 +159,9 @@ export function formatAgo(iso: string, now: number): string {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
   if (s < 90) return `${s}s ago`;
   const m = Math.round(s / 60);
-  if (m < 90) return `${m} min ago`;
+  if (m < 90) return `${m}\u00a0min ago`;
   const h = Math.round(m / 60);
-  if (h < 36) return `${h} h ago`;
+  if (h < 36) return `${h}\u00a0h ago`;
   return `${Math.round(h / 24)} days ago`;
 }
 

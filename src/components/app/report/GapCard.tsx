@@ -34,6 +34,7 @@ import { gapViewOf, setGapView, useGapViewPick, type GapView, type HistoryPoint 
 import { EBB_CSS, SETTLE_CSS, glide, settle, unit } from "../ui/curves";
 import { useReducedMotion } from "../ui/motion";
 import { TokenLogo } from "../ui/primitives";
+import { Thumb } from "../ui/Thumb";
 import { CheckingChip, Wash } from "../ui/Vessel";
 import { HistoryBody } from "./HistoryCard";
 import { tideRows, type TideRow } from "./tide";
@@ -48,6 +49,8 @@ const SUBTITLE: Record<GapView, string> = {
 };
 
 const checksWord = (n: number) => `${n} ${n === 1 ? "check" : "checks"}`;
+/** The row's tokens, for the linked hover with Holdings. */
+const mintsOf = (row: GapRow) => row.tokens.map((h) => h.token.mint).join(" ");
 
 export function GapCard({
   report,
@@ -186,9 +189,10 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
     <div
       role="tablist"
       aria-label="Show the gap"
-      className="flex shrink-0 gap-0.5 rounded-pill bg-surface-2 p-0.5"
+      className="relative flex shrink-0 gap-0.5 rounded-pill bg-surface-2 p-0.5"
       data-testid="gap-switch"
     >
+      <Thumb at={view} className="inset-y-0.5 rounded-pill bg-surface-3" />
       {options.map(([v, label], i) => {
         const on = v === view;
         return (
@@ -205,7 +209,7 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
             tabIndex={on ? 0 : -1}
             onClick={() => setGapView(v)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`h-11 whitespace-nowrap rounded-pill px-3.5 text-footnote transition-colors ${on ? "bg-surface-3 font-medium text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
+            className={`relative z-[1] h-11 whitespace-nowrap rounded-pill px-3.5 text-footnote transition-colors ${on ? "font-medium text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
           >
             {label}
           </button>
@@ -364,6 +368,7 @@ function DeskRow({ row, last, p }: { row: TideRow; last: boolean; p: number }) {
       className={`flex h-[60px] items-center gap-3 ${last ? "" : "border-b border-hairline"}`}
       data-testid="gap-row"
       data-kind={row.checking ? "checking" : row.kind}
+      data-mints={mintsOf(row)}
     >
       <Avatar row={row} size={28} />
       <span className="flex w-[200px] min-w-0 shrink-0 flex-col">
@@ -390,6 +395,7 @@ function PhoneRow({ row, first, p, streaming }: { row: TideRow; first: boolean; 
       className={`flex flex-col gap-2 py-3 ${first ? "" : "border-t border-hairline"}`}
       data-testid="gap-row"
       data-kind={row.checking ? "checking" : row.kind}
+      data-mints={mintsOf(row)}
     >
       <span className="flex items-center gap-3">
         <Avatar row={row} size={28} />

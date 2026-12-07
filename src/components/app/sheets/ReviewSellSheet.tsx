@@ -49,9 +49,12 @@ export function ReviewSellSheet({
       <div className="flex flex-col">
         <p className="pb-2 text-footnote text-fg-2">{receiptLead(review.receipt)}</p>
         <ReceiptRows sale={review.receipt} ctx={ctx} />
+        {/* Above the credit, so the CoinGecko credit ends the receipt. */}
+        <p className="pb-3 pt-1 text-footnote text-fg-2" data-testid="priority-fee">
+          Plus any priority fee your wallet adds.
+        </p>
         <ReceiptFoot />
       </div>
-      <p className="text-footnote text-fg-2">Plus any priority fee your wallet adds.</p>
       <ProtectList
         columns
         yes={["Show you this quote", "Open the same sale on Jupiter"]}
@@ -82,7 +85,7 @@ function SellOnJupiter({ review }: { review: SellReview }) {
         data-testid="sell-on-jupiter"
       >
         Sell on Jupiter
-        <Icon name="external" size={20} strokeWidth={2} />
+        <Icon name="external" size={20} strokeWidth={2} className="lt-nudge-up" />
       </a>
       <p className="text-center text-footnote text-fg-2">
         Opens Jupiter in a new tab with this amount. You sign there, in your own wallet.

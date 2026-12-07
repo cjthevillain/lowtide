@@ -285,7 +285,7 @@ test.describe("landing (Sea glass)", () => {
     await expect(page).toHaveURL(new RegExp(`/check\\?mint=${delia}$`));
     await expect(page.getByTestId("token-info")).toBeVisible();
     await expect(page.getByTestId("mint-note")).toHaveText(
-      "That's a token address, not a wallet, so here it is in Check.",
+      "That’s a token address, not a wallet, so here it is in Check.",
     );
   });
 
@@ -340,8 +340,8 @@ test.describe("landing (Sea glass)", () => {
 
   for (const [mode, line] of [
     // The production build: the setup steps (.env.local, the README) show only in a dev build.
-    ["no-key", "No CoinGecko API key is set, so prices can't load."],
-    ["bad-key", "CoinGecko didn't accept the API key, so prices can't load."],
+    ["no-key", "No CoinGecko API key is set, so prices can’t load."],
+    ["bad-key", "CoinGecko didn’t accept the API key, so prices can’t load."],
   ] as const) {
     test(`a local run with ${mode === "no-key" ? "no CoinGecko key" : "a key CoinGecko turned down"} says so, with nothing to try again`, async ({
       page,

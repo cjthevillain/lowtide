@@ -154,11 +154,15 @@ describe("in the browser", () => {
     storage?: "ok" | "throws";
     reduce?: boolean;
     transitions?: boolean;
+    focused?: { getBoundingClientRect: () => { left: number; top: number; width: number; height: number } };
   }) {
     const store = new Map<string, string>();
     if (opts.stored) store.set(THEME_KEY, opts.stored);
     const attrs: Record<string, string> = {};
-    const style: { colorScheme?: string } = {};
+    const props: Record<string, string> = {};
+    const style: { colorScheme?: string; setProperty: (k: string, v: string) => void } = {
+      setProperty: (k, v) => (props[k] = v),
+    };
     let meta: { name?: string; content?: string } | null = null;
     const startViewTransition = vi.fn((f: () => void) => f());
     const classes = new Set<string>();
@@ -168,6 +172,8 @@ describe("in the browser", () => {
     };
     vi.stubGlobal("window", {
       location: { pathname: opts.path ?? "/w" },
+      innerWidth: 1440,
+      innerHeight: 900,
       localStorage:
         opts.storage === "throws"
           ? { getItem: throws, setItem: throws, removeItem: throws }
@@ -193,12 +199,13 @@ describe("in the browser", () => {
           return 390;
         },
       },
+      activeElement: opts.focused ?? null,
       querySelector: () => meta,
       createElement: () => ({}),
       head: { appendChild: (el: { name?: string; content?: string }) => (meta = el) },
       ...(opts.transitions === false ? {} : { startViewTransition }),
     });
-    return { store, attrs, style, meta: () => meta, startViewTransition, classes, swapClassAtFlush };
+    return { store, attrs, style, props, meta: () => meta, startViewTransition, classes, swapClassAtFlush };
   }
 
   it("applies the stored pick, and the page follows a new pick with the key written or removed", async () => {
@@ -243,7 +250,7 @@ describe("in the browser", () => {
     expect(page.attrs["data-theme"]).toBe("light");
   });
 
-  it("cross-fades a swap, but not under reduced motion, without view transitions, or when nothing changes", async () => {
+  it("opens a swap with a view transition, but not under reduced motion, without view transitions, or when nothing changes", async () => {
     let page = stubPage({ dark: true });
     let t = await import("./theme");
     t.applyTheme();
@@ -266,6 +273,35 @@ describe("in the browser", () => {
     t.applyTheme();
     t.setThemePick("light");
     expect(page.attrs["data-theme"]).toBe("light");
+  });
+
+  it("the reveal starts at the focused control's centre, else the top-right corner, and reaches the farthest corner", async () => {
+    let page = stubPage({
+      dark: true,
+      focused: { getBoundingClientRect: () => ({ left: 100, top: 800, width: 80, height: 40 }) },
+    });
+    let t = await import("./theme");
+    t.applyTheme();
+    t.setThemePick("light");
+    expect(page.props).toEqual({
+      "--lt-vt-x": "140px",
+      "--lt-vt-y": "820px",
+      "--lt-vt-r": `${Math.ceil(Math.hypot(1300, 820))}px`,
+    });
+
+    vi.resetModules();
+    page = stubPage({ dark: true });
+    t = await import("./theme");
+    t.applyTheme();
+    t.setThemePick("light");
+    expect(page.props).toEqual({ "--lt-vt-x": "1440px", "--lt-vt-y": "0px", "--lt-vt-r": "1699px" });
+
+    vi.resetModules();
+    page = stubPage({ dark: true, reduce: true });
+    t = await import("./theme");
+    t.applyTheme();
+    t.setThemePick("light");
+    expect(page.props).toEqual({});
   });
 
   it("a share page stays dark with a light pick", async () => {

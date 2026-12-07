@@ -1,13 +1,14 @@
 /**
  * Check before you buy: the token card, the address field with Check, and the picker sheet.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { NOT_AVAILABLE } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatPctChange, formatPrice, shortAddress } from "@/lib/format";
 import { Sheet } from "../ui/Sheet";
 import { ADDRESS_INVALID, addressFrom } from "../ui/address-field";
 import { TokenLogo } from "../ui/primitives";
+import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 import type { TokenChoice } from "./token-choice";
 
 export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () => void }) {
@@ -96,6 +97,8 @@ export function MintForm({
   const [value, setValue] = useState(invalid ?? "");
   const [touched, setTouched] = useState(Boolean(invalid));
   const [fromLink, setFromLink] = useState(Boolean(invalid));
+  const field = useRef<HTMLInputElement>(null);
+  useSlashFocus(field);
   const text = value.trim();
   const picked = addressFrom(value, "token");
   const ok = picked !== null;
@@ -125,25 +128,30 @@ export function MintForm({
         Token address
       </label>
       <div className="flex items-center gap-2">
-        <input
-          id={fieldId}
-          value={busy ? short6(mint) : value}
-          readOnly={busy}
-          onChange={(e) => {
-            setValue(e.target.value);
-            // The error goes as soon as the address is edited; it comes back only on the next Check or Enter.
-            setTouched(false);
-            setFromLink(false);
-          }}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          placeholder="Paste a token address"
-          aria-invalid={error}
-          aria-describedby={errorId}
-          className={`h-14 min-w-0 flex-1 rounded-[16px] border bg-surface-1 px-4 text-body text-fg-1 outline-none placeholder:text-fg-3 focus-visible:outline-none ${compact ? "lg:bg-surface-2" : ""} ${ring}`}
-          data-testid="mint-field"
-        />
+        <span className="lt-slash-field relative flex min-w-0 flex-1">
+          <input
+            ref={field}
+            id={fieldId}
+            value={busy ? short6(mint) : value}
+            readOnly={busy}
+            onChange={(e) => {
+              setValue(e.target.value);
+              // The error goes as soon as the address is edited; it comes back only on the next Check or Enter.
+              setTouched(false);
+              setFromLink(false);
+            }}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            placeholder="Paste a token address"
+            aria-invalid={error}
+            aria-describedby={errorId}
+            aria-keyshortcuts="/"
+            className={`h-14 min-w-0 flex-1 rounded-[16px] border bg-surface-1 px-4 text-body text-fg-1 outline-none placeholder:text-fg-3 focus-visible:outline-none ${compact ? "lg:bg-surface-2" : ""} ${ring}`}
+            data-testid="mint-field"
+          />
+          <SlashHint className="border-hairline text-fg-3" />
+        </span>
         <button
           type="submit"
           aria-disabled={busy || undefined}

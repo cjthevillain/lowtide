@@ -90,7 +90,7 @@ export function SourcesSheet({
           className="-mx-2 inline-flex min-h-chip shrink-0 items-center gap-1 whitespace-nowrap rounded-pill px-2 text-callout font-semibold text-accent hover:bg-surface-3"
         >
           How we calculate
-          <Icon name="arrow" size={16} />
+          <Icon name="arrow" size={16} className="lt-nudge" />
         </Link>
       </div>
     </Sheet>

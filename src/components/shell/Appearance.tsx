@@ -56,7 +56,7 @@ export function AppearanceRow() {
         data-testid="foot-how"
       >
         How we calculate
-        <Icon name="arrow" size={18} />
+        <Icon name="arrow" size={18} className="lt-nudge" />
       </Link>
       <div className="flex items-center justify-between gap-4" data-testid="appearance-row">
         <span className="shrink-0 text-[14px] leading-5 text-fg-3" aria-hidden>

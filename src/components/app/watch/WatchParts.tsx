@@ -284,12 +284,12 @@ function Block({
 export function NotConfigured() {
   return (
     <Block
-      title="Alerts aren't switched on yet"
+      title="Alerts aren’t switched on yet"
       testId="watch-not-configured"
       icon={<Icon name="info" size={20} className="mt-0.5 shrink-0 text-fg-2" />}
     >
       <p className="text-callout text-fg-2">
-        Lowtide can't send alerts from here yet, so there is nothing to turn on. You can still check this wallet any
+        Lowtide can’t send alerts from here yet, so there is nothing to turn on. You can still check this wallet any
         time.
       </p>
     </Block>
@@ -346,8 +346,8 @@ export function DeviceBlocked({ device }: { device: Exclude<DevicePush, "unknown
             "Lowtide is not allowed to show notifications in this browser. Allow them in the site settings, then come back here.",
           ]
         : [
-            "This browser can't get alerts",
-            "It can't show notifications from websites. Try another browser on this device.",
+            "This browser can’t get alerts",
+            "It can’t show notifications from websites. Try another browser on this device.",
           ];
   return (
     <Block
@@ -374,8 +374,8 @@ export function TurnOn({ onTap, busy }: { onTap: () => void; busy: boolean }) {
         {busy ? "Turning on alerts" : "Turn on alerts"}
       </button>
       <p className="text-footnote text-fg-2">
-        Your browser asks to allow notifications first. To send alerts, Lowtide keeps this wallet's address, your rules
-        and this device's notification address. Stop watching deletes all of it.
+        Your browser asks to allow notifications first. To send alerts, Lowtide keeps this wallet’s address, your rules
+        and this device’s notification address. Stop watching deletes all of it.
       </p>
     </div>
   );

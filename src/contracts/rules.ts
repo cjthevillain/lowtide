@@ -240,7 +240,7 @@ export const WATCH_RULE_TEXT = {
     `When selling your whole bag of a token stops finding a route (no buyers right now), and when it finds one again. ` +
     `It must hold for ${WATCH_CONFIRM_CHECKS} checks in a row.`,
   poolDropsByHalf:
-    `When the money in a token's pools falls by ${WATCH_POOL_DROP_PCT}% or more within ${WATCH_POOL_WINDOW_MINUTES} minutes ` +
+    `When the money in a token’s pools falls by ${WATCH_POOL_DROP_PCT}% or more within ${WATCH_POOL_WINDOW_MINUTES} minutes ` +
     `(CoinGecko). Under $${WATCH_POOL_EMPTY_USD} counts as almost empty.`,
   pctRealBelow: "When the share of your screen value that a sale gets right now falls under your line.",
   tokensLeave:

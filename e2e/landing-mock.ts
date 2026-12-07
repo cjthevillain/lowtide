@@ -107,8 +107,8 @@ const keyProblem = (keyStatus: "missing" | "rejected") => ({
     code: "upstream_unavailable",
     message:
       keyStatus === "missing"
-        ? "No API key is set, so prices can't load."
-        : "CoinGecko didn't accept the API key, so prices can't load.",
+        ? "No API key is set, so prices can’t load."
+        : "CoinGecko didn’t accept the API key, so prices can’t load.",
     source: "coingecko",
     retryAfterSec: null,
     keyStatus,

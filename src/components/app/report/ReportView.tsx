@@ -23,6 +23,7 @@ import { useTide } from "./useTide";
 import { RefreshError } from "./ReportParts";
 import { CheckAnotherWallet } from "./States";
 import { useIsWide } from "../ui/motion";
+import { useLinkedHover } from "./linked-hover";
 
 const PHONE_ROWS = 5;
 
@@ -81,6 +82,7 @@ export function ReportBody({
   const wide = useIsWide();
   // One clock for the summary and the gap card, so the tide goes out across both as one.
   const tide = useTide(report);
+  useLinkedHover();
   // Back from a token page through "All holdings": the same place in the list as when the person left it.
   useLayoutEffect(() => {
     const y = takeWalletScroll(address);

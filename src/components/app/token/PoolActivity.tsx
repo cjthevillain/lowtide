@@ -40,7 +40,7 @@ function SplitBar({ w, height, gap }: { w: PoolTradeWindow; height: string; gap:
 }
 
 const WINDOWS: ["m5" | "h1" | "h6", string][] = [
-  ["m5", "5 min"],
+  ["m5", "5\u00a0min"],
   ["h1", "1 hour"],
   ["h6", "6 hours"],
 ];

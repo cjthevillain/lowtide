@@ -178,7 +178,7 @@ const NOT_FOUND = fail({
 const PUSH_OFF = fail({
   code: "service_unavailable",
   feature: "push",
-  message: "Alerts aren't switched on yet on this server.",
+  message: "Alerts aren’t switched on yet on this server.",
   retryAfterSec: null,
 });
 
@@ -262,11 +262,11 @@ export async function createResult(body: unknown, ip: string, d: WatchDeps): Pro
   }
   const req = parsed.data;
   if (!isPushService(req.push.endpoint))
-    return invalid("This browser's push service is not one we can send to.", [
+    return invalid("This browser’s push service is not one we can send to.", [
       { path: "push.endpoint", message: "not a known browser push service" },
     ]);
   if (!isUsableKey(req.push.keys.p256dh))
-    return invalid("This browser's push key is not valid.", [
+    return invalid("This browser’s push key is not valid.", [
       { path: "push.keys.p256dh", message: "not a P-256 public key" },
     ]);
   await d.store.load();

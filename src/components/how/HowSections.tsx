@@ -112,8 +112,8 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
     name: "CoinGecko API",
     sub: "Prices and pools",
     items: [
-      "Token prices and 24 h change",
-      "Pools: size, 24 h volume and age",
+      "Token prices and 24\u00a0h change",
+      "Pools: size, 24\u00a0h volume and age",
       "Token details, such as holders",
       "Trending and new pools, for Check",
       "The coin list, to spot lookalikes",
@@ -126,7 +126,7 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
     sub: "Sell quotes",
     items: [
       "A sell quote for each whole amount",
-      `${CURVE_POINTS_TARGET} quotes per token, for the Exit door`,
+      `${CURVE_POINTS_TARGET}\u00a0quotes per token, for the Exit door`,
       `A ${usd(CROSS_CHECK_PROBE_USD)} test sale, to check the screen price`,
       "The route each sale would take",
     ],

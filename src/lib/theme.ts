@@ -16,6 +16,8 @@ export type Theme = "light" | "dark";
 /** What the person chose: Auto (no key), Light or Dark. */
 export type ThemePick = "auto" | Theme;
 
+import { setRevealOrigin, watchPresses } from "./theme-reveal";
+
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -134,8 +136,9 @@ export function subscribePick(f: () => void): () => void {
 }
 
 /**
- * The Appearance control's choice: Auto removes the key, Light or Dark sets it, and the page swaps at once (a 160 ms
- * cross-fade where the browser has view transitions, none under reduced motion).
+ * The Appearance control's choice: Auto removes the key, Light or Dark sets it, and the page swaps at once: where the
+ * browser has view transitions the new theme opens as a circle from the pressed control (theme-reveal.ts), and under
+ * reduced motion it is simply there.
  */
 export function setThemePick(pick: ThemePick): void {
   const swap = () => {
@@ -157,9 +160,10 @@ export function setThemePick(pick: ThemePick): void {
   } catch {
     /* keep it still */
   }
-  if (before !== after && !reduce && typeof document.startViewTransition === "function")
+  if (before !== after && !reduce && typeof document.startViewTransition === "function") {
+    setRevealOrigin();
     document.startViewTransition(swap);
-  else swap();
+  } else swap();
 }
 
 /** The theme on <html> now (set by the head script, then applyTheme). */
@@ -181,7 +185,8 @@ export function toggleTheme(): void {
 
 /**
  * Keep the page's theme right after hydration: on Auto, follow the device as it changes; follow a pick made in another
- * tab; re-apply for `path` (a share page is always dark). Returns the function that stops it.
+ * tab; re-apply for `path` (a share page is always dark); note presses, for where the next swap's reveal starts.
+ * Returns the function that stops it.
  */
 export function watchTheme(path: () => string): () => void {
   const mq = window.matchMedia(DARK_QUERY);
@@ -197,7 +202,9 @@ export function watchTheme(path: () => string): () => void {
   };
   mq.addEventListener("change", onDevice);
   window.addEventListener("storage", onStorage);
+  const stopPresses = watchPresses();
   return () => {
+    stopPresses();
     mq.removeEventListener("change", onDevice);
     window.removeEventListener("storage", onStorage);
   };

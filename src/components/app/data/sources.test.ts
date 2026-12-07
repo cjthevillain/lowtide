@@ -86,7 +86,7 @@ describe("meta line", () => {
         showingCachedFrom: ago(120),
       }),
     ];
-    expect(sourceMeta(row(r, "jupiter"), NOW)).toBe("Last quote 2 min ago · refresh target 20s");
+    expect(sourceMeta(row(r, "jupiter"), NOW)).toBe("Last quote 2\u00a0min ago · refresh target 20s");
   });
 
   it("example basket: Solana RPC adds that no balances were read, and lists only what it read", () => {
@@ -120,7 +120,7 @@ describe("Check", () => {
 describe("Used here for, phone sentence", () => {
   it("lower case, acronyms kept, joined, with a full stop", () => {
     expect(usedForSentence(USED_FOR.wallet.coingecko)).toBe(
-      "token prices, 24 h change, pool sizes, 24 h volume, top pool, USDC price, top 500 coins (lookalike check).",
+      "token prices, 24\u00a0h change, pool sizes, 24\u00a0h volume, top pool, USDC price, top 500 coins (lookalike check).",
     );
   });
 });

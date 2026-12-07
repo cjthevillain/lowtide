@@ -26,7 +26,8 @@ function Row({ row, ruled }: { row: ReceiptRow; ruled: boolean }) {
       className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 ${row.indent ? "py-1.5 pl-4" : "py-2.5"} ${rule}`}
       data-row={row.id}
     >
-      <dt className={`${size} ${row.total ? "font-medium text-fg-1" : "text-fg-2"}`}>{row.label}</dt>
+      {/* Balanced, so a narrow label never leaves one word alone on its last line. */}
+      <dt className={`text-balance ${size} ${row.total ? "font-medium text-fg-1" : "text-fg-2"}`}>{row.label}</dt>
       <dd
         className={`whitespace-nowrap text-right ${
           row.total ? "text-headline font-semibold" : size
@@ -47,7 +48,9 @@ function RouteRow({ route }: { route: RouteStep[] }) {
       <summary className="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] gap-x-4 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="text-callout text-fg-2">Route</span>
         <span className="flex items-start justify-end gap-1 text-right text-callout text-fg-1">
-          <span className="min-w-0 break-words">{routeVenues(route)}</span>
+          <span className="min-w-0 text-balance break-words" data-testid="receipt-route-value">
+            {routeVenues(route)}
+          </span>
           <Icon name="down" size={18} className="mt-px shrink-0 text-fg-2 transition-transform group-open:rotate-180" />
         </span>
         <span className="col-span-2 pt-0.5 text-footnote text-fg-3">{routePath(route)}</span>

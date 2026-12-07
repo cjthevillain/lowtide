@@ -406,7 +406,7 @@ test.describe("light and dark", () => {
     );
   });
 
-  test("a pick cross-fades, and never under reduced motion", async ({ page }) => {
+  test("a pick opens with a view transition, and never under reduced motion", async ({ page }) => {
     await page.addInitScript(() => {
       const w = window as unknown as { __fades: number };
       w.__fades = 0;

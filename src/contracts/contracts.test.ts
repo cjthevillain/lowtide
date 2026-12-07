@@ -872,7 +872,7 @@ describe("SourceHealth, WatchAlert, API errors and health", () => {
     // A CoinGecko outage caused by the server's key says which: missing or rejected (never "ok", never the key).
     const down: ApiError = {
       code: "upstream_unavailable",
-      message: "No API key is set, so prices can't load.",
+      message: "No API key is set, so prices can’t load.",
       source: "coingecko",
       retryAfterSec: null,
       keyStatus: "missing",

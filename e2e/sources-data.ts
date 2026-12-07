@@ -109,8 +109,8 @@ export function keyProblemLists(keyStatus: "missing" | "rejected"): MarketLists 
   const m = liveLists();
   const line =
     keyStatus === "missing"
-      ? "No API key is set, so prices can't load."
-      : "CoinGecko didn't accept the API key, so prices can't load.";
+      ? "No API key is set, so prices can’t load."
+      : "CoinGecko didn’t accept the API key, so prices can’t load.";
   m.sourceHealth = [health("coingecko", "down", line, { keyStatus, lastOkAt: null })];
   return m;
 }

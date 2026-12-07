@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./details.css";
 
 /*
  * Lowtide design tokens ("Midnight"). Values were read from the design file's system board, not from screenshots.
@@ -234,11 +235,21 @@
   transition-property: none !important;
 }
 
-/* A pick swaps the theme at once, with a 160 ms cross-fade where the browser has view transitions (never under
-   reduced motion: setThemePick skips it). */
-::view-transition-old(root),
+/* A pick swaps the theme with the new one opening as a circle from the pressed control, where the browser has view
+   transitions (never under reduced motion: setThemePick skips it). theme-reveal.ts sets the centre and radius. */
+::view-transition-old(root) {
+  animation: none;
+}
 ::view-transition-new(root) {
-  animation-duration: 160ms;
+  animation: lt-reveal 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lt-reveal {
+  from {
+    clip-path: circle(0 at var(--lt-vt-x) var(--lt-vt-y));
+  }
+  to {
+    clip-path: circle(var(--lt-vt-r) at var(--lt-vt-x) var(--lt-vt-y));
+  }
 }
 
 /* The lockup: the lit one on dark, the ink one on light. Both are in the page; CSS shows one, so it never flashes. */

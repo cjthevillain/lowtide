@@ -23,6 +23,7 @@ import {
 import { useIsDesktop } from "@/components/app/ui/motion";
 import { preloadable, useMountedOnce, whenIdle } from "@/components/app/ui/lazy";
 import { useGuide } from "@/components/app/guide/state";
+import { useWalletTab } from "@/components/app/ui/tab";
 
 export const Route = createFileRoute("/_app/w/$address/")({
   head: ({ params }) => ({
@@ -63,6 +64,7 @@ function WalletReportPage() {
   const desktop = useIsDesktop();
   const [sheet, setSheet] = useState<"share" | "cleanup" | "sources" | null>(null);
   const report = res.data;
+  useWalletTab(address, report);
   const title = reportTitle(address);
   const shareMounted = useMountedOnce(sheet === "share");
   const cleanupMounted = useMountedOnce(sheet === "cleanup");

@@ -123,7 +123,7 @@ describe("a wallet with more tokens than one report carries", () => {
     });
     // A size limit, not an outage, with the counts written out.
     expect(r.error.message).toBe(
-      `This wallet has ${WALLET_HOLDINGS_MAX + 1} token accounts, and Lowtide reads up to ${WALLET_HOLDINGS_MAX} on the public Solana RPC. It's a size limit, not an outage.`,
+      `This wallet has ${WALLET_HOLDINGS_MAX + 1} token accounts, and Lowtide reads up to ${WALLET_HOLDINGS_MAX} on the public Solana RPC. It’s a size limit, not an outage.`,
     );
     expect(API_ERROR_STATUS[r.error.code]).toBe(422);
     expect(ApiErrorBody.safeParse({ error: r.error }).success).toBe(true);

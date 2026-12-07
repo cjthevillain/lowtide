@@ -313,7 +313,7 @@ describe("a wallet report from fake sources (test data)", () => {
     expect(h.inTotals).toBe(true);
     expect(h.reasons.find((x) => x.code === "screen_above_pools")).toMatchObject({
       tone: "warn",
-      text: "Your screen value is bigger than all the money in this token's pools ($1,500).",
+      text: "Your screen value is bigger than all the money in this token’s pools ($1,500).",
       source: "coingecko",
     });
     expect(row(r, BEHIND).reasons.map((x) => x.code)).not.toContain("screen_above_pools");

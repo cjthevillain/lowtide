@@ -93,9 +93,7 @@ test.describe("watch", () => {
     const card = page.getByTestId("watch-card");
     await expect(card).toContainText(`Watch ${short}`);
     await expect(card).toContainText(`${pctRealWhole(r.totals.pctReal.value!)}% real right now`);
-    await expect(page.getByTestId("watch-not-configured")).toContainText(
-      "Alerts aren’t switched on yet".replace("’", "'"),
-    );
+    await expect(page.getByTestId("watch-not-configured")).toContainText("Alerts aren’t switched on yet");
     await expect(page.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
     await rulesOff(page);
     const example = page.getByTestId("example-alert");
@@ -199,7 +197,7 @@ test.describe("watch", () => {
             error: {
               code: "service_unavailable",
               feature: "push",
-              message: "Alerts aren't switched on yet on this server.",
+              message: "Alerts aren’t switched on yet on this server.",
               retryAfterSec: null,
             },
           },
@@ -209,7 +207,7 @@ test.describe("watch", () => {
     await fakePush(page, { installed: true, answer: "granted" });
     await watchFromWallet(page);
     await page.getByRole("button", { name: "Turn on alerts" }).click();
-    await expect(page.getByTestId("watch-not-configured")).toContainText("Alerts aren't switched on yet");
+    await expect(page.getByTestId("watch-not-configured")).toContainText("Alerts aren’t switched on yet");
     await expect(page.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
     await rulesOff(page);
     expect(await storedWatchIds(page)).toEqual([]);
@@ -264,9 +262,7 @@ test.describe("watch", () => {
       await expect(hint).toContainText("iOS 16.4 or later");
       await expect(hint.getByRole("listitem")).toHaveCount(3);
     } else {
-      await expect(page.getByTestId("device-unsupported")).toContainText(
-        "This browser can’t get alerts".replace("’", "'"),
-      );
+      await expect(page.getByTestId("device-unsupported")).toContainText("This browser can’t get alerts");
     }
     await expect(page.getByRole("button", { name: "Turn on alerts" })).toHaveCount(0);
     await rulesOff(page);

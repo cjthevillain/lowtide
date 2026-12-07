@@ -87,9 +87,10 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
     <li className={first ? "" : "border-t border-hairline"}>
       <Link
         {...tokenLink(address, h.token.mint)}
-        className="-mx-4 flex min-h-row items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:bg-surface-2"
+        className="lt-press -mx-4 flex min-h-row items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:bg-surface-2"
         data-testid="holding-row"
         data-status={pending ? "pending" : h.status}
+        data-mints={h.token.mint}
       >
         <TokenLogo token={h.token} size={40} className={dim ? "opacity-60" : ""} />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -207,7 +208,7 @@ function DustGroup({ rows, address }: { rows: Holding[]; address: string }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-body font-medium text-fg-1">
-            {rows.length} tokens worth under {formatUsd(DUST_LINE_USD)} each
+            {rows.length}&nbsp;tokens worth under {formatUsd(DUST_LINE_USD)} each
           </span>
           <span className="text-callout text-fg-2">Too small to ask for a quote, so they are not in the total.</span>
         </span>
@@ -393,9 +394,10 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
             return (
               <tr
                 key={h.token.mint}
-                className="relative h-16 border-b border-hairline last:border-b-0 hover:bg-surface-2"
+                className="lt-press relative h-16 border-b border-hairline last:border-b-0 hover:bg-surface-2"
                 data-testid="holding-row"
                 data-status={pending ? "pending" : h.status}
+                data-mints={h.token.mint}
               >
                 <td className="py-2 pr-4">
                   <span className="flex min-w-0 items-center gap-3">

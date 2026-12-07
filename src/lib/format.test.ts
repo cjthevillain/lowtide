@@ -129,7 +129,7 @@ describe("format", () => {
     expect(formatUtcRange("2026-12-02T14:01:00.000Z", "2026-12-02T14:01:30.000Z")).toBe("2 Dec 2026, 14:01 UTC");
     const now = Date.parse("2026-12-02T14:10:00.000Z");
     expect(formatAgo("2026-12-02T14:09:48.000Z", now)).toBe("12s ago");
-    expect(formatAgo("2026-12-02T14:01:00.000Z", now)).toBe("9 min ago");
+    expect(formatAgo("2026-12-02T14:01:00.000Z", now)).toBe("9\u00a0min ago");
     expect(formatHours(16.2)).toBe("16 hours");
   });
   it("says how much comes back on Check to a tenth, rounded down, in the table and the sentence alike", () => {

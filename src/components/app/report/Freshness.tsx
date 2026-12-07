@@ -1,6 +1,7 @@
 /**
  * "Live · updated 12s ago": how fresh the numbers on screen are, judged against each source's refresh target as time
  * passes. Recent turns the dot amber; stale adds a Refresh button. A recorded example says when it was recorded.
+ * When a refresh brings a newer snapshot, the live dot sends out one ring (ripple.ts).
  * With `onSources`, the label (not Refresh) is a button that opens "Where this data came from"; its padding is taken
  * back by a negative margin, so the text stays where it was.
  */
@@ -11,6 +12,7 @@ import { formatAgo, formatUtc } from "@/lib/format";
 import { worstFreshness } from "../data/report";
 import { useNow } from "../ui/motion";
 import { Spinner } from "../ui/primitives";
+import { useFreshRipple } from "./ripple";
 
 export function FreshnessLabel({
   at,
@@ -32,6 +34,8 @@ export function FreshnessLabel({
   className?: string;
 }) {
   const now = useNow();
+  const live = !!now && !refreshing && !example?.recordedAt && worstFreshness(freshness, now) === "live";
+  const ring = useFreshRipple(at, live, !!refreshing);
   if (!now) return null;
   if (refreshing) {
     return (
@@ -63,7 +67,9 @@ export function FreshnessLabel({
     >
       <SourcesButton onSources={onSources} name={text.replace(" · ", ", ")}>
         {state === "live" ? (
-          <span aria-hidden className="lt-live-dot size-2 rounded-pill bg-up" />
+          <span aria-hidden className="lt-live-dot relative size-2 rounded-pill bg-up">
+            <span ref={ring} className="lt-ripple" data-testid="ripple" />
+          </span>
         ) : (
           <span aria-hidden className={`size-2 rounded-pill ${state === "unknown" ? "bg-fg-3" : "bg-warn"}`} />
         )}

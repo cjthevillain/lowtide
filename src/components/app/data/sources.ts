@@ -54,14 +54,22 @@ const TOP_500 = "Top 500 coins (lookalike check)";
 /** "Used here for", per screen and source, in chip form. */
 export const USED_FOR = {
   wallet: {
-    coingecko: ["Token prices", "24 h change", "Pool sizes", "24 h volume", "Top pool", "USDC price", TOP_500],
+    coingecko: [
+      "Token prices",
+      "24\u00a0h change",
+      "Pool sizes",
+      "24\u00a0h volume",
+      "Top pool",
+      "USDC price",
+      TOP_500,
+    ],
     jupiter: ["Sell quotes for each whole bag", "Sell routes", "Exit door test sales"],
     solana_rpc: ["Balances", "Token accounts", TOKEN_DETAILS, "Network fee"],
     exampleRpc: [TOKEN_DETAILS, "Network fee"],
   },
   token: {
     coingecko: [
-      "Price and 24 h change",
+      "Price and 24\u00a0h change",
       "Pools on the sell route",
       "Pool fee, size, age, volume",
       "Pool price, last 24 hours",
@@ -78,15 +86,15 @@ export const USED_FOR = {
     coingecko: [
       "Trading now on Solana",
       "New pools on Solana",
-      "Pool size, age, 24 h volume",
+      "Pool size, age, 24\u00a0h volume",
       "Token name, price and pools, once you paste one",
     ],
   },
   checkAfter: {
     coingecko: [
-      "Token name, price and 24 h change",
+      "Token name, price and 24\u00a0h change",
       "Pools (first 20, 3 largest shown)",
-      "Liquidity and 24 h volume",
+      "Liquidity and 24\u00a0h volume",
       "Holders, top 10 and creator share",
       TOP_500,
       "Trending and New lists",

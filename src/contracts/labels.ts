@@ -69,7 +69,7 @@ export function idlePoolWords(which: "biggest" | "largest", pool: string, volume
 }
 
 /** The second line under an idle pool's figure (the token page's Pool size tile, Check's largest pools). */
-export const IDLE_POOL_LABEL = "No trades in 24 h";
+export const IDLE_POOL_LABEL = "No trades in 24\u00a0h";
 
 export const EXIT_DOOR_LABEL: Record<ExitDoor["kind"], string> = {
   whole_bag: "Whole bag",
@@ -131,8 +131,8 @@ export const SCREEN_ABOVE_SMALL_SALE_LABEL = `Screen price above a $${CROSS_CHEC
  * sheet, /api/health) and the API's error message. Never the key itself.
  */
 export const KEY_PROBLEM_WORDS = {
-  missing: "No API key is set, so prices can't load.",
-  rejected: "CoinGecko didn't accept the API key, so prices can't load.",
+  missing: "No API key is set, so prices can’t load.",
+  rejected: "CoinGecko didn’t accept the API key, so prices can’t load.",
 } as const;
 
 /** "2,803": counts in the plain words, with thousands separators. */
@@ -140,4 +140,4 @@ const countWords = (n: number) => n.toLocaleString("en-US");
 
 /** A wallet with more token rows than one report carries (too_many_accounts): a size limit, not an outage. */
 export const tooManyAccountsWords = (found: number, limit: number) =>
-  `This wallet has ${countWords(found)} token accounts, and Lowtide reads up to ${countWords(limit)} on the public Solana RPC. It's a size limit, not an outage.`;
+  `This wallet has ${countWords(found)} token accounts, and Lowtide reads up to ${countWords(limit)} on the public Solana RPC. It’s a size limit, not an outage.`;

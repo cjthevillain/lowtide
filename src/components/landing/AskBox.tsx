@@ -10,6 +10,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS } from "@/contracts/client";
 import { useAddressField } from "@/components/app/ui/address-field";
 import { ArrowIcon } from "./SeaParts";
+import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 
 export function AskBox({ id, className = "" }: { id: string; className?: string }) {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
   const errId = `${id}-err`;
   const field = useAddressField();
   const error = field.error ?? "";
+  useSlashFocus(input);
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,22 +52,26 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
         <label htmlFor={id} className="sg-sr">
           Solana address
         </label>
-        <input
-          ref={input}
-          id={id}
-          name="address"
-          type="text"
-          inputMode="text"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          placeholder="Paste a Solana address…"
-          value={field.value}
-          onChange={(e) => field.change(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errId : undefined}
-        />
+        <span className="sg-ask-line lt-slash-field">
+          <input
+            ref={input}
+            id={id}
+            name="address"
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            placeholder="Paste a Solana address…"
+            value={field.value}
+            onChange={(e) => field.change(e.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errId : undefined}
+            aria-keyshortcuts="/"
+          />
+          <SlashHint className="sg-slash" />
+        </span>
         <div className="sg-ask-row">
           <Link to="/w/$address" params={{ address: EXAMPLE_ADDRESS }} className="sg-chip">
             Try the example

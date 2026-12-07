@@ -19,7 +19,7 @@ export function GuideLink() {
   return (
     <Link to="/w/$address" params={{ address }} onClick={onClick} className="hw-guide">
       Show me on a wallet
-      <ArrowIcon />
+      <ArrowIcon className="lt-nudge" />
     </Link>
   );
 }

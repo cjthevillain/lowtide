@@ -228,7 +228,7 @@ export function walletReport(agoSec = 5): WalletReport {
     // The Token-2022 account still holds withheld fees, so a plain close takes the other two.
     closableAccounts: 2,
     closableLamports: String(2 * 2_039_280),
-    closableUsd: { value: null, reason: "no_price", source: "coingecko", note: "SOL's price is not known." },
+    closableUsd: { value: null, reason: "no_price", source: "coingecko", note: "SOL’s price is not known." },
   };
   // A network fee estimate of 5,000 lamports per sale, for the rows with a route.
   const routed = r.holdings.filter((h) => h.inTotals && h.quote.kind === "quoted").length;
@@ -507,7 +507,7 @@ export function emptyReport(): WalletReport {
     at: r.snapshotAt,
     closableAccounts: 2,
     closableLamports: String(2 * 2_039_280),
-    closableUsd: { value: null, reason: "no_price", source: "coingecko", note: "SOL's price is not known." },
+    closableUsd: { value: null, reason: "no_price", source: "coingecko", note: "SOL’s price is not known." },
   };
   r.totals.onScreenUsd = { value: 0, ...lowtide(r.snapshotAt, ["solana_rpc"]) };
   r.totals.ifSoldNowUsd = { value: 0, ...lowtide(r.snapshotAt, ["solana_rpc"]) };
@@ -1091,7 +1091,7 @@ export const apiError = {
       error: {
         code: "too_many_accounts",
         message:
-          "This wallet has 2,803 token accounts, and Lowtide reads up to 500 on the public Solana RPC. It's a size limit, not an outage.",
+          "This wallet has 2,803 token accounts, and Lowtide reads up to 500 on the public Solana RPC. It’s a size limit, not an outage.",
         limit: 500,
         found: 2803,
       },
@@ -1102,7 +1102,7 @@ export const apiError = {
     body: {
       error: {
         code: "upstream_unavailable",
-        message: "No API key is set, so prices can't load.",
+        message: "No API key is set, so prices can’t load.",
         source: "coingecko",
         retryAfterSec: null,
         keyStatus: "missing",
@@ -1114,7 +1114,7 @@ export const apiError = {
     body: {
       error: {
         code: "upstream_unavailable",
-        message: "CoinGecko didn't accept the API key, so prices can't load.",
+        message: "CoinGecko didn’t accept the API key, so prices can’t load.",
         source: "coingecko",
         retryAfterSec: null,
         keyStatus: "rejected",
