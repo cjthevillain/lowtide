@@ -3,7 +3,7 @@
  *  - Pool activity on phones: the "Buys against sells" head wraps inside its row and never runs into the first row or
  *    the Price head, and at 320 its column keeps room for the bars.
  *  - Tap targets reach 44 px for a finger without changing the look: the segmented controls (Appearance, sell sizes),
- *    the Check list tabs, the landing's hero chip and address field, and the share page's logo and footer links.
+ *    the Check list tabs, the landing's address field, and the share page's logo and footer links.
  *  - The share page's footer "Questions" goes to the landing's questions.
  *  - The share sheet's square card: the posted card (no button), and the sentence never leaves "is" alone on a line.
  * TEST DATA: app-data.ts and the landing fixture; every /api answer mocked.
@@ -99,15 +99,10 @@ test.describe("device QA fixes", () => {
     }
   });
 
-  test("landing at 320: the hero chip and the address field reach 44 for a finger, and nothing moves", async ({
-    page,
-  }) => {
+  test("landing at 320: the address field reaches 44 for a finger, and nothing moves", async ({ page }) => {
     await mockLanding(page);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");
-    const chip = page.getByTestId("example-chip");
-    expect((await chip.boundingBox())!.height).toBe(32);
-    expect((await hitArea(chip)).height).toBeGreaterThanOrEqual(44);
     const field = page.locator("#sg-ask-hero");
     const box = (await field.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);

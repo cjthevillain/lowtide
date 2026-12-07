@@ -94,7 +94,7 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
       >
         <TokenLogo token={h.token} size={40} className={dim ? "opacity-60" : ""} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className={`truncate text-body font-medium ${dim ? "text-fg-2" : "text-fg-1"}`}>{h.token.name}</span>
+          <span className={`truncate text-body font-regular ${dim ? "text-fg-2" : "text-fg-1"}`}>{h.token.name}</span>
           <span className="truncate text-callout text-fg-2">
             {formatTokenAmountShort(h.amount.raw, h.amount.decimals)} {h.token.symbol}
           </span>
@@ -109,7 +109,7 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
           ) : (
             <>
               <span
-                className={`text-body font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : dim ? "text-fg-2" : "text-fg-1"}`}
+                className={`text-body font-regular ${h.sellNowUsd.value === null ? "text-fg-2" : dim ? "text-fg-2" : "text-fg-1"}`}
               >
                 {sellNowText(h)}
               </span>
@@ -166,7 +166,7 @@ export function OutOfTotals({ report }: { report: WalletReport }) {
               >
                 <TokenLogo token={h.token} size={40} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body font-medium text-fg-1">{h.token.name}</span>
+                  <span className="truncate text-body font-regular text-fg-1">{h.token.name}</span>
                   <span className="text-callout text-fg-2">{notInTotalsWords(h)}</span>
                 </span>
                 <StatusPill status={h.status} />
@@ -207,7 +207,7 @@ function DustGroup({ rows, address }: { rows: Holding[]; address: string }) {
           ))}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-body font-medium text-fg-1">
+          <span className="text-body font-regular text-fg-1">
             {rows.length}&nbsp;tokens worth under {formatUsd(DUST_LINE_USD)} each
           </span>
           <span className="text-callout text-fg-2">Too small to ask for a quote, so they are not in the total.</span>
@@ -224,7 +224,7 @@ function DustGroup({ rows, address }: { rows: Holding[]; address: string }) {
                 data-testid="dust-row"
               >
                 <TokenLogo token={h.token} size={28} />
-                <span className="min-w-0 flex-1 truncate font-medium text-fg-1">{h.token.name}</span>
+                <span className="min-w-0 flex-1 truncate font-regular text-fg-1">{h.token.name}</span>
                 <span className="shrink-0 text-fg-2">
                   {h.onScreenUsd.value === null ? NOT_AVAILABLE : formatUsd(h.onScreenUsd.value)}
                 </span>
@@ -272,7 +272,7 @@ export function PctStatusPill({ h, size = "md", className }: { h: Holding; size?
 const COUNT_PILL: Record<CountPill["status"], string> = {
   sells_in_full: "bg-up-tint text-up",
   price_slips: "bg-warn-tint text-warn",
-  no_buyers: "bg-surface-3 text-down",
+  no_buyers: "bg-down-tint text-down",
   dead: "bg-surface-3 text-fg-2",
   lookalike: "bg-down-tint text-down",
 };
@@ -290,7 +290,7 @@ export function CountPills({ report, className = "" }: { report: WalletReport; c
       {pills.map((p) => (
         <li
           key={p.status}
-          className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 text-footnote font-medium ${COUNT_PILL[p.status]}`}
+          className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 text-footnote font-regular ${COUNT_PILL[p.status]}`}
           data-status={p.status}
         >
           <span aria-hidden className={`size-1.5 rounded-pill ${p.status === "dead" ? "bg-fg-3" : "bg-current"}`} />
@@ -364,7 +364,7 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                   key={c.label}
                   scope="col"
                   aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
-                  className={`text-footnote font-medium ${c.align === "right" ? "text-right" : "text-left"} ${active ? "text-fg-1" : "text-fg-2"}`}
+                  className={`text-footnote font-regular ${c.align === "right" ? "text-right" : "text-left"} ${active ? "text-fg-1" : "text-fg-2"}`}
                 >
                   {c.key ? (
                     <button
@@ -405,7 +405,7 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <Link
                         {...tokenLink(report.address, h.token.mint)}
-                        className="truncate font-medium text-fg-1 after:absolute after:inset-0 after:content-['']"
+                        className="truncate font-regular text-fg-1 after:absolute after:inset-0 after:content-['']"
                         data-testid="token-name"
                       >
                         {h.token.name}
@@ -482,7 +482,7 @@ export function CompactHoldings({ report, selected }: { report: WalletReport; se
                 className={`flex min-h-14 items-center gap-2 rounded-tile px-3 text-callout transition-colors ${on ? "bg-surface-2" : "hover:bg-surface-2"}`}
               >
                 <TokenLogo token={h.token} size={28} />
-                <span className="min-w-0 flex-1 truncate font-medium text-fg-1">{h.token.name}</span>
+                <span className="min-w-0 flex-1 truncate font-regular text-fg-1">{h.token.name}</span>
                 {isQuotePending(h) ? (
                   <>
                     <Wash className="h-5 w-20" />
@@ -493,7 +493,7 @@ export function CompactHoldings({ report, selected }: { report: WalletReport; se
                   </>
                 ) : (
                   <>
-                    <span className={`font-medium ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>
+                    <span className={`font-regular ${h.sellNowUsd.value === null ? "text-fg-2" : "text-fg-1"}`}>
                       {sellNowText(h)}
                     </span>
                     <span className="flex w-28 shrink-0 justify-end">

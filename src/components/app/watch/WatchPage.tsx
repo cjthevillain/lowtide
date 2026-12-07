@@ -284,7 +284,7 @@ export function WatchPage() {
                 <Skeleton className="size-24 rounded-pill" />
               )}
               <div className="flex flex-col gap-1">
-                <h2 id="watching-h" className="text-body font-medium text-fg-1">
+                <h2 id="watching-h" className="text-body font-regular text-fg-1">
                   {watch ? "Watching" : "Watch"} {name}
                 </h2>
                 <p className="text-callout text-fg-2">

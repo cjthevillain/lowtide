@@ -130,7 +130,7 @@
   bottom: 6px;
   height: 2px;
   overflow: hidden;
-  border-radius: 1px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--acc) 20%, transparent);
   transition: opacity 200ms var(--glide);
 }
@@ -150,7 +150,7 @@
   padding: 0 18px;
   font-size: 14px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------- under 768: the island and its menu */
@@ -182,7 +182,7 @@
 .nt-measure {
   font-size: 15px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .nt-lab span {
@@ -288,7 +288,7 @@
   align-items: center;
   height: 52px;
   padding: 0 16px;
-  border-radius: 16px;
+  border-radius: 12px;
   font-size: 17px;
   line-height: 24px;
   color: var(--t2);
@@ -310,7 +310,7 @@
 .nt-rows a[aria-current] {
   background: var(--chip);
   color: var(--t1);
-  font-weight: 500;
+  font-weight: 400;
 }
 .nt-rows .nt-prog {
   left: 16px;

@@ -72,7 +72,6 @@ export const CARD_GLOWS = {
   square: [glow(1000, 1040, 900, 860, SEA_DARK.a1, 0.55), glow(240, 150, 1230, 1180, SEA_DARK.a2, 0.677)],
 };
 
-const WATER = "95, 211, 189";
 const f2 = (n: number) => (Math.round(n * 100) / 100).toString();
 
 /** A sine surface across the clip, in half-unit steps: y = level + amp · sin(2π · 2 · (x − left) / width + phase). */
@@ -86,15 +85,13 @@ function wave(level: number, amp: number, phase: number, rIn: number): string {
 }
 
 /**
- * The Vessel on a card: the ring, the water up to the % real with a soft back wave and a bright line, no number.
- * `line` is the line's width in card pixels. `id` keeps its clip and gradient apart from another card's in the page.
+ * The Vessel on a card: the ring and the water's surface at the % real, one solid line with no wash or glow under it,
+ * and no number. `line` is the line's width in card pixels. `id` keeps its clip apart from another card's in the page.
  */
 export function CardVessel({ id, size, pct, line }: { id: string; size: number; pct: number; line: number }) {
   const { stroke, r, rIn } = vesselGeometry(size);
   const level = levelY(pct, rIn);
   const front = wave(level, 0.6, 0, rIn);
-  const back = wave(level + 0.5, 0.9, Math.PI / 2, rIn);
-  const right = f2(32 + rIn + 1);
   const lw = (line * 64) / size;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" style={{ flexShrink: 0 }} aria-hidden="true">
@@ -102,15 +99,9 @@ export function CardVessel({ id, size, pct, line }: { id: string; size: number; 
         <clipPath id={`${id}-c`}>
           <circle cx="32" cy="32" r={rIn} />
         </clipPath>
-        <linearGradient id={`${id}-g`} x1="0" y1={f2(level)} x2="0" y2={f2(32 + rIn)} gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={`rgb(${WATER})`} stopOpacity="0.36" />
-          <stop offset="1" stopColor={`rgb(${WATER})`} stopOpacity="0.12" />
-        </linearGradient>
       </defs>
       <circle cx="32" cy="32" r={r} fill="none" stroke="#2f343c" strokeWidth={stroke} />
       <g clipPath={`url(#${id}-c)`}>
-        <path d={`${front}L${right} 64L${f2(32 - rIn - 1)} 64Z`} fill={`url(#${id}-g)`} />
-        <path d={back} fill="none" stroke={`rgba(${WATER}, 0.35)`} strokeWidth={f2(lw * 0.6)} strokeLinecap="round" />
         <path d={front} fill="none" stroke={SEA_DARK.water} strokeWidth={f2(lw)} strokeLinecap="round" />
       </g>
     </svg>

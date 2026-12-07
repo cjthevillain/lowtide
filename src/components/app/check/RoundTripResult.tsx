@@ -36,7 +36,7 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
           <HeroValue value={back} countKey={`check:${check.token.mint}:${row.putInUsd}`} />
           <p className="text-callout text-fg-2 lg:text-right">
             {lost !== null ? (
-              <span className={`font-medium ${lost >= 0 ? "text-down" : "text-up"}`}>{formatLoss(lost)}</span>
+              <span className={`font-regular ${lost >= 0 ? "text-down" : "text-up"}`}>{formatLoss(lost)}</span>
             ) : null}
             {lost !== null ? " · " : null}
             {pctText(row.comesBackPct.value)} comes back

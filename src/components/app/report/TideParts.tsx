@@ -112,7 +112,7 @@ export function OnScreenLine({ frame }: { frame: SummaryFrame }) {
     >
       On screen {formatUsd(screen / 100)}
       {" · "}
-      <span className={`font-medium ${gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(gap)}</span>
+      <span className={`font-regular ${gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(gap)}</span>
       {sofar ? <span className="text-fg-2"> so far</span> : null}
     </p>
   );

@@ -52,7 +52,7 @@ export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClos
   return (
     <Sheet open={open} onClose={onClose} title="Clean up" sub="A small extra, not a payout." testId="cleanup-sheet">
       <div className="flex flex-col gap-1 rounded-card bg-surface-1 p-4" data-testid="light-cleanup">
-        <h3 className="text-body font-medium text-fg-1">Empty accounts</h3>
+        <h3 className="text-body font-regular text-fg-1">Empty accounts</h3>
         <p className="text-callout text-fg-1" data-testid="cleanup-back">
           Close {accountsWord(n)} · <span className="whitespace-nowrap">{rentBackWords(cleanup)} back</span>
         </p>
@@ -103,7 +103,7 @@ function AccountList({ accounts, total, rent }: { accounts: CleanupAccount[]; to
             data-testid="cleanup-account"
           >
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-callout font-medium text-fg-1">
+              <span className="truncate text-callout font-regular text-fg-1">
                 {a.symbol ?? `Token ${shortAddress(a.mint)}`}
               </span>
               <span className="text-footnote text-fg-2">

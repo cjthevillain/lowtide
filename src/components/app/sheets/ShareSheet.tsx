@@ -69,7 +69,7 @@ function LeakSwitch({ payload, on }: { payload: SharePayload; on: boolean }) {
   return (
     <div className="flex items-center gap-4" data-testid="share-leak-row">
       <div className="min-w-0 flex-1">
-        <p className="text-callout font-medium text-fg-1">{label}</p>
+        <p className="text-callout font-regular text-fg-1">{label}</p>
         <p className="text-footnote text-fg-2">
           <Steady
             on={on}

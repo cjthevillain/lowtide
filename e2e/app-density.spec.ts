@@ -556,7 +556,7 @@ test.describe("check: the starting screen", () => {
         await flag.evaluate((el) =>
           [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight, getComputedStyle(el).paddingLeft].join(" "),
         ),
-      ).toBe("12px 500 8px");
+      ).toBe("12px 400 8px");
       // After the symbol, gap 8.
       const sym = (await rows.nth(i).getByText(t.rows[i]!.token.symbol, { exact: true }).boundingBox())!;
       expect(Math.round(box.x - (sym.x + sym.width))).toBe(8);

@@ -48,7 +48,7 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
       className="flex flex-col gap-3 rounded-card bg-surface-1 p-4 lg:bg-surface-2"
       data-testid="token-info"
     >
-      <h2 id="ti-h" className="text-callout font-medium text-fg-1">
+      <h2 id="ti-h" className="text-callout font-regular text-fg-1">
         About this token
       </h2>
       <dl className="grid grid-cols-3 gap-2">
@@ -77,7 +77,7 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
                 data-idle={p.idle || undefined}
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-callout font-medium text-fg-1">{p.name}</span>
+                  <span className="truncate text-callout font-regular text-fg-1">{p.name}</span>
                   {p.idle ? (
                     // A pool that claims money but did not trade: say so next to its DEX.
                     <span className="truncate text-footnote text-fg-2" data-testid="pool-idle">

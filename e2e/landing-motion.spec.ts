@@ -164,7 +164,7 @@ test.describe("landing motion", () => {
       }
     });
 
-    test("each live slot shows one still line instead of placeholders: centred, 15/22 in text-2, every window at its loaded height; no Example chip, no busy slot, and the S4 source line says the quotes load with JavaScript", async ({
+    test("each live slot shows one still line instead of placeholders: centred, 15/22 in text-2, every window at its loaded height; no busy slot, and the S4 source line says the quotes load with JavaScript", async ({
       page,
       browser,
       baseURL,
@@ -261,10 +261,6 @@ test.describe("landing motion", () => {
               : expect(read[i], `${at}: slot ${i}`).toBe(0),
           );
           await expect(page.locator("[aria-busy]"), at).toHaveCount(0);
-
-          // The hero's Example chip is not shown (its numbers never load).
-          await expect(page.getByTestId("example-chip"), at).toBeHidden();
-          await expect(page.getByTestId("example-chip"), at).toHaveCSS("display", "none");
 
           // The S4 source line: "quotes load with JavaScript" in place of "quoted live", the credit as it is.
           const src = page.getByTestId("s4").locator(".sg-src");
@@ -426,9 +422,9 @@ test.describe("landing motion", () => {
       await page.evaluate((y) => window.scrollTo(0, y), y);
       const { faint, moving } = await unsettled(page);
       expect(faint, `at ${y}px`).toEqual([]);
-      // Only the hero aurora drifts (paused off screen) and the S3 "Checking" ring turns.
+      // Only the S3 "Checking" ring turns.
       expect(
-        moving.filter((n) => n !== "sg-drift" && n !== "sg-spin"),
+        moving.filter((n) => n !== "sg-spin"),
         `at ${y}px`,
       ).toEqual([]);
     }

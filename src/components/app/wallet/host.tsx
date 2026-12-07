@@ -178,7 +178,7 @@ function ConnectSheet() {
               className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 text-left hover:brightness-125 disabled:opacity-70"
             >
               <WalletLogo name={w.adapter.name} icon={w.adapter.icon} />
-              <span className="flex-1 text-body font-medium text-fg-1">
+              <span className="flex-1 text-body font-regular text-fg-1">
                 {w.adapter.name === MWA_NAME ? "Wallet app on this phone" : w.adapter.name}
               </span>
               <span className="flex items-center gap-2 text-footnote text-fg-2">
@@ -203,7 +203,7 @@ function ConnectSheet() {
                 className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 hover:brightness-125"
               >
                 <WalletLogo name={k.name} />
-                <span className="flex-1 text-body font-medium text-fg-1">{k.name}</span>
+                <span className="flex-1 text-body font-regular text-fg-1">{k.name}</span>
                 <span className="flex items-center gap-1 text-footnote text-fg-2">
                   Open in app <Icon name="forward" size={16} />
                 </span>
@@ -218,7 +218,7 @@ function ConnectSheet() {
                 className="flex min-h-control w-full items-center gap-3 rounded-tile bg-surface-3 px-4 hover:brightness-125"
               >
                 <WalletLogo name={k.name} />
-                <span className="flex-1 text-body font-medium text-fg-1">{k.name}</span>
+                <span className="flex-1 text-body font-regular text-fg-1">{k.name}</span>
                 <span className="text-footnote text-fg-2">Not installed</span>
               </a>
             </li>

@@ -40,7 +40,7 @@ export function CleanupCard({ cleanup, onOpen }: { cleanup: Cleanup; onOpen: () 
         <Icon name="cleanup" size={20} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col text-left">
-        <span className="text-body font-medium text-fg-1">{words.title}</span>
+        <span className="text-body font-regular text-fg-1">{words.title}</span>
         <span className="text-callout text-fg-2">
           {known ? <span className="whitespace-nowrap">{words.sub}</span> : words.sub}
         </span>

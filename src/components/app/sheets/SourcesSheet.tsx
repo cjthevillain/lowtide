@@ -68,7 +68,7 @@ export function SourcesSheet({
             <button
               type="button"
               onClick={refresh}
-              className="inline-flex min-h-chip shrink-0 items-center gap-1.5 rounded-pill px-3 text-callout font-medium text-fg-1 hover:bg-surface-3"
+              className="inline-flex min-h-chip shrink-0 items-center gap-1.5 rounded-pill px-3 text-callout font-regular text-fg-1 hover:bg-surface-3"
             >
               <Icon name="refresh" size={16} />
               Refresh
@@ -138,7 +138,7 @@ function SourceTile({
             <button
               type="button"
               onClick={onRetry}
-              className="min-h-chip shrink-0 rounded-pill px-3 text-callout font-medium text-fg-1 hover:bg-surface-3"
+              className="min-h-chip shrink-0 rounded-pill px-3 text-callout font-regular text-fg-1 hover:bg-surface-3"
               aria-label={`Retry ${SOURCE_LABEL[row.source]}`}
             >
               Retry

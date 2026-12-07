@@ -3,7 +3,7 @@
  * cents, token logos, the logo lockup and a few icons. Colours come from the landing's CSS variables (sea.css), so
  * every part follows the light and dark themes.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NOT_AVAILABLE, type TokenRef } from "@/contracts/client";
 import { formatUsd, splitUsd } from "@/lib/format";
 import { wholePct } from "./pct";
@@ -21,14 +21,6 @@ export function Cents({ usd }: { usd: number | null }) {
       {whole}
       {decimals ? <span className="sg-cents">{decimals}</span> : null}
     </>
-  );
-}
-
-export function Kicker({ children, id, ri }: { children: ReactNode; id?: string; ri?: number }) {
-  return (
-    <p className="sg-kick" id={id} data-ri={ri}>
-      {children}
-    </p>
   );
 }
 

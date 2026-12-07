@@ -4,7 +4,7 @@
  * knows the facts in the link: percentages and at most one public token symbol. No amounts, no address.
  *
  * It wears the landing's look in dark, always (.sg-dark), to match the card that was shared: the landing's nav (no
- * theme button), the hero's aurora, the card's Vessel filled to the shared % (no number in it: the headline says it,
+ * theme button), the flat page ground, the card's Vessel filled to the shared % (no number in it: the headline says it,
  * once), the light pill button, its ask box and its footer. Styles: sea.css and
  * share.css, both linked by the route. No motion of its own: the page is one screen and shows at rest.
  */
@@ -52,11 +52,6 @@ export function SharePage({ facts }: { facts: ShareFacts }) {
       <SeaNav page="share" />
       <main id="main">
         <section className="sp-hero" aria-labelledby="sp-title" data-testid="share-hero">
-          <div className="sg-aurora sg-aurora-hero" aria-hidden="true">
-            <i className="sg-blob sg-b1" />
-            <i className="sg-blob sg-b2" />
-            <i className="sg-blob sg-b3" />
-          </div>
           <div className="sp-in">
             <span className="sp-vessel" data-testid="share-vessel" data-level={facts.about ? 100 : facts.pct}>
               <CardVessel id="sp-v" size={VESSEL} pct={facts.about ? 100 : facts.pct} line={(4 * VESSEL) / 280} />

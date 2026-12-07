@@ -4,7 +4,7 @@
  * visitor's pick or, on Auto, the device (src/lib/theme.ts). Without JavaScript there is no data-theme and a copy of
  * the dark block under prefers-color-scheme: dark follows the device. Nothing here reaches the app screens.
  * Layout: desktop from 1024 px (1200 content, 120 px section padding), the phone layout below 768 and the phone
- * layout widened from 768 to 1023 (content up to 704). The aurora is radial gradients, not blur filters.
+ * layout widened from 768 to 1023 (content up to 704). The page ground is flat: no blobs or glows.
  * Motion: the last part of this file (with sea-motion.ts); hover, press and focus sit with each part.
  */
 
@@ -97,18 +97,8 @@ html:has(.sg) {
   --band-t: #ffffff;
   --band-in: #1a1c21;
   --band-line: #2a2e35;
-  --ch1: linear-gradient(135deg, #ddf5ee 0%, #eef9f5 55%, #f7fbf9 100%);
-  --ch1-bd: #d3ede5;
-  --ch1-l: #0f766e;
-  --ch2: linear-gradient(135deg, #e6eaff 0%, #f1f3ff 55%, #f9faff 100%);
-  --ch2-bd: #dce1fa;
-  --ch2-l: #3f4bb8;
-  --ch3: linear-gradient(135deg, #ffebd6 0%, #fff4e8 55%, #fffaf4 100%);
-  --ch3-bd: #f8e0c6;
-  --ch3-l: #8a4b00;
-  --st1: linear-gradient(160deg, #e3f7f1, #f4fbf8);
-  --st2: linear-gradient(160deg, #ecefff, #f7f8ff);
-  --st3: linear-gradient(160deg, #fff0e0, #fff9f2);
+  /* the one neutral ground for the step art and the chapter cards: a step off the page */
+  --well: var(--chip);
   --push-bg: #ffffffe6;
   --push-bd: #f0e2d2;
   --tog-off: #d5d5cf;
@@ -197,18 +187,8 @@ html:has(.sg) {
   --band-t: #f3f4f1;
   --band-in: #1d2025;
   --band-line: #2a2e35;
-  --ch1: linear-gradient(135deg, #11332c 0%, #121f1c 55%, #121619 100%);
-  --ch1-bd: #1e4a40;
-  --ch1-l: #5fd3bd;
-  --ch2: linear-gradient(135deg, #1b2147 0%, #161a2e 55%, #13151c 100%);
-  --ch2-bd: #2c3566;
-  --ch2-l: #aeb8ff;
-  --ch3: linear-gradient(135deg, #36250f 0%, #221b14 55%, #16151a 100%);
-  --ch3-bd: #4e3a17;
-  --ch3-l: #f4be5e;
-  --st1: linear-gradient(160deg, #11302a, #141c1b);
-  --st2: linear-gradient(160deg, #1b2045, #16182a);
-  --st3: linear-gradient(160deg, #34240f, #1d1915);
+  /* the one neutral ground for the step art and the chapter cards: a step off the page */
+  --well: var(--card);
   --push-bg: #1d2025e6;
   --push-bd: #4e3a17;
   --tog-off: #3b3f46;
@@ -276,18 +256,8 @@ html:has(.sg) {
     --band-t: #f3f4f1;
     --band-in: #1d2025;
     --band-line: #2a2e35;
-    --ch1: linear-gradient(135deg, #11332c 0%, #121f1c 55%, #121619 100%);
-    --ch1-bd: #1e4a40;
-    --ch1-l: #5fd3bd;
-    --ch2: linear-gradient(135deg, #1b2147 0%, #161a2e 55%, #13151c 100%);
-    --ch2-bd: #2c3566;
-    --ch2-l: #aeb8ff;
-    --ch3: linear-gradient(135deg, #36250f 0%, #221b14 55%, #16151a 100%);
-    --ch3-bd: #4e3a17;
-    --ch3-l: #f4be5e;
-    --st1: linear-gradient(160deg, #11302a, #141c1b);
-    --st2: linear-gradient(160deg, #1b2045, #16182a);
-    --st3: linear-gradient(160deg, #34240f, #1d1915);
+    /* the one neutral ground for the step art and the chapter cards: a step off the page */
+    --well: var(--card);
     --push-bg: #1d2025e6;
     --push-bd: #4e3a17;
     --tog-off: #3b3f46;
@@ -389,7 +359,7 @@ html:has(.sg) {
 .sg-skel {
   display: inline-block;
   height: 0.8em;
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--chip);
   vertical-align: middle;
 }
@@ -400,7 +370,7 @@ html:has(.sg) {
 .sg-skel-big {
   width: 230px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .sg-skel-dot {
   width: 28px;
@@ -412,14 +382,6 @@ html:has(.sg) {
 }
 
 /* type */
-.sg-kick {
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--t3);
-}
 .sg-h1 {
   font-size: 72px;
   line-height: 74px;
@@ -452,7 +414,7 @@ html:has(.sg) {
 }
 .sg-sub-lead {
   color: var(--t1);
-  font-weight: 500;
+  font-weight: 600;
 }
 .sg-src {
   font-size: 13px;
@@ -504,7 +466,7 @@ html:has(.sg) {
   border-radius: 999px;
   font-size: 15px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   transition:
     background-color 200ms var(--glide),
@@ -739,101 +701,6 @@ html:has(.sg) {
   max-width: 600px;
 }
 
-/* ---------------------------------------------------------------- aurora */
-
-.sg-aurora {
-  position: absolute;
-  pointer-events: none;
-  left: 50%;
-  width: 1440px;
-  margin-left: -720px;
-}
-.sg-aurora-hero {
-  top: 0;
-  height: 980px;
-}
-/* The hero's three blobs (b3 on top, as in the mock-ups): each a radial gradient that fills its own box, centred at
-   (--bx, --by) with radii --brx and --bry, so each can drift on its own. The mock-ups draw them as round-ended blobs under a
-   Gaussian blur (desktop 520 x 420, 520 x 420 and 520 x 340 with blur 110; tablet and phone 280 x 260, 280 x 260 and
-   300 x 200 with blur 56). Each gradient follows that blurred blob along its axes: radii of half the blob plus three
-   times the blur, and the blob's strength at every tenth of the way out (--bs, worked out from the blob and the blur). */
-.sg-blob {
-  position: absolute;
-  left: calc(var(--bx) - var(--brx));
-  top: calc(var(--by) - var(--bry));
-  width: calc(2 * var(--brx));
-  height: calc(2 * var(--bry));
-  background: radial-gradient(closest-side, var(--bs));
-}
-.sg-b1,
-.sg-b2 {
-  --bs:
-    rgba(var(--bc), 0.907), rgba(var(--bc), 0.877) 10%, rgba(var(--bc), 0.787) 20%, rgba(var(--bc), 0.635) 30%,
-    rgba(var(--bc), 0.451) 40%, rgba(var(--bc), 0.269) 50%, rgba(var(--bc), 0.134) 60%, rgba(var(--bc), 0.053) 70%,
-    rgba(var(--bc), 0.016) 80%, rgba(var(--bc), 0) 100%;
-}
-.sg-b3 {
-  --bs:
-    rgba(var(--bc), 0.847), rgba(var(--bc), 0.815) 10%, rgba(var(--bc), 0.723) 20%, rgba(var(--bc), 0.575) 30%,
-    rgba(var(--bc), 0.403) 40%, rgba(var(--bc), 0.239) 50%, rgba(var(--bc), 0.119) 60%, rgba(var(--bc), 0.047) 70%,
-    rgba(var(--bc), 0.015) 80%, rgba(var(--bc), 0) 100%;
-}
-.sg-b1 {
-  --bc: var(--a1);
-  --bx: 590px;
-  --by: 510px;
-  --brx: 590px;
-  --bry: 540px;
-}
-.sg-b2 {
-  --bc: var(--a2);
-  --bx: 900px;
-  --by: 460px;
-  --brx: 590px;
-  --bry: 540px;
-}
-.sg-b3 {
-  --bc: var(--a3);
-  --bx: 740px;
-  --by: 690px;
-  --brx: 590px;
-  --bry: 500px;
-}
-.sg-aurora-app {
-  top: 300px;
-  height: 700px;
-  /* Mock-ups: two blobs (520 x 420, blur 120, 70%) centred at (520, 570) and (940, 630); each gradient follows its
-     blurred blob along its axes, as the hero's do. */
-  opacity: 0.7;
-  background:
-    radial-gradient(
-      620px 570px at 520px 270px,
-      rgba(var(--a1), 0.863),
-      rgba(var(--a1), 0.83) 10%,
-      rgba(var(--a1), 0.733) 20%,
-      rgba(var(--a1), 0.579) 30%,
-      rgba(var(--a1), 0.401) 40%,
-      rgba(var(--a1), 0.235) 50%,
-      rgba(var(--a1), 0.116) 60%,
-      rgba(var(--a1), 0.046) 70%,
-      rgba(var(--a1), 0.014) 80%,
-      rgba(var(--a1), 0) 100%
-    ),
-    radial-gradient(
-      620px 570px at 940px 330px,
-      rgba(var(--a2), 0.863),
-      rgba(var(--a2), 0.83) 10%,
-      rgba(var(--a2), 0.733) 20%,
-      rgba(var(--a2), 0.579) 30%,
-      rgba(var(--a2), 0.401) 40%,
-      rgba(var(--a2), 0.235) 50%,
-      rgba(var(--a2), 0.116) 60%,
-      rgba(var(--a2), 0.046) 70%,
-      rgba(var(--a2), 0.014) 80%,
-      rgba(var(--a2), 0) 100%
-    );
-}
-
 /* ---------------------------------------------------------------- S1 nav and hero */
 
 .sg-top {
@@ -932,12 +799,12 @@ html:has(.sg) {
   right: calc(100% - 22px);
   translate: 50% 0;
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--t1);
   color: var(--page);
   font-size: 12px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -979,48 +846,6 @@ html:has(.sg) {
   width: min(720px, calc(100% - 2 * var(--gut)));
   margin-inline: auto;
 }
-.sg-hchip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px 0 6px;
-  border-radius: 999px;
-  border: 1px solid var(--ctl);
-  background: var(--card);
-  font-size: 14px;
-  line-height: 18px;
-  color: var(--t2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  transition:
-    border-color 160ms var(--glide),
-    scale 100ms var(--glide);
-}
-@media (hover: hover) {
-  .sg-hchip:hover {
-    border-color: var(--strong);
-  }
-}
-/* 32 to 34 tall as drawn; its hit area clears 44 (the 22 px gap under it and the room over it take the rest). */
-.sg-hchip::before {
-  content: "";
-  position: absolute;
-  inset: -7px 0;
-}
-.sg-hchip-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: var(--btn-bg);
-  color: var(--btn-t);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
-}
 .sg-hcredit {
   font-size: 14px;
   line-height: 20px;
@@ -1039,7 +864,7 @@ html:has(.sg) {
   justify-content: space-between;
   height: 132px;
   padding: 22px 16px 16px 24px;
-  border-radius: 24px;
+  border-radius: 20px;
   border: 1px solid var(--ctl);
   background: var(--card);
   box-shadow: var(--sh-ask);
@@ -1099,7 +924,7 @@ html:has(.sg) {
   background: var(--chip);
   font-size: 14px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--t1);
   white-space: nowrap;
   transition:
@@ -1322,7 +1147,7 @@ html:has(.sg) {
   min-width: 0;
   font-size: 15px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1410,13 +1235,13 @@ html:has(.sg) {
 .sg-rbar i {
   display: block;
   flex: 1 1 0;
-  border-radius: 4px;
+  border-radius: 12px;
 }
 .sg-rbar i:first-child {
-  border-radius: 14px 4px 4px 14px;
+  border-radius: 12px;
 }
 .sg-rbar i:last-child {
-  border-radius: 4px 14px 14px 4px;
+  border-radius: 12px;
 }
 .sg-rlegend {
   display: flex;
@@ -1437,13 +1262,13 @@ html:has(.sg) {
   gap: 8px;
   font-size: 14px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .sg-sq {
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 999px;
   flex: none;
 }
 .sg-rv {
@@ -1517,15 +1342,7 @@ html:has(.sg) {
   justify-content: center;
   height: 200px;
   padding: 0 28px;
-}
-.sg-tint-1 {
-  background: var(--st1);
-}
-.sg-tint-2 {
-  background: var(--st2);
-}
-.sg-tint-3 {
-  background: var(--st3);
+  background: var(--well);
 }
 .sg-art-card,
 .sg-mini-ask {
@@ -1560,7 +1377,7 @@ html:has(.sg) {
   background: var(--chip);
   font-size: 12px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .sg-mini-go {
@@ -1623,12 +1440,6 @@ html:has(.sg) {
   gap: 8px;
   padding: 24px 28px 28px;
 }
-.sg-step-n {
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--t3);
-}
 .sg-step-t h3 {
   font-size: 22px;
   line-height: 28px;
@@ -1660,7 +1471,7 @@ html:has(.sg) {
 .sg-win {
   position: relative;
   width: min(1120px, calc(100% - 2 * var(--gut)));
-  border-radius: 24px;
+  border-radius: 20px;
   border: 1px solid var(--div2);
   background: var(--card);
   box-shadow: var(--sh-win);
@@ -1682,7 +1493,7 @@ html:has(.sg) {
 .sg-win-dots i {
   width: 11px;
   height: 11px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--ctl);
 }
 .sg-win-url {
@@ -1721,7 +1532,7 @@ html:has(.sg) {
   flex-direction: column;
   gap: 16px;
   padding: 18px;
-  border-radius: 24px;
+  border-radius: 20px;
   border: 1px solid var(--div2);
   background: var(--card);
 }
@@ -1890,20 +1701,11 @@ html:has(.sg) {
   display: flex;
   height: 520px;
   border-radius: 28px;
-  border: 1px solid var(--ch1-bd);
-  background: var(--ch1);
+  border: 1px solid var(--div);
+  background: var(--well);
   overflow: clip;
-  --lab: var(--ch1-l);
-}
-.sg-ch-lilac {
-  border-color: var(--ch2-bd);
-  background: var(--ch2);
-  --lab: var(--ch2-l);
-}
-.sg-ch-peach {
-  border-color: var(--ch3-bd);
-  background: var(--ch3);
-  --lab: var(--ch3-l);
+  /* colour stays in the data inside the card, so the chapter's label is neutral */
+  --lab: var(--t2);
 }
 .sg-ch-flip {
   flex-direction: row-reverse;
@@ -1964,7 +1766,7 @@ html:has(.sg) {
   padding: 28px 28px 32px;
   border: 1px solid var(--div2);
   border-bottom: 0;
-  border-radius: 24px 24px 0 0;
+  border-radius: 20px 20px 0 0;
   background: var(--card);
   box-shadow: var(--sh-ui);
 }
@@ -2017,23 +1819,16 @@ html:has(.sg) {
   line-height: 22px;
 }
 .sg-rdot {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
+  /* The app's reason dot: 8 px, centred on the 22 px first line, the same width as the old mark so the text stays put. */
+  width: 8px;
+  height: 8px;
+  margin: 7px 7px 0;
   border-radius: 999px;
-  border: 1px solid var(--ctl);
-  background: var(--chip);
-  color: var(--nl);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
+  background: var(--n-r);
   flex: none;
 }
 .sg-rdot-w {
-  border-color: var(--warn-bd);
-  background: var(--warn-bg);
-  color: var(--warn-t);
+  background: var(--warn-r);
 }
 .sg-chk-head,
 .sg-tell-head {
@@ -2074,7 +1869,7 @@ html:has(.sg) {
   border-radius: 999px;
   font-size: 14px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--t2);
 }
 .sg-seg .is-on {
@@ -2161,7 +1956,7 @@ html:has(.sg) {
   display: flex;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 22px;
+  border-radius: 20px;
   border: 1px solid var(--push-bd);
   background: var(--push-bg);
   box-shadow: 0 12px 32px #1011141a;
@@ -2171,7 +1966,7 @@ html:has(.sg) {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--pic-bg);
   flex: none;
 }
@@ -2214,7 +2009,7 @@ html:has(.sg) {
   background: var(--chip);
   font-size: 12px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--nl);
 }
 .sg-tell {
@@ -2282,7 +2077,7 @@ html:has(.sg) {
   gap: 24px;
 }
 .sg-more-card {
-  border-radius: 24px;
+  border-radius: 20px;
   border: 1px solid var(--div2);
   background: var(--card);
   overflow: clip;
@@ -2383,7 +2178,7 @@ html:has(.sg) {
   gap: 6px;
   width: 100%;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 12px;
   border: 1px solid var(--ctl);
   background: var(--card);
   font-size: 13px;
@@ -2418,14 +2213,14 @@ html:has(.sg) {
   gap: 8px;
   font-size: 13px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .sg-home-ic {
   display: grid;
   place-items: center;
   width: 64px;
   height: 64px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--pic-bg);
   box-shadow: 0 8px 20px #1011141f;
 }
@@ -2440,7 +2235,7 @@ html:has(.sg) {
   background: var(--card);
   font-size: 13px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .sg-desk {
   position: relative;
@@ -2454,7 +2249,7 @@ html:has(.sg) {
 }
 .sg-desk i {
   display: block;
-  border-radius: 3px;
+  border-radius: 999px;
   background: var(--div2);
 }
 .sg-desk-side {
@@ -2530,41 +2325,6 @@ html:has(.sg) {
   border: 1px solid var(--div2);
   background: var(--card);
   overflow: clip;
-}
-.sg-share-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* The mock-ups' two blurred blobs (lilac 520x420, peach 420x360 on top, blur 110), drawn as fitted gradients */
-  background:
-    radial-gradient(
-      540px 510px at 1030px 440px,
-      rgba(var(--a3), 0.443),
-      rgba(var(--a3), 0.422) 10%,
-      rgba(var(--a3), 0.366) 20%,
-      rgba(var(--a3), 0.282) 30%,
-      rgba(var(--a3), 0.191) 40%,
-      rgba(var(--a3), 0.11) 50%,
-      rgba(var(--a3), 0.054) 60%,
-      rgba(var(--a3), 0.021) 70%,
-      rgba(var(--a3), 0.007) 80%,
-      rgba(var(--a3), 0.002) 90%,
-      rgba(var(--a3), 0) 100%
-    ),
-    radial-gradient(
-      590px 540px at 900px 130px,
-      rgba(var(--a2), 0.454),
-      rgba(var(--a2), 0.439) 10%,
-      rgba(var(--a2), 0.394) 20%,
-      rgba(var(--a2), 0.318) 30%,
-      rgba(var(--a2), 0.226) 40%,
-      rgba(var(--a2), 0.135) 50%,
-      rgba(var(--a2), 0.067) 60%,
-      rgba(var(--a2), 0.026) 70%,
-      rgba(var(--a2), 0.008) 80%,
-      rgba(var(--a2), 0.002) 90%,
-      rgba(var(--a2), 0) 100%
-    );
 }
 .sg-share-text {
   position: relative;
@@ -2825,9 +2585,6 @@ html:has(.sg) {
   flex: none;
   padding-top: 8px;
 }
-.sg-band .sg-kick {
-  color: #a4aab5;
-}
 .sg-h2-band {
   font-size: 44px;
   line-height: 48px;
@@ -2904,7 +2661,7 @@ html:has(.sg) {
   gap: 2px;
   font-size: 16px;
   line-height: 22px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--band-t);
 }
 .sg-rc dt small {
@@ -3387,12 +3144,12 @@ html:has(.sg) {
   width: 44px;
   height: 44px;
   margin: -10px -8px -10px 0;
-  border-radius: 99px;
+  border-radius: 999px;
   color: var(--t2);
   flex: none;
 }
 .sg .lt-hint img {
-  border-radius: 10px;
+  border-radius: 12px;
   flex: none;
 }
 
@@ -3428,10 +3185,6 @@ html:has(.sg) {
     font-size: 12px;
     line-height: 18px;
   }
-  .sg-kick {
-    font-size: 11px;
-    line-height: 14px;
-  }
   .sg-head-split {
     flex-direction: column;
     align-items: flex-start;
@@ -3465,39 +3218,12 @@ html:has(.sg) {
     height: 1220px;
     padding-top: 128px;
   }
-  .sg-b1,
-  .sg-b2 {
-    --brx: 308px;
-    --bry: 298px;
-    --bs:
-      rgba(var(--bc), 0.953), rgba(var(--bc), 0.93) 10%, rgba(var(--bc), 0.85) 20%, rgba(var(--bc), 0.709) 30%,
-      rgba(var(--bc), 0.512) 40%, rgba(var(--bc), 0.314) 50%, rgba(var(--bc), 0.162) 60%, rgba(var(--bc), 0.063) 70%,
-      rgba(var(--bc), 0.019) 80%, rgba(var(--bc), 0) 100%;
-  }
-  .sg-b3 {
-    --brx: 318px;
-    --bry: 268px;
-    --bs:
-      rgba(var(--bc), 0.912), rgba(var(--bc), 0.887) 10%, rgba(var(--bc), 0.803) 20%, rgba(var(--bc), 0.663) 30%,
-      rgba(var(--bc), 0.475) 40%, rgba(var(--bc), 0.291) 50%, rgba(var(--bc), 0.151) 60%, rgba(var(--bc), 0.059) 70%,
-      rgba(var(--bc), 0.019) 80%, rgba(var(--bc), 0) 100%;
-  }
   .sg-hero-copy {
     width: min(600px, calc(100% - 2 * var(--gut)));
     gap: 22px;
   }
   .sg-ask-wrap {
     margin-top: 0;
-  }
-  .sg-hchip {
-    height: 32px;
-    padding: 0 12px 0 6px;
-    font-size: 13px;
-    line-height: 16px;
-  }
-  .sg-hchip-tag {
-    height: 22px;
-    padding: 0 8px;
   }
   .sg-h1 {
     font-size: 60px;
@@ -3542,7 +3268,7 @@ html:has(.sg) {
     width: min(560px, calc(100% - 2 * var(--gut)));
     margin-top: 44px;
     padding: 22px;
-    border-radius: 24px;
+    border-radius: 20px;
     box-shadow:
       0 20px 48px #1011141a,
       0 1px 2px #1011140f;
@@ -3628,7 +3354,7 @@ html:has(.sg) {
   .sg-rcard {
     gap: 20px;
     padding: 22px;
-    border-radius: 24px;
+    border-radius: 20px;
     box-shadow: none;
   }
   .sg-rcard-top {
@@ -3664,13 +3390,13 @@ html:has(.sg) {
     height: 40px;
   }
   .sg-rbar i {
-    border-radius: 3px;
+    border-radius: 12px;
   }
   .sg-rbar i:first-child {
-    border-radius: 10px 3px 3px 10px;
+    border-radius: 12px;
   }
   .sg-rbar i:last-child {
-    border-radius: 3px 10px 10px 3px;
+    border-radius: 12px;
   }
   .sg-rlegend {
     flex-direction: column;
@@ -3734,7 +3460,7 @@ html:has(.sg) {
   }
   .sg-step {
     display: flex;
-    border-radius: 24px;
+    border-radius: 20px;
   }
   .sg-step-art {
     width: 320px;
@@ -3745,7 +3471,7 @@ html:has(.sg) {
   }
   .sg-art-card,
   .sg-mini-ask {
-    border-radius: 18px;
+    border-radius: 20px;
   }
   .sg-mini-ask {
     gap: 12px;
@@ -3786,10 +3512,6 @@ html:has(.sg) {
     justify-content: center;
     gap: 6px;
     padding: 18px 28px 22px;
-  }
-  .sg-step-n {
-    font-size: 11px;
-    line-height: 14px;
   }
   .sg-step-t h3 {
     font-size: 19px;
@@ -3866,39 +3588,6 @@ html:has(.sg) {
     font-size: 12px;
     line-height: 18px;
   }
-  /* Mock-ups T1 and M1: two blobs (300 x 300, blur 80, 70%) centred at (90, 370) and (310, 450) on the page */
-  .sg-aurora-app {
-    top: 0;
-    height: 1000px;
-    background:
-      radial-gradient(
-        390px 390px at 426px 370px,
-        rgba(var(--a1), 0.832),
-        rgba(var(--a1), 0.794) 10%,
-        rgba(var(--a1), 0.692) 20%,
-        rgba(var(--a1), 0.533) 30%,
-        rgba(var(--a1), 0.363) 40%,
-        rgba(var(--a1), 0.207) 50%,
-        rgba(var(--a1), 0.101) 60%,
-        rgba(var(--a1), 0.039) 70%,
-        rgba(var(--a1), 0.012) 80%,
-        rgba(var(--a1), 0) 100%
-      ),
-      radial-gradient(
-        390px 390px at 646px 450px,
-        rgba(var(--a2), 0.832),
-        rgba(var(--a2), 0.794) 10%,
-        rgba(var(--a2), 0.692) 20%,
-        rgba(var(--a2), 0.533) 30%,
-        rgba(var(--a2), 0.363) 40%,
-        rgba(var(--a2), 0.207) 50%,
-        rgba(var(--a2), 0.101) 60%,
-        rgba(var(--a2), 0.039) 70%,
-        rgba(var(--a2), 0.012) 80%,
-        rgba(var(--a2), 0) 100%
-      );
-  }
-
   /* S5: each chapter has the text on the left (290) and the UI card on the right, bleeding off the bottom */
   .sg-feat {
     padding-top: 72px;
@@ -3913,7 +3602,7 @@ html:has(.sg) {
   .sg-ch-flip {
     flex-direction: row;
     height: auto;
-    border-radius: 24px;
+    border-radius: 20px;
   }
   .sg-ch-text,
   .sg-ch-flip .sg-ch-text {
@@ -3935,7 +3624,7 @@ html:has(.sg) {
   .sg-uicard {
     gap: 16px;
     padding: 20px 18px 24px;
-    border-radius: 24px 24px 0 0;
+    border-radius: 20px 20px 0 0;
   }
   .sg-tok-pill-m {
     display: flex;
@@ -3982,7 +3671,7 @@ html:has(.sg) {
   .sg-more-grid {
     display: block;
     padding: 4px 18px;
-    border-radius: 24px;
+    border-radius: 20px;
     border: 1px solid var(--div2);
     background: var(--card);
   }
@@ -4039,39 +3728,7 @@ html:has(.sg) {
     gap: 24px;
     height: auto;
     padding: 28px 22px 24px;
-    border-radius: 24px;
-  }
-  .sg-share-glow {
-    /* lilac 300x280 and peach 260x240 on top, blur 80 */
-    background:
-      radial-gradient(
-        370px 360px at 90px 540px,
-        rgba(var(--a3), 0.393),
-        rgba(var(--a3), 0.372) 10%,
-        rgba(var(--a3), 0.317) 20%,
-        rgba(var(--a3), 0.238) 30%,
-        rgba(var(--a3), 0.158) 40%,
-        rgba(var(--a3), 0.089) 50%,
-        rgba(var(--a3), 0.043) 60%,
-        rgba(var(--a3), 0.017) 70%,
-        rgba(var(--a3), 0.006) 80%,
-        rgba(var(--a3), 0.001) 90%,
-        rgba(var(--a3), 0) 100%
-      ),
-      radial-gradient(
-        390px 380px at 270px 440px,
-        rgba(var(--a2), 0.407),
-        rgba(var(--a2), 0.389) 10%,
-        rgba(var(--a2), 0.338) 20%,
-        rgba(var(--a2), 0.26) 30%,
-        rgba(var(--a2), 0.176) 40%,
-        rgba(var(--a2), 0.101) 50%,
-        rgba(var(--a2), 0.05) 60%,
-        rgba(var(--a2), 0.019) 70%,
-        rgba(var(--a2), 0.006) 80%,
-        rgba(var(--a2), 0.002) 90%,
-        rgba(var(--a2), 0) 100%
-      );
+    border-radius: 20px;
   }
   .sg-share-text {
     width: auto;
@@ -4108,7 +3765,7 @@ html:has(.sg) {
     height: 164px;
     padding: 14px 16px;
     gap: 0;
-    border-radius: 16px;
+    border-radius: 12px;
     box-shadow: 0 16px 40px #1011141a;
   }
   .sg-card-wide .sg-card-brand {
@@ -4188,9 +3845,10 @@ html:has(.sg) {
     font-size: 11px;
     line-height: 14px;
   }
+  /* No text under 11 px; at 11 the credit still fits on one line from 390 to 1023. */
   .sg-card-wide .sg-card-foot {
-    font-size: 10px;
-    line-height: 12px;
+    font-size: 11px;
+    line-height: 14px;
   }
   .sg-share-cap {
     position: static;
@@ -4202,7 +3860,7 @@ html:has(.sg) {
   .sg-band {
     gap: 20px;
     padding: 28px 20px 24px;
-    border-radius: 24px;
+    border-radius: 20px;
   }
   .sg-band-top {
     flex-direction: column;
@@ -4225,7 +3883,7 @@ html:has(.sg) {
   .sg-receipt {
     gap: 14px;
     padding: 20px 18px;
-    border-radius: 18px;
+    border-radius: 20px;
   }
   /* The mock-ups set this Geist line about 3% narrower than a browser does (276 against 284 px): a hair of tracking keeps
      "Rounded to the cent. The parts add up to the total." on one line at 390, as on the M1 and M2 boards. */
@@ -4265,7 +3923,7 @@ html:has(.sg) {
     flex-direction: column;
     gap: 0;
     padding: 18px;
-    border-radius: 18px;
+    border-radius: 20px;
     border: 1px solid var(--band-line);
     background: var(--band-in);
   }
@@ -4327,7 +3985,7 @@ html:has(.sg) {
   }
   .sg-qa,
   .sg-qa button {
-    border-radius: 18px;
+    border-radius: 20px;
   }
   .sg-qa-ic {
     width: 28px;
@@ -4355,22 +4013,6 @@ html:has(.sg) {
   }
   .sg-qa-in > p {
     padding: 8px 18px 20px;
-  }
-}
-
-/* Tablet only (768 to 1023): the hero and app glows sit where the tablet mock-ups put them. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-  .sg-b1 {
-    --bx: 675px;
-    --by: 440px;
-  }
-  .sg-b2 {
-    --bx: 835px;
-    --by: 420px;
-  }
-  .sg-b3 {
-    --bx: 765px;
-    --by: 550px;
   }
 }
 
@@ -4414,23 +4056,6 @@ html:has(.sg) {
   .sg-hero {
     height: 1000px;
     padding-top: 92px;
-  }
-  /* S4's glow sits at the same place from the left as on the tablet (mock-ups M1, T1): 189 px further right in its box */
-  .sg-aurora-app {
-    margin-left: -531px;
-  }
-  /* The tablet's blobs, 40 px higher (mock-up M1: the glow box at -160, 160) */
-  .sg-b1 {
-    --bx: 675px;
-    --by: 400px;
-  }
-  .sg-b2 {
-    --bx: 835px;
-    --by: 380px;
-  }
-  .sg-b3 {
-    --bx: 765px;
-    --by: 510px;
   }
   .sg-hero-copy {
     gap: 18px;
@@ -4649,13 +4274,14 @@ html:has(.sg) {
   .sg-chip {
     padding: 0 10px;
   }
-  /* The nav: logo, theme switch and Connect wallet fit side by side down to 320 (logo 92 wide, the button 12 px in). */
+  /* The nav: logo, theme switch and Connect wallet fit side by side down to 320 (logo 92 wide, the button 10 px in,
+     so its label at 600 keeps the theme switch 12 clear of the logo). */
   .sg-nav .sg-lockup {
     width: 92px;
     height: auto;
   }
   .sg-nav .sg-btn {
-    padding: 0 12px;
+    padding: 0 10px;
   }
 }
 
@@ -4693,7 +4319,6 @@ html:has(.sg) {
   --rise: 20px;
   --t-rv: 600ms;
   --stg: 80ms;
-  --drift: 1;
   --word-from: 40%;
 }
 @media (max-width: 767.98px) {
@@ -4701,7 +4326,6 @@ html:has(.sg) {
     --rise: 16px;
     --t-rv: 520ms;
     --stg: 60ms;
-    --drift: 0.667;
     --word-from: 30%;
   }
 }
@@ -4758,11 +4382,6 @@ html:has(.sg) {
     rotate: 360deg;
   }
 }
-@keyframes sg-drift {
-  to {
-    translate: calc(var(--dx) * var(--drift)) calc(var(--dy) * var(--drift));
-  }
-}
 @keyframes sg-word {
   from {
     translate: 0 var(--word-from);
@@ -4781,16 +4400,6 @@ html:has(.sg) {
   }
 }
 
-html.lt-motion .sg-aurora-hero {
-  --y: 0px;
-  --s: 1.06;
-  animation: sg-rv 1200ms var(--settle) backwards;
-}
-html.lt-motion .sg-hchip {
-  --y: 12px;
-  --s: 1;
-  animation: sg-rv 500ms var(--settle) 80ms backwards;
-}
 html.lt-motion .sg-h1-l {
   --y: var(--rise);
   animation: sg-h1-in 700ms var(--settle) 120ms backwards;
@@ -4844,33 +4453,6 @@ html.lt-motion .sg-prow.is-in {
   html.lt-motion .sg-hero .sg-ask-wrap {
     --y: 12px;
   }
-}
-
-/* The one loop: each aurora blob drifts up to 24 px (16 on phones) over 24 s, out of phase. Paused while the hero
-   is off screen (data-off, sea-motion.ts), off with Save-Data (lt-still) and under reduced motion. */
-.sg-b1 {
-  --dx: 20px;
-  --dy: -13px;
-}
-.sg-b2 {
-  --dx: -18px;
-  --dy: 16px;
-}
-.sg-b3 {
-  --dx: 10px;
-  --dy: 22px;
-}
-html.lt-motion:not(.lt-still) .sg-blob {
-  animation: sg-drift 24s ease-in-out infinite alternate;
-}
-html.lt-motion:not(.lt-still) .sg-b2 {
-  animation-delay: -8s;
-}
-html.lt-motion:not(.lt-still) .sg-b3 {
-  animation-delay: -16s;
-}
-html.lt-motion .sg-aurora-hero[data-off] .sg-blob {
-  animation-play-state: paused;
 }
 
 /* The Vessel logo intro in the nav, as built for the logo (3 s from 0.3 s): the water drains from the on-screen line
@@ -5239,7 +4821,6 @@ html.lt-motion .sg-foot[data-rw="in"] .sg-wl-word {
 .sg-btn:active,
 .sg-chip:active,
 .sg-go:active,
-.sg-hchip:active,
 .sg-theme:active {
   scale: 0.98;
 }
@@ -5247,7 +4828,6 @@ html.lt-motion .sg-foot[data-rw="in"] .sg-wl-word {
   .sg-btn:active,
   .sg-chip:active,
   .sg-go:active,
-  .sg-hchip:active,
   .sg-theme:active,
   .sg-link:hover svg,
   .sg-go:hover svg {

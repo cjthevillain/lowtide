@@ -70,7 +70,7 @@ export function PoolActivityCard({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="pool-activity-h" className="truncate text-body font-medium text-fg-1">
+          <h2 id="pool-activity-h" className="truncate text-body font-regular text-fg-1">
             Pool activity · {name}
           </h2>
           <p className="text-footnote text-fg-3">
@@ -90,7 +90,7 @@ export function PoolActivityCard({
       {day.buys + day.sells === 0 ? (
         // No trades in 24 hours: the 5 min, 1 hour and 6 hours windows sit inside it, so they are 0 too. One block.
         <div className={`flex flex-col gap-1 rounded-tile p-4 ${chip}`} data-testid="pool-no-trades">
-          <p className="text-body font-medium text-fg-1">No trades in the last 24 hours</p>
+          <p className="text-body font-regular text-fg-1">No trades in the last 24 hours</p>
           <p className="text-callout text-fg-2">0 buys and 0 sells, so there is nothing to split by hour.</p>
         </div>
       ) : (

@@ -27,7 +27,7 @@ function Row({ row, ruled }: { row: ReceiptRow; ruled: boolean }) {
       data-row={row.id}
     >
       {/* Balanced, so a narrow label never leaves one word alone on its last line. */}
-      <dt className={`text-balance ${size} ${row.total ? "font-medium text-fg-1" : "text-fg-2"}`}>{row.label}</dt>
+      <dt className={`text-balance ${size} ${row.total ? "font-regular text-fg-1" : "text-fg-2"}`}>{row.label}</dt>
       <dd
         className={`whitespace-nowrap text-right ${
           row.total ? "text-headline font-semibold" : size

@@ -110,7 +110,7 @@ function RecentLine({ recent, onCheck }: { recent: RecentCheck[]; onCheck: Start
             <button
               type="button"
               onClick={() => onCheck(r.mint, r.inUsd)}
-              className="flex h-8 items-center gap-2 rounded-pill bg-surface-2 py-1 pl-1 pr-3 text-footnote font-medium text-fg-1 hover:bg-surface-3"
+              className="flex h-8 items-center gap-2 rounded-pill bg-surface-2 py-1 pl-1 pr-3 text-footnote font-regular text-fg-1 hover:bg-surface-3"
               data-testid="recent-check"
             >
               <TokenLogo token={r} size={24} />
@@ -142,12 +142,12 @@ function RecentRows({ recent, onCheck }: { recent: RecentCheck[]; onCheck: Start
             <button
               type="button"
               onClick={() => onCheck(r.mint, r.inUsd)}
-              className="lt-press flex h-14 w-full items-center gap-3 rounded-[16px] bg-surface-1 pl-2.5 pr-4 text-left hover:bg-surface-2"
+              className="lt-press flex h-14 w-full items-center gap-3 rounded-tile bg-surface-1 pl-2.5 pr-4 text-left hover:bg-surface-2"
               data-testid="recent-check"
             >
               <TokenLogo token={r} size={32} />
-              <span className="min-w-0 flex-1 truncate text-callout font-medium text-fg-1">{recentWords(r)}</span>
-              <span className={`shrink-0 text-callout font-medium ${backToneOf(r.pct)}`}>{recentPct(r)}</span>
+              <span className="min-w-0 flex-1 truncate text-callout font-regular text-fg-1">{recentWords(r)}</span>
+              <span className={`shrink-0 text-callout font-regular ${backToneOf(r.pct)}`}>{recentPct(r)}</span>
             </button>
           </li>
         ))}
@@ -164,7 +164,7 @@ function WalletRow({ h, onCheck }: { h: Holding; onCheck: StartProps["onCheck"] 
     <button type="button" onClick={() => onCheck(h.token.mint, START_USD)} className={ROW} data-testid="wallet-row">
       <TokenLogo token={h.token} size={28} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-callout font-medium text-fg-1">{h.token.name}</span>
+        <span className="truncate text-callout font-regular text-fg-1">{h.token.name}</span>
         <span className="truncate text-footnote text-fg-3">
           {formatTokenAmount(h.amount.raw, h.amount.decimals)} {h.token.symbol}
         </span>
@@ -197,7 +197,7 @@ function WalletCard({
       data-testid="wallet-card"
     >
       <div className="flex items-baseline justify-between gap-3 px-3 pb-1">
-        <h2 id={id} className="text-body font-medium text-fg-1">
+        <h2 id={id} className="text-body font-regular text-fg-1">
           In this wallet
         </h2>
         <p className="text-footnote text-fg-2">{walletLabel(report)}</p>
@@ -240,7 +240,7 @@ function WalletChips({
             <button
               type="button"
               onClick={() => onCheck(h.token.mint, START_USD)}
-              className="flex h-10 items-center gap-2 whitespace-nowrap rounded-pill bg-surface-1 pl-2 pr-3.5 text-callout font-medium text-fg-1 hover:bg-surface-2"
+              className="flex h-10 items-center gap-2 whitespace-nowrap rounded-pill bg-surface-1 pl-2 pr-3.5 text-callout font-regular text-fg-1 hover:bg-surface-2"
               data-testid="wallet-chip"
             >
               <TokenLogo token={h.token} size={24} />

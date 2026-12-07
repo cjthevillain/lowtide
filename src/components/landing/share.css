@@ -1,18 +1,12 @@
 /*
  * The share page ("/s/72", SharePage.tsx), on top of sea.css: the landing's dark look, always. The hero holds the shared
  * Vessel, the sentence, the lead and the light pill; "See your wallet at low tide." follows with the landing's ask box.
- * The aurora is the hero's (its blobs and sizes come from sea.css at every width), faded out at the hero's foot so it
- * never ends on an edge.
  */
 
 .sp-hero {
   position: relative;
   overflow: clip;
   padding: 152px 0 96px;
-}
-.sp-hero .sg-aurora-hero {
-  height: 100%;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 .sp-in {
   position: relative;

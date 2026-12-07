@@ -65,7 +65,7 @@ export function Tiles({ tiles, layout, card }: { tiles: Tile[]; layout: "page" |
         return (
           <div
             key={t.id}
-            className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-[16px] px-4 py-3.5" : "rounded-tile p-4"} ${card}`}
+            className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-tile px-4 py-3.5" : "rounded-tile p-4"} ${card}`}
             data-tile={t.id}
           >
             <dt className="text-footnote text-fg-2">{t.label}</dt>

@@ -9,7 +9,7 @@ import { formatClockUtc, formatDateUtc, formatLoss, moneyShown } from "@/lib/for
 import { Credit } from "../CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "../live";
 import { NoScriptLine } from "../NoScript";
-import { ArrowIcon, Kicker, money } from "../SeaParts";
+import { ArrowIcon, money } from "../SeaParts";
 import { quotedAt } from "../sea-view";
 
 function Receipt({ report }: { report: Live<WalletReport> }) {
@@ -143,11 +143,10 @@ export function SeaHidden() {
         <div className="sg-band" data-reveal="self">
           <div className="sg-band-top">
             <div className="sg-band-text" data-reveal="group">
-              <Kicker ri={0}>How we calculate</Kicker>
-              <h2 id="sg-hidden-title" className="sg-h2 sg-h2-band" data-ri="1">
+              <h2 id="sg-hidden-title" className="sg-h2 sg-h2-band" data-ri="0">
                 Three numbers. Nothing hidden.
               </h2>
-              <p className="sg-lead" data-ri="2">
+              <p className="sg-lead" data-ri="1">
                 <span className="sg-only-d">
                   Every figure carries its source and the time it was quoted. These are estimates, not advice.
                 </span>
@@ -155,7 +154,7 @@ export function SeaHidden() {
                   Every figure carries its source and the time it was quoted. Estimates, not advice.
                 </span>
               </p>
-              <span className="sg-only-d" data-ri="3">
+              <span className="sg-only-d" data-ri="2">
                 {link}
               </span>
             </div>

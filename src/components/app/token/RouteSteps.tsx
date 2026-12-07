@@ -22,7 +22,7 @@ export function RouteSteps({ route }: { route: RouteStep[] }) {
             <span aria-hidden className="w-4 shrink-0 text-right text-footnote text-fg-3">
               {i + 1}
             </span>
-            <span className="truncate text-callout font-medium text-fg-1">
+            <span className="truncate text-callout font-regular text-fg-1">
               {side(s.inSymbol, s.inMint)} → {side(s.outSymbol, s.outMint)}
             </span>
           </span>

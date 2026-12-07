@@ -19,7 +19,7 @@ export function WhatWeSeeCard({ report, layout }: { report: WalletReport; layout
         className="flex flex-col rounded-card bg-surface-1 px-5 pb-2 pt-5"
         data-testid="what-we-see"
       >
-        <h2 id="wws-h" className="text-body font-medium text-fg-1">
+        <h2 id="wws-h" className="text-body font-regular text-fg-1">
           What we see
         </h2>
         <ul>

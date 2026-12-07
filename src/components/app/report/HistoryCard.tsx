@@ -54,7 +54,7 @@ export function HistoryStrip({ points, recorded }: { points: HistoryPoint[]; rec
   const n = points.length;
   const title = (sub: string, width: string) => (
     <div className={`flex shrink-0 flex-col gap-1 ${width}`}>
-      <h3 className="text-callout font-medium text-fg-1">On screen vs if sold now</h3>
+      <h3 className="text-callout font-regular text-fg-1">On screen vs if sold now</h3>
       <p className="text-footnote text-fg-3" data-testid="history-sub">
         {sub}
       </p>

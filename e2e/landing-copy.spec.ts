@@ -16,10 +16,10 @@ test.describe("landing copy", () => {
     await page.goto("/");
     const sub = page.getByTestId("s1").locator(".sg-sub");
     await expect(sub).toHaveText("A price isn’t a payout. See what each token would really sell for.");
-    // The lead in the primary colour at 500, the rest in the hero's secondary colour.
+    // The lead in the primary colour at 600, the rest in the hero's secondary colour.
     const lead = sub.locator(".sg-sub-lead");
     await expect(lead).toHaveText("A price isn’t a payout.");
-    await expect(lead).toHaveCSS("font-weight", "500");
+    await expect(lead).toHaveCSS("font-weight", "600");
     const [leadColour, subColour, h1Colour] = await Promise.all([
       lead.evaluate((el) => getComputedStyle(el).color),
       sub.evaluate((el) => getComputedStyle(el).color),

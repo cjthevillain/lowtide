@@ -49,9 +49,7 @@ export function TokenCard({ facts: t }: { facts: FeatureFacts["token"] }) {
       <ul className="sg-reasons">
         {t.reasons.map(({ warn, text }) => (
           <li key={text}>
-            <span className={warn ? "sg-rdot sg-rdot-w" : "sg-rdot"} aria-hidden="true">
-              {warn ? "!" : "i"}
-            </span>
+            <span className={warn ? "sg-rdot sg-rdot-w" : "sg-rdot"} aria-hidden="true" />
             {text}
           </li>
         ))}

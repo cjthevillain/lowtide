@@ -4,7 +4,7 @@
  *
  * Nothing hides without JavaScript. The server renders every element at rest. MOTION_HEAD_SCRIPT runs in the page
  * head before the first paint and adds `lt-motion` to <html> (never under reduced motion; Save-Data adds `lt-still`,
- * which stops the aurora drift). Only that class arms the hero's load sequence (plain CSS, sea.css) and the reveals.
+ * for any looping motion to stop on). Only that class arms the hero's load sequence (plain CSS, sea.css) and the reveals.
  *
  * Scroll reveals: React marks elements with `data-reveal` ("self", "group" or "word") and group items with `data-ri`
  * (their place in the stagger). Nothing is armed until the visitor first scrolls: until then the whole page is at rest
@@ -92,7 +92,7 @@ export function settle(x: number): number {
 const OBSERVERS = {
   /** The reveal line: the top edge at 88% of the viewport. */
   trigger: { rootMargin: "0px 0px -12% 0px" },
-  /** On screen at all (the safety net, the aurora and the S3 spinner). */
+  /** On screen at all (the safety net and the S3 spinner). */
   edge: {},
   seen: {},
   /** The footer wordmark: when the footer's top passes 90%. */
@@ -201,9 +201,8 @@ function arm(el: HTMLElement, attr: Attr, key: ObserverKey, stops: (() => void)[
 }
 
 /**
- * Arm the page's reveals once, at the first scroll (Landing calls it). Also: the hero aurora drifts only while the
- * hero is on screen, the S3 "Checking" spinner turns only while its card is, and asking for reduced motion while the
- * page is open puts everything at rest.
+ * Arm the page's reveals once, at the first scroll (Landing calls it). Also: the S3 "Checking" spinner turns only
+ * while its card is on screen, and asking for reduced motion while the page is open puts everything at rest.
  */
 export function useReveals(): void {
   useEffect(() => {
@@ -231,17 +230,6 @@ export function useReveals(): void {
     // The S3 "Checking" ring turns only while its card is on screen.
     for (const el of document.querySelectorAll<HTMLElement>(".sg [data-play]"))
       stops.push(watch(el, "seen", (e) => (el.dataset.vis = e.isIntersecting ? "1" : "0")));
-    // The one loop: the hero aurora drifts only while the hero is on screen.
-    const hero = document.querySelector<HTMLElement>(".sg-hero");
-    const aurora = document.querySelector<HTMLElement>(".sg-aurora-hero");
-    if (hero && aurora) {
-      stops.push(
-        watch(hero, "seen", (e) => {
-          if (e.isIntersecting) delete aurora.dataset.off;
-          else aurora.dataset.off = "";
-        }),
-      );
-    }
     const mq = window.matchMedia(REDUCE);
     const onReduce = () => {
       if (mq.matches) document.documentElement.classList.remove("lt-motion");

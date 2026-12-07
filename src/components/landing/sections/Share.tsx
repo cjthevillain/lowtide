@@ -2,7 +2,7 @@
  * The landing's S7 "Share": the share card with the example snapshot's % real.
  */
 import { useLive, useLiveBusy } from "../live";
-import { CheckIcon, Kicker } from "../SeaParts";
+import { CheckIcon } from "../SeaParts";
 import { ShareCard, sharePct } from "../ShareCard";
 
 export function SeaShare() {
@@ -13,13 +13,11 @@ export function SeaShare() {
     <section id="share" className="sg-sec sg-share" aria-labelledby="sg-share-title" data-testid="s7">
       <div className="sg-in">
         <div className="sg-share-card" data-reveal="self">
-          <span className="sg-share-glow" aria-hidden="true" />
           <div className="sg-share-text" data-reveal="group">
-            <Kicker ri={0}>Share</Kicker>
-            <h2 id="sg-share-title" className="sg-h2 sg-h2-md" data-ri="1">
+            <h2 id="sg-share-title" className="sg-h2 sg-h2-md" data-ri="0">
               Share the %, not the amounts.
             </h2>
-            <p className="sg-lead" data-ri="2">
+            <p className="sg-lead" data-ri="1">
               <span className="sg-only-d">
                 Your card shows percentages only. The link opens a page where friends can check their own wallet.
               </span>
@@ -27,7 +25,7 @@ export function SeaShare() {
                 Percentages only on the card. No balances, no address. The link lets friends check their own wallet.
               </span>
             </p>
-            <ul className="sg-bullets sg-bullets-acc sg-only-d" data-ri="3">
+            <ul className="sg-bullets sg-bullets-acc sg-only-d" data-ri="2">
               {[
                 "No balances and no address on the card",
                 "Name your biggest leak, or leave it off",

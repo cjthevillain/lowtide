@@ -21,8 +21,8 @@ const CSS = [
   // On desktop the loaded Wallet view is as tall as its table with the example basket's six tokens: 24 + a 36 px head
   // and six 64 px rows + 28.
   "@media (min-width:1024px){.sg-win .sg-live{min-height:472px}}",
-  // The hero's Example chip, and words that only hold with JavaScript.
-  ".sg-hchip,.sg-js{display:none}",
+  // Words that only hold with JavaScript.
+  ".sg-js{display:none}",
   // The receipt's "Asking for live sell quotes…" never comes true without JavaScript.
   ".sg-rc-wait{display:none}",
   // The footer's "Low tide now" line needs the live example: not shown at all, and its space goes too.

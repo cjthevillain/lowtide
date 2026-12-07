@@ -175,7 +175,7 @@ export function WatchControl({
     <div className="flex flex-col gap-4" data-testid="watch-on">
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col">
-          <span className="text-body font-medium text-fg-1">Alerts for this wallet</span>
+          <span className="text-body font-regular text-fg-1">Alerts for this wallet</span>
           <span className="text-footnote text-fg-2" data-testid="watch-status">
             {watch.subscription.enabled
               ? `On · we check every ${watch.checkEveryMinutes} ${watch.checkEveryMinutes === 1 ? "minute" : "minutes"}`
@@ -332,7 +332,7 @@ export function WatchedTokens({
               data-testid="watched-token"
             >
               <TokenLogo token={h.token} size={32} />
-              <span className="min-w-0 flex-1 truncate text-callout font-medium text-fg-1">{h.token.name}</span>
+              <span className="min-w-0 flex-1 truncate text-callout font-regular text-fg-1">{h.token.name}</span>
               <StatusPill status={h.status} />
             </Link>
           </li>
@@ -397,7 +397,7 @@ export function OtherWatches({ others, onPick }: { others: WatchState[]; onPick:
               onClick={() => onPick(w.subscription.address)}
               className="-mx-3 flex min-h-14 w-[calc(100%+1.5rem)] items-center justify-between gap-3 rounded-tile px-3 text-left hover:bg-surface-2"
             >
-              <span className="text-callout font-medium text-fg-1">{shortAddress(w.subscription.address)}</span>
+              <span className="text-callout font-regular text-fg-1">{shortAddress(w.subscription.address)}</span>
               <span className="text-footnote text-fg-2">{w.subscription.enabled ? "On" : "Paused"}</span>
             </button>
           </li>

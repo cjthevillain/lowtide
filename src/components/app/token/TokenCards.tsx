@@ -82,7 +82,7 @@ export function StatusCard({
         <Icon name={icon} size={24} />
       </span>
       <div className="flex flex-col gap-1">
-        <h2 className="text-body font-medium text-fg-1">{title}</h2>
+        <h2 className="text-body font-regular text-fg-1">{title}</h2>
         <p className="text-callout text-fg-2" data-testid="status-body">
           {body}
         </p>
@@ -116,7 +116,7 @@ export function CurveUnavailable({ curve, card }: { curve: TokenDetail["curve"];
     <div className={`flex items-start gap-3 rounded-card p-4 ${card}`} data-testid="curve-unavailable">
       <Icon name="info" size={18} className="mt-px shrink-0 text-fg-2" />
       <p className="text-callout text-fg-2">
-        <span className="font-medium text-fg-1">Exit door curve: {NOT_AVAILABLE}.</span> {why}
+        <span className="font-regular text-fg-1">Exit door curve: {NOT_AVAILABLE}.</span> {why}
       </p>
     </div>
   );

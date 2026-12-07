@@ -45,7 +45,7 @@ export function TokenTopBar({ address, mint, report }: { address: string; mint: 
         className="inline-flex h-11 items-center gap-2 rounded-pill bg-surface-2 pl-3 pr-4 text-fg-1 hover:bg-surface-3"
       >
         <Icon name="arrow" size={18} className="rotate-180" />
-        <span className="text-callout font-medium">All holdings</span>
+        <span className="text-callout font-regular">All holdings</span>
       </Link>
       {i >= 0 ? (
         <div className="flex items-center gap-2">

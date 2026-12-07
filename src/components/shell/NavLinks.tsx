@@ -50,7 +50,7 @@ export function SidebarLinks() {
           <NavLink
             item={item}
             active={active === item.key}
-            className={`flex min-h-chip items-center gap-3 rounded-tile px-3 text-callout transition-colors ${active === item.key ? "bg-surface-2 font-semibold text-fg-1" : "font-medium text-fg-2 hover:bg-surface-1 hover:text-fg-1"}`}
+            className={`flex min-h-chip items-center gap-3 rounded-tile px-3 text-callout transition-colors ${active === item.key ? "bg-surface-2 font-semibold text-fg-1" : "font-regular text-fg-2 hover:bg-surface-1 hover:text-fg-1"}`}
           >
             <Icon name={item.icon} size={20} />
             {item.label}
@@ -71,7 +71,7 @@ export function TabLinks() {
           <NavLink
             item={item}
             active={active === item.key}
-            className={`flex flex-1 flex-col items-center justify-center gap-1 text-footnote ${active === item.key ? "font-semibold text-fg-1" : "font-medium text-fg-2"}`}
+            className={`flex flex-1 flex-col items-center justify-center gap-1 text-footnote ${active === item.key ? "font-semibold text-fg-1" : "font-regular text-fg-2"}`}
           >
             <Icon name={item.icon} />
             {item.label}

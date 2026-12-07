@@ -41,7 +41,7 @@ describe("the landing theme in sea.css", () => {
   it("has the same dark values for a pick and for no JavaScript", () => {
     const picked = block(':root[data-theme="dark"] .sg');
     const noScript = block(":root:not([data-theme]) .sg");
-    expect(picked.length).toBeGreaterThan(70);
+    expect(picked.length).toBeGreaterThan(60);
     expect(noScript).toEqual(picked);
     expect(block(":root:not([data-theme]):has(.sg)")).toEqual(block(':root[data-theme="dark"]:has(.sg)'));
   });

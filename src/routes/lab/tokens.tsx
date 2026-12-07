@@ -70,7 +70,7 @@ function TokensLab() {
           {(Object.keys(colors) as ColorToken[]).map((name) => (
             <li key={name} className="flex flex-col gap-2">
               <span className="h-16 rounded-tile border border-hairline" style={{ background: colors[name] }} />
-              <span className="text-footnote font-medium">{name}</span>
+              <span className="text-footnote font-regular">{name}</span>
               <span className="text-footnote text-fg-3">
                 {colors[name]} · {contrast(colors[name], colors.bg).toFixed(2)} on bg
               </span>
@@ -144,7 +144,7 @@ function TokensLab() {
           {(Object.keys(STATUS_LABEL) as StatusPill[]).map((s) => (
             <span
               key={s}
-              className={`inline-flex h-6 items-center gap-1.5 rounded-pill px-2 text-footnote font-medium ${PILL[STATUS_TONE[s]]}`}
+              className={`inline-flex h-6 items-center gap-1.5 rounded-pill px-2 text-footnote font-regular ${PILL[STATUS_TONE[s]]}`}
             >
               <span aria-hidden className="size-1.5 rounded-pill bg-current" />
               {STATUS_LABEL[s]}

@@ -27,7 +27,7 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
         <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body font-medium text-fg-1">{t ? t.name : "Token"}</span>
+        <span className="truncate text-body font-regular text-fg-1">{t ? t.name : "Token"}</span>
         <span className="truncate text-callout text-fg-2">
           {t ? t.symbol : shortAddress(choice.mint)}
           {choice.priceUsd !== null
@@ -147,7 +147,7 @@ export function MintForm({
             aria-invalid={error}
             aria-describedby={errorId}
             aria-keyshortcuts="/"
-            className={`h-14 min-w-0 flex-1 rounded-[16px] border bg-surface-1 px-4 text-body text-fg-1 outline-none placeholder:text-fg-3 focus-visible:outline-none ${compact ? "lg:bg-surface-2" : ""} ${ring}`}
+            className={`h-14 min-w-0 flex-1 rounded-tile border bg-surface-1 px-4 text-body text-fg-1 outline-none placeholder:text-fg-3 focus-visible:outline-none ${compact ? "lg:bg-surface-2" : ""} ${ring}`}
             data-testid="mint-field"
           />
           <SlashHint className="border-hairline text-fg-3" />
@@ -226,7 +226,7 @@ export function TokenPickerSheet({
                 className="flex min-h-14 w-full items-center gap-3 rounded-tile px-2 text-left hover:bg-surface-3"
               >
                 {c.token ? <TokenLogo token={c.token} size={32} /> : null}
-                <span className="min-w-0 flex-1 truncate text-callout font-medium text-fg-1">
+                <span className="min-w-0 flex-1 truncate text-callout font-regular text-fg-1">
                   {c.token?.name ?? shortAddress(c.mint)}
                 </span>
                 <span className="text-callout text-fg-2">{c.token?.symbol}</span>
@@ -244,17 +244,17 @@ function FoundRow({ choice, tag }: { choice: TokenChoice; tag: boolean }) {
   const t = choice.token;
   if (!t) return null;
   return (
-    <div className="flex items-center gap-3 rounded-[16px] bg-surface-1 px-3.5 py-3" data-testid="mint-found">
+    <div className="flex items-center gap-3 rounded-tile bg-surface-1 px-3.5 py-3" data-testid="mint-found">
       <TokenLogo token={t} size={32} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-callout font-medium text-fg-1">
+        <span className="truncate text-callout font-regular text-fg-1">
           {t.name} · {t.symbol}
         </span>
         <span className="truncate text-footnote text-fg-2">
           Price {choice.priceUsd === null ? NOT_AVAILABLE : formatPrice(choice.priceUsd)} · CoinGecko
         </span>
       </span>
-      {tag ? <span className="shrink-0 text-footnote font-medium text-up">Found</span> : null}
+      {tag ? <span className="shrink-0 text-footnote font-regular text-up">Found</span> : null}
     </div>
   );
 }

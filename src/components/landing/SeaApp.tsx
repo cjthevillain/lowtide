@@ -13,7 +13,7 @@ import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine, NoScriptSwap } from "./NoScript";
 import { wholePct } from "./pct";
 import { GaugeCard, SummaryHead } from "./SeaHero";
-import { Kicker, Logo, SeaPill, money } from "./SeaParts";
+import { Logo, SeaPill, money } from "./SeaParts";
 import { sharePct } from "./ShareCard";
 import { pillOf, quotedAt, tableRows } from "./sea-view";
 
@@ -188,13 +188,11 @@ export function SeaApp() {
 
   return (
     <section id="the-app" className="sg-sec sg-app" aria-labelledby="sg-app-title" data-testid="s4">
-      <div className="sg-aurora sg-aurora-app" aria-hidden="true" />
       <div className="sg-head sg-head-c" data-reveal="group">
-        <Kicker ri={0}>The app</Kicker>
-        <h2 id="sg-app-title" className="sg-h2" data-ri="1">
+        <h2 id="sg-app-title" className="sg-h2" data-ri="0">
           Your whole wallet, at low tide.
         </h2>
-        <p className="sg-lead" data-ri="2">
+        <p className="sg-lead" data-ri="1">
           <span className="sg-only-d">
             What it would pay out if sold now, and the reason behind every token. In your browser, on desktop and phone.
           </span>

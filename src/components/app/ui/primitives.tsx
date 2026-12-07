@@ -5,6 +5,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { STATUS_LABEL, type StatusPill as Status, type TokenRef } from "@/contracts/client";
 import { toneOf, type Tone } from "../data/report";
+import { Icon } from "@/components/Icon";
 import { Thumb } from "./Thumb";
 
 // ---------------------------------------------------------------- buttons
@@ -83,7 +84,7 @@ export function Pill({
   return (
     <span
       data-testid={testId}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill text-footnote font-medium ${PILL_SIZE[size]} ${PILL[tone]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill text-footnote font-regular ${PILL_SIZE[size]} ${PILL[tone]} ${className}`}
     >
       <span aria-hidden className="size-1.5 rounded-pill bg-current" />
       {children}
@@ -140,18 +141,15 @@ export function TokenLogo({
   );
 }
 
-/** The wallet avatar: the accent gradient from the design (the same for every wallet; it is not an identity). */
-export function WalletAvatar({ size = 32 }: { size?: number }) {
+/**
+ * The wallet mark, the same for the example, a pasted and a connected wallet: a neutral circle with the wallet icon.
+ * It is not an identity, and it stays quiet so the accent is left for the data.
+ */
+export function WalletMark() {
   return (
-    <span
-      aria-hidden
-      className="shrink-0 rounded-pill"
-      style={{
-        width: size,
-        height: size,
-        backgroundImage: "linear-gradient(135deg, #62E0FF 0%, #7A6BFF 55%, #FF8585 100%)",
-      }}
-    />
+    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-fg-2">
+      <Icon name="wallet" size={16} />
+    </span>
   );
 }
 
@@ -261,7 +259,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, o.value)}
             // 36 tall in a 44 track: the hit area takes in the track's 4 px above and below, so a finger gets 44.
-            className={`relative z-[1] flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1 disabled:text-fg-3 ${on ? "font-semibold text-fg-1" : "font-medium text-fg-2 hover:text-fg-1"}`}
+            className={`relative z-[1] flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1 disabled:text-fg-3 ${on ? "font-semibold text-fg-1" : "font-regular text-fg-2 hover:text-fg-1"}`}
           >
             {o.icon}
             {o.label}

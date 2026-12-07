@@ -25,10 +25,10 @@ export function HoldingLines({ detail, panel }: { detail: TokenDetail; panel: bo
   const change = detail.price.change24hPct.value;
   return (
     <div className={`flex flex-col gap-1 ${panel ? "" : "px-2"}`}>
-      <p className="text-body font-medium text-fg-1">
+      <p className="text-body font-regular text-fg-1">
         You hold {formatTokenAmount(h.amount.raw, h.amount.decimals)} {detail.token.symbol}
         {detail.example ? (
-          <span className="ml-2 rounded-pill bg-surface-3 px-2 py-1 align-middle text-footnote font-medium text-fg-1">
+          <span className="ml-2 rounded-pill bg-surface-3 px-2 py-1 align-middle text-footnote font-regular text-fg-1">
             Example amount
           </span>
         ) : null}
@@ -38,7 +38,7 @@ export function HoldingLines({ detail, panel }: { detail: TokenDetail; panel: bo
         {change !== null ? (
           <>
             {" · "}
-            <span className={`font-medium ${change >= 0 ? "text-up" : "text-down"}`}>
+            <span className={`font-regular ${change >= 0 ? "text-up" : "text-down"}`}>
               {formatPctChange(change)} in 24h
             </span>
           </>
@@ -87,7 +87,7 @@ export function SaleHero({
       {gap !== null ? (
         <>
           {" · "}
-          <span className={`font-medium ${gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(gap)}</span>
+          <span className={`font-regular ${gap >= 0 ? "text-down" : "text-up"}`}>{formatLoss(gap)}</span>
         </>
       ) : null}
     </p>
@@ -123,7 +123,7 @@ export function SaleHero({
         <p className="flex items-start gap-2 pt-1 text-callout text-fg-2" data-testid="cross-check-flag">
           <Icon name="warning" size={18} className="mt-0.5 shrink-0 text-warn" />
           <span>
-            <span className="font-medium text-warn">{SCREEN_ABOVE_SMALL_SALE_LABEL}.</span>
+            <span className="font-regular text-warn">{SCREEN_ABOVE_SMALL_SALE_LABEL}.</span>
             {flag.text ? ` ${flag.text}` : null}
           </span>
         </p>

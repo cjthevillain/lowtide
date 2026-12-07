@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { Icon } from "@/components/Icon";
 import { shortAddress } from "@/lib/format";
 import { useMountedOnce } from "./ui/lazy";
-import { WalletAvatar, buttonClass } from "./ui/primitives";
+import { WalletMark, buttonClass } from "./ui/primitives";
 import { MODE_WORD, useWalletMode } from "./wallet-mode";
 
 const loadMenu = () => import("./WalletMenuSheet");
@@ -40,8 +40,8 @@ export function WalletChipButton({ address }: { address: string }) {
         aria-haspopup="dialog"
         data-testid="wallet-chip"
       >
-        {mode === "example" ? <ExampleMark /> : <WalletAvatar />}
-        <span className="truncate text-body font-medium text-fg-1">
+        <WalletMark />
+        <span className="truncate text-body font-regular text-fg-1">
           {mode === "example" ? "Example basket" : shortAddress(address)}
         </span>
         <span className="sr-only">{mode === "example" ? "" : ` ${MODE_WORD[mode]}`}, wallet menu</span>
@@ -76,9 +76,9 @@ export function SidebarWallet({ address }: { address: string | null }) {
         aria-haspopup="dialog"
         data-testid="sidebar-wallet"
       >
-        {mode === "example" ? <ExampleMark /> : <WalletAvatar />}
+        <WalletMark />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-callout font-medium text-fg-1">
+          <span className="truncate text-callout font-regular text-fg-1">
             {mode === "example" ? "Example basket" : shortAddress(address)}
           </span>
           <span className="text-footnote text-fg-2">{mode === "example" ? "Example amounts" : MODE_WORD[mode]}</span>
@@ -88,16 +88,5 @@ export function SidebarWallet({ address }: { address: string | null }) {
       </button>
       <WalletMenu address={address} open={open} onClose={() => setOpen(false)} />
     </>
-  );
-}
-
-function ExampleMark() {
-  return (
-    <span
-      aria-hidden
-      className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-accent"
-    >
-      <Icon name="wallet" size={16} />
-    </span>
   );
 }

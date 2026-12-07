@@ -134,7 +134,7 @@ export function Summary({
         >
           {vessel(64, "text-body font-semibold")}
           <div className="min-w-0 flex-1">
-            <p ref={scoreRef} className="whitespace-nowrap text-body font-medium text-fg-1">
+            <p ref={scoreRef} className="whitespace-nowrap text-body font-regular text-fg-1">
               {score}
             </p>
             <p className="text-callout text-fg-2">{scoreSub}</p>
@@ -207,7 +207,7 @@ function Breakdown({ report, frame }: { report: WalletReport; frame: SummaryFram
               <span aria-hidden className={`size-2 shrink-0 rounded-pill ${dot}`} />
               {label}
             </dt>
-            <dd className="text-callout font-medium text-fg-1">
+            <dd className="text-callout font-regular text-fg-1">
               {target.available ? (
                 <BreakdownValue value={v} widest={target.fig.screen} />
               ) : isPendingValue(t.gap.totalUsd) ? (

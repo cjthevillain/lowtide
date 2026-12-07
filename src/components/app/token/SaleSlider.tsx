@@ -163,7 +163,7 @@ export function SaleSlider({
     <div className="flex flex-col gap-2" data-testid="sale-slider" data-zone={zone}>
       <div className="flex min-h-7 items-center justify-between gap-3" aria-hidden>
         <span className="min-w-0 truncate text-callout text-fg-2" data-testid="sale-size">
-          <span className="font-medium text-fg-1">{name}</span> · {stepAmount(point, decimals, symbol)}
+          <span className="font-regular text-fg-1">{name}</span> · {stepAmount(point, decimals, symbol)}
         </span>
         <span
           className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-pill px-2.5 text-footnote font-semibold transition-[background-color,color] duration-[160ms] ${CHIP[zone]}`}
@@ -198,7 +198,7 @@ export function SaleSlider({
           <>
             <span
               aria-hidden
-              className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-footnote font-medium text-accent"
+              className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-footnote font-regular text-accent"
               style={{ left: Math.min(Math.max(doorX, DOOR_LABEL_HALF), width - DOOR_LABEL_HALF) }}
               data-testid="exit-door-label"
             >

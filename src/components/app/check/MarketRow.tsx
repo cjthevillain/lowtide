@@ -57,7 +57,7 @@ function poolLine(row: MarketListRow, now: number): string {
 function Flag({ children, id }: { children: ReactNode; id: string }) {
   return (
     <span
-      className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-pill bg-warn-tint px-2 text-[12px] font-medium leading-4 text-warn"
+      className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-pill bg-warn-tint px-2 text-[12px] font-regular leading-4 text-warn"
       data-testid={id}
     >
       {children}
@@ -86,7 +86,7 @@ export function MarketRow({
       <ListAvatar row={row} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-callout font-medium text-fg-1">{row.token.symbol}</span>
+          <span className="truncate text-callout font-regular text-fg-1">{row.token.symbol}</span>
           {row.lookalike ? <Flag id="lookalike-flag">Lookalike</Flag> : null}
           {fee !== null ? <Flag id="transfer-fee-flag">Transfer fee {feePct(fee)}%</Flag> : null}
         </span>

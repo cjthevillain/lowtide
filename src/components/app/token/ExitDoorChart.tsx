@@ -267,7 +267,7 @@ export function ExitDoorChart({
       className={`flex min-w-0 flex-col rounded-card ${wide ? "gap-4 p-6" : "gap-2 py-4"} ${card}`}
       data-testid="exit-chart"
     >
-      <h2 className={`text-callout font-medium text-fg-1 ${wide ? "" : "px-6"}`} id="exit-chart-h">
+      <h2 className={`text-callout font-regular text-fg-1 ${wide ? "" : "px-6"}`} id="exit-chart-h">
         What you keep as you sell more
       </h2>
       <div
@@ -327,24 +327,16 @@ export function ExitDoorChart({
             </text>
           ) : null}
           {segments.map((s, i) => (
-            <g key={i}>
-              <path
-                d={smooth(s)}
-                fill="none"
-                stroke="var(--color-accent-glow)"
-                strokeWidth={9}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d={smooth(s)}
-                fill="none"
-                stroke="var(--color-accent)"
-                strokeWidth={1.75}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </g>
+            // One solid line in the accent, with no glow under it.
+            <path
+              key={i}
+              d={smooth(s)}
+              fill="none"
+              stroke="var(--color-accent)"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           ))}
           {sorted.map((p, i) =>
             p.outcome === "error" ? (
@@ -403,9 +395,15 @@ export function ExitDoorChart({
           <caption>Sell quotes for your {symbol}, by sale size</caption>
           <thead>
             <tr>
-              <th scope="col">Sale size</th>
-              <th scope="col">Share of the bag</th>
-              <th scope="col">What comes back</th>
+              <th scope="col" className="font-regular">
+                Sale size
+              </th>
+              <th scope="col" className="font-regular">
+                Share of the bag
+              </th>
+              <th scope="col" className="font-regular">
+                What comes back
+              </th>
             </tr>
           </thead>
           <tbody>

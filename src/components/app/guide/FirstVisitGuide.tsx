@@ -424,7 +424,7 @@ export function FirstVisitGuide({
             <button
               type="button"
               onClick={last ? back : finish}
-              className="-ml-3 min-h-chip rounded-pill px-3 text-callout font-medium text-fg-2 hover:bg-surface-3"
+              className="-ml-3 min-h-chip rounded-pill px-3 text-callout font-regular text-fg-2 hover:bg-surface-3"
             >
               {last ? "Back" : "Skip"}
             </button>

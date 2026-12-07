@@ -116,7 +116,7 @@ export function GapCard({
       {/* The head keeps the switch's height without it (one check), so the second check adds the switch in place. */}
       <div className={`flex flex-wrap items-start justify-between gap-x-4 gap-y-3 ${phone ? "" : "min-h-12"}`}>
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 id={`${id}-h`} className="text-body font-medium text-fg-1">
+          <h2 id={`${id}-h`} className="text-body font-regular text-fg-1">
             Where the gap comes from
           </h2>
           <p className="text-footnote text-fg-3" data-testid="gap-sub">
@@ -153,7 +153,7 @@ export function GapCard({
           type="button"
           onClick={() => setGapView(view === "token" ? "history" : "token")}
           aria-controls={panelId}
-          className="mt-1 flex h-11 items-center justify-center border-t border-hairline text-callout font-medium text-accent"
+          className="mt-1 flex h-11 items-center justify-center border-t border-hairline text-callout font-regular text-accent"
           data-testid="gap-toggle"
         >
           {view === "token" ? `History · ${checksWord(history.length)}` : "By token"}
@@ -221,7 +221,7 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
             tabIndex={on ? 0 : -1}
             onClick={() => setGapView(v)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`relative z-[1] h-11 whitespace-nowrap rounded-pill px-3.5 text-footnote transition-colors ${on ? "font-medium text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
+            className={`relative z-[1] h-11 whitespace-nowrap rounded-pill px-3.5 text-footnote transition-colors ${on ? "font-regular text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
           >
             {label}
           </button>
@@ -234,7 +234,7 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
 /** The row's title. "Other tokens" says its count to screen readers too, since the "+N" badge beside it is hidden. */
 function RowName({ row }: { row: GapRow }) {
   return (
-    <span className="truncate text-callout font-medium text-fg-1" data-testid="gap-name">
+    <span className="truncate text-callout font-regular text-fg-1" data-testid="gap-name">
       {row.name}
       {row.name === OTHER_TOKENS ? <span className="sr-only">, {row.tokens.length} tokens</span> : null}
     </span>

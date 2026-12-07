@@ -1,5 +1,6 @@
 /**
- * The % real gauge as the logo's Vessel: a ring, and water inside it up to the % real. The level is linear in height
+ * The % real gauge as the logo's Vessel: a ring, and the water's surface inside it at the % real, one solid line in the
+ * accent with no wash under it (colour stays on the data, not on a glow). The level is linear in height
  * (75% sits at three quarters), and the surface is a sine with two waves across. At rest the wave is small (0.6 units)
  * and still; the wallet summary moves it while the tide goes out or quotes come in, by passing `amp` and `phase`.
  * The number sits on top, in tabular figures. Never a currency symbol.
@@ -88,7 +89,6 @@ export function Vessel({
         <circle cx="32" cy="32" r={g.r} fill="none" stroke="var(--color-surface-3)" strokeWidth={g.stroke} />
         {water ? (
           <g clipPath={`url(#${clip})`}>
-            <path d={water.body} fill="var(--color-accent-glow)" />
             <path
               d={water.line}
               fill="none"
@@ -134,7 +134,6 @@ export function MiniVessel({ className = "" }: { className?: string }) {
       <circle cx="8" cy="8" r="6.75" fill="none" stroke="var(--color-surface-3)" strokeWidth="1.5" />
       <g clipPath={`url(#${clip})`}>
         <g className="lt-mini-wave">
-          <path d={`${MINI_LINE}L13 16L-7 16Z`} fill="var(--color-accent-glow)" />
           <path d={MINI_LINE} fill="none" stroke="var(--color-accent)" strokeWidth="1.25" strokeLinecap="round" />
         </g>
       </g>
@@ -150,7 +149,7 @@ export function Wash({ className = "" }: { className?: string }) {
 /** "Checking": 24 high, in the amount's place while a row's quote is on its way. */
 export function CheckingChip() {
   return (
-    <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-surface-2 px-2 text-footnote font-medium text-fg-2">
+    <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-surface-2 px-2 text-footnote font-regular text-fg-2">
       Checking
     </span>
   );

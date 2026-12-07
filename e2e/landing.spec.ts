@@ -79,15 +79,14 @@ test.describe("landing (Sea glass)", () => {
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test("live numbers come from the one snapshot: hero chip and peek, the app window, the receipt and the share card", async ({
+  test("live numbers come from the one snapshot: the hero peek, the app window, the receipt and the share card", async ({
     page,
     errors,
   }) => {
     await mockLanding(page, "ready");
     await page.goto("/");
-    await expect(page.getByTestId("example-chip")).toHaveText(
-      `ExampleA ${fixture.holdings.length}-token basket is ${PCT}% real →`,
-    );
+    // The hero is one sentence and the ask box: no example pill over the headline.
+    await expect(page.getByTestId("example-chip")).toHaveCount(0);
     const peek = page.getByTestId("peek");
     await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
     await expect(peek).toContainText(`On screen ${ON_SCREEN}`);
@@ -114,7 +113,7 @@ test.describe("landing (Sea glass)", () => {
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test("with JavaScript the still line for JavaScript-off is never drawn or read, the placeholders, chip and source line show as before, and each live slot is busy only while the snapshot loads", async ({
+  test("with JavaScript the still line for JavaScript-off is never drawn or read, the placeholders and source line show as before, and each live slot is busy only while the snapshot loads", async ({
     page,
     errors,
   }, testInfo) => {
@@ -146,10 +145,6 @@ test.describe("landing (Sea glass)", () => {
     await expect(page.getByTestId("share-card-wide").first()).toContainText("This example basket: Not available.");
     await expect(page.getByTestId("receipt").locator(".sg-skel").first()).toBeVisible();
     await expect(page.getByTestId("receipt").getByText("Asking for live sell quotes…")).toBeVisible();
-    // The Example chip shows as before, its numbers still loading.
-    const chip = page.getByTestId("example-chip");
-    await expect(chip).toBeVisible();
-    await expect(chip.locator(".sg-skel").first()).toBeVisible();
     // The S4 source line says "quoted live" while the snapshot loads.
     const src = page.getByTestId("s4").locator(".sg-src");
     expect((await src.innerText()).replace(/\s+/g, " ")).toBe(
@@ -165,9 +160,8 @@ test.describe("landing (Sea glass)", () => {
     for (const r of held) await r.fallback();
     await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
     await neverThere("once loaded");
-    // Cleared once the numbers are in; the chip and the source line read as before.
+    // Cleared once the numbers are in; the source line reads as before.
     await expect(page.locator(".sg [aria-busy]")).toHaveCount(0);
-    await expect(chip).toHaveText(`ExampleA ${fixture.holdings.length}-token basket is ${PCT}% real →`);
     await expect(src).toContainText(
       /^Example basket · real tokens, example sizes · quoted \d{1,2} [A-Z][a-z]{2} \d\d:\d\d UTC · Powered by CoinGecko API/,
     );
@@ -326,7 +320,6 @@ test.describe("landing (Sea glass)", () => {
     const peek = page.getByTestId("peek");
     await expect(peek).toContainText("CoinGecko API is not answering right now.");
     await expect(page.getByTestId("peek-value")).toHaveText("Not available");
-    await expect(page.getByTestId("example-chip")).toContainText("Not available");
     await expect(page.getByTestId("app-value")).toHaveText("Not available");
     await expect(page.getByTestId("receipt")).toContainText("Not available");
     for (const id of ["peek", "receipt"]) await expect(page.getByTestId(id)).not.toContainText("$0.00");
@@ -353,7 +346,6 @@ test.describe("landing (Sea glass)", () => {
       await expect(peek).toContainText(line);
       await expect(peek).not.toContainText(/\.env\.local|README/);
       await expect(peek.getByRole("button", { name: "Try again" })).toHaveCount(0);
-      await expect(page.getByTestId("example-chip")).toHaveText("ExampleNeeds a CoinGecko API key →");
       await expect(page.getByTestId("peek-value")).toHaveText("Not available");
       await expectNoSeriousA11y(page);
       expect(unexpected(errors)).toEqual([]);

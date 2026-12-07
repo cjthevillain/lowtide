@@ -4,7 +4,7 @@
 import { formatUsdWhole } from "@/lib/format";
 import { Credit } from "../CreditLine";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "../research";
-import { Count, Kicker } from "../SeaParts";
+import { Count } from "../SeaParts";
 
 function RingSmall() {
   // 33.5% filled, neutral track: the study's % real (not a status).
@@ -32,12 +32,11 @@ export function SeaResearch() {
       <div className="sg-in">
         <div className="sg-head sg-head-split" data-reveal="group">
           <div>
-            <Kicker ri={0}>What we found</Kicker>
-            <h2 id="sg-research-title" className="sg-h2" data-ri="1">
+            <h2 id="sg-research-title" className="sg-h2" data-ri="0">
               In {RESEARCH.walletsPriced} real wallets, two thirds of the value wasn’t there.
             </h2>
           </div>
-          <p className="sg-lead" data-ri="2">
+          <p className="sg-lead" data-ri="1">
             Wallet apps multiply your tokens by the last price. We asked for a real sell quote on every token in 40
             wallets, then added it all up.
           </p>

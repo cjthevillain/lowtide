@@ -14,7 +14,8 @@ const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const
 type Width = {
   width: number;
   /**
-   * The mock-ups' section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed).
+   * The mock-ups' section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed),
+   * less the label that sat over each heading.
    * Below 1024 S7's list under the card has a third bullet ("Name your biggest leak, or leave it off"): 32 more.
    * S5's footnote names the cards' data in one short phrase ("Example data from 3 Dec 2026"), a line shorter than the
    * mock-ups' two quote times at 1440 and 390.
@@ -33,7 +34,7 @@ type Width = {
 const WIDTHS: Width[] = [
   {
     width: 1440,
-    heights: [980, 1016, 894, 1176, 2188, 848, 680, 845, 886],
+    heights: [980, 984, 838, 1144, 2156, 848, 680, 845, 886],
     tabRow: 98,
     faq: [32, 14, "1.8px"],
     shareCard: "rgba(16, 17, 20, 0.12) 0px 24px 56px 0px",
@@ -41,7 +42,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 768,
-    heights: [1220, 908, 958, 828, 1674, 633, 582, 858, 762],
+    heights: [1220, 882, 932, 802, 1644, 633, 558, 834, 738],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
@@ -49,7 +50,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 390,
-    heights: [1000, 1034, 1280, 848, 2134, 719, 608, 926, 754],
+    heights: [1000, 1008, 1194, 822, 2106, 719, 584, 902, 730],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

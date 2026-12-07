@@ -117,7 +117,7 @@ function MarketPanel({
       data-testid={`market-card-${kind}`}
     >
       <div className="flex items-center justify-between gap-3 px-1.5 text-footnote text-fg-2 md:items-baseline md:px-3 md:pb-1">
-        <h2 id={id} className="md:text-body md:font-medium md:text-fg-1">
+        <h2 id={id} className="md:text-body md:font-regular md:text-fg-1">
           {TITLE[kind]}
         </h2>
         <p>24h volume</p>

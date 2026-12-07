@@ -15,6 +15,7 @@ const steps = [
   ["hygiene:addresses", "npm run hygiene:addresses"],
   ["hygiene:attribution", "npm run hygiene:attribution"],
   ["hygiene:typography", "npm run hygiene:typography"],
+  ["hygiene:design", "npm run hygiene:design"],
   ["build", "npm run ci:build"],
   ["hygiene:demo-data", "npm run hygiene:demo"],
   ["budget:bundle", "npm run budget:bundle"],

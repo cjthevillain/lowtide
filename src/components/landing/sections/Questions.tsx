@@ -3,7 +3,7 @@
  */
 import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowIcon, Kicker } from "../SeaParts";
+import { ArrowIcon } from "../SeaParts";
 
 const FAQ: [string, string][] = [
   ["Is this advice?", "No. We show what the market would pay right now. What you do with that is up to you."],
@@ -97,14 +97,13 @@ export function SeaQuestions() {
     <section id="faq" className="sg-sec sg-qs" aria-labelledby="sg-faq-title" data-testid="s9">
       <div className="sg-in sg-qs-in">
         <div className="sg-qs-head" data-reveal="group">
-          <Kicker ri={0}>Questions</Kicker>
-          <h2 id="sg-faq-title" className="sg-h2" data-ri="1">
+          <h2 id="sg-faq-title" className="sg-h2" data-ri="0">
             Good questions.
           </h2>
-          <p className="sg-lead sg-only-d" data-ri="2">
+          <p className="sg-lead sg-only-d" data-ri="1">
             The short answers. The long ones live on the How we calculate page.
           </p>
-          <Link to="/how" className="sg-link sg-only-d" data-ri="3">
+          <Link to="/how" className="sg-link sg-only-d" data-ri="2">
             Read how we calculate <ArrowIcon />
           </Link>
         </div>

@@ -65,7 +65,7 @@ export function SourceHealthBanner({ sources, onRetry }: { sources: SourceHealth
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-chip shrink-0 rounded-pill px-3 font-medium text-fg-1 hover:bg-surface-3"
+          className="min-h-chip shrink-0 rounded-pill px-3 font-regular text-fg-1 hover:bg-surface-3"
         >
           Retry
         </button>

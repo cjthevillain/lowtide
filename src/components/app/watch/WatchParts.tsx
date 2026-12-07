@@ -72,7 +72,7 @@ export function AlertRow({ alert, first }: { alert: WatchAlert; first: boolean }
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {/* The pill sits in the title row and drops under the title when the row is too narrow (phones). */}
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-          <span className="truncate text-body font-medium text-fg-1">{alert.token?.name ?? "Your wallet"}</span>
+          <span className="truncate text-body font-regular text-fg-1">{alert.token?.name ?? "Your wallet"}</span>
           <Pill tone={KIND_TONE[alert.kind]}>
             {alert.example ? "Example · " : ""}
             {KIND_WORDS[alert.kind]}
@@ -123,7 +123,7 @@ export function ExampleAlertRows() {
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-              <span className="text-body font-medium text-fg-1">A token you hold</span>
+              <span className="text-body font-regular text-fg-1">A token you hold</span>
               <Pill tone="neutral">Example · {KIND_WORDS[e.kind]}</Pill>
             </div>
             <span className="text-callout text-fg-2">{e.text}</span>
@@ -273,7 +273,7 @@ function Block({
     <div className="flex items-start gap-3 rounded-tile bg-surface-2 p-4" data-testid={testId}>
       {icon}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="text-body font-medium text-fg-1">{title}</h3>
+        <h3 className="text-body font-regular text-fg-1">{title}</h3>
         {children}
       </div>
     </div>

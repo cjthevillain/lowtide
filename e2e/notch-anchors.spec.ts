@@ -23,12 +23,12 @@ const SHOTS = process.env.LANDING_QA_SHOTS
   : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
-/** The top of the section's first words (its kicker, else its heading) and the notch's bottom edge, once it shows. */
+/** The top of the section's first words (its heading) and the notch's bottom edge, once it shows. */
 async function clearance(page: Page, hash: string) {
   await expect(page.locator(".nt")).toHaveAttribute("data-on", "");
   return page.evaluate((hash) => {
     const shown = (e: Element) => getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0;
-    const words = [...document.querySelector(hash)!.querySelectorAll(".sg-kick, h2")].filter(shown);
+    const words = [...document.querySelector(hash)!.querySelectorAll("h2")].filter(shown);
     const notch = [...document.querySelectorAll(".nt-bar, .nt-isl")].filter(shown);
     return {
       words: Math.min(...words.map((e) => e.getBoundingClientRect().top)),

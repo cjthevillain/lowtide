@@ -9,7 +9,7 @@ import { MODE_WORD, useWalletMode } from "./wallet-mode";
 import { disconnectWallet, openConnect } from "./wallet/connect";
 import { askForGuide } from "./guide/state";
 import { Sheet } from "./ui/Sheet";
-import { WalletAvatar, buttonClass } from "./ui/primitives";
+import { WalletMark, buttonClass } from "./ui/primitives";
 
 export default function WalletMenuSheet({
   address,
@@ -43,7 +43,7 @@ export default function WalletMenuSheet({
     >
       {mode !== "example" ? (
         <div className="flex items-center gap-3 rounded-tile bg-surface-1 p-4">
-          <WalletAvatar />
+          <WalletMark />
           <p className="min-w-0 flex-1 break-all text-footnote text-fg-1">{address}</p>
           <button
             type="button"
@@ -97,7 +97,7 @@ export default function WalletMenuSheet({
         <hr className="border-hairline" />
         <button
           type="button"
-          className="flex min-h-control w-full items-center justify-center gap-2 rounded-pill px-6 text-body font-medium text-fg-2 hover:bg-surface-3"
+          className="flex min-h-control w-full items-center justify-center gap-2 rounded-pill px-6 text-body font-regular text-fg-2 hover:bg-surface-3"
           onClick={() => {
             onClose();
             askForGuide(address);

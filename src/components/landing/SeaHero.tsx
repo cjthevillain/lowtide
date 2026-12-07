@@ -1,6 +1,6 @@
 /**
- * S1: the Sea glass nav (rendered by Landing, over the hero) and the hero. The aurora is CSS (radial gradients, sea.css); the peek card under the ask box is
- * the app's summary format, filled from the live example-basket snapshot (live.tsx), never made-up numbers.
+ * S1: the Sea glass nav (rendered by Landing, over the hero) and the hero, on the flat page ground. The peek card under
+ * the ask box is the app's summary format, filled from the live example-basket snapshot (live.tsx), never made-up numbers.
  *
  * Motion (sea-motion.ts, sea.css): the hero's load sequence is plain CSS from the first paint. The one move with
  * meaning is the peek's drain: the big number counts down from the on-screen value to If sold now, the gauge empties
@@ -21,7 +21,7 @@ import {
 } from "react";
 import { Link } from "@tanstack/react-router";
 import { useCountUp } from "@/components/app/ui/motion";
-import { EXAMPLE_ADDRESS, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
+import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { formatClockUtc, formatLoss, moneyShown } from "@/lib/format";
 import { AskBox } from "./AskBox";
 import { Credit } from "./CreditLine";
@@ -33,7 +33,6 @@ import { wholePct } from "./pct";
 import { ArcGauge, Cents, GapBar, Logo, SeaLockup, SeaPill, money, pctRealWords } from "./SeaParts";
 import { barWeights, peekRows, quotedAt, type PeekRow } from "./sea-view";
 import { heroOrigin, inView, motionOn, settle, sinceOrigin, watch } from "./sea-motion";
-import { listRows } from "@/components/app/data/report";
 import { Vessel } from "@/components/app/ui/Vessel";
 
 /**
@@ -67,52 +66,11 @@ export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share
   );
 }
 
-/** "A 6-token basket is 81% real →": the count and the % come from the live snapshot. */
-/** The chip's trailing arrow, in a box of its own so it can nudge on hover (details.css). */
-const Nudge = () => <span className="lt-nudge">→</span>;
-
-function ExampleChip({ report }: { report: Live<WalletReport> }) {
-  const r = report.state === "ready" ? report.data : null;
-  const pct = r?.totals.pctReal.value ?? null;
-  const about = r && "priceLag" in r.totals.pctReal ? r.totals.pctReal.priceLag : false;
-  return (
-    <Link to="/w/$address" params={{ address: EXAMPLE_ADDRESS }} className="sg-hchip" data-testid="example-chip">
-      <span className="sg-hchip-tag">Example</span>
-      {report.state === "loading" ? (
-        <span className="sg-hchip-t">
-          A <span className="sg-skel sg-skel-in" style={{ width: "1.2ch" }} />
-          -token basket is <span className="sg-skel sg-skel-in" style={{ width: "2.4ch" }} />% real <Nudge />
-        </span>
-      ) : r && pct !== null ? (
-        <span className="sg-hchip-t">
-          A {listRows(r).length}-token basket is {about ? "≈" : ""}
-          {wholePct(pct)}% real <Nudge />
-        </span>
-      ) : report.state === "unavailable" && report.problem === "key" ? (
-        <span className="sg-hchip-t">
-          Needs a CoinGecko API key <Nudge />
-        </span>
-      ) : (
-        <span className="sg-hchip-t">
-          Example basket: {NOT_AVAILABLE} <Nudge />
-        </span>
-      )}
-    </Link>
-  );
-}
-
 export function SeaHero() {
   const { report } = useLive();
   return (
     <section className="sg-hero" aria-labelledby="sg-title" data-testid="s1">
-      <div className="sg-aurora sg-aurora-hero" aria-hidden="true">
-        {/* Three blobs, bottom to top as in the mock-ups (teal, lilac, peach), so each can drift on its own. */}
-        <i className="sg-blob sg-b1" />
-        <i className="sg-blob sg-b2" />
-        <i className="sg-blob sg-b3" />
-      </div>
       <div className="sg-hero-copy">
-        <ExampleChip report={report} />
         <h1 id="sg-title" className="sg-h1">
           <span className="sg-h1-l">What’s your wallet</span> <span className="sg-h1-l">really worth?</span>
         </h1>

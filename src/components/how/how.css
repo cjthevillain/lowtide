@@ -105,7 +105,7 @@
   top: 8px;
   width: 2px;
   height: 20px;
-  border-radius: 1px;
+  border-radius: 999px;
   background: var(--acc);
 }
 @media (hover: hover) {
@@ -165,7 +165,7 @@
   background: var(--chip);
   font-size: 12px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--t2);
   white-space: nowrap;
 }
@@ -227,7 +227,7 @@
   min-width: 0;
   font-size: 17px;
   line-height: 24px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .hw-rc dd {
   margin: 0;
@@ -242,7 +242,7 @@
   grid-area: 1 / 2;
   font-size: 17px;
   line-height: 24px;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -460,7 +460,7 @@
 .hw-src-sub {
   font-size: 15px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--acc);
 }
 .hw-src-items {
@@ -513,7 +513,7 @@
 .sg-pill.hw-pill {
   gap: 5px;
   padding: 0 10px 0 6px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* Dead or No buyers?: four columns of steps with arrows between (150 / 32 / 176 / 32 / 216 / 32 / the rest at
@@ -550,11 +550,11 @@
 .hw-f-q {
   padding: 16px;
   border: 1px solid var(--ctl);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--card);
   font-size: 15px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .hw-f-out {
   display: flex;
@@ -614,7 +614,7 @@
   .hw-f-step {
     gap: 0;
     border: 1px solid var(--ctl);
-    border-radius: 16px;
+    border-radius: 12px;
     background: var(--card);
   }
   .hw-f-q {
@@ -719,7 +719,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 12px;
   color: var(--t2);
 }
 .hw-case b {
@@ -806,13 +806,13 @@
     background: var(--chip);
     font-size: 13px;
     line-height: 16px;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
   }
   .hw-toc a[aria-current] {
     background: var(--t1);
     color: var(--page);
-    font-weight: 500;
+    font-weight: 600;
   }
   .hw-toc a[aria-current]::before {
     display: none;
@@ -899,7 +899,7 @@
     justify-content: flex-start;
     gap: 16px;
     padding: 16px 20px;
-    border-radius: 16px;
+    border-radius: 12px;
     background: var(--chip);
   }
   .hw-gauge {

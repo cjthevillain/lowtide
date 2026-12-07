@@ -57,7 +57,7 @@
   --color-transparent: transparent;
   --color-scrim: rgb(0 0 0 / 0.72); /* .lt-sheet::backdrop */
   --color-accent-line: rgb(98 224 255 / 0.6); /* exit door line */
-  --color-accent-glow: rgb(98 224 255 / 0.16); /* curve glow, gauge glow */
+  --color-accent-glow: rgb(98 224 255 / 0.16); /* the sale slider's fill, the guide's focus ring */
   --color-scrub: rgb(244 244 246 / 0.7); /* chart scrub line */
   --color-logo-ring: transparent; /* token logos, wallet logo tiles */
 
@@ -65,45 +65,44 @@
   --font-*: initial;
   --font-sans: "Geist", "Geist Fallback", system-ui, sans-serif;
 
+  /* Two weights: 600 for headings, figures and filled buttons, 400 for everything else. */
   --font-weight-*: initial;
-  --font-weight-light: 300;
   --font-weight-regular: 400;
-  --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
   --text-*: initial;
-  /* Display XL 72/76 Light -4%: landing hero only */
+  /* Display XL 72/76 Regular -4%: landing hero only */
   --text-display-xl: 72px;
   --text-display-xl--line-height: 76px;
   --text-display-xl--letter-spacing: -0.04em;
-  --text-display-xl--font-weight: 300;
-  /* Display 56/60 Light -4%: the hero value */
+  --text-display-xl--font-weight: 400;
+  /* Display 56/60 Regular -4%: the hero value */
   --text-display: 56px;
   --text-display--line-height: 60px;
   --text-display--letter-spacing: -0.04em;
-  --text-display--font-weight: 300;
+  --text-display--font-weight: 400;
   /* Section 40/48 Regular -2%: landing section headings */
   --text-section: 40px;
   --text-section--line-height: 48px;
   --text-section--letter-spacing: -0.02em;
   --text-section--font-weight: 400;
-  /* Title 28/32 Medium -2% */
+  /* Title 28/32 SemiBold -2%: page titles are headings */
   --text-title: 28px;
   --text-title--line-height: 32px;
   --text-title--letter-spacing: -0.02em;
-  --text-title--font-weight: 500;
+  --text-title--font-weight: 600;
   /* Headline 20/24 SemiBold -1% */
   --text-headline: 20px;
   --text-headline--line-height: 24px;
   --text-headline--letter-spacing: -0.01em;
   --text-headline--font-weight: 600;
-  /* Body 17/24 Regular or Medium */
+  /* Body 17/24 Regular or SemiBold */
   --text-body: 17px;
   --text-body--line-height: 24px;
-  /* Callout 15/20 Regular or Medium */
+  /* Callout 15/20 Regular or SemiBold */
   --text-callout: 15px;
   --text-callout--line-height: 20px;
-  /* Footnote 13/16 Regular or Medium */
+  /* Footnote 13/16 Regular or SemiBold */
   --text-footnote: 13px;
   --text-footnote--line-height: 16px;
 

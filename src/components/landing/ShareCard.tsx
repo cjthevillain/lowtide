@@ -17,8 +17,8 @@ export type SharePct = { pct: number; about: boolean };
 const RING = { stroke: 4, r: 30, rIn: 25 };
 
 /**
- * The Vessel in the landing's colours: the ring in the gauge track, the water a 24% wash of the water colour, its line
- * the water colour at 2 px whatever the card's scale. An unknown % draws the empty ring.
+ * The Vessel in the landing's colours: the ring in the gauge track and the water's surface, one solid line in the water
+ * colour at 2 px whatever the card's scale, with no wash under it. An unknown % draws the empty ring.
  */
 function SeaVessel({ pct, size }: { pct: number | null; size: number }) {
   const clip = `sg-vessel-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -34,7 +34,6 @@ function SeaVessel({ pct, size }: { pct: number | null; size: number }) {
         <circle cx="32" cy="32" r={RING.r} fill="none" stroke="var(--g-track)" strokeWidth={RING.stroke} />
         {water ? (
           <g clipPath={`url(#${clip})`}>
-            <path d={water.body} fill="color-mix(in srgb, var(--water) 24%, transparent)" />
             <path
               d={water.line}
               fill="none"

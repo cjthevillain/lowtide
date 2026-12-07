@@ -48,7 +48,7 @@ export function CheckVerdict({
       data-testid="check-verdict"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id={id} className="text-callout font-medium text-fg-2">
+        <h2 id={id} className="text-callout font-regular text-fg-2">
           What we see
         </h2>
         <span className="text-footnote text-fg-3">{TOKEN_CHECK_COUNT} checks</span>
