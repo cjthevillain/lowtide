@@ -19,7 +19,7 @@ import { insightsOf } from "./insights";
 import { partialTotalsOf, totalsOf, type Src } from "./report-totals";
 import type { WalletSnapshot } from "./snapshot";
 import { sharePayloadOf } from "./share";
-import { coingeckoReadAt, freshnessOf, iso } from "./sourced";
+import { coingeckoReadAt, freshnessOf, iso, jupiterReadAt } from "./sourced";
 
 /** Rent in USD at SOL's CoinGecko price; unknown when that price is not known (the screen keeps SOL then). */
 function rentUsdOf(snap: Pick<WalletSnapshot, "quoteCurrency">, lamports: bigint, at: number): Usd {
@@ -132,7 +132,7 @@ function freshnessOfReport(snap: WalletSnapshot, quoteTimes: string[], now: numb
     : snap.holdingsAt;
   return {
     coingecko: freshnessOf("coingecko", coingeckoReadAt(cgTimes), now),
-    jupiter: freshnessOf("jupiter", jupTimes.length ? Math.max(...jupTimes) : null, now),
+    jupiter: freshnessOf("jupiter", jupiterReadAt(jupTimes), now),
     solana_rpc: freshnessOf("solana_rpc", rpcAt, now),
   };
 }

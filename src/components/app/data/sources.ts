@@ -147,6 +147,16 @@ function payloadRows(
   }));
 }
 
+/**
+ * When a round trip's quotes were read: the oldest of them, as the wallet's freshness is judged. A quote can be reused
+ * from a check seconds before, or served from before when Jupiter turns calls away, so the check's own time could hide
+ * it. The check's time when no quote has a time.
+ */
+function quotesReadAt(check: RoundTripCheck): string {
+  const times = check.rows.flatMap((r) => [r.buy, r.sell].flatMap((q) => ("at" in q ? [q.at] : [])));
+  return times.sort()[0] ?? check.snapshotAt;
+}
+
 /** When CoinGecko's market lists were read: the newer of the two lists, else when the answer was put together. */
 function listsReadAt(lists: MarketLists): string {
   const times = [lists.trending, lists.new].flatMap((l) => ("rows" in l ? [l.at] : []));
@@ -192,7 +202,7 @@ export function sourcesModel(input: SourcesInput): SourcesModel {
     },
     {
       source: "jupiter",
-      readAt: quoted?.snapshotAt ?? null,
+      readAt: quoted ? quotesReadAt(quoted) : null,
       ttlSec: FRESHNESS_TTL_SEC.jupiter,
       health: healthOf(health, "jupiter"),
       usedFor: quoted ? USED_FOR.checkAfter.jupiter : [],

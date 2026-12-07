@@ -27,7 +27,7 @@
     "jupiter": {
       "source": "jupiter",
       "fetchedAt": "2026-12-07T10:49:50.315Z",
-      "targetTtlSec": 20,
+      "targetTtlSec": 40,
       "state": "live"
     },
     "solana_rpc": {

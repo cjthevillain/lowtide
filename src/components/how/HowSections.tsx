@@ -14,6 +14,7 @@ import {
   DUST_LINE_USD,
   FRESHNESS_TTL_SEC,
   PRICE_CACHE_SEC,
+  QUOTE_CACHE_SEC,
   QUOTE_SLIPPAGE_BPS,
   SALE_COMPUTE_UNITS_ASSUMED,
   SELLS_IN_FULL_LINE,
@@ -148,7 +149,7 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
 
 export function SourcesSection() {
   const lead =
-    `Three sources. Sell quotes are asked each time you check, and prices refresh every ${PRICE_CACHE_SEC}${NBSP}seconds. ` +
+    `Three sources. Sell quotes are asked each time you check, unless one is under ${QUOTE_CACHE_SEC}${NBSP}seconds old, and prices are read again once ${PRICE_CACHE_SEC}${NBSP}seconds old. ` +
     `Slower facts are kept longer: pools for ${durationWords(CACHE_TTL_SEC.pools)}, the coin list for ${durationWords(CACHE_TTL_SEC.coinList)}.`;
   return (
     <Section id="sources" title="Where the numbers come from" lead={lead} wide>
@@ -302,7 +303,8 @@ export function FreshnessSection() {
     [
       "Sell quotes",
       FRESHNESS_TTL_SEC.jupiter,
-      `Asked when the page loads and when you refresh. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter} seconds old.`,
+      // As with prices: the tile states the target; a quote is reused for what the 30 s a page is shown leaves of it.
+      `Asked when the page loads and when you refresh, unless one is under ${QUOTE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter} seconds old.`,
     ],
     [
       "Balances",

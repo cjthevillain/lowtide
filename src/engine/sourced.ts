@@ -1,6 +1,6 @@
 /**
  * What every payload builder says about a sourced value: its time as ISO UTC, the unknown reason a failed source
- * call gives, and how fresh a source's newest value is.
+ * call gives, and how fresh a source's values are.
  */
 import type { ExternalSource, Freshness, SourceErrorCode, UnknownReason } from "@/contracts";
 import { FRESHNESS_TTL_SEC } from "@/contracts/rules";
@@ -20,6 +20,14 @@ export function errorReason(e: SourceErrorCode): UnknownReason {
 export function coingeckoReadAt(priceTimes: number[], slowerTimes: number[] = []): number | null {
   if (priceTimes.length) return Math.min(...priceTimes);
   return slowerTimes.length ? Math.max(...slowerTimes) : null;
+}
+
+/**
+ * When Jupiter was read, as a screen's freshness judges it: the oldest quote on the screen. A quote can be reused, or
+ * served from before when Jupiter turns calls away, so the newest would let one fresh quote hide an old one beside it.
+ */
+export function jupiterReadAt(quoteTimes: number[]): number | null {
+  return quoteTimes.length ? Math.min(...quoteTimes) : null;
 }
 
 export function freshnessOf(source: ExternalSource, fetchedAt: number | null, now: number): Freshness {

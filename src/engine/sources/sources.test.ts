@@ -14,7 +14,7 @@ import {
   transferInForce,
 } from "./rpc";
 import { WSOL_MINT } from "@/contracts/constants";
-import { PRICE_CACHE_SEC } from "@/contracts/rules";
+import { FRESHNESS_TTL_SEC, PRICE_CACHE_SEC, QUOTE_CACHE_SEC } from "@/contracts/rules";
 import { CgCoinsList, CgPoolList, CgTokensMulti, decodeEntities, GetBalance } from "./schemas";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -96,13 +96,39 @@ describe("Jupiter quotes: route, no route and error are three different answers"
     expect(a).toBe(b);
     expect(calls).toBe(1);
     await jup.quote(JUP, USDC, 7n);
-    expect(calls).toBe(1); // fresh for 20 s
+    expect(calls).toBe(1); // reused: no time has passed
     advance(30_000);
     limited = true;
     const stale = await jup.quote(JUP, USDC, 7n);
     expect(stale.kind).toBe("route");
     expect(ctx.health.jupiter.snapshot().showingCachedFrom).not.toBeNull();
     advance(10 * 60_000); // past 10x the target: no stale value any more
+    expect(await jup.quote(JUP, USDC, 7n)).toMatchObject({ kind: "error", error: "rate_limited" });
+  });
+
+  it("reuses a quote for QUOTE_CACHE_SEC; a rate-limited call still falls back on one up to 10x the target old", async () => {
+    let calls = 0;
+    let limited = false;
+    const { ctx, advance } = ctxWith(async () => {
+      calls++;
+      return limited ? res(429, {}, { "retry-after": "0" }) : res(200, quote("7", "3"));
+    });
+    const jup = new Jupiter(ctx);
+    const first = await jup.quote(JUP, USDC, 7n);
+    expect(calls).toBe(1);
+    advance(QUOTE_CACHE_SEC * 1000 - 1);
+    expect(await jup.quote(JUP, USDC, 7n)).toBe(first);
+    expect(calls).toBe(1); // still reused
+    advance(1);
+    const again = await jup.quote(JUP, USDC, 7n);
+    expect(calls).toBe(2); // asked again at 10 s, well before the 40 s target
+    expect(again).not.toBe(first);
+    // Jupiter turns calls away: the last quote is served for 10x the 40 s target (not 10x the 10 s reuse), then not.
+    limited = true;
+    advance(FRESHNESS_TTL_SEC.jupiter * 10 * 1000 - 1);
+    expect(await jup.quote(JUP, USDC, 7n)).toBe(again);
+    expect(ctx.health.jupiter.snapshot().showingCachedFrom).not.toBeNull();
+    advance(1);
     expect(await jup.quote(JUP, USDC, 7n)).toMatchObject({ kind: "error", error: "rate_limited" });
   });
 });

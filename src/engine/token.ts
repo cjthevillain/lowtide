@@ -27,7 +27,7 @@ import { holdingOf } from "./holding";
 import { feeEstimatesOf } from "./report-totals";
 import type { Row } from "./rows";
 import type { WalletSnapshot } from "./snapshot";
-import { coingeckoReadAt, errorReason, freshnessOf, iso } from "./sourced";
+import { coingeckoReadAt, errorReason, freshnessOf, iso, jupiterReadAt } from "./sourced";
 import { pricePathOf } from "./price-path";
 import type { CgCandles, CgInfo, CgPoolMeta, CoinGecko } from "./sources/coingecko";
 import type { Jupiter } from "./sources/jupiter";
@@ -86,7 +86,7 @@ export async function tokenDetailOf(snap: WalletSnapshot, r: Row, deps: PageDeps
     freshness: {
       // The price decides; the holders, pool and candles are slower facts with read times of their own.
       coingecko: freshnessOf("coingecko", coingeckoReadAt([r.price.at]), now),
-      jupiter: freshnessOf("jupiter", jupTimes.length ? Math.max(...jupTimes) : null, now),
+      jupiter: freshnessOf("jupiter", jupiterReadAt(jupTimes), now),
       solana_rpc: freshnessOf("solana_rpc", snap.example ? r.factsAt : snap.holdingsAt, now),
     },
     sourceHealth: deps.sourceHealth(),

@@ -165,8 +165,12 @@ export const PRICE_PATH_MIN_CANDLES = 4;
 /** Slippage sent with every quote. It sets the minimum the swap would accept; it does not change the quoted amount. */
 export const QUOTE_SLIPPAGE_BPS = 50;
 
-/** Refresh targets per source, in seconds (the caching plan in docs/ARCHITECTURE.md). Freshness is judged by these. */
-export const FRESHNESS_TTL_SEC = { coingecko: 60, jupiter: 20, solana_rpc: 30 } as const;
+/**
+ * Refresh targets per source, in seconds (the caching plan in docs/ARCHITECTURE.md). Freshness is judged by these.
+ * Jupiter's is 40 s, not less: a snapshot is shown for REPORT_TTL_MS (30 s) before Refresh is offered, so a shorter
+ * target would be missed on every page while there is nothing newer to get, and Live would be a word, not a fact.
+ */
+export const FRESHNESS_TTL_SEC = { coingecko: 60, jupiter: 40, solana_rpc: 30 } as const;
 
 /**
  * How long a CoinGecko price is reused, in seconds: half its refresh target. A price goes into a wallet snapshot, and
@@ -176,6 +180,15 @@ export const FRESHNESS_TTL_SEC = { coingecko: 60, jupiter: 20, solana_rpc: 30 } 
  * Live until a refresh could bring a newer one.
  */
 export const PRICE_CACHE_SEC = FRESHNESS_TTL_SEC.coingecko / 2;
+
+/**
+ * How long a Jupiter quote is reused, in seconds: what is left of its refresh target after the 30 s a snapshot is
+ * shown, so 10 s. A quote can already be this old when it goes into a snapshot, and the two together stay inside the
+ * target, so a page that has just loaded reads Live until a refresh could bring a newer quote. Reused for longer, a
+ * quote would pass its target on a page nobody can refresh yet; reused for less, a second Check of the same token
+ * seconds later would ask Jupiter again for the same answer.
+ */
+export const QUOTE_CACHE_SEC = FRESHNESS_TTL_SEC.jupiter - REPORT_TTL_MS / 1000;
 
 /** How long the slower CoinGecko facts are kept, in seconds: pool facts and the coin list (the lookalike reference). */
 export const CACHE_TTL_SEC = { pools: 3_600, coinList: 86_400 } as const;

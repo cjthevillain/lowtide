@@ -112,9 +112,10 @@ export const api = {
     return getJson<WalletReport>(path, "wallet_report", signal, snapshot ? null : takeEarly(path));
   },
   /**
-   * GET /api/token/$mint?address=: one token inside a wallet report. `snapshot` is the report on screen, so the token
-   * page can show the same snapshot (the server ignores it until it reads it; today it reuses the wallet's snapshot
-   * for 30 s and starts a new one after that).
+   * GET /api/token/$mint?address=: one token inside a wallet report. `snapshot` is the report on screen: while the
+   * server keeps that snapshot, the token page is served from it, so the panel matches the list beside it. Balances,
+   * prices and the full-sale quote are the list's; only the exit door's quotes are asked when the page first opens.
+   * The label offers Refresh once the snapshot is 30 s old. Without `snapshot`, the address's fresh one or a new one.
    */
   token: (mint: string, address: string, signal?: AbortSignal, snapshot?: string) =>
     getJson<TokenDetail>(

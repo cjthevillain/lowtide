@@ -17,6 +17,7 @@ import {
   DUST_LINE_USD,
   FRESHNESS_TTL_SEC,
   PRICE_CACHE_SEC,
+  QUOTE_CACHE_SEC,
   SELLS_IN_FULL_LINE,
 } from "../src/contracts/rules";
 import { formatLoss, formatUsd, moneyShown } from "../src/lib/format";
@@ -266,7 +267,10 @@ test.describe("How we calculate", () => {
     ).toBeVisible();
     await expect(page.getByText(`${CURVE_POINTS_TARGET} quotes per token, for the Exit door`)).toBeVisible();
     await expect(
-      page.getByText(`prices refresh every ${PRICE_CACHE_SEC}\u00a0seconds`, { exact: false }),
+      page.getByText(
+        `Sell quotes are asked each time you check, unless one is under ${QUOTE_CACHE_SEC}\u00a0seconds old, and prices are read again once ${PRICE_CACHE_SEC}\u00a0seconds old`,
+        { exact: false },
+      ),
     ).toBeVisible();
     await expect(page.getByText("pools for an hour, the coin list for a day", { exact: false })).toBeVisible();
     await expect(
@@ -289,6 +293,9 @@ test.describe("How we calculate", () => {
       await expect(page.locator(".hw-tile").filter({ hasText: label })).toContainText(`${sec}\u00a0s`);
     await expect(page.locator(".hw-tile").filter({ hasText: "Prices" })).toContainText(
       `Read again once ${PRICE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.coingecko} seconds old.`,
+    );
+    await expect(page.locator(".hw-tile").filter({ hasText: "Sell quotes" })).toContainText(
+      `Asked when the page loads and when you refresh, unless one is under ${QUOTE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter} seconds old.`,
     );
     await expect(page.getByText(/These are targets, not promises/)).toBeVisible();
     // Eight status words in the app's colours, and the Dead or No buyers steps.

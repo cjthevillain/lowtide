@@ -24,8 +24,13 @@ import {
   troubledExample,
 } from "./sources-data";
 import { EXAMPLE_LABEL } from "../src/engine/example-basket";
+import { FRESHNESS_TTL_SEC } from "../src/contracts/rules";
 
 type Source = "coingecko" | "jupiter" | "solana_rpc";
+
+const JUP_TARGET = FRESHNESS_TTL_SEC.jupiter;
+/** Jupiter's meta line: the read time (a pattern) and its refresh target. */
+const jupMeta = (read: string) => new RegExp(`^${read} · refresh target ${JUP_TARGET}s$`);
 
 const DELIA = exampleReport().holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
 const sheetOf = (page: Page) => page.getByRole("dialog", { name: "Where this data came from" });
@@ -244,7 +249,7 @@ test.describe("ways in", () => {
     await expect(credit).toContainText("Powered by CoinGecko API · Sell quotes: Jupiter · Sources");
     await credit.getByRole("button", { name: "Sources" }).click();
     await expect(sheetOf(page)).toBeVisible();
-    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.token.jupiter });
+    await expectTile(page, "jupiter", "Live", jupMeta("Read \\d+s ago"), { used: USED.token.jupiter });
     await page.keyboard.press("Escape");
     await expect(credit.getByRole("button", { name: "Sources" })).toBeFocused();
     if (!isPhone(page)) {
@@ -300,7 +305,7 @@ test.describe("every state", () => {
     await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
       used: USED.wallet.coingecko,
     });
-    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Live", jupMeta("Read \\d+s ago"), { used: USED.wallet.jupiter });
     await expectTile(page, "solana_rpc", "Live", /^Read \d+s ago · refresh target 30s$/, {
       used: USED.wallet.solana_rpc,
     });
@@ -311,7 +316,7 @@ test.describe("every state", () => {
   test("recent: past its target, Jupiter says Recent in the label’s amber", async ({ page }) => {
     await openWallet(page, TEST_WALLET, recentReport());
     await labelButton(page).click();
-    await expectTile(page, "jupiter", "Recent", /^Read 4\ds ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Recent", jupMeta("Read 5\\ds ago"), { used: USED.wallet.jupiter });
     await expect(tile(page, "jupiter").getByTestId("source-pill")).toHaveClass(/bg-warn-tint/);
     await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
       used: USED.wallet.coingecko,
@@ -320,16 +325,14 @@ test.describe("every state", () => {
   });
 
   test("ages tick, and a pill changes once past both its target and the server's snapshot time", async ({ page }) => {
-    // Jupiter crosses its 20 s target 4 s in; the 20 s old snapshot passes the 30 s snapshot time 10 s in.
-    await openWallet(page, TEST_WALLET, readAgo(walletReport(20), { jupiter: 16 }));
+    // Jupiter crosses its 40 s target 4 s in; the 20 s old snapshot passes the 30 s snapshot time 10 s in.
+    await openWallet(page, TEST_WALLET, readAgo(walletReport(20), { jupiter: JUP_TARGET - 4 }));
     await openFromLink(page);
     const pill = tile(page, "jupiter").getByTestId("source-pill");
     await expect(pill).toHaveText("Live");
     await expect(pill).toHaveClass(/bg-up-tint/);
     await expect(pill).toHaveText("Recent", { timeout: 15_000 });
-    await expect(tile(page, "jupiter").getByTestId("source-meta")).toHaveText(
-      /^Read (2\d|3\d)s ago · refresh target 20s$/,
-    );
+    await expect(tile(page, "jupiter").getByTestId("source-meta")).toHaveText(jupMeta("Read (4\\d|5\\d)s ago"));
   });
 
   test("out of date: the banner, and its Refresh is the label’s", async ({ page }) => {
@@ -341,7 +344,7 @@ test.describe("every state", () => {
     await expect(banner).toContainText("These numbers are from 10 min ago.");
     for (const [s, ttl] of [
       ["coingecko", 60],
-      ["jupiter", 20],
+      ["jupiter", JUP_TARGET],
       ["solana_rpc", 30],
     ] as const)
       await expectTile(page, s, "Out of date", `Read 10 min ago · refresh target ${ttl}s`, { used: USED.wallet[s] });
@@ -349,7 +352,7 @@ test.describe("every state", () => {
     await banner.getByRole("button", { name: "Refresh" }).click();
     await expect.poll(() => urls.length).toBeGreaterThan(before);
     await expect(banner).toHaveCount(0);
-    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Live", jupMeta("Read \\d+s ago"), { used: USED.wallet.jupiter });
   });
 
   test("slow, rate limited, showing a cached value: the problem line and Retry", async ({ page }) => {
@@ -362,7 +365,7 @@ test.describe("every state", () => {
     });
     await expect(tile(page, "coingecko").getByTestId("source-pill")).toHaveClass(/bg-warn-tint/);
     await expect(tile(page, "coingecko").getByTestId("source-problem")).toHaveClass(/bg-warn-tint/);
-    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Live", jupMeta("Read \\d+s ago"), { used: USED.wallet.jupiter });
     const before = urls.length;
     await tile(page, "coingecko")
       .getByRole("button", { name: /^Retry/ })
@@ -376,7 +379,7 @@ test.describe("every state", () => {
   test("partly down: the down tint and the server’s line", async ({ page }) => {
     await openWallet(page, TEST_WALLET, degradedReport());
     await openFromLink(page);
-    await expectTile(page, "jupiter", "Partly down", /^Read \d+s ago · refresh target 20s$/, {
+    await expectTile(page, "jupiter", "Partly down", jupMeta("Read \\d+s ago"), {
       problem: "Some sell quotes failed just now",
       used: USED.wallet.jupiter,
     });
@@ -389,7 +392,7 @@ test.describe("every state", () => {
     const urls = await mockWalletSequence(page, TEST_WALLET, [downReport(), liveReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
     await openFromLink(page);
-    await expectTile(page, "jupiter", "Down right now", /^Last quote (6\d|7\d)s ago · refresh target 20s$/, {
+    await expectTile(page, "jupiter", "Down right now", jupMeta("Last quote (6\\d|7\\d)s ago"), {
       problem: /^Sell quotes are down right now · showing the last value from (6\d|7\d)s ago/,
       used: USED.wallet.jupiter,
     });
@@ -399,7 +402,7 @@ test.describe("every state", () => {
       .getByRole("button", { name: /^Retry/ })
       .click();
     await expect.poll(() => urls.length).toBeGreaterThan(before);
-    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Live", jupMeta("Read \\d+s ago"), { used: USED.wallet.jupiter });
   });
 
   for (const [keyStatus, line] of [
@@ -427,7 +430,7 @@ test.describe("every state", () => {
     await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
       used: USED.wallet.coingecko,
     });
-    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, { used: USED.wallet.jupiter });
+    await expectTile(page, "jupiter", "Live", jupMeta("Read \\d+s ago"), { used: USED.wallet.jupiter });
     await expectTile(
       page,
       "solana_rpc",
@@ -504,7 +507,7 @@ test.describe("every state", () => {
     await expectTile(page, "coingecko", "Live", /^Read \d+s ago · refresh target 60s$/, {
       used: USED.checkAfter.coingecko,
     });
-    await expectTile(page, "jupiter", "Live", /^Read \d+s ago · refresh target 20s$/, {
+    await expectTile(page, "jupiter", "Live", jupMeta("Read \\d+s ago"), {
       used: USED.checkAfter.jupiter,
     });
     await expectTile(page, "solana_rpc", "Live", /^Read \d+s ago · refresh target 30s$/, {

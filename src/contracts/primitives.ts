@@ -198,7 +198,10 @@ export type PctRealOrUnknown = z.infer<typeof PctRealOrUnknown>;
 export const FreshnessState = z.enum(["live", "recent", "stale", "unknown"]);
 export const Freshness = z.object({
   source: ExternalSource,
-  /** When the newest value from this source in the payload was read. Null when nothing was read. */
+  /**
+   * When this source was read for the payload: for prices and quotes the oldest on screen, so a fresh one never hides an
+   * old one; else the newest value. Null when nothing was read.
+   */
   fetchedAt: IsoUtc.nullable(),
   /** The refresh target for this source (see docs/ARCHITECTURE.md, caching plan). */
   targetTtlSec: z.number().int().positive(),

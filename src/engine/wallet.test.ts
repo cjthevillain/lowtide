@@ -11,7 +11,7 @@ import { createEngine } from "./engine";
 import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
 import { SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM } from "./sources/rpc";
 import { hasWithheldFees } from "./balances";
-import { PRICE_CACHE_SEC, REPORT_TTL_MS } from "@/contracts/rules";
+import { FRESHNESS_TTL_SEC, PRICE_CACHE_SEC, QUOTE_CACHE_SEC, REPORT_TTL_MS } from "@/contracts/rules";
 import { freshnessAt } from "@/components/app/data/report";
 
 const HIGH = testMint(41); // CoinGecko $2, a $1 sale gets $0.70 worth per $1 at that price: flagged
@@ -80,7 +80,13 @@ const pool = (n: number, reserve: string, volume: string) => ({
 });
 
 function fakeFetch(
-  opts: { rpcDown?: boolean; calls?: string[]; quotesDown?: { now: boolean } } = {},
+  opts: {
+    rpcDown?: boolean;
+    calls?: string[];
+    quotesDown?: { now: boolean };
+    /** Jupiter turns away (429) every sell quote of this mint while it is set. */
+    quotesLimited?: { mint: string | null };
+  } = {},
 ): (url: string, init?: RequestInit) => Promise<Response> {
   return async (url, init) => {
     opts.calls?.push(url);
@@ -159,6 +165,12 @@ function fakeFetch(
     if (url.includes(`/tokens/${DRY}/pools`)) return json({ data: [pool(71, "10", "0")] });
     if (url.includes("/coins/list") || url.includes("/coins/markets")) return json([]);
     if (url.includes("/pools/multi/")) return json({ data: [] });
+    if (
+      url.startsWith("https://jup.test/swap/v1/quote") &&
+      opts.quotesLimited?.mint &&
+      url.includes(`inputMint=${opts.quotesLimited.mint}&`)
+    )
+      return new Response("{}", { status: 429, headers: { "retry-after": "0" } });
     if (url.startsWith("https://jup.test/swap/v1/quote") && opts.quotesDown?.now)
       return json({ error: "quotes are down in this test" }, 400);
     if (url.startsWith("https://jup.test/swap/v1/quote")) {
@@ -530,5 +542,105 @@ describe("CoinGecko freshness on a page that has just loaded (test data)", () =>
     expect(freshnessAt(cg, T0 + (PRICE_CACHE_SEC - 0.001) * 1000 + REPORT_TTL_MS)).toBe("live");
     // Honest after that: a page left open past its target turns Recent.
     expect(freshnessAt(cg, T0 + 61_000)).toBe("recent");
+  });
+});
+
+describe("Jupiter freshness on a page that has just loaded (test data)", () => {
+  // A clock that only moves when the test moves it, so each quote's age is exact. Every address holds the same test
+  // tokens in fakeFetch, so a second wallet asks for the very same quotes: the reuse a Check or the watcher meets.
+  const T0 = Date.parse("2026-12-07T12:00:00.000Z");
+  const OTHER = testMint(97);
+  const THIRD = testMint(98);
+  const clockedEngine = (calls: string[], quotesLimited: { mint: string | null } = { mint: null }) => {
+    let t = T0;
+    const engine = createEngine({
+      fetch: fakeFetch({ calls, quotesLimited }),
+      now: () => t,
+      config: { coingeckoKey: "test", offline: false, rpcUrl: "https://rpc.test", jupiterBase: "https://jup.test" },
+    });
+    return { engine, at: (sec: number) => void (t = T0 + sec * 1000) };
+  };
+  const quoteCalls = (calls: string[]) => calls.filter((u) => u.includes("/swap/v1/quote")).length;
+  const load = async (engine: ReturnType<typeof createEngine>, address: string) => {
+    const r = await engine.wallet(address, { waitMs: 10_000 });
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.progress.complete).toBe(true);
+    return r.value;
+  };
+
+  it("a wallet that has just loaded reads Jupiter Live until Refresh is offered, with no grace needed", async () => {
+    const calls: string[] = [];
+    const { engine } = clockedEngine(calls);
+    const r = await load(engine, TEST_WALLET);
+    const jup = r.freshness.jupiter;
+    expect(jup).toMatchObject({ fetchedAt: new Date(T0).toISOString(), targetTtlSec: 40, state: "live" });
+    // Refresh is offered once the snapshot is REPORT_TTL_MS old; until then the quotes are inside their target.
+    expect(freshnessAt(jup, Date.parse(r.snapshotAt) + REPORT_TTL_MS)).toBe("live");
+  });
+
+  it("reuses a quote for QUOTE_CACHE_SEC only, and a page built on a reused quote still reads Live until Refresh", async () => {
+    const calls: string[] = [];
+    const { engine, at } = clockedEngine(calls);
+    await load(engine, TEST_WALLET);
+    const asked = quoteCalls(calls);
+    expect(asked).toBeGreaterThan(0);
+
+    // Just inside the reuse: the second wallet asks Jupiter for nothing, and is judged by the older quotes it got.
+    at(QUOTE_CACHE_SEC - 0.001);
+    const r = await load(engine, OTHER);
+    expect(quoteCalls(calls)).toBe(asked);
+    const jup = r.freshness.jupiter;
+    expect(jup.fetchedAt).toBe(new Date(T0).toISOString());
+    expect(freshnessAt(jup, Date.parse(r.snapshotAt) + REPORT_TTL_MS)).toBe("live");
+
+    // At QUOTE_CACHE_SEC the quotes are asked again. Reused for the whole target, they would not be, and this page's
+    // quotes would pass the target while its snapshot is still being shown.
+    at(QUOTE_CACHE_SEC);
+    const r3 = await load(engine, THIRD);
+    expect(quoteCalls(calls)).toBe(asked * 2);
+    expect(r3.freshness.jupiter.fetchedAt).toBe(new Date(T0 + QUOTE_CACHE_SEC * 1000).toISOString());
+  });
+
+  it("a token page served from the list's snapshot is judged by the list's quote, not by its newer exit-door quotes", async () => {
+    const calls: string[] = [];
+    const { engine, at } = clockedEngine(calls);
+    const w = await load(engine, TEST_WALLET);
+    const asked = quoteCalls(calls);
+
+    // Two minutes on, the token page opens from the list: the same snapshot (its prices and full-sale quote), with
+    // the exit door's other sizes asked now.
+    at(120);
+    const t = await engine.token(BEHIND, TEST_WALLET, { snapshotId: w.snapshotId });
+    if (!t.ok) throw new Error(t.error.message);
+    expect(t.value.snapshotId).toBe(w.snapshotId);
+    expect(quoteCalls(calls)).toBeGreaterThan(asked);
+    // The full-sale quote on the page is two minutes old, so Jupiter reads Recent, as the list beside it would.
+    expect(t.value.freshness.jupiter).toMatchObject({ fetchedAt: new Date(T0).toISOString(), state: "recent" });
+  });
+
+  it("the oldest quote decides: one served from before on a 429 is not hidden by fresh quotes beside it", async () => {
+    const calls: string[] = [];
+    const quotesLimited = { mint: null as string | null };
+    const { engine, at } = clockedEngine(calls, quotesLimited);
+    await load(engine, TEST_WALLET);
+
+    // 100 s later Jupiter turns HIGH's quotes away: the last ones are served (marked as cached), the others are fresh.
+    at(100);
+    quotesLimited.mint = HIGH;
+    const r = await load(engine, OTHER);
+    expect(row(r, HIGH).quote).toMatchObject({ kind: "quoted", at: new Date(T0).toISOString() });
+    expect(row(r, BEHIND).quote).toMatchObject({ kind: "quoted", at: new Date(T0 + 100_000).toISOString() });
+    const jup = r.freshness.jupiter;
+    expect(jup).toMatchObject({ fetchedAt: new Date(T0).toISOString(), state: "recent" });
+    expect(r.sourceHealth.find((s) => s.source === "jupiter")?.showingCachedFrom).toBe(new Date(T0).toISOString());
+
+    // A 429 falls back on a quote up to 10x the target old (not 10x the shorter reuse); past that it is not known.
+    at(FRESHNESS_TTL_SEC.jupiter * 10 - 1);
+    const old = await load(engine, THIRD);
+    expect(row(old, HIGH).quote).toMatchObject({ kind: "quoted", at: new Date(T0).toISOString() });
+    expect(old.freshness.jupiter.state).toBe("stale");
+    at(FRESHNESS_TTL_SEC.jupiter * 10);
+    const gone = await load(engine, testMint(99));
+    expect(row(gone, HIGH).quote).toMatchObject({ kind: "error", error: "rate_limited" });
   });
 });

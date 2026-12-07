@@ -7,14 +7,15 @@
  *  no_route  Jupiter answered and found nobody to trade with (NO_ROUTES_FOUND, TOKEN_NOT_TRADABLE): a real 0
  *  error     the call failed (429, timeout, 5xx, a malformed answer): we do not know
  *
- * Quotes are cached for 20 s per (input, output, raw amount), and identical requests share one call. All quotes go
- * through one process-wide queue ordered by priority (the row's on-screen value), so the biggest holdings come first.
+ * Quotes are reused for 10 s per (input, output, raw amount) (QUOTE_CACHE_SEC, inside the 40 s refresh target), and
+ * identical requests share one call. All quotes go through one process-wide queue ordered by priority (the row's
+ * on-screen value), so the biggest holdings come first.
  *
  * A caller with a Budget (the watcher) first passes its own share limiter, then the shared queue at the budget's lower
  * priority. It rides along on a visitor's identical call in flight, but a visitor never waits behind a budgeted call:
  * budgeted calls are in flight under their own key, and every answer fills the same cache.
  */
-import { FRESHNESS_TTL_SEC, QUOTE_SLIPPAGE_BPS } from "@/contracts/rules";
+import { FRESHNESS_TTL_SEC, QUOTE_CACHE_SEC, QUOTE_SLIPPAGE_BPS } from "@/contracts/rules";
 import { parseRaw } from "../amounts";
 import { TtlCache } from "../cache";
 import type { Budget, EngineContext } from "../context";
@@ -65,7 +66,10 @@ export type QuoteOptions = { priority?: number; deadline?: number; tag?: string;
 export const noRouteReasonOf = (code: string): "no_route" | "not_tradable" =>
   code === "TOKEN_NOT_TRADABLE" ? "not_tradable" : "no_route";
 
-const QUOTE_TTL = FRESHNESS_TTL_SEC.jupiter * 1000;
+/** Quotes are reused for what is left of their refresh target once a snapshot has been shown (see QUOTE_CACHE_SEC)... */
+const QUOTE_TTL = QUOTE_CACHE_SEC * 1000;
+/** ...but a rate-limited call still falls back on a quote up to STALE_FACTOR x the target old, not x the shorter reuse. */
+const QUOTE_TARGET = FRESHNESS_TTL_SEC.jupiter * 1000;
 const STALE_FACTOR = 10;
 /** Pause the queue when the window has this few calls left. */
 const RESERVE = 3;
@@ -120,7 +124,7 @@ export class Jupiter {
       return v;
     }
     // A rate-limited quote may fall back to the last one we read for the same amount (marked as cached).
-    const old = r.error === "rate_limited" ? this.cache.lastGood(key, QUOTE_TTL * STALE_FACTOR) : null;
+    const old = r.error === "rate_limited" ? this.cache.lastGood(key, QUOTE_TARGET * STALE_FACTOR) : null;
     if (old) {
       ctx.health.jupiter.servedCached(old.at);
       return old.value;

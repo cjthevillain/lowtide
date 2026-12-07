@@ -43,10 +43,10 @@ const health = (
 export const liveReport = (): WalletReport => walletReport(5);
 
 /**
- * Jupiter last read 40 s ago: past its 20 s target, so Recent (the label's amber dot and Refresh). The snapshot is 35 s
+ * Jupiter last read 50 s ago: past its 40 s target, so Recent (the label's amber dot and Refresh). The snapshot is 35 s
  * old, past the server's snapshot time: younger, a refresh couldn't bring anything newer and it would still read Live.
  */
-export const recentReport = (): WalletReport => readAgo(walletReport(35), { jupiter: 40 });
+export const recentReport = (): WalletReport => readAgo(walletReport(35), { jupiter: 50 });
 
 /** Checked ten minutes ago: every source out of date. */
 export const outOfDateReport = (): WalletReport => staleReport();

@@ -25,6 +25,7 @@ import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockW
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from "./app-motion";
 import { formatUsd, formatUsdWhole, pctRealWhole } from "../src/lib/format";
 import type { WalletReport } from "../src/contracts";
+import { FRESHNESS_TTL_SEC } from "../src/contracts/rules";
 import { NO_SCRIPT_LINE } from "../src/components/landing/NoScript";
 
 const visible = (page: Page, testId: string) => page.getByTestId(testId).locator("visible=true").first();
@@ -373,8 +374,10 @@ test.describe("wallet report", () => {
   test("until the server's snapshot has expired the label stays Live with no Refresh, as a press couldn't bring newer quotes", async ({
     page,
   }) => {
-    // 22 s old: past the 20 s quote target, but the server would hand back the same snapshot.
+    // A 22 s old snapshot whose quotes are just past their 40 s target (served from before on a 429, say): the server
+    // would still hand back the same snapshot, so a press couldn't bring newer ones yet.
     const r = walletReport(22);
+    r.freshness.jupiter.fetchedAt = new Date(Date.now() - (FRESHNESS_TTL_SEC.jupiter + 5) * 1000).toISOString();
     for (const f of Object.values(r.freshness)) f.state = "recent";
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
