@@ -18,7 +18,7 @@ import {
   type WalletReport,
 } from "@/contracts/client";
 import { formatAgo } from "@/lib/format";
-import { freshnessAt, type FreshState, type Tone } from "./report";
+import { freshnessAt, shownFreshness, type FreshState, type Tone } from "./report";
 
 export type SourcesInput =
   | { screen: "wallet"; report: WalletReport }
@@ -206,24 +206,29 @@ export function sourcesModel(input: SourcesInput): SourcesModel {
   return { at, example: null, rows };
 }
 
-export function rowFreshness(row: SourceRow, now: number): FreshState {
-  return freshnessAt({ source: row.source, fetchedAt: row.readAt, targetTtlSec: row.ttlSec, state: "unknown" }, now);
+/** One source's freshness as shown; with the screen's snapshot time `at`, by the same rule as the freshness label. */
+export function rowFreshness(row: SourceRow, now: number, at?: string): FreshState {
+  const state = freshnessAt(
+    { source: row.source, fetchedAt: row.readAt, targetTtlSec: row.ttlSec, state: "unknown" },
+    now,
+  );
+  return shownFreshness(state, at, now);
 }
 
 /** The worst freshness across the sources read for this screen (the label's rule). */
-export function worstRowFreshness(rows: SourceRow[], now: number): FreshState {
+export function worstRowFreshness(rows: SourceRow[], now: number, at?: string): FreshState {
   const rank: Record<FreshState, number> = { unknown: -1, live: 0, recent: 1, stale: 2 };
-  return rows.map((r) => rowFreshness(r, now)).reduce<FreshState>((w, s) => (rank[s] > rank[w] ? s : w), "unknown");
+  return rows.map((r) => rowFreshness(r, now, at)).reduce<FreshState>((w, s) => (rank[s] > rank[w] ? s : w), "unknown");
 }
 
 export type SourcePill = { text: string; tone: Tone };
 
 /** Health first (down, partly down, slow), then freshness; "Not used yet" when nothing was read for this screen. */
-export function sourcePill(row: SourceRow, now: number): SourcePill {
+export function sourcePill(row: SourceRow, now: number, at?: string): SourcePill {
   const s = row.health?.status;
   if (s === "down" || s === "degraded") return { text: SOURCE_STATUS_LABEL[s], tone: "down" };
   if (s === "slow") return { text: SOURCE_STATUS_LABEL.slow, tone: "warn" };
-  switch (rowFreshness(row, now)) {
+  switch (rowFreshness(row, now, at)) {
     case "live":
       return { text: SOURCE_STATUS_LABEL.ok, tone: "up" };
     case "recent":

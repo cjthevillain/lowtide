@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { REPORT_TTL_MS, type FreshnessBySource, type ExampleInfo } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatAgo, formatUtc } from "@/lib/format";
-import { worstFreshness } from "../data/report";
+import { shownFreshness, worstFreshness } from "../data/report";
 import { useNow } from "../ui/motion";
 import { Spinner } from "../ui/primitives";
 import { useFreshRipple } from "./ripple";
@@ -36,7 +36,8 @@ export function FreshnessLabel({
   className?: string;
 }) {
   const now = useNow();
-  const live = !!now && !refreshing && !example?.recordedAt && labelState(freshness, at, now) === "live";
+  const live =
+    !!now && !refreshing && !example?.recordedAt && shownFreshness(worstFreshness(freshness, now), at, now) === "live";
   const ring = useFreshRipple(at, live, !!refreshing);
   if (!now) return null;
   if (refreshing) {
@@ -58,7 +59,7 @@ export function FreshnessLabel({
       </span>
     );
   }
-  const state = labelState(freshness, at, now);
+  const state = shownFreshness(worstFreshness(freshness, now), at, now);
   const ago = formatAgo(at, now);
   const text = state === "live" ? `Live · updated ${ago}` : `Updated ${ago}`;
   return (
@@ -89,12 +90,6 @@ export function FreshnessLabel({
       ) : null}
     </span>
   );
-}
-
-/** The worst source's freshness, read as live while the server would still hand back this same snapshot. */
-function labelState(freshness: FreshnessBySource, at: string, now: number) {
-  const state = worstFreshness(freshness, now);
-  return state === "recent" && now - Date.parse(at) < REPORT_TTL_MS ? "live" : state;
 }
 
 /** The label's dot and words; with `onSources`, as the button that opens "Where this data came from". */

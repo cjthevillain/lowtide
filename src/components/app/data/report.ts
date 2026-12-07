@@ -6,6 +6,7 @@ import {
   DUST_LINE_USD,
   FRESHNESS_TTL_SEC,
   NOT_AVAILABLE,
+  REPORT_TTL_MS,
   STATUS_TONE,
   type Freshness,
   type Holding,
@@ -109,6 +110,14 @@ export function freshnessAt(f: Freshness, now: number): FreshState {
 }
 
 const RANK: Record<FreshState, number> = { live: 0, recent: 1, stale: 2, unknown: -1 };
+
+/**
+ * A freshness as shown: recent reads as live while the snapshot (`at`) is younger than the server's snapshot time, as a
+ * refresh couldn't bring anything newer yet. The freshness label and the Sources sheet both use it, so they agree.
+ */
+export function shownFreshness(state: FreshState, at: string | null | undefined, now: number): FreshState {
+  return state === "recent" && at && now - Date.parse(at) < REPORT_TTL_MS ? "live" : state;
+}
 
 /** The worst freshness across the sources that were read for this payload. */
 export function worstFreshness(fresh: Record<string, Freshness>, now: number): FreshState {

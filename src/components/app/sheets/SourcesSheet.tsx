@@ -42,7 +42,7 @@ export function SourcesSheet({
   const model = sourcesModel(input);
   // A recorded example says when it was recorded; there is nothing newer to fetch for it.
   const refresh = model.example?.recordedAt ? undefined : onRefresh;
-  const stale = now > 0 && worstRowFreshness(model.rows, now) === "stale";
+  const stale = now > 0 && worstRowFreshness(model.rows, now, model.at) === "stale";
   return (
     <Sheet
       open={open}
@@ -78,7 +78,7 @@ export function SourcesSheet({
       ) : null}
       <ul className="flex flex-col gap-2">
         {model.rows.map((row) => (
-          <SourceTile key={row.source} row={row} now={now} onRetry={onRetry ?? null} />
+          <SourceTile key={row.source} row={row} now={now} at={model.at} onRetry={onRetry ?? null} />
         ))}
       </ul>
       {/* One row from 390 px; on narrower phones the link goes under the credit (each stays on one line). */}
@@ -99,8 +99,19 @@ export function SourcesSheet({
 
 const PROBLEM_TONE = { down: "bg-down-tint text-down", warn: "bg-warn-tint text-warn" } as const;
 
-function SourceTile({ row, now, onRetry }: { row: SourceRow; now: number; onRetry: (() => void) | null }) {
-  const pill = sourcePill(row, now);
+function SourceTile({
+  row,
+  now,
+  at,
+  onRetry,
+}: {
+  row: SourceRow;
+  now: number;
+  /** The screen's snapshot time: the pill reads Live while a refresh couldn't bring anything newer. */
+  at: string;
+  onRetry: (() => void) | null;
+}) {
+  const pill = sourcePill(row, now, at);
   const h = row.health;
   const problem = h && h.status !== "ok" && h.status !== "unknown" ? h : null;
   // The server's CoinGecko key is missing or turned down: asking again changes nothing until it is fixed.

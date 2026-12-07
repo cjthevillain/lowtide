@@ -53,6 +53,15 @@ describe("status pill: health first, then freshness", () => {
     expect(sourcePill(row(r, "solana_rpc"), NOW)).toEqual({ text: "Out of date", tone: "warn" });
   });
 
+  it("reads Recent as Live while the snapshot is younger than the server's snapshot time, like the label", () => {
+    const r = wallet(21);
+    const m = sourcesModel({ screen: "wallet", report: r });
+    const jup = m.rows.find((x) => x.source === "jupiter")!;
+    expect(sourcePill(jup, NOW, m.at)).toEqual({ text: "Live", tone: "up" });
+    expect(sourcePill(jup, NOW + 9_000, m.at)).toEqual({ text: "Recent", tone: "warn" });
+    expect(worstRowFreshness(m.rows, NOW, m.at)).toBe("live");
+  });
+
   it("puts down, partly down and slow before freshness", () => {
     const r = wallet();
     r.sourceHealth = [

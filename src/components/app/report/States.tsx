@@ -19,7 +19,7 @@ export { featureOffWords } from "../data/error-words";
 /** The way forward when the address is the problem: back to the wallet field. */
 export function CheckAnotherWallet() {
   return (
-    <Link to="/w" className="text-callout font-semibold text-accent">
+    <Link to="/w" className="inline-flex min-h-11 items-center text-callout font-semibold text-accent">
       Check another wallet
     </Link>
   );
