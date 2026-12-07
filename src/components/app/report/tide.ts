@@ -7,7 +7,16 @@
  */
 import type { Holding, WalletReport } from "@/contracts/client";
 import { moneyShown, toCents } from "@/lib/format";
-import { gapRows, gapTone, groupWords, lossOf, statusWords, wholeShares, type GapRow } from "../data/insights";
+import {
+  gapRowName,
+  gapRows,
+  gapTone,
+  groupWords,
+  lossOf,
+  statusWords,
+  wholeShares,
+  type GapRow,
+} from "../data/insights";
 import { isQuotePending, listRows } from "../data/report";
 import { heroChars, heroStep } from "../ui/hero-size";
 
@@ -128,7 +137,7 @@ export function tideRows(report: WalletReport): TideRow[] {
       key: merged ? "rest" : g[0]!.token.mint,
       tokens: g,
       merged,
-      name: g.map((h) => h.token.name).join(", "),
+      name: gapRowName(g),
     };
     if (checking) {
       return {

@@ -45,6 +45,13 @@ export const Route = createFileRoute("/_app/check")({
 
 const TITLE = "Check before you buy";
 
+/** Where each copy of the verdict shows: below 1280 px; from 1280 px and 900 px tall; from 1280 px and shorter. */
+const VERDICT_AT = {
+  narrow: "xl:hidden",
+  tall: "hidden xl:[@media(height>=900px)]:flex",
+  short: "hidden xl:[@media(height<900px)]:flex",
+} as const;
+
 // "Where this data came from" loads only when it is first opened.
 const SourcesSheet = lazy(() =>
   import("@/components/app/sheets/SourcesSheet").then((m) => ({ default: m.SourcesSheet })),
@@ -75,13 +82,19 @@ function CheckPage() {
     <TokenInfoSkeleton />
   ) : null;
 
-  // The verdict: under the token picker, folded, up to 1279 px (the right column is too narrow for it there), at the
-  // top of the right column, open, from 1280 px (one shows). Hidden when the token info failed; About this token
-  // shows its own error.
-  const verdict = (wide: boolean) => {
-    const at = wide ? "hidden xl:flex" : "xl:hidden";
-    if (infoData?.verdict) return <CheckVerdict info={infoData} wide={wide} className={at} />;
-    return mint && !infoData && info.status !== "error" ? <CheckVerdictSkeleton wide={wide} className={at} /> : null;
+  // The verdict: under the token picker, folded, up to 1279 px (the right column is too narrow for it there); at the
+  // top of the right column from 1280 px, open in a window 900 px tall or more and folded in a shorter one, so the
+  // round trip under it still starts on a laptop's first screen. CSS shows one of the three, so the server's page is
+  // already the right one and nothing swaps after load. Hidden when the token info failed; About this token shows its
+  // own error.
+  const verdict = (at: keyof typeof VERDICT_AT) => {
+    const wide = at !== "narrow";
+    const open = at === "tall";
+    const className = VERDICT_AT[at];
+    if (infoData?.verdict) return <CheckVerdict info={infoData} wide={wide} open={open} className={className} />;
+    return mint && !infoData && info.status !== "error" ? (
+      <CheckVerdictSkeleton wide={wide} open={open} className={className} />
+    ) : null;
   };
 
   const note = `Buy and sell quotes: Jupiter${check ? ` · Quoted ${formatUtc(check.snapshotAt)}` : ""}`;
@@ -208,7 +221,7 @@ function CheckPage() {
           >
             <div className="flex flex-col gap-3">
               <TokenCard choice={choice!} onOpen={flow.openPicker} />
-              {verdict(false)}
+              {verdict("narrow")}
               {infoBody}
             </div>
             {flow.known ? (
@@ -216,7 +229,8 @@ function CheckPage() {
             ) : null}
           </section>
           <div className={`flex-col gap-6 lg:flex ${resultStep ? "flex" : "hidden"}`}>
-            {verdict(true)}
+            {verdict("tall")}
+            {verdict("short")}
             <section aria-label="Round trip" className="lg:rounded-card lg:bg-surface-1 lg:p-6">
               {resultBody ?? (
                 <p className="text-center text-callout text-fg-2">

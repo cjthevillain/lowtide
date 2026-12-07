@@ -129,6 +129,22 @@ describe("the gap card slots", () => {
   });
 });
 
+describe("the merged row's title while quotes come in", () => {
+  it('three tokens keep their names; four or more read "Other tokens" (test data)', () => {
+    const three = tideRows(partial(2)).at(-1)!;
+    expect(three.merged).toBe(true);
+    expect(three.tokens).toHaveLength(3);
+    expect(three.name).toBe(three.tokens.map((h) => h.token.name).join(", "));
+    // TEST DATA: a copy of the first holding under another name and a made-up mint, still checking.
+    const r = partial(2);
+    const h = r.holdings.find((x) => x.status === "checking")!;
+    r.holdings.push({ ...structuredClone(h), token: { ...h.token, mint: "test-copy", name: "Copy" } });
+    const four = tideRows(r).at(-1)!;
+    expect(four.tokens).toHaveLength(4);
+    expect(four.name).toBe("Other tokens");
+  });
+});
+
 describe("the Vessel", () => {
   it("rings and clips at 96 and 64", () => {
     expect(vesselGeometry(96)).toEqual({ stroke: 4, r: 30, rIn: 25 });

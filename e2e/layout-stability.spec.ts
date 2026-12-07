@@ -64,8 +64,14 @@ function boxesOf(page: Page, selectors: string[]) {
 }
 
 /** The same parts in the server's HTML, read with JavaScript off. */
-async function serverBoxes(browser: Browser, baseURL: string, path: string, selectors: string[]) {
-  const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 }, baseURL });
+async function serverBoxes(
+  browser: Browser,
+  baseURL: string,
+  path: string,
+  selectors: string[],
+  viewport = { width: 1440, height: 900 },
+) {
+  const ctx = await browser.newContext({ javaScriptEnabled: false, viewport, baseURL });
   const page = await ctx.newPage();
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
   await page.goto(path);
@@ -138,6 +144,55 @@ for (const c of CASES) {
       expect(before[i], `${sel} is in the server's page`).not.toBeNull();
       expect(after[i], `${sel} stays where the server put it`).toEqual(before[i]);
     }
+    expect(errors).toEqual([]);
+  });
+}
+
+// A laptop's short window (1280 px or wider, under 900 px tall): the verdict starts folded, so the $500 result starts on
+// the first screen. The server's HTML already has the folded card (CSS picks it by the window's height), so nothing
+// moves once the scripts run.
+for (const [width, height] of [
+  [1440, 810],
+  [1440, 790],
+  [1280, 720],
+] as const) {
+  test(`a Check result at ${width}×${height}: the check list starts folded, the result starts on the first screen, nothing shifts`, async ({
+    page,
+    browser,
+    baseURL,
+    errors,
+  }) => {
+    const path = `/check?mint=${DELIA}&usd=500`;
+    const parts = ['section[aria-label="Amount"]', 'section[aria-label="Round trip"]'];
+    await mockTokenInfo(page, DELIA, withOneLine(tokenInfo("DELIA")), 400);
+    await mockCheck(page, roundTrip(500));
+    const shifts = await trackShifts(page);
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    // The folded skeleton holds the folded card's place: the round trip under it does not move when the verdict lands.
+    const resultCard = page.locator('section[aria-label="Round trip"]');
+    const skeleton = page.getByTestId("check-verdict-loading").locator("visible=true");
+    await expect(skeleton).toBeVisible();
+    const before = { card: (await skeleton.boundingBox())!, resultCard: (await resultCard.boundingBox())! };
+    await expect(page.getByTestId("round-trip")).toBeVisible();
+    const card = page.getByTestId("check-verdict").locator("visible=true");
+    await expect(card).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(card.locator("details")).not.toHaveAttribute("open");
+    const after = { card: (await card.boundingBox())!, resultCard: (await resultCard.boundingBox())! };
+    expect(Math.round(after.card.height)).toBe(Math.round(before.card.height));
+    expect(Math.round(after.resultCard.y)).toBe(Math.round(before.resultCard.y));
+    // The same budget as at 1440×900: the little that moves is the header's quote time, not the verdict.
+    expect(await shifts()).toBeLessThanOrEqual(MAX_CLS);
+    const top = await page.getByTestId("round-trip").evaluate((el) => el.getBoundingClientRect().top);
+    console.log(`Result top at ${width}×${height}: ${Math.round(top)}`);
+    // Its headline and the amount that comes back sit inside the window, not just its top edge.
+    expect(top).toBeGreaterThan(0);
+    expect(top + 120).toBeLessThan(height);
+    const server = await serverBoxes(browser, baseURL!, path, parts, { width, height });
+    expect(await boxesOf(page, parts)).toEqual(server);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(over).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 }

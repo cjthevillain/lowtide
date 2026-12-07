@@ -13,6 +13,8 @@ import { centsAddingUpTo, formatLoss, moneyShown } from "@/lib/format";
 import {
   change24h,
   countPills,
+  OTHER_TOKENS,
+  gapRowName,
   gapRows,
   groupWords,
   lossOf,
@@ -140,6 +142,35 @@ describe("where the gap comes from", () => {
     expect(rows[3]!.fillPct).toBeGreaterThan(0);
     expect(rows[3]!.fillPct).toBeLessThan(1);
     expect(rows[1]!.fillPct).toBeCloseTo((rows[1]!.lossUsd / rows[0]!.lossUsd) * 100, 6);
+  });
+
+  it('a merged row of 4 or more tokens reads "Other tokens"; 2 or 3 keep their names (test data)', () => {
+    const r = example();
+    expect(gapRows(r).rows[3]!.name).toBe("Jupiter, Bonk, Wrapped SOL");
+    // TEST DATA: a copy of Bonk under another name and a made-up mint, so the merged row holds four tokens.
+    const bonk = row(r, "Bonk");
+    r.holdings.push({
+      ...structuredClone(bonk),
+      token: { ...bonk.token, mint: "test-copy-of-bonk", name: "Bonk Two" },
+    });
+    retotal(r);
+    const { rows } = gapRows(r);
+    expect(rows).toHaveLength(4);
+    expect(rows[3]!.merged).toBe(true);
+    expect(rows[3]!.tokens).toHaveLength(4);
+    expect(rows[3]!.name).toBe(OTHER_TOKENS);
+    expect(rows.slice(0, 3).map((x) => x.name)).toEqual(["Ted Crypto", "Delia", "FORTNITE INFINITE"]);
+    expect(sum(rowCents(r))).toBe(summaryCents(r));
+  });
+
+  it("the row's title by how many tokens it holds", () => {
+    const tokens = example().holdings.slice(0, 5);
+    const names = tokens.map((h) => h.token.name);
+    expect(gapRowName(tokens.slice(0, 1))).toBe(names[0]);
+    expect(gapRowName(tokens.slice(0, 2))).toBe(names.slice(0, 2).join(", "));
+    expect(gapRowName(tokens.slice(0, 3))).toBe(names.slice(0, 3).join(", "));
+    expect(gapRowName(tokens.slice(0, 4))).toBe("Other tokens");
+    expect(gapRowName(tokens)).toBe("Other tokens");
   });
 
   it('a merged row that nets a gain: "+$x" with no share and no fill; the rows add up to the summary gap to the cent', () => {

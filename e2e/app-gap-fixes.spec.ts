@@ -55,7 +55,8 @@ test.describe("wallet: the merged row says its mix", () => {
       expect(box.ws).not.toBe("nowrap");
       if (width <= 390) expect(box.lines, `${width} px: two lines`).toBe(2);
       // The name line above still truncates.
-      await expect(row.locator("span.truncate").first()).toHaveText(merged.name);
+      await expect(row.getByTestId("gap-name")).toHaveText(new RegExp(`^${merged.name}`));
+      await expect(row.getByTestId("gap-name")).toHaveClass(/\btruncate\b/);
       // The bar takes the majority's colour (sell in full: up), never the worst token's.
       const fill = row.getByTestId("gap-track").locator("span.rounded-pill");
       if (merged.kind === "loss") await expect(fill).toHaveClass(/\bbg-up\b/);
@@ -94,6 +95,40 @@ function walletWithLongTail(sells: number, noBuyers: number, dead: number): Wall
   for (let i = 0; i < dead; i++) r.holdings.push(small(ted, "dead", 0));
   return retotal(r);
 }
+
+test.describe("wallet: the merged row's title", () => {
+  test('3 tokens keep their names; 24 read "Other tokens", the badge carries the count and screen readers hear it', async ({
+    page,
+    errors,
+  }) => {
+    const basket = walletReport();
+    const three = gapRows(basket).rows.at(-1)!;
+    expect(three.tokens).toHaveLength(3);
+    await mockWallet(page, TEST_WALLET, basket);
+    await page.goto(`/w/${TEST_WALLET}`);
+    const last = () => page.getByTestId("gap-card").getByTestId("gap-row").locator("visible=true").last();
+    await expect(last().getByTestId("gap-name")).toHaveText(three.tokens.map((h) => h.token.name).join(", "));
+
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const r = walletWithLongTail(18, 3, 0);
+    const merged = gapRows(r).rows.at(-1)!;
+    expect(merged.tokens.length).toBeGreaterThanOrEqual(4);
+    await mockWallet(page, TEST_WALLET, r);
+    await page.goto(`/w/${TEST_WALLET}`);
+    const name = last().getByTestId("gap-name");
+    await expect(name).toHaveText(`Other tokens, ${merged.tokens.length} tokens`);
+    await expect(name.locator(".sr-only")).toHaveText(`, ${merged.tokens.length} tokens`);
+    await expect(last()).toContainText(`+${merged.tokens.length}`);
+    // On screen it reads just "Other tokens": the count beside it is the badge.
+    const onScreen = await name.evaluate((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll(".sr-only").forEach((n) => n.remove());
+      return copy.textContent;
+    });
+    expect(onScreen).toBe("Other tokens");
+    expect(errors).toEqual([]);
+  });
+});
 
 test.describe("wallet: the merged row breaks only between its parts", () => {
   test.skip(({ isMobile }) => !isMobile, "phone widths");

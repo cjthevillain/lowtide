@@ -98,6 +98,17 @@ function sellsInFullWords(lossCents: number): string {
   return "Sell in full";
 }
 
+/**
+ * The gap row's title. A merged row of 4 or more tokens reads "Other tokens" and its "+N" badge carries the count:
+ * a long list of names truncates mid-word into something that reads like one odd token. Two or three keep their names,
+ * which still fit.
+ */
+export const OTHER_TOKENS = "Other tokens";
+export const OTHER_TOKENS_FROM = 4;
+export function gapRowName(tokens: Holding[]): string {
+  return tokens.length >= OTHER_TOKENS_FROM ? OTHER_TOKENS : tokens.map((h) => h.token.name).join(", ");
+}
+
 /** A row loses money, gains (sells above the screen price) or comes to $0.00. */
 export type GapKind = "loss" | "gain" | "zero";
 
@@ -135,7 +146,7 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number;
       key: merged ? "rest" : g[0]!.token.mint,
       tokens: g,
       merged,
-      name: g.map((h) => h.token.name).join(", "),
+      name: gapRowName(g),
       reason,
       tone,
       lossUsd: cents[i]! / 100,

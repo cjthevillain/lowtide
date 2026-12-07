@@ -29,7 +29,7 @@ import {
 } from "react";
 import type { WalletReport } from "@/contracts/client";
 import { formatLoss } from "@/lib/format";
-import type { GapRow } from "../data/insights";
+import { OTHER_TOKENS, type GapRow } from "../data/insights";
 import { TONE_FILL } from "../data/report";
 import {
   HISTORY_MIN_CHECKS,
@@ -231,6 +231,16 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
   );
 }
 
+/** The row's title. "Other tokens" says its count to screen readers too, since the "+N" badge beside it is hidden. */
+function RowName({ row }: { row: GapRow }) {
+  return (
+    <span className="truncate text-callout font-medium text-fg-1" data-testid="gap-name">
+      {row.name}
+      {row.name === OTHER_TOKENS ? <span className="sr-only">, {row.tokens.length} tokens</span> : null}
+    </span>
+  );
+}
+
 function Avatar({ row, size }: { row: GapRow; size: number }) {
   if (!row.merged) return <TokenLogo token={row.tokens[0]!.token} size={size} />;
   return (
@@ -384,7 +394,7 @@ function DeskRow({ row, last, p }: { row: TideRow; last: boolean; p: number }) {
     >
       <Avatar row={row} size={28} />
       <span className="flex w-[200px] min-w-0 shrink-0 flex-col">
-        <span className="truncate text-callout font-medium text-fg-1">{row.name}</span>
+        <RowName row={row} />
         <Reason row={row} merged={row.merged && !row.checking} />
       </span>
       <span className="min-w-0 flex-1">
@@ -412,7 +422,7 @@ function PhoneRow({ row, first, p, streaming }: { row: TideRow; first: boolean; 
       <span className="flex items-center gap-3">
         <Avatar row={row} size={28} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-callout font-medium text-fg-1">{row.name}</span>
+          <RowName row={row} />
           <Reason row={row} merged={row.merged && !row.checking} />
         </span>
         {/* While quotes come in, as wide as a Checking chip or an amount, so a quote landing moves nothing beside it; a
