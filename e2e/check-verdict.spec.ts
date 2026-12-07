@@ -1,7 +1,7 @@
 /**
  * Check's verdict, "What we see": the headline, the lines that stand out, the other checks folded under them (open
- * from 1024 px), the rule and the credit; at the top of the right column on a desktop, under the token picker on a
- * phone. TEST DATA: token info built by app-data.ts from the recorded CoinGecko answers of 2 Dec 2026, with the
+ * from 1280 px), the rule and the credit; at the top of the right column from 1280 px, under the token picker below
+ * that. TEST DATA: token info built by app-data.ts from the recorded CoinGecko answers of 2 Dec 2026, with the
  * engine's own checks (TED: a young pool, a 72% move, the top 10 and the creator; DELIA: nothing stands out).
  */
 import type { Page } from "@playwright/test";
@@ -14,7 +14,9 @@ import type { TokenInfo } from "../src/contracts";
 const mintOf = (s: string) => exampleReport().holdings.find((h) => h.token.symbol === s)!.token.mint;
 const TED = mintOf("TED");
 const DELIA = mintOf("DELIA");
-const isPhone = (page: Page) => page.viewportSize()!.width < 1024;
+const JUP = mintOf("JUP");
+/** Below 1280 px the verdict sits under the token picker, folded. */
+const isNarrow = (page: Page) => page.viewportSize()!.width < 1280;
 const shown = (page: Page, id: string) => page.getByTestId(id).locator("visible=true");
 
 async function open(page: Page, mint: string, info: TokenInfo, delayMs = 0) {
@@ -42,8 +44,8 @@ test.describe("Check: what we see", () => {
     ]);
     const fold = card.locator("details");
     await expect(fold.locator("summary")).toHaveText("The other 3 checks");
-    // Open from 1024 px, folded on a phone until tapped.
-    if (isPhone(page)) {
+    // Open from 1280 px, folded below that until tapped.
+    if (isNarrow(page)) {
       await expect(fold).not.toHaveAttribute("open");
       await fold.locator("summary").click();
     }
@@ -61,14 +63,14 @@ test.describe("Check: what we see", () => {
     expect(errors).toEqual([]);
   });
 
-  test("where it sits: the right column's top on a desktop, between the picker and About on a phone", async ({
+  test("where it sits: the right column's top from 1280 px, between the picker and About below that", async ({
     page,
   }) => {
     await open(page, TED, tokenInfo("TED"));
     const box = async (loc: ReturnType<Page["locator"]>) => (await loc.boundingBox())!;
     const verdict = await box(shown(page, "check-verdict"));
     const about = await box(shown(page, "token-info"));
-    if (isPhone(page)) {
+    if (isNarrow(page)) {
       const picker = await box(shown(page, "token-card"));
       expect(verdict.y).toBeGreaterThan(picker.y + picker.height - 1);
       expect(about.y).toBeGreaterThan(verdict.y + verdict.height - 1);
@@ -105,7 +107,7 @@ test.describe("Check: what we see", () => {
     await open(page, TED, info);
     const card = shown(page, "check-verdict");
     await expect(card.getByTestId("verdict-headline")).toHaveText("2 things stand out");
-    if (isPhone(page)) await card.locator("summary").click();
+    if (isNarrow(page)) await card.locator("summary").click();
     await expect(card.locator("details")).toHaveAttribute("open");
     const rows = card.getByTestId("verdict-checks");
     await expect(rows.locator("div", { hasText: "Top 10 wallets" }).locator("dd")).toHaveText("Not available");
@@ -142,5 +144,136 @@ test.describe("Check: what we see fits every width", () => {
         expect(over, `${width} px, ${colorScheme}`).toBeLessThanOrEqual(0);
       }
     }
+  });
+});
+
+test.describe("Check: a flagged line that wraps keeps its dot on its first line", () => {
+  test.skip(({ isMobile }) => isMobile, "one run walks the widths");
+  test("the dot sits on the first line of a long row; a one-line row stays 44 px", async ({ page }) => {
+    // TEST DATA: TED's info with its first line worded as a lookalike line, the longest line the engine writes.
+    const info = tokenInfo("TED");
+    info.reasons[0] = {
+      ...info.reasons[0]!,
+      tone: "bad",
+      text: "Same symbol as Pepe (PEPE), a bigger coin that CoinGecko lists with no Solana address.",
+    };
+    await mockTokenInfo(page, TED, info);
+    let mostLines = 0;
+    for (const width of [320, 390, 1024, 1279, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/check?mint=${TED}`);
+      const items = shown(page, "check-verdict").getByTestId("verdict-lines").locator("li");
+      await expect(items).toHaveCount(4);
+      const rows = await items.evaluateAll((lis) =>
+        lis.map((li) => {
+          const dot = li.querySelector("span")!.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(li);
+          range.setStartAfter(li.querySelector("span")!);
+          const tops = [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))].sort((a, b) => a - b);
+          return {
+            dotTop: dot.top,
+            dotMid: dot.top + dot.height / 2,
+            firstTop: tops[0]!,
+            lines: tops.length,
+            height: li.getBoundingClientRect().height,
+          };
+        }),
+      );
+      for (const [i, r] of rows.entries()) {
+        // The 8 px dot sits in the middle of the first 20 px line: 6 px under the line's top.
+        expect(
+          Math.abs(r.dotTop - r.firstTop - 6),
+          `${width} px, line ${i}: dot on the first line`,
+        ).toBeLessThanOrEqual(2);
+        if (r.lines === 1) expect(Math.round(r.height), `${width} px, line ${i}: one-line row`).toBe(44);
+      }
+      mostLines = Math.max(mostLines, rows[0]!.lines);
+    }
+    // The long line wraps to three lines or more somewhere in the walk, so the check above means something.
+    expect(mostLines).toBeGreaterThanOrEqual(3);
+    // The open fold's rows (1440 px, the last width): 44 px each, the dot on the first line.
+    const checks = await shown(page, "check-verdict")
+      .getByTestId("verdict-checks")
+      .locator(":scope > div")
+      .evaluateAll((rows) =>
+        rows.map((row) => ({
+          height: row.getBoundingClientRect().height,
+          dotTop: row.querySelector("span")!.getBoundingClientRect().top,
+          textTop: row.querySelector("dt")!.getBoundingClientRect().top,
+        })),
+      );
+    expect(checks.length).toBeGreaterThan(0);
+    for (const r of checks) {
+      expect(Math.round(r.height)).toBe(44);
+      expect(Math.abs(r.dotTop - r.textTop - 6)).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
+test.describe("Check: where the verdict sits around 1280 px", () => {
+  test.skip(({ isMobile }) => isMobile, "one run walks the widths");
+  for (const width of [1024, 1279, 1280]) {
+    test(`${width} px: ${width < 1280 ? "under the picker, folded" : "the right column's top, open"}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, TED, tokenInfo("TED"));
+      const card = shown(page, "check-verdict");
+      await expect(card).toHaveCount(1);
+      const box = async (loc: ReturnType<Page["locator"]>) => (await loc.boundingBox())!;
+      const verdict = await box(card);
+      const amount = await box(page.locator('section[aria-label="Amount"]'));
+      const picker = await box(shown(page, "token-card"));
+      const about = await box(shown(page, "token-info"));
+      if (width < 1280) {
+        await expect(card.locator("details")).not.toHaveAttribute("open");
+        // Inside the left column, between the picker and About this token, as wide as About.
+        expect(verdict.x).toBeGreaterThanOrEqual(amount.x);
+        expect(verdict.x + verdict.width).toBeLessThanOrEqual(amount.x + amount.width + 0.5);
+        expect(verdict.y).toBeGreaterThan(picker.y + picker.height - 1);
+        expect(about.y).toBeGreaterThan(verdict.y + verdict.height - 1);
+        expect(Math.round(verdict.width)).toBe(Math.round(about.width));
+      } else {
+        await expect(card.locator("details")).toHaveAttribute("open");
+        expect(verdict.x).toBeGreaterThan(amount.x + amount.width);
+        expect(Math.round(verdict.y)).toBe(Math.round(amount.y));
+      }
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(over).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+test.describe("Check: the verdict's skeleton holds its place", () => {
+  test.skip(({ isMobile }) => isMobile, "desktop width");
+  test("1440 px: the skeleton is the one-line card's height, the round trip does not move, no layout shift", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cls: number };
+      w.__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[])
+          if (!e.hadRecentInput) w.__cls += e.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    // JUP: one thing stands out, the usual case.
+    const info = tokenInfo("JUP");
+    expect(info.reasons).toHaveLength(1);
+    await open(page, JUP, info, 1500);
+    const roundTrip = page.locator('section[aria-label="Round trip"]');
+    const skeleton = shown(page, "check-verdict-loading");
+    await expect(skeleton).toBeVisible();
+    const before = { card: (await skeleton.boundingBox())!, roundTrip: (await roundTrip.boundingBox())! };
+    await expect(shown(page, "check-verdict")).toBeVisible();
+    const after = {
+      card: (await shown(page, "check-verdict").boundingBox())!,
+      roundTrip: (await roundTrip.boundingBox())!,
+    };
+    expect(Math.round(before.card.height)).toBe(Math.round(after.card.height));
+    expect(Math.round(before.roundTrip.y)).toBe(Math.round(after.roundTrip.y));
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBe(0);
   });
 });

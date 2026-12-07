@@ -75,10 +75,11 @@ function CheckPage() {
     <TokenInfoSkeleton />
   ) : null;
 
-  // The verdict: under the token picker on a phone, at the top of the right column from 1024 px (one shows). Hidden
-  // when the token info failed; About this token shows its own error.
+  // The verdict: under the token picker, folded, up to 1279 px (the right column is too narrow for it there), at the
+  // top of the right column, open, from 1280 px (one shows). Hidden when the token info failed; About this token
+  // shows its own error.
   const verdict = (wide: boolean) => {
-    const at = wide ? "hidden lg:flex" : "lg:hidden";
+    const at = wide ? "hidden xl:flex" : "xl:hidden";
     if (infoData?.verdict) return <CheckVerdict info={infoData} wide={wide} className={at} />;
     return mint && !infoData && info.status !== "error" ? <CheckVerdictSkeleton wide={wide} className={at} /> : null;
   };

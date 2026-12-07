@@ -9,12 +9,32 @@ import type { Browser, Page } from "@playwright/test";
 import { TEST_WALLET, expect, test } from "./fixtures";
 import { exampleReport, marketLists, roundTrip, tokenDetail, tokenInfo, walletReport } from "./app-data";
 import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet } from "./app-mock";
+import { MINT_LINE } from "../src/engine/token-checks";
+import type { TokenInfo } from "../src/contracts";
 
 test.skip(({ isMobile }) => isMobile, "desktop width");
 
 /** The most a page may shift while it loads (Lighthouse's "good" is 0.1; these pages hold far tighter). */
 const MAX_CLS = 0.02;
 const DELIA = exampleReport().holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
+
+/**
+ * DELIA's token info with one thing standing out, its mint still on (TEST DATA). The verdict's loading card is drawn
+ * for the usual case, one line or more, so the round trip under it holds still for that case.
+ */
+function withOneLine(info: TokenInfo): TokenInfo {
+  const at = info.freshness.solana_rpc.fetchedAt ?? info.at;
+  return {
+    ...info,
+    reasons: [{ code: "mint_authority", tone: "warn", text: MINT_LINE, source: "solana_rpc", at }],
+    verdict: {
+      checks: info.verdict!.checks.map((c) =>
+        c.id === "authorities" ? { ...c, value: "Mint still on", standsOut: true } : c,
+      ),
+      standsOut: 1,
+    },
+  };
+}
 
 /** Sum every layout shift the page reports from its first paint (none of them follow a tap or a key). */
 async function trackShifts(page: Page) {
@@ -75,7 +95,7 @@ const CASES = [
     parts: ["h1", 'section[aria-label="Amount"]', 'section[aria-label="Round trip"]'],
     ready: (page: Page) => expect(page.getByTestId("round-trip")).toBeVisible(),
     mock: async (page: Page) => {
-      await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
+      await mockTokenInfo(page, DELIA, withOneLine(tokenInfo("DELIA")));
       await mockCheck(page, roundTrip(500));
     },
   },

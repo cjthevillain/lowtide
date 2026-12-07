@@ -28,7 +28,7 @@ describe("the verdict's checks (test data)", () => {
     const r = run({});
     expect(r.checks.map((c) => [c.label, c.value])).toEqual([
       ["Pool age", "3 days"],
-      ["Price, 24 hours", "Up 12%"],
+      ["Price, 24 hours", "Up 12.0%"],
       ["Top 10 wallets", "Hold 24%"],
       ["Creator", "Holds 0%"],
       ["Lookalike name", "None found"],
@@ -53,13 +53,27 @@ describe("the verdict's checks (test data)", () => {
     expect(standing({ change24hPct: read(-50) })).toEqual(["price_24h"]);
     expect(standing({ change24hPct: read(49.99) })).toEqual([]);
     const up = run({ change24hPct: read(573.5) });
-    expect(up.checks[1]!.value).toBe("Up 574%");
+    expect(up.checks[1]!.value).toBe("Up 573.5%");
     expect(up.lines).toEqual([expect.objectContaining({ code: "price_move", tone: "warn" })]);
     expect(up.lines[0]!.text).toBe("The price is up 574% in the last 24 hours.");
     const down = run({ change24hPct: read(-62.4) });
-    expect(down.checks[1]!.value).toBe("Down 62%");
+    expect(down.checks[1]!.value).toBe("Down 62.4%");
     expect(down.lines[0]!.text).toBe("The price is down 62% in the last 24 hours.");
     expect(run({ change24hPct: read(0) }).checks[1]!.value).toBe("No change");
+  });
+
+  it("the price value uses the token picker's one decimal; the line keeps whole numbers", () => {
+    const value = (pct: number) => run({ change24hPct: read(pct) }).checks[1]!.value;
+    expect(value(-0.08)).toBe("Down 0.1%");
+    expect(value(15.06)).toBe("Up 15.1%");
+    expect(value(15)).toBe("Up 15.0%");
+    expect(value(1234.56)).toBe("Up 1,234.6%");
+    expect(value(0.04)).toBe("No change");
+    expect(value(-0.049)).toBe("No change");
+    expect(value(0.05)).toBe("Up 0.1%");
+    const big = run({ change24hPct: read(-61.96) });
+    expect(big.checks[1]!.value).toBe("Down 62.0%");
+    expect(big.lines[0]!.text).toBe("The price is down 62% in the last 24 hours.");
   });
 
   it("a lookalike is a bad line; a transfer tax and the authorities warn", () => {
@@ -73,11 +87,45 @@ describe("the verdict's checks (test data)", () => {
     ]);
   });
 
-  it("mint and freeze both on: two lines, one check", () => {
+  it("mint and freeze both on: one check, one line", () => {
     const r = run({ authorities: read({ mint: true, freeze: true }) });
     expect(r.checks.filter((c) => c.standsOut).map((c) => [c.id, c.value])).toEqual([["authorities", "Both still on"]]);
-    expect(r.lines.map((l) => l.code)).toEqual(["mint_authority", "freeze_authority"]);
-    expect(run({ authorities: read({ mint: false, freeze: true }) }).checks[6]!.value).toBe("Freeze still on");
+    expect(r.lines.map((l) => [l.code, l.tone, l.text])).toEqual([
+      ["mint_freeze_authority", "warn", "Someone can still mint more of this token and freeze accounts that hold it."],
+    ]);
+    const mint = run({ authorities: read({ mint: true, freeze: false }) });
+    expect(mint.checks[6]!.value).toBe("Mint still on");
+    expect(mint.lines.map((l) => [l.code, l.text])).toEqual([
+      ["mint_authority", "Someone can still mint more of this token."],
+    ]);
+    const freeze = run({ authorities: read({ mint: false, freeze: true }) });
+    expect(freeze.checks[6]!.value).toBe("Freeze still on");
+    expect(freeze.lines.map((l) => [l.code, l.text])).toEqual([
+      ["freeze_authority", "The token issuer can freeze accounts that hold it."],
+    ]);
+  });
+
+  it("the count matches the lines: one line for each check that stands out", () => {
+    const hit = { id: "bonk", symbol: "bonk", name: "Bonk", mint: null, rank: 60, matchedOn: "symbol" as const };
+    const r = run({
+      poolAgeHours: read(5),
+      change24hPct: read(-80),
+      top10Pct: read(90),
+      creatorPct: read(40),
+      lookalike: read(hit),
+      transferBps: read(100),
+      authorities: read({ mint: true, freeze: true }),
+    });
+    expect(r.checks.filter((c) => c.standsOut)).toHaveLength(7);
+    expect(r.lines).toHaveLength(7);
+    for (const authorities of [
+      { mint: true, freeze: false },
+      { mint: false, freeze: true },
+      { mint: true, freeze: true },
+    ]) {
+      const one = run({ authorities: read(authorities) });
+      expect(one.lines).toHaveLength(one.checks.filter((c) => c.standsOut).length);
+    }
   });
 
   it("a fact that could not be read has no value and never stands out", () => {

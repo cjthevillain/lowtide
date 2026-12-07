@@ -10,12 +10,14 @@ import { formatHours } from "@/contracts/format";
 import { lookalikeWords } from "./holding-reasons";
 import type { LookalikeHit } from "./lookalike";
 import { iso } from "./sourced";
-import { ageWords, cleanLabel, pctWords } from "./words";
+import { ageWords, changeWords, cleanLabel, pctWords } from "./words";
 
 export const top10Words = (pct: number) => `The top 10 wallets hold ${pctWords(pct)} of the supply.`;
 export const creatorWords = (pct: number) => `The creator holds ${pctWords(pct)} of the supply.`;
 export const MINT_LINE = "Someone can still mint more of this token.";
 export const FREEZE_LINE = "The token issuer can freeze accounts that hold it.";
+/** Both authorities on: one check, so one line, and the count above the lines matches them. */
+export const MINT_FREEZE_LINE = "Someone can still mint more of this token and freeze accounts that hold it.";
 export const transferTaxWords = (bps: number) =>
   `This token charges a ${pctWords(bps / 100)} fee on every transfer, so it is paid on the way in and again on the way out.`;
 
@@ -61,7 +63,7 @@ function checkOf<V>(
   return { check: { id, label, value: r.value, standsOut: r.lines.length > 0, source }, lines: r.lines };
 }
 
-/** The seven checks, in the verdict's order, and the lines of those that stand out (in the same order). */
+/** The seven checks, in the verdict's order, and the line of each that stands out (one per check, in the same order). */
 export function tokenChecksOf(f: TokenCheckFacts): TokenChecks {
   const built: Built[] = [
     checkOf("pool_age", "Pool age", "coingecko", f.poolAgeHours, (h, at) => ({
@@ -70,9 +72,11 @@ export function tokenChecksOf(f: TokenCheckFacts): TokenChecks {
     })),
     checkOf("price_24h", "Price, 24 hours", "coingecko", f.change24hPct, (pct, at) => {
       const dir = pct < 0 ? "down" : "up";
+      // The value to one decimal, like the token picker; the line in whole numbers, like every other line.
+      const value = changeWords(pct);
       const words = pctWords(pct);
       return {
-        value: words === "0%" ? "No change" : `${pct < 0 ? "Down" : "Up"} ${words}`,
+        value: value === null ? "No change" : `${pct < 0 ? "Down" : "Up"} ${value}`,
         lines: priceMoveIsBig(pct)
           ? [line("price_move", "warn", `The price is ${dir} ${words} in the last 24 hours.`, "coingecko", at)]
           : [],
@@ -97,11 +101,14 @@ export function tokenChecksOf(f: TokenCheckFacts): TokenChecks {
     checkOf("authorities", "Mint and freeze", "solana_rpc", f.authorities, (a, at) => ({
       value:
         a.mint && a.freeze ? "Both still on" : a.mint ? "Mint still on" : a.freeze ? "Freeze still on" : "Both off",
-      // Both lines when both are on; it is still one check.
-      lines: [
-        ...(a.mint ? [line("mint_authority", "warn", MINT_LINE, "solana_rpc", at)] : []),
-        ...(a.freeze ? [line("freeze_authority", "warn", FREEZE_LINE, "solana_rpc", at)] : []),
-      ],
+      lines:
+        a.mint && a.freeze
+          ? [line("mint_freeze_authority", "warn", MINT_FREEZE_LINE, "solana_rpc", at)]
+          : a.mint
+            ? [line("mint_authority", "warn", MINT_LINE, "solana_rpc", at)]
+            : a.freeze
+              ? [line("freeze_authority", "warn", FREEZE_LINE, "solana_rpc", at)]
+              : [],
     })),
   ];
   return { checks: built.map((b) => b.check), lines: built.flatMap((b) => b.lines) };

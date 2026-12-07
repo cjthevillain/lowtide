@@ -61,7 +61,7 @@ export const TOKEN_CHECK_IDS = [
 ] as const;
 export const TokenCheckId = z.enum(TOKEN_CHECK_IDS);
 
-/** The reason codes a check's lines use (mint and freeze are one check with up to two lines). */
+/** The reason codes a check's line can use; a check that stands out has exactly one line. */
 export const TOKEN_CHECK_LINE_CODES: Record<z.infer<typeof TokenCheckId>, readonly string[]> = {
   pool_age: ["pool_age"],
   price_24h: ["price_move"],
@@ -69,10 +69,10 @@ export const TOKEN_CHECK_LINE_CODES: Record<z.infer<typeof TokenCheckId>, readon
   creator: ["creator_share"],
   lookalike: ["lookalike"],
   transfer_tax: ["transfer_fee"],
-  authorities: ["mint_authority", "freeze_authority"],
+  authorities: ["mint_authority", "freeze_authority", "mint_freeze_authority"],
 };
 
-/** One check of the verdict: its value in words ("17 hours", "Up 574%"), or null when it could not be read. */
+/** One check of the verdict: its value in words ("17 hours", "Up 573.5%"), or null when it could not be read. */
 export const TokenCheck = z
   .object({
     id: TokenCheckId,
@@ -163,7 +163,8 @@ export function checkTokenInfo(t: TokenInfo): Violation[] {
       bad(["verdict", "standsOut"], "what stands out is the other lines plus the checks that stand out");
     v.checks.forEach((c, i) => {
       const lines = t.reasons.filter((r) => TOKEN_CHECK_LINE_CODES[c.id].includes(r.code)).length;
-      if (c.standsOut !== lines > 0) bad(["verdict", "checks", i], "a check stands out exactly when it has a line");
+      if (lines !== (c.standsOut ? 1 : 0))
+        bad(["verdict", "checks", i], "a check that stands out has exactly one line, and one that does not has none");
     });
   }
   if (t.lookalikeOf && t.lookalikeOf.mint === t.token.mint)

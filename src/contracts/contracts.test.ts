@@ -725,6 +725,28 @@ describe("TokenInfo", () => {
     const self = { mint: testToken(1).mint, symbol: "TST1", name: "Test", coingeckoId: "tst" };
     expect(issues(TokenInfo.safeParse({ ...info(), lookalikeOf: self })).join("\n")).toMatch(/lookalike of itself/);
   });
+  it("the verdict's count matches its lines: one line for each check that stands out (test data)", () => {
+    const ids = ["pool_age", "price_24h", "top10", "creator", "lookalike", "transfer_tax", "authorities"] as const;
+    const checks = ids.map((id) => ({
+      id,
+      label: id,
+      value: id === "authorities" ? "Both still on" : "calm",
+      standsOut: id === "authorities",
+      source: id === "authorities" ? "solana_rpc" : "coingecko",
+    }));
+    const rpcLine = (code: string, text: string) => ({ code, tone: "warn", text, source: "solana_rpc", at: T1 });
+    const one = {
+      ...info(),
+      reasons: [rpcLine("mint_freeze_authority", "Someone can still mint more and freeze accounts.")],
+      verdict: { checks, standsOut: 1 },
+    };
+    expect(TokenInfo.safeParse(one).success).toBe(true);
+    const two = {
+      ...one,
+      reasons: [rpcLine("mint_authority", "Someone can still mint more."), rpcLine("freeze_authority", "Freeze.")],
+    };
+    expect(issues(TokenInfo.safeParse(two)).join("\n")).toMatch(/exactly one line/);
+  });
 });
 
 describe("SharePayload", () => {

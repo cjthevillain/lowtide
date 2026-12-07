@@ -1,10 +1,10 @@
 /**
  * Check's verdict, "What we see": how many things stand out, their lines, then the checks that did not stand out,
- * folded (open from 1024 px), the rule behind each, and the credit. Every word and count comes from the engine
+ * folded (open from 1280 px), the rule behind each, and the credit. Every word and count comes from the engine
  * (TokenInfo.verdict and its lines); a check that could not be read says Not available and never stands out.
  *
- * The page renders it twice, one for each layout (under the token picker on a phone, at the top of the right column
- * from 1024 px), and CSS shows one: the fold is open in one and closed in the other with no script.
+ * The page renders it twice, one for each layout (under the token picker up to 1279 px, at the top of the right
+ * column from 1280 px), and CSS shows one: the fold is open in one and closed in the other with no script.
  */
 import { useId } from "react";
 import { NOT_AVAILABLE, TOKEN_CHECK_COUNT, TOKEN_CHECK_RULES_TEXT, type TokenInfo } from "@/contracts/client";
@@ -54,10 +54,11 @@ export function CheckVerdict({
       {lines.length ? (
         <ul data-testid="verdict-lines">
           {lines.map((r, i) => (
-            <li key={`${r.code}-${i}`} className="flex min-h-11 items-center gap-3 text-callout text-fg-1">
+            <li key={`${r.code}-${i}`} className="flex min-h-11 items-start gap-3 py-3 text-callout text-fg-1">
+              {/* On the first line's middle (20 px lines), so a line that wraps keeps its dot at the top. */}
               <span
                 aria-hidden
-                className={`size-2 shrink-0 rounded-pill ${r.tone === "bad" ? "bg-down" : "bg-warn"}`}
+                className={`mt-1.5 size-2 shrink-0 rounded-pill ${r.tone === "bad" ? "bg-down" : "bg-warn"}`}
               />
               {r.text}
             </li>
@@ -73,8 +74,12 @@ export function CheckVerdict({
         </summary>
         <dl data-testid="verdict-checks">
           {calm.map((c) => (
-            <div key={c.id} className="flex min-h-11 items-center gap-3 border-t border-hairline py-2 text-callout">
-              <span aria-hidden className="size-2 shrink-0 rounded-pill bg-fg-3" />
+            // 44 px with its hairline (1 + 11 + 20 + 12); a value that wraps keeps its dot on the first line.
+            <div
+              key={c.id}
+              className="flex min-h-11 items-start gap-3 border-t border-hairline pt-2.75 pb-3 text-callout"
+            >
+              <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-pill bg-fg-3" />
               <dt className="flex-1 text-fg-2">{c.label}</dt>
               <dd className={`text-right tabular-nums ${c.value === null ? "text-fg-2" : "text-fg-1"}`}>
                 {c.value ?? NOT_AVAILABLE}
@@ -91,8 +96,9 @@ export function CheckVerdict({
 
 /**
  * The verdict while the token info loads: its heading, a headline and the rows to come, nothing that reads as a
- * result. On a phone, two lines and the folded checks; from 1024 px, the open fold's seven rows and the rule, so the
- * card keeps about its final height and the round trip under it does not move when the verdict arrives.
+ * result. Below 1280 px, two lines and the folded checks; from 1280 px, the usual case: one flagged line, then the
+ * open fold with its hairline, six rows and the rule, so the card has the final card's height and the round trip under
+ * it does not move when the verdict arrives.
  */
 export function CheckVerdictSkeleton({ wide, className = "" }: { wide: boolean; className?: string }) {
   const row = (key: number, border: boolean) => (
@@ -113,11 +119,16 @@ export function CheckVerdictSkeleton({ wide, className = "" }: { wide: boolean; 
       </div>
       <span className="lt-skeleton block h-6 w-48 rounded-tile" />
       {wide ? (
-        <div>
-          <span className="flex min-h-11 items-center text-callout text-fg-2">See the {TOKEN_CHECK_COUNT} checks</span>
-          {Array.from({ length: TOKEN_CHECK_COUNT }, (_, i) => row(i, true))}
-          <p className="pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
-        </div>
+        <>
+          <div>{row(0, false)}</div>
+          <div className="border-t border-hairline">
+            <span className="flex min-h-11 items-center text-callout text-fg-2">
+              See the {TOKEN_CHECK_COUNT} checks
+            </span>
+            {Array.from({ length: TOKEN_CHECK_COUNT - 1 }, (_, i) => row(i, true))}
+            <p className="pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
+          </div>
+        </>
       ) : (
         <>
           <div>{[0, 1].map((i) => row(i, false))}</div>

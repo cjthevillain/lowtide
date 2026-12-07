@@ -15,6 +15,15 @@ export function pctWords(v: number): string {
 }
 
 /**
+ * A 24-hour price change as the token picker shows it, to one decimal and without its sign: 0.08 -> "0.1%",
+ * 15.06 -> "15.1%", 1234.5 -> "1,234.5%". Null when it rounds to 0.0%, which reads as no change.
+ */
+export function changeWords(v: number): string | null {
+  const s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return s === "0.0" ? null : `${s}%`;
+}
+
+/**
  * % real in words: always a whole number rounded DOWN, like every % real on screen (91.6 -> "91%"), so a sentence
  * and its pill never disagree. Capped at 100.
  */
