@@ -4,7 +4,15 @@
  * noRoute and routed. On screen is always the CoinGecko price x the amount; the cross-check only flags (rules.ts).
  * The "What we see" lines are worded in holding-reasons.ts.
  */
-import { pctRealOf, type CrossCheck, type ExitDoor, type Holding, type Unknown, type UnknownReason } from "@/contracts";
+import {
+  pctRealOf,
+  type CrossCheck,
+  type ExitDoor,
+  type Holding,
+  type SourceId,
+  type Unknown,
+  type UnknownReason,
+} from "@/contracts";
 import { poolMoneyForSale } from "@/contracts/rules";
 import { usdOf } from "./amounts";
 import { bestPool, exitDoorOf, idlePool, liquidityOf, noRouteStatus, pctOfBag, routedStatus } from "./classify";
@@ -47,6 +55,13 @@ type Sold = { crossCheck: CrossCheck; exitDoor: ExitDoor };
 
 /** One row of the report, as the contract wants it, from the snapshot's current state. */
 export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
+  return withLoss(saleOf(snap, r));
+}
+
+/** A row before its loss is added: what each state of its sale builds. */
+type Sale = Omit<Holding, "lostUsd">;
+
+function saleOf(snap: WalletSnapshot, r: Row): Sale {
   const base = baseOf(snap, r);
   if (!isQuoted(r)) return notQuoted(r, base);
   const sold: Sold = {
@@ -60,6 +75,32 @@ export function holdingOf(snap: WalletSnapshot, r: Row): Holding {
   if (!currency) return failed(r, full, base, sold);
   return routed(r, full, currency, base, sold);
 }
+
+/**
+ * What selling the whole amount loses against the screen: on screen minus sell now, with both of their sources and
+ * the later time. Unknown (with sell now's reason, else on screen's) when either is.
+ */
+export function withLoss<H extends Pick<Holding, "onScreenUsd" | "sellNowUsd">>(h: H): H & Pick<Holding, "lostUsd"> {
+  const on = h.onScreenUsd;
+  const sell = h.sellNowUsd;
+  if (on.value === null || sell.value === null) {
+    const unknown = sell.value === null ? sell : on;
+    return { ...h, lostUsd: { value: null, reason: unknown.value === null ? unknown.reason : "not_applicable" } };
+  }
+  return {
+    ...h,
+    lostUsd: {
+      value: on.value - sell.value,
+      source: "lowtide",
+      from: [...new Set([...sourcesOf(on), ...sourcesOf(sell)])],
+      at: on.at > sell.at ? on.at : sell.at,
+    },
+  };
+}
+
+type Input = Exclude<SourceId, "lowtide">;
+const sourcesOf = (m: { source: SourceId; from?: Input[] }): Input[] =>
+  m.source === "lowtide" ? (m.from ?? []) : [m.source];
 
 function isQuoted(r: Row): r is QuotedRow {
   return r.plan === "quote" && r.done && r.full !== null && r.price.usd !== null && r.onScreenCg !== null;
@@ -119,7 +160,7 @@ function poolFieldsOf(
 }
 
 /** Rows without a quote: not quoted on purpose (frozen, dust, no price), or still on their way. */
-function notQuoted(r: Row, base: Base): Holding {
+function notQuoted(r: Row, base: Base): Sale {
   const pending = r.plan === "quote";
   const reason: UnknownReason = pending ? "pending" : "not_requested";
   return {
@@ -143,7 +184,7 @@ function notQuoted(r: Row, base: Base): Holding {
 }
 
 /** The sell quote failed, or its sale currency has no price: Not available, out of the totals. */
-function failed(r: QuotedRow, full: QuoteFailed | RouteQuote, base: Base, sold: Sold): Holding {
+function failed(r: QuotedRow, full: QuoteFailed | RouteQuote, base: Base, sold: Sold): Sale {
   const reason: UnknownReason = full.kind === "error" ? errorReason(full.error) : "no_price";
   const at = iso(full.at);
   return {
@@ -173,7 +214,7 @@ function failed(r: QuotedRow, full: QuoteFailed | RouteQuote, base: Base, sold: 
 }
 
 /** No route for the whole bag: a measured 0, No buyers or Dead by the token's pools (every pool CoinGecko named). */
-function noRoute(snap: WalletSnapshot, r: QuotedRow, full: NoRouteQuote, base: Base, sold: Sold): Holding {
+function noRoute(snap: WalletSnapshot, r: QuotedRow, full: NoRouteQuote, base: Base, sold: Sold): Sale {
   const best = bestPool([...r.topPools, ...(r.poolList ?? [])]);
   // What the biggest pool holds for a sale: never more than the token's liquidity, so the wallet and Check agree.
   const poolMoney = best ? poolMoneyForSale(best.reserveUsd, liquidityOf(r)?.usd ?? null) : null;
@@ -222,7 +263,7 @@ function routed(
   currency: { usd: number; decimals: number },
   base: Base,
   sold: Sold,
-): Holding {
+): Sale {
   const sell = usdOf(full.outAmount, currency.decimals, currency.usd);
   const at = iso(full.at);
   const pctReal = pctRealOf(sell, r.onScreenCg, at, [r.amountSource, "coingecko", "jupiter"]);

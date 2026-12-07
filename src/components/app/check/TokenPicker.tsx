@@ -2,10 +2,11 @@
  * Check before you buy: the token card, the address field with Check, and the picker sheet.
  */
 import { useState } from "react";
-import { NOT_AVAILABLE, isSolanaAddress } from "@/contracts/client";
+import { NOT_AVAILABLE } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatPctChange, formatPrice, shortAddress } from "@/lib/format";
 import { Sheet } from "../ui/Sheet";
+import { ADDRESS_INVALID, addressFrom } from "../ui/address-field";
 import { TokenLogo } from "../ui/primitives";
 import type { TokenChoice } from "./token-choice";
 
@@ -49,8 +50,6 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
 
 /** The words under the address field when what is there is not an address (shown after Check or Enter only). */
 export const NOT_AN_ADDRESS = "That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.";
-/** The same place, for a link whose token address is not one (/check?mint=…). */
-export const LINK_NOT_AN_ADDRESS = "That is not a Solana address. Check it and paste again.";
 const MINT_HINT = "The token’s address on Solana, also called its mint. Press Enter or Check.";
 /** While the token is looked up (its token info: name, CoinGecko price and pools; no quotes yet). */
 export const CHECKING_WORDS = "Getting the token’s name, price and pools…";
@@ -67,7 +66,7 @@ const CHECK_BTN_BUSY = "w-[124px] cursor-default bg-pressed text-on-light";
 const short6 = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-6)}` : a);
 
 /**
- * The address field and Check. Check or Enter always submits: a valid address is checked, anything
+ * The address field and Check. Check or Enter always submits: a valid address (or an explorer link to one) is checked, anything
  * else gets the error, which goes once the field is edited. While a pasted address is checked it says so. A token whose
  * name and price are already here (one the wallet in view holds, or one checked before in this tab) shows them in a row
  * before and during the check; for any other the page shows them once the check returns.
@@ -97,8 +96,10 @@ export function MintForm({
   const [value, setValue] = useState(invalid ?? "");
   const [touched, setTouched] = useState(Boolean(invalid));
   const [fromLink, setFromLink] = useState(Boolean(invalid));
-  const mint = value.trim();
-  const ok = isSolanaAddress(mint);
+  const text = value.trim();
+  const picked = addressFrom(value, "token");
+  const ok = picked !== null;
+  const mint = picked ?? text;
   const busy = checking !== null && checking === mint;
   const error = touched && !ok;
   const found = ok ? known(mint) : null;
@@ -173,7 +174,7 @@ export function MintForm({
         className={`text-footnote leading-[18px] ${error ? "text-down" : "text-fg-2"} ${busy || found || (compact && !error) ? "sr-only" : ""}`}
         data-testid="mint-help"
       >
-        {error ? (fromLink ? LINK_NOT_AN_ADDRESS : NOT_AN_ADDRESS) : MINT_HINT}
+        {error ? (fromLink ? ADDRESS_INVALID : NOT_AN_ADDRESS) : MINT_HINT}
       </p>
     </form>
   );

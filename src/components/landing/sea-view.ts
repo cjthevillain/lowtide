@@ -5,6 +5,7 @@
 import {
   EXIT_DOOR_LABEL,
   STATUS_LABEL,
+  pctRealRaw,
   type Holding,
   type StatusPill,
   type TokenRef,
@@ -99,7 +100,7 @@ function group(status: StatusPill, rows: Holding[]): PeekRow {
   const sorted = [...rows].sort(bySymbol);
   const screen = sumKnown(sorted.map((h) => h.onScreenUsd.value));
   const sold = sumKnown(sorted.map((h) => h.sellNowUsd.value));
-  const raw = screen !== null && sold !== null && screen > 0 ? (sold / screen) * 100 : null;
+  const raw = screen !== null && sold !== null ? pctRealRaw(sold, screen) : null;
   return {
     key: sorted.map((h) => h.token.mint).join("+"),
     tokens: sorted.map((h) => h.token),

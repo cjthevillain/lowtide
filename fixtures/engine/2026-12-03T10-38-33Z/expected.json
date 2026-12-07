@@ -35,9 +35,24 @@
     "poolFeeLegs": {
      "withFee": 0,
      "total": 10
-    }
+    },
+    "networkFeePerSaleLamports": 5000
    }
   },
+  "partialTotals": null,
+  "insights": [
+   {
+    "kind": "change_24h",
+    "pct": -35.839145645079725,
+    "movers": {
+     "mints": [
+      "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+      "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or"
+     ],
+     "sharePct": 95
+    }
+   }
+  ],
   "rows": [
    {
     "symbol": "TED",
@@ -61,7 +76,8 @@
      "Your screen value is bigger than all the money in this token's pools ($0.0000008).",
      "No route came back for a sale of this size right now.",
      "The biggest pool still holds $0.00000037."
-    ]
+    ],
+    "lostUsd": 401.7428116358519
    },
    {
     "symbol": "DELIA",
@@ -82,7 +98,8 @@
     },
     "transferFeeBps": 0,
     "inTotals": true,
-    "reasons": []
+    "reasons": [],
+    "lostUsd": 65.75506913145989
    },
    {
     "symbol": "INFINITE",
@@ -103,7 +120,8 @@
     },
     "transferFeeBps": 0,
     "inTotals": true,
-    "reasons": []
+    "reasons": [],
+    "lostUsd": 45.34462256818756
    },
    {
     "symbol": "JUP",
@@ -123,7 +141,8 @@
     },
     "transferFeeBps": 0,
     "inTotals": true,
-    "reasons": []
+    "reasons": [],
+    "lostUsd": 0.8243672512761577
    },
    {
     "symbol": "SOL",
@@ -145,7 +164,8 @@
     "inTotals": true,
     "reasons": [
      "The quote beat the screen price, so the price on screen is behind. Shown as about 100%."
-    ]
+    ],
+    "lostUsd": -0.12229698371172049
    },
    {
     "symbol": "Bonk",
@@ -167,7 +187,8 @@
     "inTotals": true,
     "reasons": [
      "The quote beat the screen price, so the price on screen is behind. Shown as about 100%."
-    ]
+    ],
+    "lostUsd": -0.36661199938109235
    }
   ]
  },
@@ -314,7 +335,8 @@
     "exit_door",
     "pool_age",
     "top10"
-   ]
+   ],
+   "lostUsd": 65.75506913145989
   },
   {
    "symbol": "TED",
@@ -455,7 +477,8 @@
     "pool_age",
     "top10",
     "creator_share"
-   ]
+   ],
+   "lostUsd": 401.7428116358519
   }
  ],
  "checks": [
@@ -499,6 +522,13 @@
      80.86061059999999
     ]
    ],
+   "lossUsd": [
+    1.6893249999999966,
+    4.3593759999999975,
+    17.97219799999999,
+    57.73253999999997,
+    191.39389400000005
+   ],
    "reasons": [
     "$250.00 in comes back as $232.03 (92.8%), if the price stays the same."
    ]
@@ -535,6 +565,12 @@
      0,
      0
     ]
+   ],
+   "lossUsd": [
+    50,
+    100,
+    500,
+    1000
    ],
    "reasons": [
     "$100.00 in comes back as $0 (0.0%), if the price stays the same.",
@@ -573,6 +609,12 @@
      997.943076,
      99.7943076
     ]
+   ],
+   "lossUsd": [
+    0.041200000000003456,
+    0.09919999999999618,
+    0.8101530000000139,
+    2.056923999999981
    ],
    "reasons": [
     "$1,000 in comes back as $997.94 (99.7%), if the price stays the same."

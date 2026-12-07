@@ -3,7 +3,7 @@
  * breaks a rule is shown as Not available instead of taking the whole wallet down.
  */
 import { Holding, type Unknown } from "@/contracts";
-import { holdingOf } from "./holding";
+import { holdingOf, withLoss } from "./holding";
 import type { Row } from "./rows";
 import type { WalletSnapshot } from "./snapshot";
 import { iso } from "./sourced";
@@ -27,7 +27,7 @@ export function checkedHoldingOf(snap: WalletSnapshot, r: Row, onInvalid: (issue
 function unavailableHoldingOf(snap: WalletSnapshot, r: Row): Holding {
   const at = iso(r.amountAt);
   const unknown: Unknown = { value: null, reason: "not_applicable", note: "This row did not pass our checks." };
-  return {
+  return withLoss({
     snapshotId: snap.id,
     token: r.token,
     amount: { raw: r.amountRaw.toString(), decimals: r.facts.decimals, source: r.amountSource, at },
@@ -62,5 +62,5 @@ function unavailableHoldingOf(snap: WalletSnapshot, r: Row): Holding {
         at,
       },
     ],
-  };
+  });
 }

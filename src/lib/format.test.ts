@@ -8,6 +8,7 @@ import {
   formatHours,
   formatLoss,
   formatMeasured,
+  formatNumber,
   formatPct,
   formatPctChange,
   formatPrice,
@@ -165,5 +166,16 @@ describe("small sums in dollars (the network fee and rent back)", () => {
   it("starts a table cell with a capital", () => {
     expect(capitalise(aboutUsd(0.001)!)).toBe("Under $0.01");
     expect(capitalise(aboutUsd(0.034)!)).toBe("About $0.03");
+  });
+});
+
+describe("plain numbers", () => {
+  it("groups, keeps the decimals asked for and prints a real minus", () => {
+    expect(formatNumber(300_000)).toBe("300,000");
+    expect(formatNumber(0.5, 2)).toBe("0.5");
+    expect(formatNumber(12.345, 1, 1)).toBe("12.3");
+    expect(formatNumber(-1.25, 2)).toBe(`${MINUS}1.25`);
+    expect(formatNumber(-3, 1, 1)).not.toContain("-");
+    expect(formatNumber(-0.0001)).toBe("0");
   });
 });

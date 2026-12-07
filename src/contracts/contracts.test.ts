@@ -37,8 +37,11 @@ import {
   Holding,
   type RoundTripCheck as RoundTripCheckT,
   type TokenDetail as TokenDetailT,
+  type WalletReport as WalletReportT,
 } from "./index";
 import { SNAP, T0, T1, TEST_WALLET, testHolding, testReport, testToken } from "./test-factory";
+
+type CleanupKnown = Extract<WalletReportT["cleanup"], { emptyAccounts: number }>;
 
 const clone = <T>(x: T): T => structuredClone(x);
 const issues = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -159,6 +162,7 @@ describe("WalletReport", () => {
       ...h,
       status: "unavailable",
       sellNowUsd: { value: null, reason: "rate_limited", source: "jupiter", at: T1 },
+      lostUsd: { value: null, reason: "rate_limited" },
       pctReal: { value: null, reason: "rate_limited" },
       exitDoor: { kind: "unknown", reason: "rate_limited" },
       inTotals: false,
@@ -217,26 +221,81 @@ describe("WalletReport", () => {
       tokenProgram: "spl_token" as const,
       lamports,
     });
-    r.cleanup = {
+    const cleanup: CleanupKnown = {
       emptyAccounts: 2,
       frozenSkipped: 0,
       reclaimableLamports: "4078560",
-      source: "solana_rpc",
+      source: "solana_rpc" as const,
       at: T0,
       accounts: [acct(20, "2039280"), acct(22, "2039280")],
+      closableAccounts: 2,
+      closableLamports: "4078560",
+      closableUsd: { value: null, reason: "no_price" as const },
     };
+    r.cleanup = cleanup;
     expect(issues(WalletReport.safeParse(r))).toEqual([]);
-    r.cleanup.accounts![1]!.lamports = "1";
+    cleanup.accounts![1]!.lamports = "1";
     expect(issues(WalletReport.safeParse(r)).join("\n")).toMatch(/add up to the reclaimable rent/);
-    r.cleanup.accounts = [acct(20, "2039280"), acct(20, "2039280")];
+    cleanup.accounts = [acct(20, "2039280"), acct(20, "2039280")];
     expect(issues(WalletReport.safeParse(r)).join("\n")).toMatch(/listed once/);
-    r.cleanup.accounts = [acct(20, "2039280")]; // fewer listed than there are: no sum to check
+    cleanup.accounts = [acct(20, "2039280")]; // fewer listed than there are: no sum to check
     expect(issues(WalletReport.safeParse(r))).toEqual([]);
     // Withheld transfer fees are a Token-2022 thing only.
-    r.cleanup.accounts = [{ ...acct(20, "2039280"), tokenProgram: "token_2022", hasWithheldFees: true }];
+    cleanup.accounts = [{ ...acct(20, "2039280"), tokenProgram: "token_2022", hasWithheldFees: true }];
     expect(issues(WalletReport.safeParse(r))).toEqual([]);
-    r.cleanup.accounts = [{ ...acct(20, "2039280"), hasWithheldFees: true }];
+    cleanup.accounts = [{ ...acct(20, "2039280"), hasWithheldFees: true }];
     expect(issues(WalletReport.safeParse(r)).join("\n")).toMatch(/only Token-2022 accounts withhold/);
+  });
+
+  it("closable accounts are the ones a plain close can close: every listed account without withheld fees", () => {
+    const r = testReport();
+    const acct = (n: number, lamports: string, held: boolean) => ({
+      account: testToken(n).mint,
+      mint: testToken(n + 1).mint,
+      symbol: null,
+      tokenProgram: "token_2022" as const,
+      lamports,
+      hasWithheldFees: held,
+    });
+    const cleanup = {
+      emptyAccounts: 2,
+      frozenSkipped: 0,
+      reclaimableLamports: "4113520",
+      source: "solana_rpc" as const,
+      at: T0,
+      accounts: [acct(20, "2074240", true), acct(22, "2039280", false)],
+      closableAccounts: 1,
+      closableLamports: "2039280",
+      closableUsd: {
+        value: 0.47,
+        source: "lowtide" as const,
+        from: ["solana_rpc" as const, "coingecko" as const],
+        at: T0,
+      },
+    };
+    r.cleanup = cleanup;
+    expect(issues(WalletReport.safeParse(r))).toEqual([]);
+    cleanup.closableLamports = "4113520";
+    expect(issues(WalletReport.safeParse(r)).join("\n")).toMatch(/listed ones without withheld fees/);
+    cleanup.closableAccounts = 3;
+    expect(issues(WalletReport.safeParse(r)).join("\n")).toMatch(/some of the empty accounts/);
+  });
+
+  it("a row's loss is on screen minus sell now, unknown when either is", () => {
+    const r = testReport([testHolding(1, 10, 9)]);
+    expect(issues(WalletReport.safeParse(r))).toEqual([]);
+    r.holdings[0]!.lostUsd = { value: 0.5, source: "lowtide", from: ["jupiter"], at: T1 };
+    expect(issues(WalletReport.safeParse(r)).join("\n")).toMatch(/lostUsd is onScreenUsd minus sellNowUsd/);
+  });
+
+  it("the running figures come exactly with a partial report", () => {
+    const r = testReport();
+    r.partialTotals = {
+      onScreenUsd: { value: null, reason: "pending" },
+      ifSoldNowUsd: { value: null, reason: "pending" },
+      pctReal: { value: null, reason: "pending" },
+    };
+    expect(issues(WalletReport.safeParse(r)).join("\n")).toMatch(/exactly while the report is partial/);
   });
 
   it("every quote falls inside the quote window", () => {
@@ -540,6 +599,10 @@ function testRoundTrip(): RoundTripCheckT {
       back === null
         ? { value: null, reason: "not_implemented" as const }
         : { value: (back / put) * 100, source: "lowtide" as const, from: ["jupiter" as const], at: T1 },
+    lossUsd:
+      back === null
+        ? { value: null, reason: "not_implemented" as const }
+        : { value: put - back, source: "lowtide" as const, from: ["jupiter" as const], at: T1 },
   });
   return {
     kind: "round_trip_check",
@@ -584,6 +647,7 @@ describe("RoundTripCheck", () => {
     };
     row.backOutUsd = { value: null, reason: "not_applicable" };
     row.comesBackPct = { value: null, reason: "not_applicable" };
+    row.lossUsd = { value: null, reason: "not_applicable" };
     expect(issues(RoundTripCheck.safeParse({ ...c, noRouteStatus: "no_buyers" }))).toEqual([]);
     expect(RoundTripCheck.safeParse({ ...c, noRouteStatus: "gone" }).success).toBe(false);
   });

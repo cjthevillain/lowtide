@@ -47,7 +47,9 @@ export async function roundTripOf(
 ): Promise<RoundTripCheck> {
   const start = deps.now();
   const opts = { priority: CHECK_PRIORITY, deadline: start + 20_000, tag: `check:${mint}` };
-  const rows = await Promise.all(checkSizes(selectedUsd).map((usd) => roundTripRowOf(jup, mint, usd, inp, opts)));
+  const rows = await Promise.all(
+    checkSizes(selectedUsd).map(async (usd) => withLoss(await roundTripRowOf(jup, mint, usd, inp, opts))),
+  );
   const sel = rows.find((r) => r.putInUsd === selectedUsd)!;
   return {
     kind: "round_trip_check",
@@ -64,6 +66,18 @@ export async function roundTripOf(
   };
 }
 
+/** What a size loses: put in minus back out, both in USDC at $1 (below 0 when more comes back); unknown with back out. */
+function withLoss(row: Omit<RoundTripRow, "lossUsd">): RoundTripRow {
+  const back = row.backOutUsd;
+  return {
+    ...row,
+    lossUsd:
+      back.value === null
+        ? { value: null, reason: back.reason, note: "What comes back is not known." }
+        : { value: row.putInUsd - back.value, source: "lowtide", from: ["jupiter"], at: back.at },
+  };
+}
+
 /** One size: buy the token with `putInUsd` USDC, then sell exactly what came out straight back. */
 async function roundTripRowOf(
   jup: Jupiter,
@@ -71,7 +85,7 @@ async function roundTripRowOf(
   putInUsd: number,
   inp: CheckInputs,
   opts: QuoteOptions,
-): Promise<RoundTripRow> {
+): Promise<Omit<RoundTripRow, "lossUsd">> {
   const inRaw = BigInt(Math.round(putInUsd * 10 ** USDC_DECIMALS));
   const buyQ = await jup.quote(USDC_MINT, mint, inRaw, opts);
   const buy = outcomeOf(buyQ, inp.decimals, (q) => usdOf(q.outAmount, inp.decimals, inp.tokenPriceUsd));

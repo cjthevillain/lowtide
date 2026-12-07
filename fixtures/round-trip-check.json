@@ -55,6 +55,14 @@
     "from": [
      "jupiter"
     ]
+   },
+   "lossUsd": {
+    "value": 1.6990589999999983,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
    }
   },
   {
@@ -94,6 +102,14 @@
    },
    "comesBackPct": {
     "value": 95.597254,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
+   },
+   "lossUsd": {
+    "value": 4.402745999999993,
     "source": "lowtide",
     "at": "2026-12-03T11:32:14.552Z",
     "from": [
@@ -143,6 +159,14 @@
     "from": [
      "jupiter"
     ]
+   },
+   "lossUsd": {
+    "value": 58.730368,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
    }
   },
   {
@@ -182,6 +206,14 @@
    },
    "comesBackPct": {
     "value": 80.52404279999999,
+    "source": "lowtide",
+    "at": "2026-12-03T11:32:14.552Z",
+    "from": [
+     "jupiter"
+    ]
+   },
+   "lossUsd": {
+    "value": 194.75957200000005,
     "source": "lowtide",
     "at": "2026-12-03T11:32:14.552Z",
     "from": [

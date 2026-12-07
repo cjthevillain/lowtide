@@ -8,7 +8,7 @@
  */
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import type { CurvePoint, ExitDoor } from "@/contracts/client";
-import { formatUsdWhole } from "@/lib/format";
+import { formatComesBackPct, formatUsdWhole } from "@/lib/format";
 import { chartSvgBox, useMeasure } from "../ui/useMeasure";
 
 const H = 196;
@@ -73,16 +73,12 @@ export function xAxisLabels(
   return { ticks: kept, endAt };
 }
 
-/** One decimal, rounded down, so a share is never overstated ("keep 96.1%"). */
-export const keepPct = (p: number) =>
-  `${(Math.floor(p * 10) / 10).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
-
 /** What one point says in words: "Sell $725, keep 96.1%". */
 export function pointWords(p: CurvePoint): { size: string; result: string } {
   const size = formatUsdWhole(p.sizeUsd);
   if (p.outcome === "no_route") return { size, result: "no buyers" };
   if (p.outcome === "error" || p.pctReceived === null) return { size, result: "not available" };
-  return { size, result: `keep ${keepPct(p.pctReceived)}` };
+  return { size, result: `keep ${formatComesBackPct(p.pctReceived)}` };
 }
 
 /** Five grid lines with a round step. The top is 100% unless a quote beat the screen price (then above). */

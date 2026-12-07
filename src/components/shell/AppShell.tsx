@@ -6,20 +6,16 @@
  * styles.css).
  */
 import type { ReactNode } from "react";
-import { Link, useParams } from "@tanstack/react-router";
-import { isWalletAddress } from "@/contracts/client";
+import { Link } from "@tanstack/react-router";
 import { SourceHealthProvider } from "../SourceHealthBanner";
 import { SidebarWallet } from "../app/WalletMenu";
-import { useSession } from "../app/data/session";
+import { useAddressInView } from "../app/data/session";
 import { AppearanceControl, AppearanceRow } from "./Appearance";
 import { Logo } from "./Logo";
 import { SidebarLinks, TabLinks } from "./NavLinks";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const params = useParams({ strict: false }) as { address?: string };
-  const inView = useSession((s) => s.walletInView);
-  // A wallet link with a bad address shows its error page; the sidebar keeps the last wallet opened (or none).
-  const address = params.address && isWalletAddress(params.address) ? params.address : inView;
+  const address = useAddressInView();
   return (
     <SourceHealthProvider>
       <a

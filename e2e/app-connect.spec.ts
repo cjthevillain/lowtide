@@ -4,8 +4,11 @@
  * without a wallet extension they link to the wallet's site. Nothing is signed.
  */
 import type { Locator, Page } from "@playwright/test";
-import { expect, expectNoSeriousA11y, test } from "./fixtures";
+import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
 import { mockLanding } from "./landing-mock";
+import { exampleReport, walletReport } from "./app-data";
+import { mockWallet } from "./app-mock";
+import { EXAMPLE_ADDRESS } from "../src/contracts/constants";
 
 /** Same-origin scripts the page has loaded so far, with whether their code carries the wallet host. */
 function trackScripts(page: Page) {
@@ -54,19 +57,38 @@ async function watchCsp(page: Page) {
 
 /**
  * Wallet Standard wallets announced before the page's own code runs, as a browser extension does. TEST DATA: they
- * have no accounts and never sign.
+ * never sign; one with `connectsAs` hands over that address (a generated key whose 32 bytes are all `byte`) when asked
+ * to connect, the others have no accounts.
  */
-async function stubWallets(page: Page, wallets: { name: string; icon: string }[]) {
+async function stubWallets(
+  page: Page,
+  wallets: { name: string; icon: string; connectsAs?: { address: string; byte: number } }[],
+) {
   await page.addInitScript((list) => {
-    for (const { name, icon } of list) {
+    for (const { name, icon, connectsAs } of list) {
+      const accounts: unknown[] = [];
       const wallet = {
         version: "1.0.0",
         name,
         icon,
         chains: ["solana:mainnet"],
-        accounts: [],
+        get accounts() {
+          return accounts;
+        },
         features: {
-          "standard:connect": { version: "1.0.0", connect: async () => ({ accounts: [] }) },
+          "standard:connect": {
+            version: "1.0.0",
+            connect: async () => {
+              if (connectsAs && !accounts.length)
+                accounts.push({
+                  address: connectsAs.address,
+                  publicKey: new Uint8Array(32).fill(connectsAs.byte),
+                  chains: ["solana:mainnet"],
+                  features: [],
+                });
+              return { accounts };
+            },
+          },
           "standard:events": { version: "1.0.0", on: () => () => {} },
           "solana:signTransaction": {
             version: "1.0.0",
@@ -213,5 +235,31 @@ test("a detected wallet keeps its own icon; one without an icon gets our logo, o
   expect(await sideways(page, sheet)).toEqual([0, 0]);
   await expectNoSeriousA11y(page);
   expect(await csp.violations()).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("connecting again with the wallet that is already connected resolves at once (test data)", async ({
+  page,
+  errors,
+}, info) => {
+  await stubWallets(page, [{ name: "Test Wallet", icon: OWN_ICON, connectsAs: { address: TEST_WALLET, byte: 7 } }]);
+  await mockWallet(page, TEST_WALLET, walletReport());
+  await mockWallet(page, EXAMPLE_ADDRESS, exampleReport());
+  await page.goto("/w");
+  await page.getByRole("button", { name: "Connect wallet" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Connect wallet" });
+  await sheet.getByRole("button", { name: /Test Wallet/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
+  await expect(sheet).toBeHidden();
+
+  // Another wallet in view; Connect again from its menu, and the same wallet: the sheet hands back the address.
+  await page.goto(`/w/${EXAMPLE_ADDRESS}`);
+  const opener = page.getByTestId(info.project.name === "mobile" ? "wallet-chip" : "sidebar-wallet");
+  await opener.locator("visible=true").first().click();
+  await page.getByTestId("wallet-menu").getByRole("button", { name: "Connect wallet" }).click();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: /Test Wallet/ }).click();
+  await expect(sheet).toBeHidden({ timeout: 5000 });
+  await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
   expect(errors).toEqual([]);
 });

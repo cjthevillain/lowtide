@@ -22,10 +22,9 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useCountUp } from "@/components/app/ui/motion";
 import { EXAMPLE_ADDRESS, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatLoss, moneyShown } from "@/lib/format";
+import { formatClockUtc, formatLoss, moneyShown } from "@/lib/format";
 import { AskBox } from "./AskBox";
 import { Credit } from "./CreditLine";
-import { utcTime } from "./format-time";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NavConnect } from "./NavConnect";
 import { NoScriptLine } from "./NoScript";
@@ -137,7 +136,7 @@ export function quoteMeta(report: Live<WalletReport>): string {
   if (report.state === "unavailable") return `Example · ${NOT_AVAILABLE}`;
   const r = report.data;
   if (!r.progress.complete) return `Example · ${quotesIn(r)}`;
-  return `Example · quoted ${utcTime(quotedAt(r))} UTC`;
+  return `Example · quoted ${formatClockUtc(quotedAt(r))} UTC`;
 }
 
 /**

@@ -3,7 +3,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import { Credit } from "../CreditLine";
-import { utcTime } from "../format-time";
+import { formatClockUtc } from "@/lib/format";
 import { useLive } from "../live";
 import { wholePct } from "../pct";
 import { quotedAt } from "../sea-view";
@@ -25,7 +25,7 @@ function TideNow() {
       <i className="sg-wl-dot" aria-hidden="true" />
       <span>
         Low tide now: the example basket is {about ? "≈" : ""}
-        {wholePct(p.value)}% real · {utcTime(quotedAt(r))} UTC
+        {wholePct(p.value)}% real · {formatClockUtc(quotedAt(r))} UTC
       </span>
     </p>
   );

@@ -29,7 +29,10 @@ test.describe("check before you buy", () => {
     await page.goto("/check");
     const ask = page.getByTestId("ask-card");
     await expect(ask.getByRole("heading", { name: "Pick a token to check" })).toBeVisible();
-    await expect(page.getByText("Quotes only. Nothing is bought or signed here.")).toBeVisible();
+    // In the card's head from 1024 px, under the field below that; CSS shows one.
+    await expect(
+      page.getByText("Quotes only. Nothing is bought or signed here.").locator("visible=true"),
+    ).toBeVisible();
     const field = ask.getByRole("textbox", { name: "Token address" });
     const check = ask.getByRole("button", { name: "Check", exact: true });
     const help = ask.getByTestId("mint-help");
@@ -273,6 +276,7 @@ test.describe("check before you buy", () => {
         note: "No route to buy this token right now.",
       },
       comesBackPct: { value: null, reason: "not_applicable", note: "No route to buy this token right now." },
+      lossUsd: { value: null, reason: "not_applicable", note: "What comes back is not known." },
     }));
     rt.reasons = [
       {

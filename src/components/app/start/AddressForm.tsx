@@ -1,37 +1,32 @@
 /**
- * Paste an address, check it, open the report. A bad address turns the field red with one plain line and keeps the
- * button off. The example basket placeholder is accepted too.
+ * Paste an address, check it, open the report. A bad address turns the field red with one plain line; the button
+ * looks off until the field holds an address, and a submit (the button or Enter) says what is missing instead of doing
+ * nothing. The example basket placeholder is accepted too, and so is an explorer link (ui/address-field.ts).
  */
-import { useId, useState, type FormEvent } from "react";
+import { useId, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { isWalletAddress } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
+import { useAddressField } from "../ui/address-field";
 import { buttonClass } from "../ui/primitives";
-
-export const BAD_ADDRESS = "That is not a Solana address. Check it and paste again.";
 
 export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
   const navigate = useNavigate();
-  const [value, setValue] = useState("");
-  const [touched, setTouched] = useState(false);
+  const field = useAddressField();
   const errorId = useId();
-  const trimmed = value.trim();
-  const valid = isWalletAddress(trimmed);
-  const showError = touched && trimmed.length > 0 && !valid;
+  const inputId = `${errorId}-input`;
+  const showError = field.error !== null;
 
-  const go = (address: string) => void navigate({ to: "/w/$address", params: { address } });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    setTouched(true);
-    if (valid) go(trimmed);
+    const address = field.submit();
+    if (address) void navigate({ to: "/w/$address", params: { address } });
+    else document.getElementById(inputId)?.focus();
   };
   const paste = async () => {
     try {
-      const text = (await navigator.clipboard.readText()).trim();
-      setValue(text);
-      setTouched(true);
+      field.fill((await navigator.clipboard.readText()).trim());
     } catch {
-      document.getElementById(`${errorId}-input`)?.focus();
+      document.getElementById(inputId)?.focus();
     }
   };
 
@@ -41,13 +36,10 @@ export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
         className={`flex h-control items-center rounded-pill border bg-surface-1 pl-5 pr-1.5 transition-colors focus-within:border-fg-2 ${showError ? "border-down" : "border-control"}`}
       >
         <input
-          id={`${errorId}-input`}
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            if (e.target.value.trim().length >= 32) setTouched(true);
-          }}
-          onBlur={() => setTouched(true)}
+          id={inputId}
+          value={field.value}
+          onChange={(e) => field.change(e.target.value)}
+          onBlur={field.blur}
           placeholder="Solana address"
           aria-label="Solana address"
           aria-invalid={showError || undefined}
@@ -67,10 +59,19 @@ export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
       {showError ? (
         <p id={errorId} role="alert" className="flex items-start gap-2 px-3 text-footnote text-down">
           <Icon name="warning" size={16} className="mt-px shrink-0" />
-          {BAD_ADDRESS}
+          {field.error}
         </p>
       ) : null}
-      <button type="submit" disabled={!valid} className={buttonClass("primary", "control", "w-full")}>
+      {/* Looks off until there is an address, but stays a real submit (aria-disabled), so Enter says what is missing. */}
+      <button
+        type="submit"
+        aria-disabled={field.address === null || undefined}
+        className={buttonClass(
+          "primary",
+          "control",
+          "w-full aria-disabled:bg-surface-2 aria-disabled:text-fg-3 aria-disabled:hover:brightness-100",
+        )}
+      >
         Check wallet
       </button>
     </form>

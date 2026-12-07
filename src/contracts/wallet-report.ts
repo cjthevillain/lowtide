@@ -19,6 +19,7 @@ import {
   SignedUsd,
   SnapshotId,
   SolanaAddress,
+  SourceId,
   TokenRef,
   Unknown,
   UnknownReason,
@@ -27,6 +28,7 @@ import {
   measured,
 } from "./primitives";
 import { WALLET_HOLDINGS_MAX } from "./constants";
+import { CHANGE_24H_MOVERS_MIN_PCT } from "./rules";
 import { QuoteOutcome } from "./quote";
 import { SharePayload } from "./share";
 import { SourceHealthList } from "./source-health";
@@ -170,6 +172,11 @@ export const HoldingShape = z.object({
   onScreenUsd: Usd,
   /** What a Jupiter quote for the whole amount pays now. Known 0 for no route; unknown when the quote failed. */
   sellNowUsd: Usd,
+  /**
+   * What selling the whole amount loses against the screen: onScreenUsd - sellNowUsd. Below 0 when the sale beats the
+   * screen price. Unknown when either of them is.
+   */
+  lostUsd: SignedUsd,
   pctReal: PctRealOrUnknown,
   quote: QuoteOutcome,
   crossCheck: CrossCheck,
@@ -238,9 +245,9 @@ export const FeeEstimates = z.object({
   /** All sales together: (base fee + priority fee estimate) x the number of rows with a route. */
   networkFeeLamports: measured(z.number().int().nonnegative()),
   networkFeeUsd: Usd,
-  /** The network fee for ONE sale (base fee + priority fee estimate), paid in SOL. Sent by the engine since v2. */
-  networkFeePerSaleLamports: measured(z.number().int().nonnegative()).optional(),
-  networkFeePerSaleUsd: Usd.optional(),
+  /** The network fee for ONE sale (base fee + priority fee estimate), paid in SOL. */
+  networkFeePerSaleLamports: measured(z.number().int().nonnegative()),
+  networkFeePerSaleUsd: Usd,
   /** Sum of feesInQuote.transferUsd over the rows in the totals (already inside the quotes). */
   transferFeesUsd: Usd,
   /** Sum of the known feesInQuote.poolUsd over the rows in the totals (already inside the quotes). */
@@ -330,8 +337,28 @@ export const Cleanup = z.union([
        * known (the screen keeps the SOL amount).
        */
       reclaimableUsd: Usd.optional(),
+      /**
+       * What a plain close can close now: the empty accounts without withheld transfer fees, and their rent (measured,
+       * every account counted, listed or not). The card and the sheet both print these.
+       */
+      closableAccounts: z.number().int().nonnegative(),
+      closableLamports: RawAmount,
+      /** closableLamports in USD at SOL's CoinGecko price; unknown when that price is not known. */
+      closableUsd: Usd,
     })
     .superRefine((c, ctx) => {
+      if (c.closableAccounts > c.emptyAccounts)
+        ctx.addIssue({
+          code: "custom",
+          message: "the closable accounts are some of the empty accounts",
+          path: ["closableAccounts"],
+        });
+      if (BigInt(c.closableLamports) > BigInt(c.reclaimableLamports))
+        ctx.addIssue({
+          code: "custom",
+          message: "the closable rent is part of the reclaimable rent",
+          path: ["closableLamports"],
+        });
       if (!c.accounts) return;
       if (c.accounts.length > c.emptyAccounts)
         ctx.addIssue({
@@ -346,6 +373,14 @@ export const Cleanup = z.union([
             code: "custom",
             message: "the listed accounts add up to the reclaimable rent",
             path: ["accounts"],
+          });
+        const closable = c.accounts.filter((x) => !x.hasWithheldFees);
+        const closableSum = closable.reduce((a, x) => a + BigInt(x.lamports), 0n);
+        if (closable.length !== c.closableAccounts || closableSum.toString() !== c.closableLamports)
+          ctx.addIssue({
+            code: "custom",
+            message: "the closable accounts are the listed ones without withheld fees",
+            path: ["closableAccounts"],
           });
       }
       if (new Set(c.accounts.map((x) => x.account)).size !== c.accounts.length)
@@ -380,6 +415,43 @@ export const Progress = z.object({
 });
 export type Progress = z.infer<typeof Progress>;
 
+/**
+ * The running figures while quotes come in (a partial report): the rows in the totals so far plus the rows still
+ * checking, which count at their screen price until their quote arrives. The tide on screen drains from these. Rows
+ * left out of the totals for good never count. Null once the report is complete (then the totals are the figures).
+ */
+export const PartialTotals = z.object({
+  onScreenUsd: Usd,
+  ifSoldNowUsd: Usd,
+  pctReal: PctRealOrUnknown,
+});
+export type PartialTotals = z.infer<typeof PartialTotals>;
+
+/**
+ * Facts the "What we see" lines are worded from, worked out by the engine so every screen says the same.
+ *  change_24h  the tokens' on-screen move over 24 hours, from each row's CoinGecko 24h change (same amounts assumed),
+ *              over the rows in the totals with a known change. Left out when the rows without one hold more than
+ *              CHANGE_24H_MISSING_MAX_SHARE of the on-screen value. `movers`: the one or two tokens that move it most
+ *              in its own direction, with their whole-number share of that move (rounded down); null when they make
+ *              up less than CHANGE_24H_MOVERS_MIN_PCT of it.
+ */
+export const Insight = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("change_24h"),
+    pct: z.number(),
+    movers: z
+      .object({
+        mints: z.array(SolanaAddress).min(1).max(2),
+        sharePct: z.number().int().min(CHANGE_24H_MOVERS_MIN_PCT).max(100),
+      })
+      .nullable(),
+    source: z.literal("lowtide"),
+    from: z.array(SourceId.exclude(["lowtide"])).min(1),
+    at: IsoUtc,
+  }),
+]);
+export type Insight = z.infer<typeof Insight>;
+
 export const WalletReportShape = z.object({
   kind: z.literal("wallet_report"),
   schemaVersion: z.literal(1),
@@ -396,6 +468,10 @@ export const WalletReportShape = z.object({
   freshness: FreshnessBySource,
   sourceHealth: SourceHealthList,
   totals: Totals,
+  /** The running figures while the report fills in; null once it is complete. */
+  partialTotals: PartialTotals.nullable(),
+  /** Facts for "What we see"; each kind at most once, left out when its facts are missing. */
+  insights: z.array(Insight).max(4),
   /** Sorted by the engine: biggest gap first. */
   holdings: z.array(HoldingShape).max(WALLET_HOLDINGS_MAX),
   cleanup: Cleanup,

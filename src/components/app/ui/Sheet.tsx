@@ -1,6 +1,7 @@
 /**
  * Bottom sheet with a grabber (phones) or a centred panel (from 1024 px), built on the native <dialog>: focus stays
- * inside, Escape closes, the page behind is inert. Tapping the dimmed area closes it too.
+ * inside, Escape closes, the page behind is inert. Tapping the dimmed area closes it too, and every size has a Close
+ * button, so a screen reader on a phone can always leave.
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
@@ -60,7 +61,7 @@ export function Sheet({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-mr-2 -mt-1 hidden size-11 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-fg-1 hover:brightness-125 lg:flex"
+              className="-mr-2 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-3 text-fg-1 hover:brightness-125"
             >
               <Icon name="close" size={20} />
             </button>

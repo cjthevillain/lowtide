@@ -14,6 +14,7 @@ import { forgetRested, rest, restedAt } from "../ui/motion";
 import { levelY, surfacePaths, vesselGeometry } from "../ui/Vessel";
 import { heroSize, onScreenStart, tideRows, tideTarget } from "./tide";
 import { TIDE, Tide } from "./useTide";
+import { partialTotalsOf } from "@/engine/report-totals";
 
 const FIXTURE = path.resolve(import.meta.dirname, "../../../../fixtures/example-basket.json");
 const example = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE, "utf8")));
@@ -27,9 +28,11 @@ function partial(done: number): WalletReport {
     h.status = "checking";
     h.sellNowUsd = { value: null, reason: "pending", source: "jupiter" };
     h.pctReal = { value: null, reason: "pending" };
+    h.lostUsd = { value: null, reason: "pending" };
     h.inTotals = false;
     h.notInTotalsReason = "not_quoted";
   }
+  r.partialTotals = partialTotalsOf(r.holdings, r.snapshotAt, "example");
   const q = r.holdings.filter((h) => h.inTotals);
   const none = { value: null, reason: "pending" as const };
   const sum = (f: (h: Holding) => number) => q.reduce((a, h) => a + f(h), 0);
@@ -82,7 +85,9 @@ describe("the tide figures", () => {
     // The screen total is the whole basket's, from the first poll on.
     expect(toCents(t.fig.screen)).toBe(toCents(full.fig.screen));
     expect(toCents(t.fig.screen - t.fig.sold)).toBe(toCents(r.totals.gap.totalUsd.value!));
-    expect(t.fig.pct).toBeCloseTo((t.fig.sold / t.fig.screen) * 100, 9);
+    // The level is the engine's running % real (from the unrounded figures).
+    expect(t.fig.pct).toBe(r.partialTotals!.pctReal.value);
+    expect(t.fig.pct).toBeCloseTo((t.fig.sold / t.fig.screen) * 100, 3);
   });
 
   it("with nothing quoted yet: the screen total, nothing lost, the Vessel full", () => {

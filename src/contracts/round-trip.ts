@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { addIssues, checkRoundTrip } from "./invariants";
-import { Attribution, IsoUtc, Reason, SnapshotId, SolanaAddress, TokenRef, Usd } from "./primitives";
+import { Attribution, IsoUtc, Reason, SignedUsd, SnapshotId, SolanaAddress, TokenRef, Usd } from "./primitives";
 import { QuoteOutcome } from "./quote";
 import { SourceHealthList } from "./source-health";
 
@@ -28,6 +28,8 @@ export const RoundTripRow = z.object({
   backOutUsd: Usd,
   /** backOut / putIn x 100. */
   comesBackPct: Usd,
+  /** putIn - backOut: what the round trip loses (below 0 when more comes back). Unknown when backOut is. */
+  lossUsd: SignedUsd,
 });
 export type RoundTripRow = z.infer<typeof RoundTripRow>;
 

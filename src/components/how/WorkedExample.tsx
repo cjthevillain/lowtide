@@ -4,10 +4,9 @@
  * every figure reads "Not available" and the gauge is empty; never a 0.
  */
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { listRows, networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "@/components/app/data/report";
-import { formatLoss, moneyShown } from "@/lib/format";
+import { listRows, networkFeePerSale, networkFeeWords } from "@/components/app/data/report";
+import { formatLoss, formatUtc, moneyShown } from "@/lib/format";
 import { Credit } from "@/components/landing/CreditLine";
-import { utcDay, utcTime } from "@/components/landing/format-time";
 import { quotesIn, useLive, useLiveBusy, type Live } from "@/components/landing/live";
 import { wholePct } from "@/components/landing/pct";
 import { GapBar, money } from "@/components/landing/SeaParts";
@@ -24,7 +23,7 @@ function readLine(report: Live<WalletReport>): string {
   const r = report.data;
   if (!r.progress.complete) return `The example basket, read live: ${quotesIn(r)}. ${MOVES}`;
   const at = quotedAt(r);
-  return `The example basket, as read on ${utcDay(at)}, ${utcTime(at)} UTC. ${MOVES}`;
+  return `The example basket, as read on ${formatUtc(at)}. ${MOVES}`;
 }
 
 /** The open-arc gauge, 168 across: a 270° track filled to the % real. Unknown: the track alone. */
@@ -117,7 +116,7 @@ export function WorkedExample() {
   const pct = p?.value ?? null;
   const about = p && "priceLag" in p ? p.priceLag : false;
   const legend = legendPcts(r);
-  const fee = r ? networkFeeWords(networkFeePerSale(r), networkFeePerSaleUsd(r)) : null;
+  const fee = r ? networkFeeWords(networkFeePerSale(r)) : null;
   const ratio =
     shown && shown.ifSoldNow !== null && shown.onScreen !== null
       ? `${money(shown.ifSoldNow)} ÷ ${money(shown.onScreen)}`

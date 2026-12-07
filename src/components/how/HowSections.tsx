@@ -22,11 +22,12 @@ import {
   type StatusPill,
 } from "@/contracts/client";
 import { Credit } from "@/components/landing/CreditLine";
+import { formatNumber } from "@/lib/format";
 import { PillIcon } from "@/components/landing/SeaParts";
 import { durationWords } from "./how-view";
 
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
-const pct = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+const usd = (n: number) => `$${formatNumber(n, 2)}`;
+const pct = (n: number) => `${formatNumber(n, 2)}%`;
 /** Straight quotes in the rule texts as typographic ones. */
 const curly = (s: string) => s.replace(/"([^"]*)"/g, "“$1”");
 const NBSP = "\u00a0";
@@ -364,7 +365,7 @@ export function LimitsSection() {
           "Crypto moves every second. This is an estimate at the time shown, not exact and not advice.",
           "A quote is not a promise. The amount you receive is set when you sign in your wallet.",
           `“At least” is the least a sale would accept: the quote minus ${pct(QUOTE_SLIPPAGE_BPS / 100)} for price moves while it goes through.`,
-          `Swap and transfer fees are already inside each quote. The network fee is paid on top, in SOL: an estimate from the base fee and the recent priority fee for ${SALE_COMPUTE_UNITS_ASSUMED.toLocaleString("en-US")} compute units (a sale usually needs fewer).`,
+          `Swap and transfer fees are already inside each quote. The network fee is paid on top, in SOL: an estimate from the base fee and the recent priority fee for ${formatNumber(SALE_COMPUTE_UNITS_ASSUMED)} compute units (a sale usually needs fewer).`,
         ]}
       />
     </Section>

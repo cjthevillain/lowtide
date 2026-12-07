@@ -1,10 +1,9 @@
 /**
- * The figures behind "the tide goes out", from the wallet report alone (no new numbers from the engine).
+ * The figures behind "the tide goes out", as the engine sent them.
  *
  * A complete report: on screen, if sold now and the two parts of the gap, as the summary prints them (moneyShown).
- * While quotes are still coming in, the number is a running tide: the rows still checking count at their screen price,
- * so running = if sold now (of the rows quoted) + their on-screen value, and the screen total = on screen (of the rows
- * quoted) + the same. Their difference is the gap so far. Rows left out of the totals for good never count.
+ * While quotes are still coming in, the number is a running tide: the engine's running figures (partialTotals), where
+ * the rows still checking count at their screen price until their quote lands.
  */
 import type { Holding, WalletReport } from "@/contracts/client";
 import { moneyShown, toCents } from "@/lib/format";
@@ -29,11 +28,6 @@ export type TideTarget = {
 
 const cents = (n: number) => toCents(n) / 100;
 
-/** The rows still waiting for their quote that count at their screen price while the report fills in. */
-function checkingRows(report: WalletReport): Holding[] {
-  return listRows(report).filter((h) => isQuotePending(h) && h.onScreenUsd.value !== null);
-}
-
 export function tideTarget(report: WalletReport): TideTarget {
   const t = report.totals;
   const done = report.progress.rowsDone;
@@ -57,22 +51,23 @@ export function tideTarget(report: WalletReport): TideTarget {
       },
     };
   }
-  const waiting = checkingRows(report).reduce((a, h) => a + h.onScreenUsd.value!, 0);
+  const running = report.partialTotals;
   const shown = moneyShown(t);
-  const screen = cents((shown.onScreen ?? 0) + waiting);
-  const sold = cents((shown.ifSoldNow ?? 0) + waiting);
+  const screen = running?.onScreenUsd.value ?? null;
+  const sold = running?.ifSoldNowUsd.value ?? null;
+  const pct = running?.pctReal.value ?? null;
   return {
-    available: screen > 0,
+    available: screen !== null && sold !== null && pct !== null && screen > 0,
     complete: false,
     done,
     total,
-    priceLag: sold > screen,
+    priceLag: running !== null && running.pctReal.value !== null && running.pctReal.priceLag,
     fig: {
-      screen,
-      sold,
+      screen: cents(screen ?? 0),
+      sold: cents(sold ?? 0),
       slips: shown.priceSlips ?? 0,
       noBuyers: shown.noBuyers ?? 0,
-      pct: screen > 0 ? Math.max(0, Math.min(100, (sold / screen) * 100)) : 0,
+      pct: pct === null ? 0 : Math.max(0, Math.min(100, pct)),
     },
   };
 }

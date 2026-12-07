@@ -101,6 +101,27 @@ export function formatPrice(n: number): string {
   return `$${s}`;
 }
 
+const plain = new Map<string, Intl.NumberFormat>();
+
+/**
+ * A plain number, grouped, with up to `maxDigits` decimals (and at least `minDigits`) and a U+2212 minus, none on a
+ * value that rounds to zero: 300000 -> "300,000", 0.5 -> "0.5", -1.25 -> "−1.25". Counts, shares in sentences and the
+ * amount being typed.
+ */
+export function formatNumber(n: number, maxDigits = 0, minDigits = 0): string {
+  const key = `${minDigits}-${maxDigits}`;
+  let f = plain.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: minDigits,
+      maximumFractionDigits: maxDigits,
+      signDisplay: "negative",
+    });
+    plain.set(key, f);
+  }
+  return f.format(n).replace("-", MINUS);
+}
+
 /** "72%" (whole) or "92.8%" (one decimal). A value that rounds to zero prints as "0%", never "−0%". */
 export function formatPct(n: number, digits = 0): string {
   const s = n.toFixed(digits);

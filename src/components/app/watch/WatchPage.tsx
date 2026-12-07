@@ -11,9 +11,9 @@
  * The wallet shown is the one picked here, else the wallet in view, else the first one this device watches (an alert
  * opens /watch in a fresh tab, where no wallet is in view). With none of those, the page keeps the same grid: pick a
  * wallet (in view for this tab only, nothing stored), what alerts look like, and the starting rules, switched off.
- * The cards are in WatchCards.tsx.
+ * The cards are in WatchCards.tsx; rule edits are saved by useRuleEdits.ts.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { EXAMPLE_ADDRESS, NOT_AVAILABLE, type WatchRules } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
@@ -58,9 +58,8 @@ import {
   type WatchConfig,
   type WatchState,
 } from "./watch-api";
+import { useRuleEdits } from "./useRuleEdits";
 
-/** How long rule edits settle before they are saved (a time field sends a value per keystroke). */
-const SAVE_AFTER_MS = 700;
 const NO_WATCHES: WatchState[] = [];
 
 export function WatchPage() {
@@ -83,9 +82,7 @@ export function WatchPage() {
   const credit = <Attribution note="Alert times in UTC" className="text-center" />;
 
   const [draft, setDraft] = useState<WatchRules>(DEFAULT_RULES);
-  const [pending, setPending] = useState<WatchRules | null>(null);
   const [busy, setBusy] = useState<WatchBusy>(null);
-  const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [off, setOff] = useState<WatchOff | null>(null);
@@ -97,39 +94,31 @@ export function WatchPage() {
       list.map((w) => (w.watchId === s.watchId ? s : w)),
     );
 
+  // A note about a save is shown only while its watch is the one on screen.
+  const edits = useRuleEdits((e, r) => {
+    const here = watch?.watchId === e.id;
+    if (r.ok) {
+      replace(r.data);
+      if (here) setNote({ tone: "neutral", text: "Rules saved." });
+    } else if (isGone(r.error)) {
+      // The edit was already sent; the watch goes as any watch the server no longer has.
+      if (here) {
+        setPicked(watch.subscription.address);
+        setConfirmDelete(false);
+        setNote(null);
+      }
+      markGone(e.id);
+    } else if (here) setNote(actionError(r.error, "save your rules"));
+  });
+
   /** The server no longer has this watch: forget it here and show the not-watching state for its wallet. */
   const goneNow = (w: WatchState) => {
     setPicked(w.subscription.address);
-    setPending(null);
+    edits.discard();
     setConfirmDelete(false);
     setNote(null);
     markGone(w.watchId);
   };
-
-  // Rule edits on a live watch: shown at once, saved once they settle.
-  const pendingRef = useRef<{ rules: WatchRules; id: string } | null>(null);
-  useEffect(() => {
-    if (!pending || !watch) return;
-    pendingRef.current = { rules: pending, id: watch.watchId };
-    const t = setTimeout(async () => {
-      const p = pendingRef.current;
-      if (!p) return;
-      setSaving(true);
-      const r = await watchApi.update(p.id, { rules: p.rules });
-      setSaving(false);
-      if (pendingRef.current !== p) return;
-      pendingRef.current = null;
-      setPending(null);
-      if (r.ok) {
-        replace(r.data);
-        setNote({ tone: "neutral", text: "Rules saved." });
-      } else if (isGone(r.error) && watch) goneNow(watch);
-      else setNote(actionError(r.error, "save your rules"));
-    }, SAVE_AFTER_MS);
-    return () => clearTimeout(t);
-    // replace reads the latest list when it runs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, watch?.watchId]);
 
   // While a watch is open, pick up new alerts on the watcher's own beat (and when the tab comes back).
   const every = watch ? Math.max(1, watch.checkEveryMinutes) : null;
@@ -168,7 +157,7 @@ export function WatchPage() {
   const cfg = config.data;
   const ready = cfg?.push === "ready" && Boolean(cfg.vapidPublicKey) && off?.feature !== "push";
   const canAsk = device === "default" || device === "granted";
-  const rules = watch ? (pending ?? watch.subscription.rules) : draft;
+  const rules = watch ? edits.rulesFor(watch) : draft;
   const rulesEditable = watch ? !busy : ready && canAsk && !busy;
   const alerts = watch ? [...watch.alerts].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : [];
 
@@ -266,7 +255,7 @@ export function WatchPage() {
       setPicked(watch.subscription.address);
       forgetWatch(watch.watchId);
       if (!rest.length) void unsubscribePush();
-      setPending(null);
+      edits.discard();
       setNote({ tone: "neutral", text: "Stopped watching. The watch and its alerts are deleted." });
     } else setNote(actionError(r.error, "stop watching"));
   };
@@ -354,9 +343,9 @@ export function WatchPage() {
         <div className="flex flex-col gap-6">
           <RulesCard
             rules={rules}
-            onChange={(r) => (watch ? setPending(r) : setDraft(r))}
+            onChange={(r) => (watch ? edits.change(watch.watchId, r) : setDraft(r))}
             disabled={!rulesEditable}
-            saving={saving}
+            saving={edits.saving}
             hint={
               watch
                 ? "Changes save on their own."
@@ -373,6 +362,7 @@ export function WatchPage() {
             <OtherWatches
               others={others}
               onPick={(a) => {
+                edits.flush();
                 setPicked(a);
                 setNote(null);
                 setConfirmDelete(false);

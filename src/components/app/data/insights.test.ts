@@ -7,6 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { STATUS_LABEL, WalletReport, type Holding } from "@/contracts";
+import { withLoss } from "@/engine/holding";
+import { insightsOf } from "@/engine/insights";
 import { centsAddingUpTo, formatLoss, moneyShown } from "@/lib/format";
 import {
   change24h,
@@ -36,6 +38,12 @@ function sellsAt(h: Holding, pct: number, status: Holding["status"]) {
     at,
   } as Holding["sellNowUsd"];
   h.pctReal = { ...h.pctReal, value: pct, raw: pct, priceLag: false } as Holding["pctReal"];
+  h.lostUsd = withLoss(h).lostUsd;
+}
+
+/** The engine's "What we see" facts again, after a test changed the rows' 24h moves. */
+function reinsight(r: WalletReport) {
+  r.insights = insightsOf(r.holdings, at, "example");
 }
 
 describe("whole-number shares", () => {
@@ -66,6 +74,8 @@ describe("% real as shown: rounded down, ≈100 kept", () => {
 
 /** The totals as the engine sums them, after a test changed some rows (the gap is on screen minus if sold now). */
 function retotal(r: WalletReport) {
+  for (const h of r.holdings) h.lostUsd = withLoss(h).lostUsd;
+  reinsight(r);
   const inT = r.holdings.filter((h) => h.inTotals);
   const on = inT.reduce((a, h) => a + h.onScreenUsd.value!, 0);
   const sell = inT.reduce((a, h) => a + h.sellNowUsd.value!, 0);
@@ -422,6 +432,7 @@ describe("what we see", () => {
           (pcts[h.token.name] ?? null) === null
             ? { value: null, reason: "not_listed", source: "coingecko" }
             : { value: pcts[h.token.name]!, source: "coingecko", at };
+      reinsight(r);
     };
     const all = (v: number) => Object.fromEntries(r.holdings.map((h) => [h.token.name, v]));
     set(all(-10));
@@ -455,13 +466,16 @@ describe("what we see", () => {
   it("24h: left out when no row has a change, or when the rows without one hold more than 10% of the screen value", () => {
     const r = example();
     for (const h of r.holdings) h.change24hPct = { value: null, reason: "not_listed", source: "coingecko" };
+    reinsight(r);
     expect(change24h(r)).toBeNull();
     expect(whatWeSee(r).map((x) => x.key)).toEqual(["biggest_gap", "cross_check"]);
     const some = example();
     row(some, "Delia").change24hPct = { value: null, reason: "not_listed", source: "coingecko" }; // Delia is far over 10%
+    reinsight(some);
     expect(change24h(some)).toBeNull();
     const small = example();
     row(small, "Wrapped SOL").change24hPct = { value: null, reason: "not_listed", source: "coingecko" }; // under 10%
+    reinsight(small);
     expect(change24h(small)).not.toBeNull();
   });
 

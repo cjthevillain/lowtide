@@ -8,6 +8,7 @@ import {
   sumKnown,
   type FeeEstimates,
   type Holding,
+  type PartialTotals,
   type Unknown,
   type WalletReport,
 } from "@/contracts";
@@ -127,5 +128,28 @@ export function totalsOf(
     gap: { totalUsd: derived(screen - sell), priceSlipsUsd: derived(slips), noBuyersUsd: derived(noBuyers) },
     fees,
     counts,
+  };
+}
+
+/** A row whose sell quote is still on its way in a partial report. */
+const isChecking = (h: Holding) => h.quote.kind === "not_quoted" && h.quote.reason === "pending";
+
+/**
+ * The running figures of a partial report: the rows in the totals so far, plus the rows still checking at their
+ * screen price (they join the totals when their quote lands). Rows left out for good never count.
+ */
+export function partialTotalsOf(holdings: Holding[], at: string, amountSrc: Src): PartialTotals {
+  const counted = holdings.filter((h) => h.onScreenUsd.value !== null && (h.inTotals || isChecking(h)));
+  if (!counted.length) {
+    const none: Unknown = { value: null, reason: "pending", note: "Sell quotes are still coming in." };
+    return { onScreenUsd: none, ifSoldNowUsd: none, pctReal: none };
+  }
+  const screen = counted.reduce((s, h) => s + h.onScreenUsd.value!, 0);
+  const sell = counted.reduce((s, h) => s + (h.inTotals ? h.sellNowUsd.value! : h.onScreenUsd.value!), 0);
+  const derived = (value: number, from: Src[]) => ({ value, source: "lowtide" as const, from, at });
+  return {
+    onScreenUsd: derived(screen, [amountSrc, "coingecko"]),
+    ifSoldNowUsd: derived(sell, [amountSrc, "coingecko", "jupiter"]),
+    pctReal: pctRealOf(sell, screen, at, [amountSrc, "coingecko", "jupiter"]),
   };
 }

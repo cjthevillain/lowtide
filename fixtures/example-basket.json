@@ -111,6 +111,16 @@
         "reason": "not_recorded",
         "source": "solana_rpc"
       },
+      "networkFeePerSaleLamports": {
+        "value": null,
+        "reason": "not_recorded",
+        "source": "solana_rpc"
+      },
+      "networkFeePerSaleUsd": {
+        "value": null,
+        "reason": "not_recorded",
+        "source": "solana_rpc"
+      },
       "transferFeesUsd": {
         "value": null,
         "reason": "not_recorded",
@@ -145,6 +155,26 @@
       }
     }
   },
+  "partialTotals": null,
+  "insights": [
+    {
+      "kind": "change_24h",
+      "pct": -39.70661286361767,
+      "movers": {
+        "mints": [
+          "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or",
+          "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+        ],
+        "sharePct": 99
+      },
+      "source": "lowtide",
+      "from": [
+        "example",
+        "coingecko"
+      ],
+      "at": "2026-12-02T18:13:04.673Z"
+    }
+  ],
   "holdings": [
     {
       "snapshotId": "snap_example_20261202T181219Z",
@@ -187,6 +217,16 @@
         "from": [
           "jupiter",
           "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": 401.7428116358519,
+        "source": "lowtide",
+        "at": "2026-12-02T18:13:04.673Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
         ]
       },
       "pctReal": {
@@ -275,6 +315,16 @@
         "from": [
           "jupiter",
           "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": 91.69887173866778,
+        "source": "lowtide",
+        "at": "2026-12-02T18:12:53.506Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
         ]
       },
       "pctReal": {
@@ -396,6 +446,16 @@
           "coingecko"
         ]
       },
+      "lostUsd": {
+        "value": 53.23175472833566,
+        "source": "lowtide",
+        "at": "2026-12-02T18:12:59.098Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
       "pctReal": {
         "value": 94.67458716605401,
         "raw": 94.67458716605401,
@@ -513,6 +573,16 @@
         "from": [
           "jupiter",
           "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": 1.970102838331286,
+        "source": "lowtide",
+        "at": "2026-12-02T18:12:42.343Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
         ]
       },
       "pctReal": {
@@ -633,6 +703,16 @@
           "coingecko"
         ]
       },
+      "lostUsd": {
+        "value": 0.922801521413021,
+        "source": "lowtide",
+        "at": "2026-12-02T18:12:47.929Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
       "pctReal": {
         "value": 99.64557976496526,
         "raw": 99.64557976496526,
@@ -749,6 +829,16 @@
         "from": [
           "jupiter",
           "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": 0.15716677254388856,
+        "source": "lowtide",
+        "at": "2026-12-02T18:12:36.755Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
         ]
       },
       "pctReal": {

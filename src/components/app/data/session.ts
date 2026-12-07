@@ -4,7 +4,8 @@
  * paste"). A reload starts fresh.
  */
 import { useSyncExternalStore } from "react";
-import type { WalletReport } from "@/contracts/client";
+import { useParams } from "@tanstack/react-router";
+import { isWalletAddress, type WalletReport } from "@/contracts/client";
 import type { SortKey } from "./report";
 
 export type HistoryPoint = { snapshotId: string; at: string; onScreenUsd: number; ifSoldNowUsd: number };
@@ -39,6 +40,18 @@ export function setWalletInView(address: string) {
   if (state.walletInView === address) return;
   state = { ...state, walletInView: address };
   emit();
+}
+
+/**
+ * The wallet the app chrome points at (the Wallet tab and the sidebar's wallet): the URL's address when it is a wallet
+ * address, else the last wallet opened in this tab, else null. A link with a bad address shows its error page and never
+ * becomes a link target.
+ */
+export function useAddressInView(): string | null {
+  const params = useParams({ strict: false }) as { address?: string };
+  const inView = useSession((s) => s.walletInView);
+  if (params.address && isWalletAddress(params.address)) return params.address;
+  return inView && isWalletAddress(inView) ? inView : null;
 }
 
 /** A wallet in view that turned out not to be one (a token mint): the Wallet tab stops pointing at it. */

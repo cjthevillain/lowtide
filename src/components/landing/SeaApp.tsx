@@ -6,8 +6,8 @@
 import type { ReactNode } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, shareHref, type WalletReport } from "@/contracts/client";
-import { networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "@/components/app/data/report";
-import { formatLoss, moneyShown } from "@/lib/format";
+import { networkFeePerSale, networkFeeWords } from "@/components/app/data/report";
+import { formatClockUtc, formatDayMonthUtc, formatLoss, moneyShown } from "@/lib/format";
 import { SourceLine } from "./CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine, NoScriptSwap } from "./NoScript";
@@ -16,7 +16,6 @@ import { GaugeCard, SummaryHead } from "./SeaHero";
 import { Kicker, Logo, SeaPill, money } from "./SeaParts";
 import { sharePct } from "./ShareCard";
 import { pillOf, quotedAt, tableRows } from "./sea-view";
-import { utcDay, utcTime } from "./format-time";
 
 const landing = getRouteApi("/");
 
@@ -45,7 +44,7 @@ export function ShareIcon({ size = 15 }: { size?: number }) {
  */
 function FeeLine({ report }: { report: Live<WalletReport> }) {
   const r = report.state === "ready" ? report.data : null;
-  const fee = r ? networkFeeWords(networkFeePerSale(r), networkFeePerSaleUsd(r)) : null;
+  const fee = r ? networkFeeWords(networkFeePerSale(r)) : null;
   return (
     <p className="sg-fee sg-only-m" data-testid="s4-fee">
       Network fee on top:{" "}
@@ -177,7 +176,7 @@ function sourceText(report: Live<WalletReport>): ReactNode {
   const r = report.data;
   if (!r.progress.complete) return `${head} · ${quotesIn(r)}`;
   const at = quotedAt(r);
-  return `${head} · quoted ${utcDay(at).replace(/ \d{4}$/, "")} ${utcTime(at)} UTC`;
+  return `${head} · quoted ${formatDayMonthUtc(at)} ${formatClockUtc(at)} UTC`;
 }
 
 export function SeaApp() {

@@ -3,7 +3,7 @@
  * when the same number is mounted again (a resize that swaps the layout, a phone rotating, a page shown again).
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { countStart, forgetRested, rest, restedAt } from "./motion";
+import { countStart, forgetRested, rest, restedAt, subscribeMedia } from "./motion";
 
 afterEach(() => forgetRested());
 
@@ -35,5 +35,12 @@ describe("count-up start", () => {
     expect(restedAt(undefined)).toBeUndefined();
     rest(undefined, 5);
     expect(restedAt(undefined)).toBeUndefined();
+  });
+});
+
+describe("media queries", () => {
+  it("hand the same subscribe function to every render, so the listener is not added again each time", () => {
+    expect(subscribeMedia("(min-width: 64rem)")).toBe(subscribeMedia("(min-width: 64rem)"));
+    expect(subscribeMedia("(min-width: 64rem)")).not.toBe(subscribeMedia("(min-width: 80rem)"));
   });
 });

@@ -25,7 +25,7 @@ const pctText = (v: number | null) => (v === null ? NOT_AVAILABLE : formatComesB
 export function RoundTripResult({ check }: { check: RoundTripCheck }) {
   const row = check.rows.find((r) => r.putInUsd === check.selectedUsd) ?? check.rows[0]!;
   const back = row.backOutUsd.value;
-  const lost = back === null ? null : row.putInUsd - back;
+  const lost = row.lossUsd.value;
   return (
     <div className="flex flex-col gap-6" data-testid="round-trip">
       <section aria-labelledby="rt-h" className="flex flex-col gap-2 px-2 lg:px-0">

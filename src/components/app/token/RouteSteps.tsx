@@ -3,9 +3,9 @@
  * own quote (`CurvePoint.route`); nothing is worked out here. The receipt's Route row opens to these steps.
  */
 import type { RouteStep } from "@/contracts/client";
-import { shortAddress } from "@/lib/format";
+import { formatNumber, shortAddress } from "@/lib/format";
 
-const pctWords = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+const pctWords = (n: number) => `${formatNumber(n, 2)}%`;
 
 const side = (symbol: string | null, mint: string) => symbol ?? shortAddress(mint);
 

@@ -59,6 +59,9 @@ test.describe("shell routes", () => {
     await page.goto("/w/not-a-wallet");
     await expect(page.getByText("That is not a Solana address")).toBeVisible();
     await expect(page.getByRole("link", { name: "Check another wallet" })).toBeVisible();
+    // The Wallet tab never points at an address that is not one: with no wallet opened yet, it goes to the start.
+    const wallet = page.getByRole("link", { name: "Wallet", exact: true }).locator("visible=true").first();
+    await expect(wallet).toHaveAttribute("href", "/w");
     if (isMobile) return;
     // The sidebar never shows the bad address as the wallet in view (it showed "not-…llet, Read-only").
     const sidebar = page.getByRole("complementary", { name: "Sidebar" });

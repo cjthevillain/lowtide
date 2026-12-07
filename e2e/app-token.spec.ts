@@ -400,7 +400,7 @@ test.describe("token page from 1024 to 1279 px: one column", () => {
     await openToken(page, r, "DELIA");
     const card = page.getByTestId("token-card");
     await expect(card.getByTestId("exit-chart")).toBeVisible();
-    await expect(page.getByTestId("holdings-compact")).toHaveCount(0);
+    await expect(page.getByTestId("holdings-compact")).toBeHidden();
     await expect(page.getByRole("complementary", { name: "Token" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Close/ })).toHaveCount(0);
     // One column: the card is as wide as the page's content.
@@ -546,7 +546,7 @@ test.describe("token page from 1024 to 1279 px: one column", () => {
     await openToken(page, r, "DELIA");
     await expect(page.getByRole("complementary", { name: "Token" }).getByTestId("exit-chart")).toBeVisible();
     await expect(page.getByTestId("holdings-compact")).toBeVisible();
-    await expect(page.getByTestId("token-top-bar")).toHaveCount(0);
+    await expect(page.getByTestId("token-top-bar")).toBeHidden();
     await expect(page.getByRole("link", { name: "Close the token panel" })).toBeVisible();
   });
 });
@@ -712,8 +712,8 @@ test.describe("token: engine v2 lines (test data)", () => {
     const d = tokenDetail(r, "DELIA");
     // A report that knows no network fee: the fee in the sheet can only come from the token's own estimate.
     const noFee = structuredClone(r);
-    delete noFee.totals.fees.networkFeePerSaleLamports;
-    delete noFee.totals.fees.networkFeePerSaleUsd;
+    noFee.totals.fees.networkFeePerSaleLamports = { value: null, reason: "source_error", source: "solana_rpc" };
+    noFee.totals.fees.networkFeePerSaleUsd = { value: null, reason: "source_error", source: "solana_rpc" };
     noFee.totals.fees.networkFeeLamports = { value: null, reason: "source_error", source: "solana_rpc" };
     noFee.totals.fees.networkFeeUsd = { value: null, reason: "source_error", source: "solana_rpc" };
     await openToken(page, noFee, "DELIA", d);

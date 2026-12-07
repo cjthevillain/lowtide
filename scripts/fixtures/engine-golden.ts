@@ -89,8 +89,15 @@ export function summarise(run: GoldenRun) {
           transferFeesUsd: v(w.totals.fees.transferFeesUsd),
           poolFeesUsd: v(w.totals.fees.poolFeesUsd),
           poolFeeLegs: w.totals.fees.poolFeeLegs,
+          networkFeePerSaleLamports: v(w.totals.fees.networkFeePerSaleLamports),
         },
       },
+      partialTotals: w.partialTotals && {
+        onScreenUsd: v(w.partialTotals.onScreenUsd),
+        ifSoldNowUsd: v(w.partialTotals.ifSoldNowUsd),
+        pctReal: w.partialTotals.pctReal.value,
+      },
+      insights: w.insights.map((i) => ({ kind: i.kind, pct: i.pct, movers: i.movers })),
       rows: w.holdings.map((h) => ({
         symbol: h.token.symbol,
         program: h.token.tokenProgram,
@@ -111,6 +118,7 @@ export function summarise(run: GoldenRun) {
         transferFeeBps: v(h.transferFeeBps),
         inTotals: h.inTotals,
         reasons: h.reasons.map((r) => r.text),
+        lostUsd: v(h.lostUsd),
       })),
     },
     tokens: run.tokens.map((t) => ({
@@ -126,11 +134,13 @@ export function summarise(run: GoldenRun) {
           : { kind: t.holding.exitDoor.kind },
       tiles: t.tiles.filter((x) => x.id !== "pool_age").map((x) => [x.id, x.value.value]),
       reasons: t.reasons.map((r) => r.code),
+      lostUsd: v(t.holding.lostUsd),
     })),
     checks: run.checks.map((c) => ({
       symbol: c.token.symbol,
       selectedUsd: c.selectedUsd,
       rows: c.rows.map((r) => [r.putInUsd, r.buy.kind, r.sell.kind, v(r.backOutUsd), v(r.comesBackPct)]),
+      lossUsd: c.rows.map((r) => v(r.lossUsd)),
       reasons: c.reasons.map((r) => r.text),
     })),
     infos: (run.infos ?? []).map((t) => ({

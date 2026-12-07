@@ -4,7 +4,7 @@
  * failed), the exit door's step and the ticks under the rail. Nothing here draws a value between two quotes.
  */
 import { CURVE_SIZES_PCT, SELLS_IN_FULL_LINE, type CurvePoint, type ExitDoor } from "@/contracts/client";
-import { formatTokenAmountShort, formatUsd } from "@/lib/format";
+import { formatTokenAmountShort, formatUsd, formatUsdWhole } from "@/lib/format";
 
 export type Zone = "in" | "out" | "none" | "na";
 
@@ -33,7 +33,7 @@ export function pctLabel(pctOfBag: number): string {
 }
 
 /** The whole-dollar size of the test sale: "$1". */
-export const testSaleUsd = (p: CurvePoint) => `$${Math.max(1, Math.round(p.sizeUsd)).toLocaleString("en-US")}`;
+export const testSaleUsd = (p: CurvePoint) => formatUsdWhole(Math.max(1, Math.round(p.sizeUsd)));
 
 /** The step's name: "All", "$1 test sale" or "75%". */
 export function stepName(points: CurvePoint[], i: number): string {

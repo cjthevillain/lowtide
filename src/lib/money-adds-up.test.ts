@@ -130,6 +130,7 @@ function generatedHolding(n: number, rand: () => number, usdcPrice: number): Hol
     priceUsd: { ...base.priceUsd, value: price },
     onScreenUsd: { ...base.onScreenUsd, value: onScreen },
     sellNowUsd: { ...base.sellNowUsd, value: sell },
+    lostUsd: { ...base.lostUsd, value: onScreen - sell },
     pctReal: pct,
     quote:
       base.quote.kind === "quoted"

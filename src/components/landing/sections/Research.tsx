@@ -1,6 +1,7 @@
 /**
  * The landing's S2 "What we found": the study's headline figures, from research.ts.
  */
+import { formatUsdWhole } from "@/lib/format";
 import { Credit } from "../CreditLine";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "../research";
 import { Count, Kicker } from "../SeaParts";
@@ -110,7 +111,7 @@ export function SeaResearch() {
           </div>
           <div data-ri="2" data-own="phone">
             <dt className="sg-down-t">
-              <Count value={RESEARCH_COUNT.gapUsd} format={(v) => `$${Math.round(v).toLocaleString("en-US")}`} />
+              <Count value={RESEARCH_COUNT.gapUsd} format={(v) => formatUsdWhole(Math.round(v))} />
             </dt>
             <dd>
               <span className="sg-only-d">

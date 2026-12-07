@@ -1,45 +1,36 @@
 /**
  * The Sea glass ask box (the hero's; the landing has no second one): "Paste a Solana
  * address…", the chips "Try the example" and "Paste",
- * and the round go button. Same rules as address.ts: checked in the browser
+ * and the round go button. The app's address rules (ui/address-field.ts): checked in the browser
  * (base58, 32 bytes; an explorer link works too), then /w/<address>. Nothing is stored or sent until the wallet page
  * asks the server for its report.
  */
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS } from "@/contracts/client";
-import { EMPTY, INVALID, addressFrom } from "./address";
+import { useAddressField } from "@/components/app/ui/address-field";
 import { ArrowIcon } from "./SeaParts";
 
 export function AskBox({ id, className = "" }: { id: string; className?: string }) {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const errId = `${id}-err`;
-  const [value, setValue] = useState("");
-  const [error, setError] = useState("");
+  const field = useAddressField();
+  const error = field.error ?? "";
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!value.trim()) {
-      setError(EMPTY);
-      input.current?.focus();
-      return;
-    }
-    const address = addressFrom(value);
+    const address = field.submit();
     if (!address) {
-      setError(INVALID);
       input.current?.focus();
       return;
     }
-    setError("");
     void navigate({ to: "/w/$address", params: { address } });
   }
 
   async function paste() {
     try {
-      const text = (await navigator.clipboard.readText()).trim();
-      setValue(text);
-      setError("");
+      field.fill((await navigator.clipboard.readText()).trim());
     } catch {
       // No clipboard access (permission or browser): the field takes a normal paste instead.
     }
@@ -70,11 +61,8 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
           autoCapitalize="off"
           spellCheck={false}
           placeholder="Paste a Solana address…"
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            if (error) setError("");
-          }}
+          value={field.value}
+          onChange={(e) => field.change(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
         />

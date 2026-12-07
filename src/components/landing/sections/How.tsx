@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useCountUp } from "@/components/app/ui/motion";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { SourceLine } from "../CreditLine";
-import { utcDay, utcTime } from "../format-time";
+import { formatUtc } from "@/lib/format";
 import { quotesIn, useLive, type Live } from "../live";
 import { ArcGauge, ArrowIcon, Cents, Kicker, SeaPill, pctRealWords } from "../SeaParts";
 import { settle, useArmed } from "../sea-motion";
@@ -18,7 +18,7 @@ function quotedWords(report: Live<WalletReport>): string {
   const r = report.data;
   if (!r.progress.complete) return quotesIn(r);
   const at = quotedAt(r);
-  return `${utcDay(at)}, ${utcTime(at)} UTC`;
+  return `${formatUtc(at)}`;
 }
 
 function MiniAsk() {

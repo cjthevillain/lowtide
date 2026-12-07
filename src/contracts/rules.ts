@@ -8,6 +8,14 @@ import { USDC_MINT, USDT_MINT, WSOL_MINT } from "./constants";
 export const SELLS_IN_FULL_LINE = 95;
 
 /**
+ * % real before the cap: what a sale pays as a share of the screen value, x 100. Over 100 means the quote beat a
+ * lagging screen price. Null when there is nothing on screen to compare with.
+ */
+export function pctRealRaw(sellUsd: number, screenUsd: number): number | null {
+  return screenUsd > 0 ? (sellUsd / screenUsd) * 100 : null;
+}
+
+/**
  * The money a sale could reach in a token's pool: the pool's reserve, never more than the token's liquidity
  * (CoinGecko's total for the token, the Liquidity on Check). The pool's reserve counts both of its tokens at the last
  * price; a pool holding a token nobody buys can claim far more than anyone could get out of it. Null when neither is
@@ -91,6 +99,15 @@ export const CROSS_CHECK_RULE_PARTS = {
  * amounts this small, which would wrongly read as "No buyers".
  */
 export const DUST_LINE_USD = 0.01;
+
+/**
+ * "What we see" says the 24h move on screen only when the rows with no known 24h change hold at most this share of
+ * the on-screen value; past it, the move would describe too little of the wallet.
+ */
+export const CHANGE_24H_MISSING_MAX_SHARE = 0.1;
+
+/** The movers of the 24h move are named only when together they make up at least this share of it (in percent). */
+export const CHANGE_24H_MOVERS_MIN_PCT = 50;
 
 /**
  * Dead vs No buyers, for a row whose full sale found no route:

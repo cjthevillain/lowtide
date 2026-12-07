@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WalletReport } from "@/contracts";
+import { withLoss } from "@/engine/holding";
 import { durationWords, legendPcts, nameList, noBuyersNote, slipTokens, slipsNote } from "./how-view";
 
 const report = WalletReport.parse(
@@ -23,6 +24,7 @@ describe("the worked example notes", () => {
     for (const s of ["JUP", "Bonk", "SOL"]) {
       const h = bySymbol(r, s);
       h.sellNowUsd = { ...h.sellNowUsd, value: h.onScreenUsd.value } as typeof h.sellNowUsd;
+      h.lostUsd = withLoss(h).lostUsd;
     }
     expect(slipsNote(r)).toBe(
       "Delia and FORTNITE INFINITE: selling a whole bag moves the price. Swap fees are already inside each quote.",

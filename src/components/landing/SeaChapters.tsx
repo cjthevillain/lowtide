@@ -11,9 +11,8 @@
  * $95.84 counts up, the push drops in (sea.css, sea-motion.ts).
  */
 import type { ReactNode } from "react";
-import { splitUsd } from "@/lib/format";
+import { formatClockUtc, formatDateUtc, formatUtc, splitUsd } from "@/lib/format";
 import { Credit } from "./CreditLine";
-import { utcDay, utcTime } from "./format-time";
 import { useLive } from "./live";
 import { CheckIcon, Count, Kicker, Logo, SeaMark, SeaPill, type CountText } from "./SeaParts";
 import { chapterAlert, tokenBySymbol } from "./sea-view";
@@ -229,9 +228,7 @@ export function SeaChapters() {
   const alert = chapterAlert(report.state === "ready" ? report.data : null);
   // The line already names 3 Dec 2026 for the other two quotes, so a snapshot from that day shows its time only (as in the mock-ups).
   const alertAt =
-    alert.live && utcDay(alert.at) !== "3 Dec 2026"
-      ? `${utcDay(alert.at)}, ${utcTime(alert.at)} UTC`
-      : `${utcTime(alert.at)} UTC`;
+    alert.live && formatDateUtc(alert.at) !== "3 Dec 2026" ? formatUtc(alert.at) : `${formatClockUtc(alert.at)} UTC`;
   return (
     <section id="features" className="sg-sec sg-feat" aria-labelledby="sg-feat-title" data-testid="s5">
       <div className="sg-in">

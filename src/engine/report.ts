@@ -15,26 +15,22 @@ import {
 import { WSOL_MINT } from "@/contracts/constants";
 import { EXAMPLE_LABEL } from "./example-basket";
 import { checkedHoldingOf, type ContractIssues } from "./holding-check";
-import { totalsOf } from "./report-totals";
+import { insightsOf } from "./insights";
+import { partialTotalsOf, totalsOf, type Src } from "./report-totals";
 import type { WalletSnapshot } from "./snapshot";
 import { sharePayloadOf } from "./share";
 import { freshnessOf, iso } from "./sourced";
 
-/** The rent back in USD at SOL's CoinGecko price, when that price is known (else nothing: the screen keeps SOL). */
-function reclaimUsdOf(
-  snap: Pick<WalletSnapshot, "quoteCurrency">,
-  lamports: bigint,
-  at: number,
-): { reclaimableUsd?: Usd } {
+/** Rent in USD at SOL's CoinGecko price; unknown when that price is not known (the screen keeps SOL then). */
+function rentUsdOf(snap: Pick<WalletSnapshot, "quoteCurrency">, lamports: bigint, at: number): Usd {
   const sol = snap.quoteCurrency.get(WSOL_MINT);
-  if (!sol || !Number.isFinite(sol.usd)) return {};
+  if (!sol || !Number.isFinite(sol.usd))
+    return { value: null, reason: "no_price", source: "coingecko", note: "SOL's price is not known." };
   return {
-    reclaimableUsd: {
-      value: (Number(lamports) / 1e9) * sol.usd,
-      source: "lowtide",
-      from: ["solana_rpc", "coingecko"],
-      at: iso(Math.max(at, sol.at)),
-    },
+    value: (Number(lamports) / 1e9) * sol.usd,
+    source: "lowtide",
+    from: ["solana_rpc", "coingecko"],
+    at: iso(Math.max(at, sol.at)),
   };
 }
 
@@ -66,6 +62,8 @@ export function walletReportOf(
   const quoteTimes = quoteTimesOf(snap, holdings);
   const lastQuote = quoteTimes.at(-1) ?? null;
   const toQuote = snap.rows.filter((r) => r.plan === "quote");
+  const at = lastQuote ?? iso(snap.createdAt);
+  const amountSrc: Src = snap.example ? "example" : "solana_rpc";
   const report: WalletReport = {
     kind: "wallet_report",
     schemaVersion: 1,
@@ -84,7 +82,9 @@ export function walletReportOf(
     },
     freshness: freshnessOfReport(snap, quoteTimes, now),
     sourceHealth,
-    totals: totalsOf(snap, holdings, pending, lastQuote ?? iso(snap.createdAt)),
+    totals: totalsOf(snap, holdings, pending, at),
+    partialTotals: pending ? partialTotalsOf(holdings, at, amountSrc) : null,
+    insights: insightsOf(holdings, at, amountSrc),
     holdings,
     cleanup: cleanupOf(snap),
     unpricedAccounts: snap.example
@@ -141,6 +141,10 @@ function freshnessOfReport(snap: WalletSnapshot, quoteTimes: string[], now: numb
 function cleanupOf(snap: WalletSnapshot): WalletReport["cleanup"] {
   const c = snap.cleanup;
   if (!c) return { value: null, reason: "not_applicable", note: "The example basket has no token accounts to close." };
+  // A plain close fails on an account that still holds withheld transfer fees, so only the others count as closable.
+  const closable = c.accounts.filter((a) => !a.withheld);
+  const closableLamports = closable.reduce((sum, a) => sum + a.lamports, 0n);
+  const reclaimableUsd = rentUsdOf(snap, c.reclaimableLamports, c.at);
   return {
     emptyAccounts: c.emptyAccounts,
     frozenSkipped: c.frozenSkipped,
@@ -155,7 +159,10 @@ function cleanupOf(snap: WalletSnapshot): WalletReport["cleanup"] {
       lamports: a.lamports.toString(),
       hasWithheldFees: a.withheld,
     })),
-    ...reclaimUsdOf(snap, c.reclaimableLamports, c.at),
+    ...(reclaimableUsd.value === null ? {} : { reclaimableUsd }),
+    closableAccounts: closable.length,
+    closableLamports: closableLamports.toString(),
+    closableUsd: rentUsdOf(snap, closableLamports, c.at),
   };
 }
 

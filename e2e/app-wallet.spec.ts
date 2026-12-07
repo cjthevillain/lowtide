@@ -11,6 +11,7 @@ import {
   marketLists,
   nothingQuotedReport,
   partialReport,
+  rentAtSolPrice,
   retotal,
   roundTrip,
   jupiterSlowReport,
@@ -49,12 +50,16 @@ test.describe("start", () => {
     const field = page.getByRole("textbox", { name: "Solana address" });
     const go = page.getByRole("button", { name: "Check wallet" });
     await expect(go).toBeDisabled();
+    // Enter on an empty field says what is missing instead of doing nothing.
+    await field.press("Enter");
+    await expect(page.getByRole("alert")).toHaveText("Paste a Solana address first.");
     await field.fill("0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl");
     await expect(page.getByRole("alert")).toHaveText(/That is not a Solana address/);
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(go).toBeDisabled();
     await expectNoSeriousA11y(page);
-    await field.fill(TEST_WALLET);
+    // An explorer link works as well as the bare address.
+    await field.fill(`https://solscan.io/account/${TEST_WALLET}`);
     await expect(page.getByRole("alert")).toHaveCount(0);
     await go.click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
@@ -242,7 +247,8 @@ test.describe("wallet report", () => {
     }
     await expect(rows.first()).toContainText("Ted Crypto");
     await expect(rows.first()).toContainText("No buyers");
-    await expect(page.getByTestId("cleanup-card")).toContainText("3");
+    // Three empty accounts; a plain close takes two (the third still holds withheld fees).
+    await expect(page.getByTestId("cleanup-card")).toContainText("2 empty accounts");
     await expect(page.getByTestId("attribution").locator("visible=true").first()).toContainText(
       "Powered by CoinGecko API",
     );
@@ -342,7 +348,20 @@ test.describe("wallet report", () => {
     const banner = page.getByTestId("source-health-banner");
     await expect(banner).toContainText("Sell quotes are slow right now");
     await expect(banner).toContainText("showing the last value from");
+    // The line sits in a status region, so a screen reader reads it out when it appears.
+    await expect(
+      page.locator('[role="status"][data-testid="source-health"]').getByTestId("source-health-banner"),
+    ).toBeVisible();
     await expectNoSeriousA11y(page);
+  });
+
+  test("the banner's status region is in the page before there is anything to say", async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, walletReport());
+    await page.goto(`/w/${TEST_WALLET}`);
+    await expect(page.getByTestId("hero-value").locator("visible=true")).toBeVisible();
+    const region = page.locator('[role="status"][data-testid="source-health"]');
+    await expect(region).toBeAttached();
+    await expect(region).toBeEmpty();
   });
 
   test("stale numbers say so and Refresh gets new ones", async ({ page }, info) => {
@@ -618,6 +637,7 @@ test.describe("wallet report", () => {
         quote: { kind: "not_quoted", reason: "dust" },
         status: "not_checked",
         sellNowUsd: { value: null, reason: "not_requested", source: "jupiter" },
+        lostUsd: { value: null, reason: "not_requested" },
         pctReal: { value: null, reason: "not_requested" },
         exitDoor: { kind: "unknown", reason: "not_requested" },
         crossCheck: { kind: "not_checked", reason: "not_requested" },
@@ -788,13 +808,7 @@ test.describe("wallet report", () => {
   }) => {
     const r = walletReport();
     // TEST DATA: the fixture's rent at a made-up SOL price of $200; a network fee of $0.034 a sale.
-    const c = r.cleanup as Extract<typeof r.cleanup, { emptyAccounts: number }>;
-    c.reclaimableUsd = {
-      value: (Number(c.reclaimableLamports) / 1e9) * 200,
-      source: "lowtide",
-      from: ["solana_rpc", "coingecko"],
-      at: r.snapshotAt,
-    };
+    const c = rentAtSolPrice(r, 200).cleanup as Extract<typeof r.cleanup, { emptyAccounts: number }>;
     r.totals.fees.networkFeePerSaleUsd = {
       value: 0.034,
       source: "lowtide",
@@ -804,12 +818,11 @@ test.describe("wallet report", () => {
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(visible(page, "fee-line")).toContainText("Network fee on top: about $0.03 per sale.");
-    const closable = c.accounts!.filter((a) => !a.hasWithheldFees).reduce((s, a) => s + Number(a.lamports), 0);
-    const money = (lamports: number) => `$${((lamports / 1e9) * 200).toFixed(2)}`;
-    await expect(page.getByTestId("cleanup-card")).toContainText(`About ${money(Number(c.reclaimableLamports))} back`);
+    const money = `$${((Number(c.closableLamports) / 1e9) * 200).toFixed(2)}`;
+    // The card and its sheet count what a plain close can close (the account holding fees is left out).
+    await expect(page.getByTestId("cleanup-card")).toContainText(`About ${money} back`);
     await page.getByTestId("cleanup-card").click();
-    // The sheet's line counts the accounts a plain close can close (the one holding fees is left out).
-    await expect(page.getByTestId("cleanup-back")).toHaveText(`Close 2 empty accounts · about ${money(closable)} back`);
+    await expect(page.getByTestId("cleanup-back")).toHaveText(`Close 2 empty accounts · about ${money} back`);
     await page.keyboard.press("Escape");
     // No SOL price: the SOL words, as before.
     const sol = walletReport();
@@ -869,11 +882,14 @@ test.describe("wallet report", () => {
       account: `${base.account.slice(0, -2)}${safe[i % 24]}${safe[Math.floor(i / 24)]}`,
       lamports: String(1_461_600 + i * 20_000),
     }));
+    const rent = many.reduce((s, a) => s + BigInt(a.lamports), 0n).toString();
     r.cleanup = {
       ...c,
       emptyAccounts: many.length,
       accounts: many,
-      reclaimableLamports: many.reduce((s, a) => s + BigInt(a.lamports), 0n).toString(),
+      reclaimableLamports: rent,
+      closableAccounts: many.length,
+      closableLamports: rent,
     };
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);

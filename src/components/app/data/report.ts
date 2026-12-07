@@ -67,36 +67,17 @@ const NOT_IN_TOTALS_WORDS: Record<NonNullable<Holding["notInTotalsReason"]>, str
   not_quoted: "We did not ask for a sell quote, so it is not in the total.",
 };
 
-/**
- * The network fee estimate for one sale: the engine's own per-sale figure (`networkFeePerSaleLamports`). A report from
- * before that field gives the fee for all sales together (the per-sale estimate times the rows with a route), so then
- * this undoes that one multiplication. Null when unknown or when nothing has a route.
- */
-export function networkFeePerSale(report: WalletReport): number | null {
-  const perSale = report.totals.fees.networkFeePerSaleLamports;
-  if (perSale) return perSale.value;
-  const all = report.totals.fees.networkFeeLamports.value;
-  const sales = report.holdings.filter((h) => h.inTotals && h.quote.kind === "quoted").length;
-  return all === null || sales === 0 ? null : Math.round(all / sales);
-}
-
-/**
- * The same fee in USD, at SOL's CoinGecko price: the engine's per-sale figure, or (a report from before it) the fee for
- * all sales over the rows with a route. Null when SOL's price is not known (the screen keeps the SOL amount then).
- */
-export function networkFeePerSaleUsd(report: WalletReport): number | null {
-  const perSale = report.totals.fees.networkFeePerSaleUsd;
-  if (perSale) return perSale.value;
-  const all = report.totals.fees.networkFeeUsd.value;
-  const sales = report.holdings.filter((h) => h.inTotals && h.quote.kind === "quoted").length;
-  return all === null || sales === 0 ? null : all / sales;
+/** The network fee estimate for one sale, in lamports and in USD (null when unknown), as the engine sent it. */
+export function networkFeePerSale(report: WalletReport): { lamports: number | null; usd: number | null } {
+  const f = report.totals.fees;
+  return { lamports: f.networkFeePerSaleLamports.value, usd: f.networkFeePerSaleUsd.value };
 }
 
 /**
  * "under $0.01" or "about $0.03" for one sale's network fee; "about 0.000005 SOL" when SOL's price is not known; null
  * when the fee is not known at all.
  */
-export function networkFeeWords(lamports: number | null, usd: number | null): string | null {
+export function networkFeeWords({ lamports, usd }: { lamports: number | null; usd: number | null }): string | null {
   if (lamports === null) return null;
   return aboutUsd(usd) ?? `about ${formatSol(lamports)}`;
 }

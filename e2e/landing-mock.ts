@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { WalletReport as WalletReportSchema, type Holding, type WalletReport } from "../src/contracts";
+import { partialTotalsOf } from "../src/engine/report-totals";
 
 export const FIXTURE_PATH = path.join(process.cwd(), "fixtures/example-basket.json");
 export const fixture = JSON.parse(fs.readFileSync(FIXTURE_PATH, "utf8")) as WalletReport;
@@ -25,6 +26,7 @@ export function partialFixture(): WalletReport {
   for (const h of waiting) {
     Object.assign(h, {
       sellNowUsd: { value: null, reason: "pending", source: "jupiter" },
+      lostUsd: { value: null, reason: "pending" },
       pctReal: { value: null, reason: "pending" },
       quote: { kind: "not_quoted", reason: "pending" },
       crossCheck: { kind: "not_checked", reason: "pending" },
@@ -65,6 +67,7 @@ export function partialFixture(): WalletReport {
     rowsToQuote: r.progress.rowsToQuote,
     pollAfterMs: 300,
   };
+  r.partialTotals = partialTotalsOf(r.holdings, r.snapshotAt, "example");
   const ok = WalletReportSchema.safeParse(r);
   if (!ok.success)
     throw new Error(

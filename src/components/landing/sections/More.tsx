@@ -3,6 +3,7 @@
  */
 import type { ReactNode } from "react";
 import { NOT_AVAILABLE } from "@/contracts/client";
+import { formatNumber } from "@/lib/format";
 import { Credit } from "../CreditLine";
 import { useLive } from "../live";
 import { RESEARCH, RESEARCH_COUNT } from "../research";
@@ -117,7 +118,7 @@ const MORE: {
       <div className="sg-clean">
         <p>
           <b>
-            <Count value={RESEARCH_COUNT.emptyAccounts} format={(v) => Math.round(v).toLocaleString("en-US")} end />
+            <Count value={RESEARCH_COUNT.emptyAccounts} format={(v) => formatNumber(Math.round(v))} end />
           </b>{" "}
           of {RESEARCH.tokenAccounts}
         </p>

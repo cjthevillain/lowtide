@@ -5,9 +5,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatLoss, moneyShown } from "@/lib/format";
+import { formatClockUtc, formatDateUtc, formatLoss, moneyShown } from "@/lib/format";
 import { Credit } from "../CreditLine";
-import { utcDay, utcTime } from "../format-time";
 import { quotesIn, useLive, useLiveBusy, type Live } from "../live";
 import { NoScriptLine } from "../NoScript";
 import { ArrowIcon, Kicker, money } from "../SeaParts";
@@ -36,9 +35,9 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           {at && r?.progress.complete ? (
             <>
               <span className="sg-only-d">
-                {utcDay(at)} · {utcTime(at)} UTC
+                {formatDateUtc(at)} · {formatClockUtc(at)} UTC
               </span>
-              <span className="sg-only-m">{utcTime(at)} UTC</span>
+              <span className="sg-only-m">{formatClockUtc(at)} UTC</span>
             </>
           ) : r ? (
             quotesIn(r)

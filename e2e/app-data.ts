@@ -32,6 +32,9 @@ import { sharePayloadOf } from "../src/engine/share";
 import { listedPoolsOf, tokensMultiOf } from "../src/engine/sources/coingecko";
 import { CgPoolList, CgTokensMulti } from "../src/engine/sources/schemas";
 import { poolActivityOf } from "../src/engine/token";
+import { withLoss } from "../src/engine/holding";
+import { insightsOf } from "../src/engine/insights";
+import { partialTotalsOf } from "../src/engine/report-totals";
 import { TEST_WALLET } from "../src/contracts/test-factory";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -82,9 +85,13 @@ const lowtide = (at: string, from: ("coingecko" | "jupiter" | "solana_rpc" | "ex
   from,
 });
 
-/** Recompute the totals from the rows (the same rules the contract checks). */
+/**
+ * Recompute what the engine works out from the rows (the same rules the contract checks): each row's loss, the
+ * totals, the running figures of a partial report and the "What we see" facts.
+ */
 export function retotal(r: WalletReport): WalletReport {
   const at = r.snapshotAt;
+  for (const h of r.holdings) h.lostUsd = withLoss(h).lostUsd;
   const inT = r.holdings.filter((h) => h.inTotals);
   const screen = inT.reduce((s, h) => s + (h.onScreenUsd.value ?? 0), 0);
   const sell = inT.reduce((s, h) => s + (h.sellNowUsd.value ?? 0), 0);
@@ -152,6 +159,9 @@ export function retotal(r: WalletReport): WalletReport {
       },
     },
   };
+  const amountSrc = r.example ? "example" : "solana_rpc";
+  r.partialTotals = waiting ? partialTotalsOf(r.holdings, at, amountSrc) : null;
+  r.insights = insightsOf(r.holdings, at, amountSrc);
   r.share = sharePayload(r);
   return r;
 }
@@ -213,6 +223,10 @@ export function walletReport(agoSec = 5): WalletReport {
         hasWithheldFees: false,
       },
     ],
+    // The Token-2022 account still holds withheld fees, so a plain close takes the other two.
+    closableAccounts: 2,
+    closableLamports: String(2 * 2_039_280),
+    closableUsd: { value: null, reason: "no_price", source: "coingecko", note: "SOL's price is not known." },
   };
   // A network fee estimate of 5,000 lamports per sale, for the rows with a route.
   const routed = r.holdings.filter((h) => h.inTotals && h.quote.kind === "quoted").length;
@@ -383,6 +397,7 @@ export function smallTokenLike(
   if (h.quote.kind === "quoted") h.quote = { ...h.quote, inMint: mint, inAmountRaw: h.amount.raw, outUsd: sell };
   else if (h.quote.kind === "no_route") h.quote = { ...h.quote, inMint: mint, inAmountRaw: h.amount.raw };
   h.pctReal = pctRealOf(sell, on, at);
+  h.lostUsd = withLoss(h).lostUsd;
   h.status = status;
   return h;
 }
@@ -460,6 +475,22 @@ export function staleReport(): WalletReport {
   return r;
 }
 
+/**
+ * The clean-up rent in dollars, at a made-up SOL price (TEST DATA): what the engine adds when SOL's CoinGecko price is
+ * known, for all the empty accounts and for the ones a plain close can close.
+ */
+export function rentAtSolPrice(r: WalletReport, usdPerSol: number): WalletReport {
+  const c = r.cleanup;
+  if (!("emptyAccounts" in c)) throw new Error("the test wallet has no clean-up");
+  const usd = (lamports: string) => ({
+    value: (Number(lamports) / 1e9) * usdPerSol,
+    ...lowtide(r.snapshotAt, ["solana_rpc", "coingecko"]),
+  });
+  c.reclaimableUsd = usd(c.reclaimableLamports);
+  c.closableUsd = usd(c.closableLamports);
+  return r;
+}
+
 /** A wallet with no tokens to price, and two empty accounts. Test data. */
 export function emptyReport(): WalletReport {
   const r = walletReport(5);
@@ -472,6 +503,9 @@ export function emptyReport(): WalletReport {
     reclaimableLamports: String(2 * 2_039_280),
     source: "solana_rpc",
     at: r.snapshotAt,
+    closableAccounts: 2,
+    closableLamports: String(2 * 2_039_280),
+    closableUsd: { value: null, reason: "no_price", source: "coingecko", note: "SOL's price is not known." },
   };
   r.totals.onScreenUsd = { value: 0, ...lowtide(r.snapshotAt, ["solana_rpc"]) };
   r.totals.ifSoldNowUsd = { value: 0, ...lowtide(r.snapshotAt, ["solana_rpc"]) };
@@ -958,6 +992,7 @@ export function roundTrip(selectedUsd = 500): RoundTripCheck {
       },
       backOutUsd: { value: back, ...lowtide(at, ["jupiter", "coingecko"]) },
       comesBackPct: { value: keep * 100, ...lowtide(at, ["jupiter", "coingecko"]) },
+      lossUsd: { value: putInUsd - back, ...lowtide(at, ["jupiter", "coingecko"]) },
     };
   });
   const pool = poolOf("DELIA");
@@ -1334,6 +1369,7 @@ export function roundTripNoRoute(
           note: "No route to buy this token right now.",
         },
         comesBackPct: { value: null, reason: "not_applicable" as const, note: "No route to buy this token right now." },
+        lossUsd: { value: null, reason: "not_applicable" as const, note: "What comes back is not known." },
       };
     }
     const bought = r.buy.kind === "quoted" ? r.buy : null;
@@ -1350,6 +1386,7 @@ export function roundTripNoRoute(
       sell,
       backOutUsd: { value: 0, source: "jupiter" as const, at },
       comesBackPct: { value: 0, ...lowtide(at, ["jupiter"]) },
+      lossUsd: { value: r.putInUsd, ...lowtide(at, ["jupiter"]) },
     };
   });
   const text =

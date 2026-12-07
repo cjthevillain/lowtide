@@ -4,21 +4,15 @@
  * device that cannot get alerts says why (on iPhone and iPad: iOS 16.4+ and Lowtide on the Home Screen). The
  * example alerts show only where no real alert exists, and each pill says "Example".
  */
-import { useId, useState, type FormEvent, type ReactNode } from "react";
-import {
-  EXAMPLE_ADDRESS,
-  isWalletAddress,
-  type WatchAlert,
-  type WatchAlertKind,
-  type WatchRules,
-} from "@/contracts/client";
+import { useId, type FormEvent, type ReactNode } from "react";
+import { EXAMPLE_ADDRESS, type WatchAlert, type WatchAlertKind, type WatchRules } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatClockUtc } from "@/lib/format";
 import { ConnectWalletButton } from "../ConnectButton";
 import type { LoadError } from "../data/api";
 import { setWalletInView } from "../data/session";
 import { featureOffWords } from "../report/States";
-import { BAD_ADDRESS } from "../start/AddressForm";
+import { useAddressField } from "../ui/address-field";
 import { Pill, Spinner, TokenLogo, Toggle, buttonClass, type PillTone } from "../ui/primitives";
 import { DEFAULT_PCT_REAL_BELOW, DEFAULT_QUIET_LOCAL, localToUtc, utcToLocal, type DevicePush } from "./watch-api";
 
@@ -151,15 +145,12 @@ const KEPT = "Nothing is kept until you turn on alerts.";
  */
 export function PickWallet({ note }: { note: Note | null }) {
   const id = useId();
-  const [value, setValue] = useState("");
-  const [touched, setTouched] = useState(false);
-  const trimmed = value.trim();
-  const valid = isWalletAddress(trimmed);
-  const showError = touched && trimmed.length > 0 && !valid;
+  const field = useAddressField();
+  const showError = field.error !== null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    setTouched(true);
-    if (valid) setWalletInView(trimmed);
+    const address = field.submit();
+    if (address) setWalletInView(address);
     else document.getElementById(`${id}-input`)?.focus();
   };
   return (
@@ -181,12 +172,9 @@ export function PickWallet({ note }: { note: Note | null }) {
           <Icon name="check" size={16} className="shrink-0 text-fg-3" />
           <input
             id={`${id}-input`}
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              if (e.target.value.trim().length >= 32) setTouched(true);
-            }}
-            onBlur={() => setTouched(true)}
+            value={field.value}
+            onChange={(e) => field.change(e.target.value)}
+            onBlur={field.blur}
             placeholder="Paste a Solana wallet address"
             aria-label="Solana wallet address"
             aria-invalid={showError || undefined}
@@ -206,7 +194,7 @@ export function PickWallet({ note }: { note: Note | null }) {
       {showError ? (
         <p id={`${id}-error`} role="alert" className="flex items-start gap-2 px-1 text-footnote text-down">
           <Icon name="warning" size={16} className="mt-px shrink-0" />
-          {BAD_ADDRESS}
+          {field.error}
         </p>
       ) : null}
       {/* Phones: the two pills share one row, 50/50, with no icons so the words fit (one pill a row below 360 px). From

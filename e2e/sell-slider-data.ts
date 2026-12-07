@@ -15,6 +15,7 @@ import {
   type WalletReport,
 } from "../src/contracts";
 import { pctRealOf } from "../src/contracts/invariants";
+import { withLoss } from "../src/engine/holding";
 import { retotal, tokenDetail, walletReport } from "./app-data";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -87,6 +88,7 @@ export function deliaSlider(): SliderData {
   });
   const all = points.at(-1)!;
   h.sellNowUsd = { ...h.sellNowUsd, value: all.receivedUsd } as typeof h.sellNowUsd;
+  h.lostUsd = withLoss(h).lostUsd;
   h.pctReal = pctRealOf(all.receivedUsd!, all.sizeUsd, h.sellNowUsd.at ?? at);
   if (h.quote.kind === "quoted")
     h.quote = { ...h.quote, outUsd: all.receivedUsd!, outAmountRaw: String(Math.round(all.receivedUsd! * 1e6)) };

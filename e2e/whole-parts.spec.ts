@@ -6,7 +6,7 @@
  */
 import type { Locator, Page } from "@playwright/test";
 import { TEST_WALLET, expect, test } from "./fixtures";
-import { tokenDetail, walletReport } from "./app-data";
+import { rentAtSolPrice, tokenDetail, walletReport } from "./app-data";
 import { mockToken, mockWallet } from "./app-mock";
 
 const WIDTHS = [390, 320] as const;
@@ -79,13 +79,7 @@ test.describe("narrow phones: short parts are never split across lines", () => {
   }) => {
     const r = walletReport();
     // TEST DATA: the fixture's rent at a made-up SOL price of $200.
-    const c = r.cleanup as Extract<typeof r.cleanup, { emptyAccounts: number }>;
-    c.reclaimableUsd = {
-      value: (Number(c.reclaimableLamports) / 1e9) * 200,
-      source: "lowtide",
-      from: ["solana_rpc", "coingecko"],
-      at: r.snapshotAt,
-    };
+    rentAtSolPrice(r, 200);
     await mockWallet(page, TEST_WALLET, r);
     for (const width of WIDTHS) {
       await atWidth(page, width);

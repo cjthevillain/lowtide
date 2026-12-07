@@ -131,18 +131,20 @@ function ConnectSheet() {
     });
   }, [pending, wallet, connecting, publicKey, connect]);
 
-  // Connected: keep the address for this tab and hand it back to the page.
+  // Connected: keep the address for this tab and hand it back to the page. It runs again when the sheet reopens or a
+  // wallet is chosen, so choosing the wallet that is already connected resolves at once instead of waiting for an
+  // address change that will never come.
   useEffect(() => {
-    if (!publicKey || !state.open) return;
+    if (!open || !pending || !publicKey || wallet?.adapter.name !== pending) return;
     const address = publicKey.toBase58();
-    setConnected({ address, walletName: wallet?.adapter.name ?? "Wallet" });
-    const cb = state.opts.onConnected;
+    setConnected({ address, walletName: pending });
+    const cb = opts.onConnected;
     setState({ open: false, opts: {} });
     queueMicrotask(() => {
       setPending(null);
       cb?.(address);
     });
-  }, [publicKey, wallet]);
+  }, [open, opts, pending, publicKey, wallet]);
 
   const close = () => {
     setState({ open: false, opts: {} });

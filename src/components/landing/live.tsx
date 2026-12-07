@@ -5,17 +5,15 @@
  * every live value reads "Not available", never a made-up number.
  *
  * The report can arrive partial (`progress.complete: false`, rows still "Checking"). The page then shows what is in,
- * and asks again for the same snapshot (`?snapshot=<id>`) after `progress.pollAfterMs` until every quote is in.
+ * and asks again for the same snapshot (`?snapshot=<id>`) until every quote is in.
  */
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useHydrated } from "@/components/app/ui/motion";
-import { EXAMPLE_ADDRESS, SOURCE_LABEL, type ApiError, type WalletReport } from "@/contracts/client";
+import { errorLine, type Problem } from "@/components/app/data/error-words";
+import { useWalletResource } from "@/components/app/data/wallet";
+import { EXAMPLE_ADDRESS, type WalletReport } from "@/contracts/client";
 
-/**
- * Why live numbers are missing: the per-visitor limit (429), a source that is down (503), the server's CoinGecko key
- * (503 with a key status: none set, or turned down; a local run), no network, or anything else.
- */
-export type Problem = "busy" | "down" | "key" | "offline" | "error";
+export type { Problem };
 
 export type Live<T> =
   | { state: "loading" }
@@ -27,179 +25,38 @@ type LiveValue = { report: Live<WalletReport>; retry: () => void };
 
 const LiveContext = createContext<LiveValue | null>(null);
 
-const REQUEST_TIMEOUT_MS = 30_000;
-/** A partial report is asked again at most this many times (each poll answers within about 2.5 s). */
-const MAX_POLLS = 40;
-const POLL_MIN_MS = 500;
-const POLL_MAX_MS = 10_000;
-
-const OFFLINE = "You are offline. Live quotes load again when you reconnect.";
-const GENERIC = "Live quotes are not available right now. Try again in a minute.";
-
-const inSeconds = (s: number | null | undefined) =>
-  s && s > 0 ? (s <= 90 ? `in ${s} seconds` : "in a few minutes") : "in a minute";
-
-/** Plain words for an API error. 429 and 503 say when to try again, if the server said. */
-export function problemOf(
-  status: number,
-  err: Partial<ApiError> | null,
-): { problem: Problem; message: string; waitSec: number | null } {
-  if (status === 429) {
-    const wait = err && "retryAfterSec" in err && typeof err.retryAfterSec === "number" ? err.retryAfterSec : null;
-    return {
-      problem: "busy",
-      message: `Too many checks from this connection. Try again ${inSeconds(wait)}.`,
-      waitSec: wait,
-    };
-  }
-  if (status === 503 && err && "keyStatus" in err && err.keyStatus) {
-    // What to fix is for whoever runs the server, so only a dev build says it.
-    const fix = import.meta.env.DEV
-      ? err.keyStatus === "missing"
-        ? " The README shows how."
-        : " Check .env.local."
-      : "";
-    return {
-      problem: "key",
-      message:
-        (err.keyStatus === "missing"
-          ? "No CoinGecko API key is set, so prices can't load."
-          : "CoinGecko didn't accept the API key, so prices can't load.") + fix,
-      waitSec: null,
-    };
-  }
-  if (status === 503) {
-    const source = err && "source" in err && err.source && err.source in SOURCE_LABEL ? SOURCE_LABEL[err.source] : null;
-    const wait = err && "retryAfterSec" in err && typeof err.retryAfterSec === "number" ? err.retryAfterSec : null;
-    const who = source ? `${source} is not answering right now.` : "A data source is not answering right now.";
-    return { problem: "down", message: `${who} Try again ${inSeconds(wait)}.`, waitSec: wait };
-  }
-  return { problem: "error", message: GENERIC, waitSec: null };
-}
-
-type Got<T> = { ok: true; data: T } | { ok: false; problem: Problem; message: string; waitSec: number | null };
-
-function isWalletReport(x: unknown): x is WalletReport {
-  const r = x as WalletReport | null;
-  return (
-    !!r &&
-    r.kind === "wallet_report" &&
-    Array.isArray(r.holdings) &&
-    !!r.totals &&
-    typeof r.snapshotId === "string" &&
-    !!r.progress
-  );
-}
-
-async function getJson<T>(url: string, guard: (x: unknown) => x is T, stop: AbortSignal): Promise<Got<T>> {
-  if (typeof navigator !== "undefined" && navigator.onLine === false)
-    return { ok: false, problem: "offline", message: OFFLINE, waitSec: null };
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), REQUEST_TIMEOUT_MS);
-  const onStop = () => ac.abort();
-  stop.addEventListener("abort", onStop, { once: true });
-  try {
-    const res = await fetch(url, { headers: { accept: "application/json" }, signal: ac.signal, cache: "no-store" });
-    const body: unknown = await res.json().catch(() => null);
-    if (!res.ok) return { ok: false, ...problemOf(res.status, (body as { error?: ApiError } | null)?.error ?? null) };
-    return guard(body) ? { ok: true, data: body } : { ok: false, problem: "error", message: GENERIC, waitSec: null };
-  } catch {
-    if (navigator.onLine === false) return { ok: false, problem: "offline", message: OFFLINE, waitSec: null };
-    return {
-      ok: false,
-      problem: "error",
-      message:
-        ac.signal.aborted && !stop.aborted
-          ? "The live example took too long to answer. Try again in a minute."
-          : GENERIC,
-      waitSec: null,
-    };
-  } finally {
-    clearTimeout(timer);
-    stop.removeEventListener("abort", onStop);
-  }
-}
-
-/** Resolves after `ms`, and not before the tab is visible again: a hidden tab does not keep asking. */
-function pause(ms: number, stop: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(t);
-      document.removeEventListener("visibilitychange", onVis);
-      stop.removeEventListener("abort", done);
-      resolve();
-    };
-    const onVis = () => document.visibilityState === "visible" && done();
-    const t = setTimeout(
-      () => (document.visibilityState === "visible" ? done() : document.addEventListener("visibilitychange", onVis)),
-      ms,
-    );
-    stop.addEventListener("abort", done, { once: true });
-  });
-}
-
-const reportUrl = (snapshot?: string) =>
-  `/api/wallet/${EXAMPLE_ADDRESS}${snapshot ? `?snapshot=${encodeURIComponent(snapshot)}` : ""}`;
-
+/**
+ * The example basket through the app's own wallet resource (data/wallet.ts): the same request, the same polling of a
+ * partial report (paced, and paused while the tab is hidden), and the same words for a failure (data/error-words.ts).
+ */
 export function LiveExampleProvider({ children }: { children: ReactNode }) {
-  const [report, setReport] = useState<Live<WalletReport>>({ state: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  const retry = useCallback(() => {
-    setReport({ state: "loading" });
-    setAttempt((n) => n + 1);
-  }, []);
-
-  useEffect(() => {
-    const ac = new AbortController();
-    const stop = ac.signal;
-    const fail = (g: { problem: Problem; message: string }) =>
-      setReport({ state: "unavailable", problem: g.problem, message: g.message });
-
-    (async () => {
-      const first = await getJson(reportUrl(), isWalletReport, stop);
-      if (stop.aborted) return;
-      if (!first.ok) return fail(first);
-      let data = first.data;
-      setReport({ state: "ready", data, filling: !data.progress.complete, stalled: false });
-
-      // A partial report: ask for the same snapshot until every quote is in.
-      let polls = 0;
-      let misses = 0;
-      while (!data.progress.complete) {
-        if (polls >= MAX_POLLS || misses >= 3) {
-          setReport({ state: "ready", data, filling: false, stalled: true });
-          return;
-        }
-        const wait = Math.min(POLL_MAX_MS, Math.max(POLL_MIN_MS, data.progress.pollAfterMs ?? 1000));
-        await pause(wait, stop);
-        if (stop.aborted) return;
-        polls += 1;
-        const next = await getJson(reportUrl(data.snapshotId), isWalletReport, stop);
-        if (stop.aborted) return;
-        if (!next.ok) {
-          misses += 1;
-          if (next.waitSec) await pause(Math.min(POLL_MAX_MS * 3, next.waitSec * 1000), stop);
-          continue;
-        }
-        misses = 0;
-        data = next.data;
-        setReport({ state: "ready", data, filling: !data.progress.complete, stalled: false });
-      }
-    })();
-
-    return () => ac.abort();
-  }, [attempt]);
+  const res = useWalletResource(EXAMPLE_ADDRESS);
+  const { data, error, status, reload } = res;
+  const report = useMemo((): Live<WalletReport> => {
+    if (data)
+      return {
+        state: "ready",
+        data,
+        filling: res.incomplete && !error,
+        stalled: res.incomplete && !!error,
+      };
+    if (status === "error" && error) {
+      const { problem, line } = errorLine(error);
+      return { state: "unavailable", problem, message: line };
+    }
+    return { state: "loading" };
+  }, [data, error, status, res.incomplete]);
 
   // Offline: start again by itself once the connection is back.
   const offline = report.state === "unavailable" && report.problem === "offline";
   useEffect(() => {
     if (!offline) return;
-    window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
-  }, [offline, retry]);
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, [offline, reload]);
 
-  return <LiveContext.Provider value={{ report, retry }}>{children}</LiveContext.Provider>;
+  const value = useMemo(() => ({ report, retry: reload }), [report, reload]);
+  return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
 
 export function useLive(): LiveValue {

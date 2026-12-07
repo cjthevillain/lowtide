@@ -1,8 +1,8 @@
 /**
  * The wallet's "Where the gap comes from" rows and "What we see" sentences, read from the report the engine sent. No
- * new facts: these only pick, add up and word what the report already holds (each row's on-screen value, sell value,
- * status, 24h change, cross-check and biggest pool). Every sentence follows the design's templates exactly; none
- * of them gives advice.
+ * new facts: these only pick, group, round for display and word what the report already holds (each row's loss and
+ * status, the engine's insights, the cross-check and the biggest pool). Every sentence follows the design's templates
+ * exactly; none of them gives advice.
  */
 import {
   CROSS_CHECK_PROBE_USD,
@@ -16,6 +16,7 @@ import {
   NOT_TRADABLE_WORDS,
   poolMoneyForSale,
   STATUS_LABEL,
+  type Insight,
   type StatusPill,
   type WalletReport,
   wholeShares,
@@ -191,32 +192,9 @@ export function noRouteWords(h: Holding): string {
 const andNames = (names: string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
 
-/**
- * The 24h move of the tokens' on-screen value, from each row's 24h change (same amounts assumed). Only rows in the
- * totals with a known change count; when the rows left out hold more than 10% of the on-screen value, there is no
- * figure.
- */
-export function change24h(report: WalletReport): { pct: number; parts: { h: Holding; move: number }[] } | null {
-  const parts: { h: Holding; move: number; before: number }[] = [];
-  let screen = 0;
-  let missing = 0;
-  for (const h of report.holdings) {
-    const now = h.onScreenUsd.value;
-    if (!h.inTotals || now === null) continue;
-    screen += now;
-    const c = h.change24hPct.value;
-    if (c === null || !(1 + c / 100 > 0)) {
-      missing += now;
-      continue;
-    }
-    const before = now / (1 + c / 100);
-    parts.push({ h, move: now - before, before });
-  }
-  if (!parts.length || (screen > 0 && missing / screen > 0.1)) return null;
-  const before = parts.reduce((a, p) => a + p.before, 0);
-  if (!(before > 0)) return null;
-  const move = parts.reduce((a, p) => a + p.move, 0);
-  return { pct: (move / before) * 100, parts: parts.map(({ h, move: m }) => ({ h, move: m })) };
+/** The engine's 24h move on screen, when it could work one out. */
+export function change24h(report: WalletReport): Extract<Insight, { kind: "change_24h" }> | null {
+  return report.insights.find((i) => i.kind === "change_24h") ?? null;
 }
 
 function changeSentence(report: WalletReport): Sentence | null {
@@ -232,17 +210,10 @@ function changeSentence(report: WalletReport): Sentence | null {
   }
   const down = c.pct < 0;
   let text = `At screen prices, the tokens you hold are ${down ? "down" : "up"} ${x.toFixed(1)}% from 24 hours ago.`;
-  // The one or two tokens that move it most (in the same direction), when together they make up at least half of it.
-  const same = c.parts
-    .filter((p) => (down ? p.move < 0 : p.move > 0))
-    .sort((a, b) => Math.abs(b.move) - Math.abs(a.move));
-  const sameTotal = same.reduce((a, p) => a + Math.abs(p.move), 0);
-  const named = same.slice(0, 2);
-  if (named.length && sameTotal > 0) {
-    const y = Math.floor((named.reduce((a, p) => a + Math.abs(p.move), 0) / sameTotal) * 100 + 1e-9);
-    if (y >= 50)
-      text += ` ${andNames(named.map((p) => p.h.token.name))} ${named.length > 1 ? "make" : "makes"} up ${y}% of that ${down ? "drop" : "rise"}.`;
-  }
+  // The one or two tokens that move it most (in the same direction), when the engine names them.
+  const names = (c.movers?.mints ?? []).map((m) => report.holdings.find((h) => h.token.mint === m)?.token.name);
+  if (c.movers && names.length && names.every((n) => n !== undefined))
+    text += ` ${andNames(names as string[])} ${names.length > 1 ? "make" : "makes"} up ${c.movers.sharePct}% of that ${down ? "drop" : "rise"}.`;
   return { key: "change_24h", tone: down ? "warn" : "up", text };
 }
 

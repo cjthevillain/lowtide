@@ -33,6 +33,8 @@ import {
   type QuoteOutcome,
 } from "../../src/contracts";
 import { compareUnitPrices, noRouteStatus } from "../../src/engine/classify";
+import { withLoss } from "../../src/engine/holding";
+import { insightsOf } from "../../src/engine/insights";
 import { formatClockUtc, formatDateUtc } from "../../src/lib/format";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -270,7 +272,7 @@ export function buildExampleBasket(dir: string): WalletReport {
     }
 
     const inTotals = q.kind === "quoted" || q.kind === "no_route";
-    return {
+    return withLoss({
       snapshotId,
       token: { mint: t.mint, symbol: str(m.symbol, "symbol"), name: str(m.name, "name"), logoUrl: logo, tokenProgram },
       amount: { raw: t.raw, decimals: t.decimals, source: "example", at: manifest.startedAt },
@@ -325,7 +327,7 @@ export function buildExampleBasket(dir: string): WalletReport {
       inTotals,
       notInTotalsReason: inTotals ? null : "quote_failed",
       reasons: [],
-    } satisfies Holding;
+    } satisfies Omit<Holding, "lostUsd">);
   });
 
   // Biggest gap first; unknown gaps last.
@@ -393,6 +395,8 @@ export function buildExampleBasket(dir: string): WalletReport {
       fees: {
         networkFeeLamports: { ...notRecorded, source: "solana_rpc" },
         networkFeeUsd: { ...notRecorded, source: "solana_rpc" },
+        networkFeePerSaleLamports: { ...notRecorded, source: "solana_rpc" },
+        networkFeePerSaleUsd: { ...notRecorded, source: "solana_rpc" },
         transferFeesUsd: {
           ...notRecorded,
           source: "solana_rpc",
@@ -407,6 +411,8 @@ export function buildExampleBasket(dir: string): WalletReport {
       },
       counts: { holdings: holdings.length, inTotals: inT.length, notInTotals: holdings.length - inT.length, byStatus },
     },
+    partialTotals: null,
+    insights: insightsOf(holdings, totalsAt, "example"),
     holdings,
     cleanup: { value: null, reason: "not_applicable", note: "The example basket has no token accounts to close." },
     unpricedAccounts: { value: null, reason: "not_applicable" },

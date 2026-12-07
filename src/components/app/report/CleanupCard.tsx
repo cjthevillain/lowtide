@@ -1,7 +1,7 @@
 /**
- * "3 empty accounts · About $0.92 back": the clean-up summary from the report (measured per account by the engine; in
- * SOL when SOL's price is not known). Opens the clean-up sheet. Hidden when there is nothing to close or clean-up does
- * not apply (the example).
+ * "2 empty accounts · About $0.61 back": what a plain close can close, as the engine counts it (accounts still holding
+ * withheld transfer fees are left out, the same figures the sheet prints; in SOL when SOL's price is not known). Opens
+ * the clean-up sheet. Hidden when there is nothing to close or clean-up does not apply (the example).
  */
 import { NOT_AVAILABLE, UNKNOWN_NOTE, type Cleanup } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
@@ -11,14 +11,11 @@ export type CleanupKnown = Extract<Cleanup, { emptyAccounts: number }>;
 export const isCleanupKnown = (c: Cleanup): c is CleanupKnown => "emptyAccounts" in c;
 
 /**
- * "about $2.80" for `lamports` of the rent (the report's reclaimableUsd sets the rate: SOL's CoinGecko price), else
- * "about 0.0041 SOL" to `digits` places when that price is not known.
+ * "about $0.61" for the rent a plain close gives back, else "about 0.004078 SOL" when SOL's price is not known. The card
+ * and the sheet print the same words.
  */
-export function rentBackWords(c: CleanupKnown, lamports: string, digits: number): string {
-  const all = Number(c.reclaimableLamports);
-  const usd = c.reclaimableUsd?.value ?? null;
-  const share = usd !== null && all > 0 ? (usd * Number(lamports)) / all : null;
-  return aboutUsd(share) ?? `about ${formatSol(lamports, digits)}`;
+export function rentBackWords(c: CleanupKnown): string {
+  return aboutUsd(c.closableUsd.value) ?? `about ${formatSol(c.closableLamports, 6)}`;
 }
 
 export function cleanupWords(c: Cleanup): { title: string; sub: string } | null {
@@ -26,10 +23,10 @@ export function cleanupWords(c: Cleanup): { title: string; sub: string } | null 
     if (c.reason === "not_applicable") return null;
     return { title: "Empty accounts", sub: `${NOT_AVAILABLE}. ${c.note ?? UNKNOWN_NOTE[c.reason]}` };
   }
-  if (c.emptyAccounts === 0) return null;
+  if (c.closableAccounts === 0) return null;
   return {
-    title: `${c.emptyAccounts} empty ${c.emptyAccounts === 1 ? "account" : "accounts"}`,
-    sub: `${capitalise(rentBackWords(c, c.reclaimableLamports, 4))} back`,
+    title: `${c.closableAccounts} empty ${c.closableAccounts === 1 ? "account" : "accounts"}`,
+    sub: `${capitalise(rentBackWords(c))} back`,
   };
 }
 

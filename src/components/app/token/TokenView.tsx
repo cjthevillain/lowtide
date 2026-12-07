@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import type { ExitCurve, Reason, TokenDetail, WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { formatTokenAmountShort, formatUtc, shownGap } from "@/lib/format";
-import { networkFeePerSale, networkFeePerSaleUsd } from "../data/report";
+import { networkFeePerSale } from "../data/report";
 import type { SellReview } from "../sheets/ReviewSellSheet";
 import { useMountedOnce } from "../ui/lazy";
 import { buttonClass } from "../ui/primitives";
@@ -116,8 +116,9 @@ export function TokenView({
       : null;
   // The network fee for one sale: the token's own estimate (sent with the token, so a page opened directly has it),
   // else the wallet report's.
-  const feePerSale = detail.fees?.networkFeePerSaleLamports?.value ?? (report ? networkFeePerSale(report) : null);
-  const feePerSaleUsd = detail.fees?.networkFeePerSaleUsd?.value ?? (report ? networkFeePerSaleUsd(report) : null);
+  const walletFee = report ? networkFeePerSale(report) : null;
+  const feePerSale = detail.fees?.networkFeePerSaleLamports.value ?? walletFee?.lamports ?? null;
+  const feePerSaleUsd = detail.fees?.networkFeePerSaleUsd.value ?? walletFee?.usd ?? null;
   const receiptCtx: ReceiptContext = {
     symbol,
     decimals,

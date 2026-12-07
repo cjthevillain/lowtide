@@ -10,7 +10,7 @@ import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, type WalletReport } from "@/c
 import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
 import { formatUsd, pctRealWhole } from "@/lib/format";
-import { barShares, isPendingValue, networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "../data/report";
+import { barShares, isPendingValue, networkFeePerSale, networkFeeWords } from "../data/report";
 import { sharePct } from "../data/share";
 import { HeroValue } from "../ui/HeroValue";
 import { Skeleton, buttonClass } from "../ui/primitives";
@@ -225,7 +225,7 @@ function Breakdown({ report, frame }: { report: WalletReport; frame: SummaryFram
  */
 function FeeLine({ report }: { report: WalletReport }) {
   const f = report.totals.fees;
-  const perSale = networkFeeWords(networkFeePerSale(report), networkFeePerSaleUsd(report));
+  const perSale = networkFeeWords(networkFeePerSale(report));
   const inside: string[] = [];
   if (f.poolFeesUsd.value !== null && f.poolFeesUsd.value > 0)
     inside.push(`pool fees about ${formatUsd(f.poolFeesUsd.value)}`);

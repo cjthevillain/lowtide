@@ -205,7 +205,7 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
             tabIndex={on ? 0 : -1}
             onClick={() => setGapView(v)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`h-8 whitespace-nowrap rounded-pill px-3.5 text-footnote transition-colors ${on ? "bg-surface-3 font-medium text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
+            className={`h-11 whitespace-nowrap rounded-pill px-3.5 text-footnote transition-colors ${on ? "bg-surface-3 font-medium text-fg-1" : "text-fg-2 hover:text-fg-1"}`}
           >
             {label}
           </button>

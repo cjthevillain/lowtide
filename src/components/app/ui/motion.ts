@@ -178,14 +178,31 @@ export function useHydrated(): boolean {
   );
 }
 
-/** A media query that holds now. False on the server. */
-function useMinWidth(query: string): boolean {
-  return useSyncExternalStore(
-    (cb) => {
+/**
+ * One subscribe function per query, made once: useSyncExternalStore re-subscribes whenever it is handed a new one, so a
+ * function made on each render would add and remove the listener on every render.
+ */
+const mediaSubscribers = new Map<string, (cb: () => void) => () => void>();
+export function subscribeMedia(query: string): (cb: () => void) => () => void {
+  let subscribe = mediaSubscribers.get(query);
+  if (!subscribe) {
+    subscribe = (cb) => {
       const mq = window.matchMedia(query);
       mq.addEventListener("change", cb);
       return () => mq.removeEventListener("change", cb);
-    },
+    };
+    mediaSubscribers.set(query, subscribe);
+  }
+  return subscribe;
+}
+
+/**
+ * A media query that holds now. False on the server, so it must never choose what the page is made of (the server
+ * HTML would be the phone's): use it for behaviour only, and let CSS choose the layout.
+ */
+function useMinWidth(query: string): boolean {
+  return useSyncExternalStore(
+    subscribeMedia(query),
     () => window.matchMedia(query).matches,
     () => false,
   );

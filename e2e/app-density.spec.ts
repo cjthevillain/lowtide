@@ -599,7 +599,8 @@ test.describe("check: the starting screen", () => {
       await page.getByRole("link", { name: "Check", exact: true }).locator("visible=true").first().click();
       await expect(page.getByTestId("check-start")).toBeVisible();
     }
-    const recent = page.getByTestId("recent-check");
+    // Recently checked is a line in the ask card from 1024 px and its own rows below that; CSS shows one.
+    const recent = page.getByTestId("recent-check").locator("visible=true");
     await expect(recent).toHaveCount(3);
     await expect(recent.nth(0)).toContainText("Ted Crypto · $100 in, ");
     await expect(recent.nth(1)).toContainText("Bonk");
@@ -607,10 +608,10 @@ test.describe("check: the starting screen", () => {
     await expect(recent.nth(0)).toContainText(/\d+%$/);
     // Kept on this device: still there after a new page load.
     await page.reload();
-    await expect(page.getByTestId("recent-check")).toHaveCount(3);
+    await expect(recent).toHaveCount(3);
     await expectNoSeriousA11y(page);
     const before = asked.length;
-    await page.getByTestId("recent-check").nth(1).click();
+    await recent.nth(1).click();
     await expect(page).toHaveURL(new RegExp(`/check\\?mint=${mintOf("Bonk")}&usd=100$`));
     await expect(page.getByTestId("round-trip")).toBeVisible();
     expect(asked.length).toBe(before + 1);

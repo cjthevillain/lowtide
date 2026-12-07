@@ -13,10 +13,8 @@ import {
   poolIsNew,
   top10IsHigh,
 } from "@/contracts/client";
-import { formatUsdCompact, formatHours } from "@/lib/format";
+import { formatHours, formatNumber, formatUsdCompact } from "@/lib/format";
 import { poolFigure } from "../data/insights";
-
-const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 export function tileValue(t: Tile): string | null {
   const v = t.value.value;
@@ -26,9 +24,9 @@ export function tileValue(t: Tile): string | null {
       // An idle pool's figure reads to the cent, as on the wallet and Check ("$22.93").
       return t.idle ? poolFigure(v) : formatUsdCompact(v);
     case "pct":
-      return `${v.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
+      return `${formatNumber(v, 1, 1)}%`;
     case "count":
-      return int.format(v);
+      return formatNumber(v);
     case "hours":
       return formatHours(v);
   }

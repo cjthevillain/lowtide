@@ -10,20 +10,26 @@ export const CREDIT_TEXT: typeof COINGECKO_ATTRIBUTION_TEXT = "Powered by CoinGe
 const PROVIDER = "CoinGecko API";
 const LEAD = CREDIT_TEXT.slice(0, CREDIT_TEXT.length - PROVIDER.length);
 
+/** The line's size and colour: the footnote, or the smaller line under a phone page's title. */
+const SIZE = { footnote: "text-footnote text-fg-3", small: "text-[12px] leading-4 text-fg-2" } as const;
+
 export function Attribution({
   quotes = true,
   note,
   onSources,
+  size = "footnote",
   className = "",
 }: {
-  /** Add "· Sell quotes: Jupiter". */
-  quotes?: boolean;
+  /** Add "· Sell quotes: Jupiter", or these words for the quotes instead. */
+  quotes?: boolean | string;
   /** A second line, e.g. "Quoted 2 Dec 2026, 14:01 to 14:04 UTC". */
   note?: string;
   /** Add "· Sources", which opens "Where this data came from". Its 44 px hit area does not grow the line. */
   onSources?: () => void;
+  size?: keyof typeof SIZE;
   className?: string;
 }) {
+  const quoteWords = typeof quotes === "string" ? quotes : quotes ? "Sell quotes: Jupiter" : null;
   const credit = (
     <>
       {LEAD}
@@ -39,21 +45,21 @@ export function Attribution({
   );
   if (!onSources) {
     return (
-      <p className={`text-footnote text-fg-3 ${className}`} data-testid="attribution">
+      <p className={`${SIZE[size]} ${className}`} data-testid="attribution">
         <span>{credit}</span>
-        {quotes ? <span> · Sell quotes: Jupiter</span> : null}
+        {quoteWords ? <span> · {quoteWords}</span> : null}
         {note ? <span className="block">{note}</span> : null}
       </p>
     );
   }
   // Where the line is too narrow for all of it (phones), it breaks between its parts, never inside one.
   return (
-    <p className={`text-balance text-footnote text-fg-3 ${className}`} data-testid="attribution">
+    <p className={`text-balance ${SIZE[size]} ${className}`} data-testid="attribution">
       <span className="whitespace-nowrap">{credit} ·</span>
-      {quotes ? (
+      {quoteWords ? (
         <>
           {" "}
-          <span className="whitespace-nowrap">Sell quotes: Jupiter ·</span>
+          <span className="whitespace-nowrap">{quoteWords} ·</span>
         </>
       ) : null}{" "}
       <SourcesLink onClick={onSources} />

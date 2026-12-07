@@ -20,8 +20,8 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The tokens behind "Price slips as you sell", biggest first: quoted rows whose sale pays less than the screen. */
 export function slipTokens(r: WalletReport): string[] {
   return listRows(r)
-    .filter((h) => h.quote.kind === "quoted" && h.onScreenUsd.value !== null && h.sellNowUsd.value !== null)
-    .map((h) => ({ name: h.token.name || h.token.symbol, slip: h.onScreenUsd.value! - h.sellNowUsd.value! }))
+    .filter((h) => h.quote.kind === "quoted" && h.lostUsd.value !== null)
+    .map((h) => ({ name: h.token.name || h.token.symbol, slip: h.lostUsd.value! }))
     .filter((x) => x.slip >= 0.005)
     .sort((a, b) => b.slip - a.slip)
     .map((x) => x.name);

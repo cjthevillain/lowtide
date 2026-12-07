@@ -266,6 +266,9 @@ describe("a wallet report from fake sources (test data)", () => {
     // The rent back in USD at SOL's CoinGecko price (TEST DATA: $150).
     expect(c.reclaimableUsd?.value).toBeCloseTo(((2_074_080 + 2_039_280) / 1e9) * 150, 9);
     expect(c.reclaimableUsd).toMatchObject({ source: "lowtide", from: ["solana_rpc", "coingecko"] });
+    // A plain close takes the SPL account only: the Token-2022 one still holds withheld fees.
+    expect(c).toMatchObject({ closableAccounts: 1, closableLamports: "2039280" });
+    expect(c.closableUsd.value).toBeCloseTo((2_039_280 / 1e9) * 150, 9);
   });
 
   it("builds the share payload on the server: % real only, no amounts, no address", async () => {

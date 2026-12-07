@@ -24,13 +24,11 @@ export function wholeShares(values: number[]): number[] {
 }
 
 /**
- * What a token loses if sold now: on screen minus if sold now. Below 0 when the sale beats the screen price (a gain);
- * 0 when either value is unknown (such a row is never in the gap rows).
+ * What a token loses if sold now, as the engine worked it out (`lostUsd`: on screen minus if sold now). Below 0 when
+ * the sale beats the screen price (a gain); 0 when it is unknown (such a row is never in the gap rows).
  */
 export function lossOf(h: Holding): number {
-  const on = h.onScreenUsd.value;
-  const sell = h.sellNowUsd.value;
-  return on === null || sell === null ? 0 : on - sell;
+  return h.lostUsd.value ?? 0;
 }
 
 /** At most this many tokens get a row of their own; the rest share one row ("+3 SOL, Bonk, Jupiter"). */
@@ -56,7 +54,7 @@ export type GapGroups = {
  */
 export function gapGroups(report: WalletReport): GapGroups {
   const held = report.holdings
-    .filter((h) => h.inTotals && h.onScreenUsd.value !== null && h.sellNowUsd.value !== null)
+    .filter((h) => h.inTotals && h.lostUsd.value !== null)
     .map((h, i) => ({ h, i, loss: toCents(lossOf(h)) }))
     .sort((a, b) => b.loss - a.loss || (b.h.onScreenUsd.value ?? 0) - (a.h.onScreenUsd.value ?? 0) || a.i - b.i)
     .map((x) => x.h);

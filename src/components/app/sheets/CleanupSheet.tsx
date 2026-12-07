@@ -15,14 +15,6 @@ import { Pill } from "../ui/primitives";
 /** How many accounts the sheet lists one by one before "and N more". */
 const LIST_MAX = 50;
 
-/** The accounts a plain close can close and the ones it cannot, with their rent added up (u64, so BigInt). */
-export function splitAccounts(accounts: CleanupAccount[]) {
-  const closable = accounts.filter((a) => !a.hasWithheldFees);
-  const held = accounts.filter((a) => a.hasWithheldFees);
-  const sum = (xs: CleanupAccount[]) => xs.reduce((s, a) => s + BigInt(a.lamports), 0n).toString();
-  return { closable, held, closableLamports: sum(closable), heldLamports: sum(held) };
-}
-
 /** SOL to two significant figures, never in exponent form: 0.00203928 is "0.0020", 0.00148844 is "0.0015". */
 export function solTwoFigures(lamports: string): string {
   const sol = Number(BigInt(lamports)) / 1e9;
@@ -48,36 +40,30 @@ const accountsWord = (n: number) => `${n} empty ${n === 1 ? "account" : "account
 export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClose: () => void; cleanup: Cleanup }) {
   if (!isCleanupKnown(cleanup)) return null;
   const listed = cleanup.accounts ?? null;
-  // With the accounts listed one by one, the plain close leaves out the ones holding withheld fees.
-  const split = listed ? splitAccounts(listed) : null;
-  const allListed = listed !== null && listed.length === cleanup.emptyAccounts;
-  const n = split ? cleanup.emptyAccounts - split.held.length : cleanup.emptyAccounts;
-  const back =
-    split && allListed
-      ? split.closableLamports
-      : split
-        ? (BigInt(cleanup.reclaimableLamports) - BigInt(split.heldLamports)).toString()
-        : cleanup.reclaimableLamports;
-  const rent = split && split.closable.length ? rentRange(split.closable) : null;
+  // The engine counts what a plain close can close; the rest still hold withheld fees.
+  const n = cleanup.closableAccounts;
+  const held = cleanup.emptyAccounts - n;
+  const closable = listed?.filter((a) => !a.hasWithheldFees) ?? [];
+  const rent = closable.length ? rentRange(closable) : null;
   return (
     <Sheet open={open} onClose={onClose} title="Clean up" sub="A small extra, not a payout." testId="cleanup-sheet">
       <div className="flex flex-col gap-1 rounded-card bg-surface-1 p-4" data-testid="light-cleanup">
         <h3 className="text-body font-medium text-fg-1">Empty accounts</h3>
         <p className="text-callout text-fg-1" data-testid="cleanup-back">
-          Close {accountsWord(n)} · <span className="whitespace-nowrap">{rentBackWords(cleanup, back, 6)} back</span>
+          Close {accountsWord(n)} · <span className="whitespace-nowrap">{rentBackWords(cleanup)} back</span>
         </p>
         {cleanup.frozenSkipped ? (
           <p className="text-callout text-fg-2">
             {cleanup.frozenSkipped} frozen {cleanup.frozenSkipped === 1 ? "account is" : "accounts are"} left alone.
           </p>
         ) : null}
-        {split && split.held.length ? (
+        {held > 0 ? (
           <p className="flex items-start gap-2 text-callout text-fg-2" data-testid="withheld-note">
             <Icon name="info" size={16} className="mt-0.5 shrink-0 text-warn" />
             <span>
-              {split.held.length === 1 ? "1 account is" : `${split.held.length} accounts are`} left out:{" "}
-              {split.held.length === 1 ? "it still holds" : "they still hold"} fees the token took on transfers, and a
-              plain close fails until those are moved out.
+              {held === 1 ? "1 account is" : `${held} accounts are`} left out:{" "}
+              {held === 1 ? "it still holds" : "they still hold"} fees the token took on transfers, and a plain close
+              fails until those are moved out.
             </span>
           </p>
         ) : null}

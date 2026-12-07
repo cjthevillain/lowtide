@@ -35,6 +35,7 @@ export function testHolding(n: number, screen: number, sell: number | null, stat
     change24hPct: { value: -3.5, source: "coingecko", at: T0 },
     onScreenUsd: { value: screen, source: "lowtide", from: ["solana_rpc", "coingecko"], at: T0 },
     sellNowUsd: { value: sellUsd, source: "jupiter", at: T1 },
+    lostUsd: { value: screen - sellUsd, source: "lowtide", from: ["solana_rpc", "coingecko", "jupiter"], at: T1 },
     pctReal: pct,
     quote: noRoute
       ? { kind: "no_route", source: "jupiter", at: T1, inMint: token.mint, inAmountRaw: raw }
@@ -118,6 +119,8 @@ export function testReport(
       fees: {
         networkFeeLamports: { value: null, reason: "not_requested" },
         networkFeeUsd: { value: null, reason: "not_requested" },
+        networkFeePerSaleLamports: { value: null, reason: "not_requested" },
+        networkFeePerSaleUsd: { value: null, reason: "not_requested" },
         transferFeesUsd: { value: 0, ...derived },
         poolFeesUsd: { value: null, reason: "not_listed", source: "coingecko" },
         poolFeeLegs: inT.reduce(
@@ -145,8 +148,19 @@ export function testReport(
         },
       },
     },
+    partialTotals: null,
+    insights: [],
     holdings,
-    cleanup: { emptyAccounts: 3, frozenSkipped: 0, reclaimableLamports: "4541520", source: "solana_rpc", at: T0 },
+    cleanup: {
+      emptyAccounts: 3,
+      frozenSkipped: 0,
+      reclaimableLamports: "4541520",
+      source: "solana_rpc",
+      at: T0,
+      closableAccounts: 3,
+      closableLamports: "4541520",
+      closableUsd: { value: null, reason: "no_price", source: "coingecko" },
+    },
     unpricedAccounts: { value: 0, source: "solana_rpc", at: T0 },
     attribution: ATTRIBUTION,
   };

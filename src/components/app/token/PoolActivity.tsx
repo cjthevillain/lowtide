@@ -5,9 +5,9 @@
  * out when the page has no pool activity; never placeholder numbers.
  */
 import { COINGECKO_API_URL, NOT_AVAILABLE, type PoolActivity, type PoolTradeWindow } from "@/contracts/client";
-import { formatClockUtc, formatPctChange } from "@/lib/format";
+import { formatClockUtc, formatNumber, formatPctChange } from "@/lib/format";
 
-const count = (n: number) => n.toLocaleString("en-US");
+const count = (n: number) => formatNumber(n);
 
 /** Which side had more distinct wallets in the last 24 hours, in words. */
 export function poolActivitySentence(w: PoolTradeWindow): string {

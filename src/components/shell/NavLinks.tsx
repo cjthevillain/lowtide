@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Link, useParams, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Icon } from "../Icon";
-import { useSession } from "../app/data/session";
+import { useAddressInView } from "../app/data/session";
 import { NAV_ITEMS, activeKey, type NavItem } from "./nav";
 
-/** One nav entry as a link. Wallet points at the wallet in view (in the URL, or opened earlier in this tab), or Start. */
+/** One nav entry as a link. Wallet points at the wallet in view (a valid one in the URL, or opened earlier in this tab), or Start. */
 function NavLink({
   item,
   active,
@@ -16,11 +16,9 @@ function NavLink({
   className: string;
   children: ReactNode;
 }) {
-  const params = useParams({ strict: false }) as { address?: string };
-  const inView = useSession((s) => s.walletInView);
+  const address = useAddressInView();
   const common = { className, "aria-current": active ? ("page" as const) : undefined };
   if (item.key === "wallet") {
-    const address = params.address ?? inView;
     return address ? (
       <Link to="/w/$address" params={{ address }} {...common}>
         {children}

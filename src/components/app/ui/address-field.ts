@@ -1,0 +1,58 @@
+/**
+ * Every address field's rules, in one place (the landing's ask box, the wallet field, Watch's wallet field and
+ * Check's token field): checked in the browser (base58, 32 bytes) before anything is asked of the server. A pasted
+ * explorer link works too: the first valid address inside it is used. A wallet field also takes the example basket.
+ */
+import { useState } from "react";
+import { EXAMPLE_ADDRESS, isSolanaAddress } from "@/contracts/client";
+
+export const ADDRESS_EMPTY = "Paste a Solana address first.";
+export const ADDRESS_INVALID = "That is not a Solana address. Check it and paste again.";
+
+/** A wallet (or the example basket), or a token's mint. */
+export type AddressKind = "wallet" | "token";
+
+/** The address in what was pasted: the whole text, or the first 32 to 44 character base58 run that decodes to 32 bytes. */
+export function addressFrom(text: string, kind: AddressKind): string | null {
+  const t = text.trim();
+  if (kind === "wallet" && t === EXAMPLE_ADDRESS) return t;
+  if (isSolanaAddress(t)) return t;
+  for (const m of t.matchAll(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)) if (isSolanaAddress(m[0])) return m[0];
+  return null;
+}
+
+/**
+ * One wallet field's state. The error shows once the person is done with the text (a submit, leaving the field, or a
+ * full-length paste) and goes as soon as the text holds an address; a submit with nothing in the field asks for one.
+ */
+export function useAddressField(kind: AddressKind = "wallet") {
+  const [value, setValue] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [askedEmpty, setAskedEmpty] = useState(false);
+  const text = value.trim();
+  const address = addressFrom(value, kind);
+  const error = !text ? (askedEmpty ? ADDRESS_EMPTY : null) : touched && !address ? ADDRESS_INVALID : null;
+  return {
+    value,
+    address,
+    error,
+    /** Typed or pasted into the field. */
+    change: (next: string) => {
+      setValue(next);
+      setAskedEmpty(false);
+      if (next.trim().length >= 32) setTouched(true);
+    },
+    /** Put text in the field from outside it (the Paste button): it is judged at once. */
+    fill: (next: string) => {
+      setValue(next);
+      setTouched(true);
+    },
+    blur: () => setTouched(true),
+    /** Submitted: the address to open, or null, and then the error says why. */
+    submit: (): string | null => {
+      setTouched(true);
+      setAskedEmpty(!text);
+      return address;
+    },
+  };
+}

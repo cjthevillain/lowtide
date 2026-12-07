@@ -16,6 +16,7 @@ import {
   SELLS_IN_FULL_LINE,
   crossCheckVerdict,
   nearlyEqual,
+  pctRealRaw,
   sharePctOf,
 } from "./rules";
 
@@ -65,9 +66,9 @@ export function pctRealOf(
   atIso: string,
   from: Exclude<SourceId, "lowtide">[] = ["coingecko", "jupiter"],
 ): PctRealOrUnknown {
-  if (!(screenUsd > 0))
+  const raw = pctRealRaw(sellUsd, screenUsd);
+  if (raw === null)
     return { value: null, reason: "not_applicable", note: "Nothing on screen to compare with." } satisfies Unknown;
-  const raw = (sellUsd / screenUsd) * 100;
   return { value: Math.min(raw, 100), raw, priceLag: raw > 100, source: "lowtide", from, at: atIso } satisfies PctReal;
 }
 
@@ -178,6 +179,10 @@ export function checkHolding(h: Holding): Violation[] {
     if (!relClose(h.pctReal.raw, (h.sellNowUsd.value / h.onScreenUsd.value) * 100))
       bad(["pctReal", "raw"], "% real is sell / on screen x 100");
   }
+  if (h.onScreenUsd.value !== null && h.sellNowUsd.value !== null) {
+    if (h.lostUsd.value === null || !nearlyEqual(h.lostUsd.value, h.onScreenUsd.value - h.sellNowUsd.value))
+      bad(["lostUsd"], "lostUsd is onScreenUsd minus sellNowUsd");
+  } else if (h.lostUsd.value !== null) bad(["lostUsd"], "lostUsd is unknown when onScreenUsd or sellNowUsd is");
 
   // Cross-check v2: the screen price is CoinGecko's, the probe only flags.
   const cc = h.crossCheck;
@@ -291,6 +296,10 @@ export function checkWalletReport(r: WalletReport): Violation[] {
         );
     }
   }
+  if ((r.partialTotals === null) !== r.progress.complete)
+    bad(["partialTotals"], "the running figures are sent exactly while the report is partial");
+  if (new Set(r.insights.map((x) => x.kind)).size !== r.insights.length)
+    bad(["insights"], "each kind of insight appears once");
   if (t.gap.totalUsd.value !== null && t.gap.priceSlipsUsd.value !== null && t.gap.noBuyersUsd.value !== null) {
     check(
       ["totals", "gap"],
@@ -441,6 +450,14 @@ export function checkRoundTrip(c: RoundTripCheck): Violation[] {
     }
     if ((row.backOutUsd.value === null) !== (row.comesBackPct.value === null))
       bad(["rows", i, "comesBackPct"], "comes back % is known exactly when back out is");
+    if (row.backOutUsd.value === null ? row.lossUsd.value !== null : row.lossUsd.value === null)
+      bad(["rows", i, "lossUsd"], "the loss is known exactly when back out is");
+    else if (
+      row.backOutUsd.value !== null &&
+      row.lossUsd.value !== null &&
+      !nearlyEqual(row.lossUsd.value, row.putInUsd - row.backOutUsd.value)
+    )
+      bad(["rows", i, "lossUsd"], "the loss is put in minus back out");
   });
   const sel = c.rows.find((r) => r.putInUsd === c.selectedUsd);
   if (!sel) bad(["selectedUsd"], "the selected amount is one of the rows");
