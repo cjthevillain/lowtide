@@ -6,7 +6,7 @@
  */
 import type { Locator, Page } from "@playwright/test";
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
-import { exampleReport, tokenDetail } from "./app-data";
+import { exampleReport, tokenDetail, walletReport } from "./app-data";
 import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from "./app-mock";
 import {
   degradedReport,
@@ -319,8 +319,9 @@ test.describe("every state", () => {
     await expect(sheetOf(page).getByTestId("sources-stale")).toHaveCount(0);
   });
 
-  test("ages tick, and a pill changes as it crosses its target", async ({ page }) => {
-    await openWallet(page, TEST_WALLET, readAgo(liveReport(), { jupiter: 16 }));
+  test("ages tick, and a pill changes once past both its target and the server's snapshot time", async ({ page }) => {
+    // Jupiter crosses its 20 s target 4 s in; the 20 s old snapshot passes the 30 s snapshot time 10 s in.
+    await openWallet(page, TEST_WALLET, readAgo(walletReport(20), { jupiter: 16 }));
     await openFromLink(page);
     const pill = tile(page, "jupiter").getByTestId("source-pill");
     await expect(pill).toHaveText("Live");
