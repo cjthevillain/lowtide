@@ -1,7 +1,7 @@
 /**
  * The wallet's "What we see": up to three plain-English sentences built from the report (data/insights.ts), each with
- * a dot in the tone of its fact. From 1280 px three cells in a row; from 1024 to 1279 px stacked rows; on phones a
- * card with the title inside.
+ * a dot in the tone of its fact. One card with the title inside: from 1280 px three cells in a row, from 1024 to
+ * 1279 px stacked rows, on phones a list.
  */
 import type { WalletReport } from "@/contracts/client";
 import { whatWeSee, type SeeTone } from "../data/insights";
@@ -39,12 +39,18 @@ export function WhatWeSeeCard({ report, layout }: { report: WalletReport; layout
     );
   }
   const wide = layout === "wide";
+  // From 1024 px the title sits inside the card, as Holdings and "Where the gap comes from" do, inset like the
+  // lines' text; the column dividers start under it.
   return (
-    <section aria-labelledby="wws-h" className="flex flex-col gap-4" data-testid="what-we-see">
-      <h2 id="wws-h" className="px-2 text-headline text-fg-1">
+    <section
+      aria-labelledby="wws-h"
+      className="flex flex-col gap-2 rounded-card bg-surface-1 pt-6"
+      data-testid="what-we-see"
+    >
+      <h2 id="wws-h" className="px-6 text-headline text-fg-1">
         What we see
       </h2>
-      <ul className={`rounded-card bg-surface-1 ${wide ? "flex items-stretch" : "flex flex-col px-6"}`}>
+      <ul className={wide ? "flex items-stretch" : "flex flex-col px-6"}>
         {sentences.map((s, i) => (
           <li
             key={s.key}

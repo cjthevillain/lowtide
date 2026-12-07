@@ -20,7 +20,6 @@ import {
 } from "./app-data";
 import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet } from "./app-mock";
 import { mockWatchApi } from "./watch-mock";
-import { formatUsdWhole } from "../src/lib/format";
 
 const WIDTHS = [320, 375, 390, 768, 1024, 1280, 1440, 1920];
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
@@ -205,11 +204,10 @@ test.describe("layout from 320 to 1920 px", () => {
     expect(names.filter((n) => n.cut)).toEqual([]);
   });
 
-  test("wallet gap card: under the summary, full width, from 1024 to 1279 px, beside it (520 px) from 1280 px; History keeps the strip and the card", async ({
+  test("wallet gap card: under the summary, full width, from 1024 to 1279 px, beside it (520 px) from 1280 px; one check has no History switch", async ({
     page,
   }) => {
-    const r = walletReport();
-    await mockWallet(page, TEST_WALLET, r);
+    await mockWallet(page, TEST_WALLET, walletReport());
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
     const summary = page.getByTestId("summary").locator("visible=true").first();
@@ -232,21 +230,8 @@ test.describe("layout from 320 to 1920 px", () => {
     expect(Math.round(s.width)).toBe(520);
     expect(Math.round(card.y)).toBe(Math.round(s.y));
     expect(card.x).toBeGreaterThan(s.x + s.width);
-    // History: one check is its two values, not a chart with two dots.
-    await page
-      .getByTestId("gap-switch")
-      .getByRole("tab", { name: /^History/ })
-      .click();
-    const values = page.getByTestId("history-card").getByTestId("history-values");
-    await expect(values).toContainText(`On screen${formatUsdWhole(r.totals.onScreenUsd.value!)}`);
-    await expect(values).toContainText(`If sold now${formatUsdWhole(r.totals.ifSoldNowUsd.value!)}`);
-    await expect(page.getByTestId("history-card").locator("svg")).toHaveCount(0);
-    await expect(page.getByTestId("history-card")).not.toContainText("History starts today");
-    await expect(page.getByTestId("gap-sub")).toHaveText("On screen and if sold now, check by check");
-    await page.setViewportSize({ width: 1024, height: 900 });
-    await expect(page.getByTestId("history-strip").getByTestId("history-values")).toContainText(
-      formatUsdWhole(r.totals.ifSoldNowUsd.value!),
-    );
-    await expect(page.getByTestId("history-strip").locator("svg")).toHaveCount(0);
+    // One check: By token only; History (and its switch) comes with a second check.
+    await expect(page.getByTestId("gap-switch")).toHaveCount(0);
+    await expect(page.getByTestId("history-card")).toHaveCount(0);
   });
 });

@@ -15,6 +15,7 @@ export * from "./money-shown";
 export * from "./gap-shares";
 export * from "./share-link";
 export * from "./media";
+export * from "./feature-facts";
 export type * from "./primitives";
 export type * from "./quote";
 export type * from "./source-health";

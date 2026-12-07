@@ -64,15 +64,17 @@ const NO_SALE: StatusPill[] = ["no_buyers", "dead"];
 
 /**
  * The second line and the bar colour of the merged row, from its mix of statuses, never from its worst one:
- *  - all the same status: that status's words ("Sell in full, small slips" when every token sells in full);
+ *  - all the same status: that status's words. When every token sells in full, the words follow the group's net
+ *    (`lossCents`, loss positive): "Sell in full, small slips" for a net loss, "Sell in full, above screen price" for
+ *    a net gain, and "Sell in full" when it nets under a cent either way ($0.00);
  *  - mixed: "Mostly {majority}", or "Mixed" when no status has the most on its own, then each other kind where nothing
  *    sells with its count: "Mostly sell in full · 1 no buyers · 1 dead";
  *  - the bar takes the majority's tone (none for "Mixed": neutral).
  */
-export function groupWords(tokens: Holding[]): { reason: string; tone: Tone } {
+export function groupWords(tokens: Holding[], lossCents: number): { reason: string; tone: Tone } {
   const first = tokens[0]!.status;
   if (tokens.every((h) => h.status === "sells_in_full"))
-    return { reason: "Sell in full, small slips", tone: gapTone("sells_in_full") };
+    return { reason: sellsInFullWords(lossCents), tone: gapTone("sells_in_full") };
   if (tokens.every((h) => statusWords(h.status) === statusWords(first)))
     return { reason: statusWords(first), tone: gapTone(first) };
   const counts = new Map<StatusPill, number>();
@@ -87,6 +89,13 @@ export function groupWords(tokens: Holding[]): { reason: string; tone: Tone } {
     reason: `${majority ? `Mostly ${GROUP_KIND[majority]}` : "Mixed"}${others}`,
     tone: majority ? gapTone(majority) : "neutral",
   };
+}
+
+/** A group where every token sells in full, by its net in cents: a loss slips, a gain sells above, $0.00 sells in full. */
+function sellsInFullWords(lossCents: number): string {
+  if (lossCents >= 1) return "Sell in full, small slips";
+  if (lossCents <= -1) return "Sell in full, above screen price";
+  return "Sell in full";
 }
 
 /** A row loses money, gains (sells above the screen price) or comes to $0.00. */
@@ -120,7 +129,7 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number;
   const rows = groups.map((g, i): GapRow => {
     const merged = g.length > 1;
     const { reason, tone } = merged
-      ? groupWords(g)
+      ? groupWords(g, cents[i]!)
       : { reason: statusWords(g[0]!.status), tone: gapTone(g[0]!.status) };
     return {
       key: merged ? "rest" : g[0]!.token.mint,

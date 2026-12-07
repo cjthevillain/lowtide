@@ -25,6 +25,31 @@ export function CheckAnotherWallet() {
   );
 }
 
+const EMPTY_ACTION =
+  "inline-flex min-h-chip items-center justify-center rounded-pill bg-surface-3 px-5 text-callout font-semibold text-fg-1 transition-colors hover:bg-surface-2";
+
+/**
+ * The ways on from a wallet with nothing to price: the example basket and Check (a row from 1024 px, a full-width
+ * stack below), then back to the wallet field.
+ */
+export function EmptyWalletActions() {
+  return (
+    <div className="flex flex-col items-center" data-testid="empty-wallet-actions">
+      <div className="mt-4 flex w-full flex-col gap-2 lg:w-auto lg:flex-row">
+        <Link to="/w/$address" params={{ address: EXAMPLE_ADDRESS }} className={EMPTY_ACTION}>
+          Try the example basket
+        </Link>
+        <Link to="/check" className={EMPTY_ACTION}>
+          Check a token instead
+        </Link>
+      </div>
+      <div className="mt-2 flex min-h-chip items-center">
+        <CheckAnotherWallet />
+      </div>
+    </div>
+  );
+}
+
 export function LoadErrorState({
   error,
   what,

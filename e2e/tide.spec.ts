@@ -215,9 +215,17 @@ test.describe("the tide goes out", () => {
     await expect(summary.getByTestId("on-screen-line")).toContainText(`On screen ${screen} · `);
     await expect(summary.getByTestId("on-screen-line")).toContainText(" so far");
     await expect(summary.getByRole("img", { name: /^\d+% real so far$/ }).locator("visible=true")).toBeVisible();
-    if (info.project.name === "mobile")
-      await expect(visible(page, "score-row")).toContainText("of the screen price, so far");
-    else await expect(summary).toContainText("% real so far");
+    if (info.project.name === "mobile") {
+      const row = visible(page, "score-row");
+      await expect(row).toContainText(/\d+% real so farof the screen price/);
+      // The first line fits beside Share without spilling.
+      expect(
+        await row
+          .locator("p")
+          .first()
+          .evaluate((p) => p.scrollWidth <= p.clientWidth),
+      ).toBe(true);
+    } else await expect(summary).toContainText("% real so far");
 
     await expect(page.getByTestId("progress")).toHaveCount(0, { timeout: 15_000 });
     await expect(summary).toHaveAttribute("data-tide", "rest");

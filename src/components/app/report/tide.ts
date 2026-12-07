@@ -143,7 +143,7 @@ export function tideRows(report: WalletReport): TideRow[] {
       };
     }
     const c = lossCents[i]!;
-    const words = merged ? groupWords(g) : null;
+    const words = merged ? groupWords(g, c) : null;
     const h = g[0]!;
     return {
       ...base,

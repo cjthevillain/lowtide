@@ -5,8 +5,8 @@
  */
 import type { Locator, Page } from "@playwright/test";
 import { TEST_WALLET, expect, settled, test } from "./fixtures";
-import { walletReport } from "./app-data";
-import { mockWallet } from "./app-mock";
+import { walletCheckAt } from "./app-data";
+import { mockWalletSequence } from "./app-mock";
 
 const themeOf = (page: Page) => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
 
@@ -157,10 +157,22 @@ test.describe("sliding selection", () => {
   test("the gap card's By token / History switch slides too", async ({ page }) => {
     test.skip(page.viewportSize()!.width < 1024, "the switch is a link row on phones");
     const slides = await countSlides(page);
-    const r = walletReport();
-    await mockWallet(page, TEST_WALLET, r);
+    // The switch comes with the second check, so the page loads one and a refresh brings the next.
+    const start = Date.now() - 600_000;
+    await mockWalletSequence(page, TEST_WALLET, [
+      walletCheckAt(1, new Date(start).toISOString()),
+      walletCheckAt(2, new Date(start + 300_000).toISOString(), 0.99),
+    ]);
     await page.goto(`/w/${TEST_WALLET}`);
+    await settled(page);
+    await page
+      .getByTestId("freshness")
+      .locator("visible=true")
+      .first()
+      .getByRole("button", { name: "Refresh" })
+      .click();
     const track = page.getByTestId("gap-switch");
+    await expect(track).toBeVisible();
     await settled(page);
     await expectUnder(track, track.getByRole("tab", { name: "By token" }));
     expect(await slides()).toBe(0);

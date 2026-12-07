@@ -2,8 +2,9 @@
  * "Where the gap comes from": what each token loses if sold now (on screen minus if sold now, net), biggest first, the
  * top three on rows of their own and the rest on one row; the rows add up to the summary's gap to the cent. A row that
  * nets a gain or comes to $0.00 shows its amount over an empty track and "—" for its share. A By token / History switch
- * shows the tab's history body instead (HistoryCard); By token while the wallet has fewer than 3 checks, History from
- * 3, and the person's pick holds for the session.
+ * shows the tab's history body instead (HistoryCard) once the tab has 2 checks (with one, the card is By token and
+ * its title row only); By token while the wallet has fewer than 3 checks, History from 3, and the person's pick holds
+ * for the session.
  *
  * From 1280 px both views sit in one grid cell, the other one hidden, so the card beside the summary keeps its height
  * when the view switches. Below 1280 px only the picked view is drawn and the card takes its natural height in each
@@ -30,7 +31,14 @@ import type { WalletReport } from "@/contracts/client";
 import { formatLoss } from "@/lib/format";
 import type { GapRow } from "../data/insights";
 import { TONE_FILL } from "../data/report";
-import { gapViewOf, setGapView, useGapViewPick, type GapView, type HistoryPoint } from "../data/session";
+import {
+  HISTORY_MIN_CHECKS,
+  gapViewOf,
+  setGapView,
+  useGapViewPick,
+  type GapView,
+  type HistoryPoint,
+} from "../data/session";
 import { EBB_CSS, SETTLE_CSS, glide, settle, unit } from "../ui/curves";
 import { useReducedMotion } from "../ui/motion";
 import { TokenLogo } from "../ui/primitives";
@@ -73,6 +81,7 @@ export function GapCard({
   const fadeRef = useFirstFade<HTMLElement>(tide.fadeIn);
   const phone = layout === "phone";
   const wide = layout === "wide";
+  const canSwitch = history.length >= HISTORY_MIN_CHECKS;
   const panelId = `${id}-panel`;
   const historyBody = <HistoryBody points={history} layout={layout} />;
   const byToken = !anyLoss ? (
@@ -104,7 +113,8 @@ export function GapCard({
       data-testid="gap-card"
       data-view={view}
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      {/* The head keeps the switch's height without it (one check), so the second check adds the switch in place. */}
+      <div className={`flex flex-wrap items-start justify-between gap-x-4 gap-y-3 ${phone ? "" : "min-h-12"}`}>
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id={`${id}-h`} className="text-body font-medium text-fg-1">
             Where the gap comes from
@@ -113,12 +123,12 @@ export function GapCard({
             {SUBTITLE[view]}
           </p>
         </div>
-        {phone ? null : <ViewSwitch view={view} checks={history.length} panelId={panelId} />}
+        {phone || !canSwitch ? null : <ViewSwitch view={view} checks={history.length} panelId={panelId} />}
       </div>
       <div
         id={panelId}
-        role={phone ? undefined : "tabpanel"}
-        aria-labelledby={phone ? undefined : `${panelId}-${view}`}
+        role={phone || !canSwitch ? undefined : "tabpanel"}
+        aria-labelledby={phone || !canSwitch ? undefined : `${panelId}-${view}`}
         className={wide ? "grid" : undefined}
         data-testid="gap-panel"
       >
@@ -126,9 +136,11 @@ export function GapCard({
           <>
             <Layer on={view === "token"}>{byToken}</Layer>
             {/* Keyed by the view, so the history enters again (its lines draw in) each time it is picked. */}
-            <Layer key={view} on={view === "history"}>
-              {historyBody}
-            </Layer>
+            {canSwitch ? (
+              <Layer key={view} on={view === "history"}>
+                {historyBody}
+              </Layer>
+            ) : null}
           </>
         ) : view === "token" ? (
           byToken
@@ -136,7 +148,7 @@ export function GapCard({
           historyBody
         )}
       </div>
-      {phone ? (
+      {phone && canSwitch ? (
         <button
           type="button"
           onClick={() => setGapView(view === "token" ? "history" : "token")}

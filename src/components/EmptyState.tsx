@@ -1,4 +1,7 @@
-/** Empty state from the design system: one calm message and at most one way forward. */
+/**
+ * Empty state from the design system: one calm message and its ways forward. `fullAction` lets the actions take the
+ * card's whole width (phones stack their buttons edge to edge).
+ */
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
@@ -8,12 +11,14 @@ export function EmptyState({
   body,
   action,
   tone = "neutral",
+  fullAction = false,
 }: {
   icon?: IconName;
   title: string;
   body: ReactNode;
   action?: ReactNode;
   tone?: "neutral" | "error";
+  fullAction?: boolean;
 }) {
   return (
     <section
@@ -27,7 +32,7 @@ export function EmptyState({
       </span>
       <h2 className="text-headline text-fg-1">{title}</h2>
       <div className="max-w-sm text-callout text-fg-2">{body}</div>
-      {action ? <div className="mt-4">{action}</div> : null}
+      {action ? <div className={fullAction ? "w-full" : "mt-4"}>{action}</div> : null}
     </section>
   );
 }

@@ -102,8 +102,9 @@ function WalletReportPage() {
     void ReportFreshness.preload();
   }, []);
 
-  // While quotes fill in, the progress takes the freshness label's place.
-  const freshness = report ? (
+  // While quotes fill in, the progress takes the freshness label's place. A wallet with nothing to price has no
+  // status and nothing to refresh.
+  const freshness = report?.holdings.length ? (
     <Suspense fallback={null}>
       <ReportFreshness
         report={report}

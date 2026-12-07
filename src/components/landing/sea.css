@@ -376,6 +376,10 @@ html:has(.sg) {
   font-style: normal;
   color: var(--down-t);
 }
+.sg-up-t {
+  font-style: normal;
+  color: var(--up-t);
+}
 .sg-warn-t {
   color: var(--warn-t);
 }
@@ -457,6 +461,35 @@ html:has(.sg) {
 }
 .sg-src-c {
   text-align: center;
+}
+
+/* The 404 and error pages in the site shell: the mark, the heading, one line and the ways on, centred under the nav. */
+.sg-lost {
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: calc(100dvh - 120px);
+  padding: 48px 24px 96px;
+  text-align: center;
+}
+.sg-lost h1 {
+  margin: 8px 0 0;
+}
+.sg-lost p {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--t2);
+}
+.sg-lost-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 /* buttons, links, chips */
@@ -5128,6 +5161,13 @@ html.lt-motion :is(.sg-ch[data-rvg="in"] .sg-ch-ui:not([data-rv]), .sg-ch-ui[dat
 }
 html.lt-motion :is(.sg-ch[data-rvg="in"] .sg-ch-ui:not([data-rv]), .sg-ch-ui[data-rv="in"]) .sg-push {
   animation: sg-drop 500ms var(--settle) calc(var(--land) + 300ms) backwards;
+}
+/* Phones: the push shows with its card and has no drop of its own, so the space it keeps is never an empty band while
+   it waits. */
+@media (max-width: 767.98px) {
+  html.lt-motion :is(.sg-ch[data-rvg="in"] .sg-ch-ui:not([data-rv]), .sg-ch-ui[data-rv="in"]) .sg-push {
+    animation: none;
+  }
 }
 
 /* S6: the six cards in reading order, 80 ms apart; "1,251" counts up. On phones the list card reveals whole, then its

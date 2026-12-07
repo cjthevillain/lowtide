@@ -15,7 +15,6 @@ import { sharePct } from "../data/share";
 import { HeroValue } from "../ui/HeroValue";
 import { Skeleton, buttonClass } from "../ui/primitives";
 import { pctWord } from "./Progress";
-import { SharePct } from "./SharePct";
 import {
   BreakdownValue,
   LiveVessel,
@@ -48,7 +47,9 @@ function scoreWords(report: WalletReport, frame: SummaryFrame): [string, string]
   if (!t.complete) {
     if (t.done === 0) return ["Checking", "sell quotes on the way"];
     const n = frame.moving ? pctRealWhole(frame.fig.pct) : t.priceLag ? "≈100" : pctRealWhole(t.fig.pct);
-    return [`${n}% real`, "of the screen price, so far"];
+    // "so far" rides on the first line (as the Vessel's label says it), so the second line is the same one-liner
+    // as at rest and the words never change height when the last quote lands.
+    return [`${n}% real so far`, "of the screen price"];
   }
   // While the number moves it reads "94%"; "real" joins it once it settles.
   if (frame.moving) return [`${pctRealWhole(frame.fig.pct)}%`, "of the screen price"];
@@ -138,13 +139,17 @@ export function Summary({
             </p>
             <p className="text-callout text-fg-2">{scoreSub}</p>
           </div>
+          {/* Below 1024 the pill says "Share" (the % is beside it, by the Vessel), so the words keep two lines;
+              its name keeps the %. */}
           {onShare && report.share ? (
             <button
               type="button"
               onClick={onShare}
+              aria-label={`Share ${sharePct(report.share)}`}
               className={buttonClass("secondary", "chip", "shrink-0 max-[389.98px]:basis-full")}
+              data-testid="share-phone"
             >
-              Share <SharePct address={report.address}>{sharePct(report.share)}</SharePct>
+              Share
             </button>
           ) : !target.complete && target.available ? (
             // Share comes with the last quote; until then its place is kept, so the words and the page do not move.
@@ -153,7 +158,7 @@ export function Summary({
               className={buttonClass("secondary", "chip", "invisible shrink-0 max-[389.98px]:basis-full")}
               data-testid="share-placeholder"
             >
-              Share {pctRealWhole(target.fig.pct)}%
+              Share
             </span>
           ) : null}
         </div>

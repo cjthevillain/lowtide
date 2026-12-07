@@ -41,7 +41,8 @@ import { Vessel } from "@/components/app/ui/Vessel";
  * landing's sections. On How we calculate that link is the current page; the share page has no theme button, because
  * it stays dark to match the card that was shared.
  */
-export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share" }) {
+/** The site nav. `other`: a page of the site outside the three named (the 404), with links back to the landing. */
+export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share" | "other" }) {
   const home = page === "landing" ? "" : "/";
   return (
     <header className="sg-top">

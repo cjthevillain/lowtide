@@ -69,6 +69,62 @@ test.describe("landing copy", () => {
     await questions.nth(5).click();
     await expect(faq).toContainText("No. It reads public balances and asks for quotes, and never asks you to sign.");
   });
+
+  test("the feature cards come with the page: dated or live, and no request of their own", async ({ page }) => {
+    await mockLanding(page);
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (/\/api\/(token|check|token-info)\b/.test(r.url())) asked.push(r.url());
+    });
+    await page.goto("/");
+    const note = page
+      .getByTestId("feature-note")
+      .locator(":scope > .sg-only-d, :scope > .sg-only-m")
+      .locator("visible=true");
+    await expect(note).toHaveText(
+      /^Example data(, live: quoted \d\d:\d\d UTC| from \d{1,2} [A-Z][a-z]{2} \d{4})\. (Alert text uses|Alerts use) the app’s wording/,
+    );
+    const token = page.getByTestId("feature-token");
+    const check = page.getByTestId("feature-check");
+    await expect(token.locator(".sg-uicard-foot")).toHaveText(
+      /^Example: [\d,]+ DELIA · (\d+\squotes|No route at any of \d+\ssale sizes), \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC$/,
+    );
+    await expect(token.locator(".sg-reasons li")).not.toHaveCount(0);
+    await expect(check.locator(".sg-chk-rows li")).toHaveCount(4);
+    await expect(check.locator(".sg-chk-rows li.is-on .sg-chk-s")).toHaveText("$100");
+    await expect(check.locator(".sg-chk-k")).toHaveText("$100 in comes back as");
+    await expect(check.locator(".sg-uicard-foot")).toHaveText(
+      /^If the price stays the same · Quoted \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC$/,
+    );
+    // Without live data on this server the cards are the dated snapshot, exactly as read on 3 Dec 2026.
+    if ((await note.textContent())!.startsWith("Example data from")) {
+      await expect(note).toContainText("Example data from 3 Dec 2026.");
+      await expect(token).toContainText("DELIA · $0.00005544 · −58.7% in 24h");
+      await expect(check.locator(".sg-chk-v")).toHaveText([
+        "$48.36 · 96%",
+        "$95.84 · 95%",
+        "$446.67 · 89%",
+        "$823.36 · 82%",
+      ]);
+    }
+    await page.waitForLoadState("networkidle");
+    expect(asked, "no token or Check request from the landing").toEqual([]);
+  });
+
+  test("the clean-up card names the study by its day, not a second wallet count", async ({ page }) => {
+    await mockLanding(page);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const more = page.getByTestId("s6");
+      await expect(more.locator(".sg-clean small")).toHaveText("token accounts in our 2 Dec study were empty");
+      if (width === 390)
+        await expect(more.locator(".sg-only-m").filter({ hasText: "Find empty token accounts" })).toHaveText(
+          "Find empty token accounts and the SOL rent each one holds. 1,251 of 1,652 were empty in our 2 Dec study.",
+        );
+      await expect(more).not.toContainText("-wallet sample");
+    }
+  });
 });
 
 test.describe("no sideways scroll", () => {

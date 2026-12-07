@@ -762,6 +762,14 @@ test.describe("token: when a sale would not work", () => {
     await expect(page.getByTestId("exit-chart")).toHaveCount(0);
     await expect(page.getByTestId("sell-action")).toHaveCount(0);
     await expect(page.getByTestId("alert-buyers")).toHaveText("Alert me if buyers return");
+    // Not one sale size found a route, so the quote line says that rather than counting quotes.
+    const points = (tokenDetail(r, "TED").curve as { points: CurvePoint[] }).points;
+    expect(points.every((p) => p.outcome === "no_route")).toBe(true);
+    const credit = page.getByTestId("attribution").locator("visible=true").first();
+    await expect(credit).toContainText(
+      new RegExp(`No route at any of ${points.length}\\ssale sizes, \\d+ \\w{3} \\d{4}, \\d\\d:\\d\\d UTC`),
+    );
+    await expect(credit).not.toContainText(/\d\squotes, /);
     await expectNoSeriousA11y(page);
     await page.getByTestId("alert-buyers").click();
     await expect(page).toHaveURL(/\/watch$/);

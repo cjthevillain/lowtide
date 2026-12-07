@@ -156,6 +156,9 @@ test.describe("wallet: gap rows that gain or come to $0.00", () => {
       const gain = rows.nth(3);
       await expect(gain).toHaveAttribute("data-kind", "gain");
       await expect(gain).toContainText("Bonk, Jupiter, Wrapped SOL");
+      // A group that sells in full and nets a gain says so (a net loss keeps "small slips").
+      await expect(gain).toContainText("Sell in full, above screen price");
+      await expect(gain).not.toContainText("small slips");
       await expect(gain.getByTestId("gap-amount")).toHaveText(/^\+\$\d+\.\d\d$/);
       await expect(gain.getByTestId("gap-amount")).toHaveClass(/\btext-up\b/);
       const zero = rows.nth(2);
@@ -321,7 +324,7 @@ test.describe("wallet: the History view inside the gap card", () => {
     expect(errors).toEqual([]);
   });
 
-  test("1 check: History shows the values right under the head without a second title, at 390, 800, 1024 and 1440 px", async ({
+  test("1 check: no History switch; the card is By token and its title row, at 390, 800, 1024 and 1440 px", async ({
     page,
     errors,
   }) => {
@@ -331,8 +334,13 @@ test.describe("wallet: the History view inside the gap card", () => {
       await page.goto(`/w/${TEST_WALLET}`);
       const gap = page.getByTestId("gap-card");
       await expect(gap).toHaveAttribute("data-view", "token");
-      await show(page, gap, "history", width < 1024);
-      await historyThenSwitch(page, width, 1);
+      await expect(gap.getByTestId("gap-sub")).toHaveText(BY_TOKEN);
+      await expect(gap.getByTestId("gap-rows")).toBeVisible();
+      await expect(gap.getByTestId("gap-switch")).toHaveCount(0);
+      await expect(gap.getByTestId("gap-toggle")).toHaveCount(0);
+      await expect(gap.getByRole("tabpanel")).toHaveCount(0);
+      await expect(gap.getByTestId("history-card")).toHaveCount(0);
+      await expect(gap.getByTestId("history-strip")).toHaveCount(0);
     }
     await expectNoSeriousA11y(page);
     expect(errors).toEqual([]);

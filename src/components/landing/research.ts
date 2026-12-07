@@ -12,6 +12,8 @@ export const RESEARCH = {
   /** For figures that cover every sampled wallet (the token-account counts). */
   citationSample: "Research, 2 Dec 2026, 48 real wallets sampled",
   measured: "2 Dec 2026",
+  /** The study by its day, where a line names it without a wallet count ("our 2 Dec study"). */
+  studyDay: "2 Dec",
   walletsSampled: "48",
   walletsPriced: "40",
   /** Median % real per wallet (the 40 wallets with priced tokens). */

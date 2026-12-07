@@ -249,6 +249,13 @@ test.describe("How we calculate", () => {
   test("prints the rule numbers from the contracts", async ({ page }) => {
     await mockLanding(page);
     await page.goto("/how");
+    // On screen is defined the same way as everywhere else: CoinGecko's price.
+    await expect(
+      page
+        .locator(".hw-num-row")
+        .filter({ has: page.locator("dt", { hasText: /^On screen$/ }) })
+        .locator(".hw-num-text"),
+    ).toHaveText("Your amount times CoinGecko’s price. This is the number most wallet apps show.");
     await expect(page.getByText(`A full sale keeps ${SELLS_IN_FULL_LINE}% or more of the screen price.`)).toBeVisible();
     await expect(
       page.getByText(

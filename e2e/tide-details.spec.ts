@@ -47,6 +47,9 @@ async function recordShare(page: Page) {
 const framesOf = (page: Page) => page.evaluate(() => (window as unknown as { __share: Frame[] }).__share.splice(0));
 
 test.describe("Share during the reveal", () => {
+  // The % shows in Share from 1024 px only; below, the pill says "Share" and the % is by the Vessel.
+  test.skip(({ isMobile }) => isMobile, "the header's Share from 1024 px");
+
   test("the first time, the % holds its place unseen until the tide rests, then fades in", async ({ page }) => {
     const r = walletReport();
     const pct = String(pctRealWhole(r.totals.pctReal.value!));

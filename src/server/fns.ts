@@ -81,3 +81,12 @@ export const fetchShareFacts = createServerFn({ method: "GET" })
     const { trustedShareFacts } = await import("./share-facts");
     return trustedShareFacts(data.pct, data.query);
   });
+
+/**
+ * fetchLandingFeatures(): the facts for the landing's "What it does" cards, from the server's cached example answers,
+ * else the dated snapshot. Never waits on a source (see landing-features.ts).
+ */
+export const fetchLandingFeatures = createServerFn({ method: "GET" }).handler(async () => {
+  const { landingFeatures } = await import("./landing-features");
+  return landingFeatures();
+});

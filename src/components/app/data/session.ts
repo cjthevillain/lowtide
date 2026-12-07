@@ -162,7 +162,14 @@ export function setGapView(v: GapView) {
   gapListeners.forEach((f) => f());
 }
 
-/** By token while the wallet has fewer than 3 checks in this tab, History from 3 on, unless the person picked. */
+/** History needs two checks to be worth a switch: with fewer the card shows By token only. */
+export const HISTORY_MIN_CHECKS = 2;
+
+/**
+ * By token while the wallet has fewer than 3 checks in this tab, History from 3 on, unless the person picked. With
+ * fewer than 2 checks there is no switch, so By token whatever was picked before.
+ */
 export function gapViewOf(pick: GapView | null, checks: number): GapView {
+  if (checks < HISTORY_MIN_CHECKS) return "token";
   return pick ?? (checks >= 3 ? "history" : "token");
 }

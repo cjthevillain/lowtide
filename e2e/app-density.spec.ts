@@ -95,7 +95,8 @@ test.describe("wallet: where the gap comes from, what we see, count pills, 24h",
           await y(visible(page, "attribution")),
         ];
         expect(order, "phone order").toEqual([...order].sort((a, b) => a - b));
-        await expect(gap.getByTestId("gap-toggle")).toHaveText("History · 1 check");
+        // One check: nothing to switch to, so no History row.
+        await expect(gap.getByTestId("gap-toggle")).toHaveCount(0);
       } else {
         // The 24h line under On screen, from each row's CoinGecko change.
         const table = page.getByTestId("holdings-table");
@@ -103,7 +104,9 @@ test.describe("wallet: where the gap comes from, what we see, count pills, 24h",
         await expect(
           table.getByTestId("holding-row").filter({ hasText: "FORTNITE INFINITE" }).getByTestId("change-24h"),
         ).toHaveText(`${formatPctChange(fort.change24hPct.value!)} in 24h`);
-        await expect(gap.getByTestId("gap-switch").getByRole("tab", { selected: true })).toHaveText("By token");
+        // One check: the card is By token and its title row, without the By token / History switch.
+        await expect(gap.getByTestId("gap-switch")).toHaveCount(0);
+        await expect(gap.getByRole("tablist")).toHaveCount(0);
         const s = (await visible(page, "summary").boundingBox())!;
         const g = (await gap.boundingBox())!;
         if (width === 1440) expect(Math.round(g.y), "beside the summary").toBe(Math.round(s.y));
@@ -115,20 +118,28 @@ test.describe("wallet: where the gap comes from, what we see, count pills, 24h",
     expect(errors).toEqual([]);
   });
 
-  test("the By token / History switch: mouse and keyboard; History shows the values (no second title)", async ({
+  test("the By token / History switch comes with the second check: mouse and keyboard; History shows the values (no second title)", async ({
     page,
   }) => {
-    await mockWallet(page, TEST_WALLET, walletReport());
+    const start = Date.now() - 600_000;
+    await mockWalletSequence(page, TEST_WALLET, [
+      walletCheckAt(1, new Date(start).toISOString()),
+      walletCheckAt(2, new Date(start + 300_000).toISOString(), 0.99),
+    ]);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
     const gap = page.getByTestId("gap-card");
+    await expect(gap.getByTestId("gap-rows")).toBeVisible();
+    await expect(gap.getByTestId("gap-switch")).toHaveCount(0);
+    await visible(page, "freshness").getByRole("button", { name: "Refresh" }).click();
     const tabs = gap.getByTestId("gap-switch").getByRole("tab");
-    await expect(tabs).toHaveText(["By token", "History · 1 check"]);
+    await expect(tabs).toHaveText(["By token", "History · 2 checks"]);
     await tabs.nth(1).click();
     await expect(gap).toHaveAttribute("data-view", "history");
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(gap.getByTestId("gap-sub")).toHaveText("On screen and if sold now, check by check");
-    await expect(page.getByTestId("history-card").getByTestId("history-values")).toBeVisible();
+    // Two checks from 1280 px: the line chart.
+    await expect(gap.getByTestId("history-chart").locator("svg")).toBeVisible();
     await expect(gap).not.toContainText("On screen vs if sold now");
     await expect(gap).not.toContainText("History starts today");
     await expect(gap.getByTestId("gap-rows")).toBeHidden();
@@ -157,9 +168,43 @@ test.describe("wallet: where the gap comes from, what we see, count pills, 24h",
     await expect(gap).not.toContainText("On screen vs if sold now");
     await toggle.click();
     await expect(gap).toHaveAttribute("data-view", "token");
-    await expect(toggle).toHaveText("History · 1 check");
+    await expect(toggle).toHaveText("History · 2 checks");
     await toggle.click();
     await expect(gap).toHaveAttribute("data-view", "history");
+  });
+
+  test("What we see on desktop: the title inside its card, inset like the lines, the dividers under it", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === "mobile", "desktop widths");
+    await mockWallet(page, TEST_WALLET, walletReport());
+    for (const width of [1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/w/${TEST_WALLET}`);
+      const see = page.getByTestId("what-we-see");
+      const m = await see.evaluate((card) => {
+        const r = (el: Element) => el.getBoundingClientRect();
+        const h = card.querySelector("h2")!;
+        const lines = [...card.querySelectorAll('[data-testid="see-line"]')];
+        const dot = lines[0]!.querySelector("span")!;
+        return {
+          bg: getComputedStyle(card).backgroundColor,
+          inside: r(h).top >= r(card).top && r(h).bottom <= r(card).bottom,
+          top: Math.round(r(h).top - r(card).top),
+          inset: Math.round(r(h).left + parseFloat(getComputedStyle(h).paddingLeft) - r(dot).left),
+          below: lines.every((l) => r(l).top >= r(h).bottom),
+          listBg: getComputedStyle(card.querySelector("ul")!).backgroundColor,
+        };
+      });
+      expect(m.bg, `${width} px: the section is the card`).not.toBe("rgba(0, 0, 0, 0)");
+      expect(m.listBg, `${width} px: one card, not a card in a card`).toBe("rgba(0, 0, 0, 0)");
+      expect(m.inside, `${width} px: the title inside the card`).toBe(true);
+      expect(m.top, `${width} px: 24 from the card's top`).toBe(24);
+      expect(m.inset, `${width} px: the title lines up with the lines' first column`).toBe(0);
+      expect(m.below, `${width} px: the lines and their dividers start under the title`).toBe(true);
+      await expect(see.getByRole("heading", { level: 2 })).toHaveText("What we see");
+    }
+    await expectNoSeriousA11y(page);
   });
 
   test("nothing lost if sold now: one line, no bars", async ({ page }) => {
@@ -233,7 +278,7 @@ test.describe("wallet: the history in the gap card with 2 or more checks (1024 t
     expect(m.inside, `${width} px: everything inside the card`).toBe(true);
   }
 
-  test("1 check: the values; 2 checks get the change lines and the spark; 21 checks show the last 20, and the change lines start where the spark does", async ({
+  test("1 check: no History yet; 2 checks get the change lines and the spark; 21 checks show the last 20, and the change lines start where the spark does", async ({
     page,
     errors,
   }) => {
@@ -242,21 +287,20 @@ test.describe("wallet: the history in the gap card with 2 or more checks (1024 t
     await mockWalletSequence(page, TEST_WALLET, replies);
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
+    // One check: the card is By token only, with no switch.
+    await expect(page.getByTestId("gap-rows")).toBeVisible();
+    await expect(page.getByTestId("gap-switch")).toHaveCount(0);
+    await expect(page.getByTestId("history-strip")).toHaveCount(0);
+
+    // Two checks: the switch comes, and History shows the strip without its own title (the card's head names it).
+    await refresh(page, 2);
     await page
       .getByTestId("gap-switch")
       .getByRole("tab", { name: /^History/ })
       .click();
-    // One check: its values and time, without the strip's own title (its title block is gone inside the card).
     const strip = page.getByTestId("history-strip");
-    await expect(strip.getByTestId("history-values")).toBeVisible();
     await expect(strip).not.toContainText("On screen vs if sold now");
-    await expect(strip).not.toContainText("History starts today");
     await expect(page.getByTestId("gap-sub")).toHaveText("On screen and if sold now, check by check");
-    await expect(strip.locator("svg")).toHaveCount(0);
-    await expect(page.getByTestId("history-spark")).toHaveCount(0);
-
-    // Two checks.
-    await refresh(page, 2);
     const [a, b] = [totalsOf(replies[0]!), totalsOf(replies[1]!)];
     await expect(page.getByTestId("history-sub")).toHaveCount(0);
     await expect(page.getByTestId("history-divider")).toHaveCount(0);

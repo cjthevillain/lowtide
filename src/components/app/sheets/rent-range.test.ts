@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CleanupAccount } from "@/contracts/client";
-import { rentRange, solTwoFigures } from "./CleanupSheet";
+import { listToggleWords, rentRange, solTwoFigures } from "./CleanupSheet";
 
 /** TEST DATA: empty accounts with only the rent that matters here. */
 const accounts = (...lamports: string[]) =>
@@ -37,5 +37,15 @@ describe("the empty accounts' rent line", () => {
       "1.5",
       "0",
     ]);
+  });
+});
+
+describe("the empty accounts' fold", () => {
+  it("says all of them, so the card's closable count reads as part of the list", () => {
+    expect(listToggleWords(3)).toBe("See all 3 empty accounts");
+    expect(listToggleWords(30)).toBe("See all 30 empty accounts");
+  });
+  it("names a single account without a count", () => {
+    expect(listToggleWords(1)).toBe("See the empty account");
   });
 });

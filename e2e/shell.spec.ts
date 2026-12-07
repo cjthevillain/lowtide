@@ -69,10 +69,51 @@ test.describe("shell routes", () => {
     await expect(sidebar.getByTestId("sidebar-wallet")).toHaveCount(0);
   });
 
-  test("unknown page is a real 404", async ({ page }) => {
-    const res = await page.goto("/no-such-page");
-    expect(res?.status()).toBe(404);
-    await expect(page.getByText("This page does not exist")).toBeVisible();
+  test("unknown page is a real 404, in the site shell: nav, mark, heading, line, Go home and the example", async ({
+    page,
+  }) => {
+    for (const path of ["/no-such-page", "/w/example-basket/t/x/y"]) {
+      const res = await page.goto(path);
+      expect(res?.status(), path).toBe(404);
+      await expect(page).toHaveTitle("Page not found · Lowtide");
+      await expect(page.getByRole("navigation", { name: "Site" })).toBeVisible();
+      await expect(page.getByRole("complementary", { name: "Sidebar" })).toHaveCount(0);
+      await expect(page.getByRole("navigation", { name: "Tabs" })).toHaveCount(0);
+      const main = page.getByTestId("site-state");
+      await expect(main.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+      await expect(main.locator("svg").first()).toHaveAttribute("width", "72");
+      await expect(main.locator("p")).toHaveText("Check the link, or start again from the home page.");
+      await expect(main.getByRole("link", { name: "Go home" })).toHaveAttribute("href", "/");
+      await expect(main.getByRole("link", { name: "Try the example basket" })).toHaveAttribute(
+        "href",
+        "/w/example-basket",
+      );
+    }
+    await expectNoSeriousA11y(page);
+  });
+
+  test("the 404 follows the site theme, at 390 and 1440, with no sideways scroll from 320 to 1920", async ({
+    browser,
+  }) => {
+    for (const theme of ["light", "dark"] as const) {
+      const ctx = await browser.newContext({ colorScheme: theme });
+      await ctx.addInitScript((t) => localStorage.setItem("lowtide-theme", t), theme);
+      const page = await ctx.newPage();
+      await page.goto("/no-such-page");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const [bg, ink] = await page
+        .getByTestId("site-state")
+        .locator("h1")
+        .evaluate((h) => [getComputedStyle(document.body).backgroundColor, getComputedStyle(h).color]);
+      expect(bg, `${theme}: the page has the site background`).not.toBe(ink);
+      for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(over, `${theme} ${width} px: no sideways scroll`).toBeLessThanOrEqual(0);
+        if (width === 390 || width === 1440) await expectNoSeriousA11y(page);
+      }
+      await ctx.close();
+    }
   });
 });
 
@@ -138,5 +179,48 @@ test.describe("API (live data is off in CI)", () => {
   test("the token lab is not served in production", async ({ page }) => {
     const res = await page.goto("/lab/tokens");
     expect(res?.status()).toBe(404);
+  });
+});
+
+test.describe("the offline page", () => {
+  test.skip(({ isMobile }) => isMobile, "one window per theme, resized");
+
+  const picks: [stored: "light" | "dark" | null, device: "light" | "dark", shown: "light" | "dark"][] = [
+    ["light", "dark", "light"],
+    ["dark", "light", "dark"],
+    [null, "light", "light"],
+    [null, "dark", "dark"],
+  ];
+  for (const [stored, device, shown] of picks)
+    test(`follows the saved theme (${stored ?? "auto"}, device ${device}): ${shown}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: device });
+      if (stored) await ctx.addInitScript((t) => localStorage.setItem("lowtide-theme", t), stored);
+      const page = await ctx.newPage();
+      const res = await page.goto("/offline.html");
+      expect(res?.status()).toBe(200);
+      if (shown === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("You are offline");
+      await expect(page.locator(`img.lk-${shown}`)).toBeVisible();
+      await expect(page.locator(`img.lk-${shown === "dark" ? "light" : "dark"}`)).toBeHidden();
+      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      expect(bg).toBe(shown === "dark" ? "rgb(12, 13, 16)" : "rgb(250, 250, 247)");
+      for (const width of [320, 390, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 844 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
+          0,
+        );
+        if (width === 390 || width === 1440) await expectNoSeriousA11y(page);
+      }
+      await ctx.close();
+    });
+
+  test("the service worker keeps what the offline page loads", async ({ request }) => {
+    const sw = await (await request.get("/sw.js")).text();
+    for (const path of ["/offline.html", "/offline-theme.js", "/brand/lockup-ink.svg", "/brand/lockup-flat.svg"]) {
+      expect(sw, path).toContain(`"${path}"`);
+      expect((await request.get(path)).status(), path).toBe(200);
+    }
+    expect(sw).not.toContain("lowtide-static-v3");
   });
 });

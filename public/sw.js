@@ -6,8 +6,16 @@
  * Watch alerts arrive as web pushes ({ title, body, url, tag }, see src/contracts/watch.ts, WatchPushPayload): the
  * worker shows them, and a click focuses an open Lowtide tab on the alert's page or opens it.
  */
-const VERSION = "lowtide-static-v3";
-const PRECACHE = ["/offline.html", "/brand/lockup-flat.svg", "/brand/favicon.svg", "/brand/icon-192.png"];
+const VERSION = "lowtide-static-v4";
+// The offline page and what it loads: its theme script and both lockups (it follows the saved theme).
+const PRECACHE = [
+  "/offline.html",
+  "/offline-theme.js",
+  "/brand/lockup-flat.svg",
+  "/brand/lockup-ink.svg",
+  "/brand/favicon.svg",
+  "/brand/icon-192.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -29,8 +37,11 @@ self.addEventListener("activate", (event) => {
 
 /** Built files carry a content hash in their name, so a stored copy is always right. */
 const isHashed = (path) => path.startsWith("/assets/");
-/** Images and icons from public/: served from storage, refreshed in the background. */
-const isStatic = (path) => /^\/(landing|brand)\//.test(path) || /\.(?:woff2|svg|png|avif|webp|jpg|ico)$/.test(path);
+/** Images and icons from public/, and the offline page's theme script: served from storage, refreshed in the background. */
+const isStatic = (path) =>
+  path === "/offline-theme.js" ||
+  /^\/(landing|brand)\//.test(path) ||
+  /\.(?:woff2|svg|png|avif|webp|jpg|ico)$/.test(path);
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;

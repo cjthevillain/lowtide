@@ -12,6 +12,7 @@ import { HeadContent, Outlet, ScriptOnce, Scripts, createRootRoute } from "@tans
 import appCss from "@/styles.css?url";
 import geist from "@/assets/fonts-web/geist-subset.woff2?url";
 import { ServiceWorker } from "@/components/pwa/ServiceWorker";
+import { NOT_FOUND_TITLE } from "@/components/RouteStates";
 import { useThemeSync } from "@/components/shell/useThemeSync";
 import { THEME_HEAD_SCRIPT } from "@/lib/theme";
 
@@ -20,7 +21,7 @@ const DESCRIPTION =
   "A price isn’t a payout. See what each token in a Solana wallet would really sell for now: CoinGecko prices against live Jupiter sell quotes.";
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -29,7 +30,8 @@ export const Route = createRootRoute({
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { title: SITE_TITLE },
+      // A missing page says so in its tab (the page itself: RouteStates.tsx).
+      { title: matches.some((m) => m.status === "notFound" || m._notFound) ? NOT_FOUND_TITLE : SITE_TITLE },
       { name: "description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Lowtide" },

@@ -343,6 +343,52 @@ test.describe("landing motion", () => {
     expect(peekPct).toEqual([PCT]);
   });
 
+  test("with motion, the nudge card's push shows with its card on phones (no empty band) and drops in on desktop", async ({
+    browser,
+  }, info) => {
+    test.skip(info.project.name === "mobile", "a fresh window per width");
+    for (const [width, drop] of [
+      [390, "none"],
+      [1440, "sg-drop"],
+    ] as const) {
+      // A fresh window each time: a reveal plays once per tab.
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "no-preference" });
+      const page = await ctx.newPage();
+      await mockLanding(page);
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveClass(/\blt-motion\b/);
+      await page.waitForLoadState("networkidle");
+      await page.mouse.move(100, 100);
+      await page.mouse.wheel(0, 60);
+      // Scroll down to chapter 3 as a reader would, watching every frame: the push's own animation, and whether its
+      // card came in with motion.
+      const seen = await page.evaluate(async () => {
+        const chapter = document.querySelector('[data-testid="chapter-3"]')!;
+        const ui = chapter.querySelector(".sg-ch-ui")!;
+        const push = chapter.querySelector<HTMLElement>('[data-testid="push"]')!;
+        const names = new Set<string>();
+        let cardMoved = false;
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        const target = push.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2;
+        for (let y = window.scrollY; y < target; y += 120) {
+          window.scrollTo(0, y);
+          await frame();
+        }
+        window.scrollTo(0, target);
+        const end = performance.now() + 3000;
+        while (performance.now() < end) {
+          await frame();
+          if ([chapter, ui].some((el) => getComputedStyle(el).animationName !== "none")) cardMoved = true;
+          names.add(getComputedStyle(push).animationName);
+        }
+        return { cardMoved, names: [...names].filter((n) => n !== "none") };
+      });
+      expect(seen.cardMoved, `${width} px: the card comes in with motion`).toBe(true);
+      expect(seen.names, `${width} px`).toEqual(drop === "none" ? [] : [drop]);
+      await ctx.close();
+    }
+  });
+
   test("with motion, the page is at rest until the first scroll, what is on screen then never waits, and every reveal comes in once and stays", async ({
     page,
     errors,

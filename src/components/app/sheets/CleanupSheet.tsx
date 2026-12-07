@@ -37,6 +37,10 @@ export function rentRange(accounts: CleanupAccount[]): string {
 
 const accountsWord = (n: number) => `${n} empty ${n === 1 ? "account" : "accounts"}`;
 
+/** The fold's label. "all": when an account is left out, the card counts fewer than this list holds. */
+export const listToggleWords = (total: number) =>
+  total === 1 ? "See the empty account" : `See all ${accountsWord(total)}`;
+
 export function CleanupSheet({ open, onClose, cleanup }: { open: boolean; onClose: () => void; cleanup: Cleanup }) {
   if (!isCleanupKnown(cleanup)) return null;
   const listed = cleanup.accounts ?? null;
@@ -83,7 +87,7 @@ function AccountList({ accounts, total, rent }: { accounts: CleanupAccount[]; to
   return (
     <details className="group rounded-card bg-surface-1 px-4" data-testid="cleanup-accounts">
       <summary className="flex min-h-control cursor-pointer list-none items-center justify-between gap-3 text-callout text-fg-1 [&::-webkit-details-marker]:hidden">
-        <span>See the {accountsWord(total)}</span>
+        <span>{listToggleWords(total)}</span>
         <Icon name="down" size={18} className="shrink-0 text-fg-2 transition-transform group-open:rotate-180" />
       </summary>
       {rent ? (

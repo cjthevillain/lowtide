@@ -21,7 +21,7 @@ import { ProgressLabel } from "./Progress";
 import { Summary } from "./Summary";
 import { useTide } from "./useTide";
 import { RefreshError } from "./ReportParts";
-import { CheckAnotherWallet } from "./States";
+import { EmptyWalletActions } from "./States";
 import { useIsWide } from "../ui/motion";
 import { useLinkedHover } from "./linked-hover";
 
@@ -98,7 +98,8 @@ export function ReportBody({
           icon="wallet"
           title="No tokens to price here"
           body="This address holds no tokens we can price. It may be new, emptied, or mistyped."
-          action={<CheckAnotherWallet />}
+          action={<EmptyWalletActions />}
+          fullAction
         />
         <CleanupCard cleanup={report.cleanup} onOpen={onCleanup} />
       </>

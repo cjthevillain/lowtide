@@ -56,6 +56,8 @@ export function getRouter() {
     // Preload a route's code and data when a link is hovered or touched.
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    // A missing page is the site's 404, never drawn inside the app's shell.
+    notFoundMode: "root",
     defaultNotFoundComponent: NotFoundPage,
     defaultErrorComponent: ErrorPage,
     parseSearch,

@@ -11,6 +11,7 @@ import notchCss from "@/components/landing/notch/notch.css?url";
 import { Landing } from "@/components/landing/Landing";
 import { MOTION_HEAD_SCRIPT } from "@/components/landing/sea-motion";
 import { siteOrigin } from "@/components/landing/site-origin";
+import { fetchLandingFeatures } from "@/server/fns";
 
 const TITLE = "Lowtide: what’s your wallet really worth?";
 const DESCRIPTION =
@@ -19,7 +20,9 @@ const CARD_ALT =
   "Lowtide. What’s your wallet really worth? A price isn’t a payout. See what each token would really sell for.";
 
 export const Route = createFileRoute("/")({
-  loader: () => ({ origin: siteOrigin() }),
+  // The "What it does" cards' facts come with the page (the server's cached example answers), not as a request of
+  // their own.
+  loader: async () => ({ origin: siteOrigin(), features: await fetchLandingFeatures() }),
   head: ({ loaderData }) => {
     const origin = loaderData?.origin ?? "";
     const image = `${origin}/api/og/site`;

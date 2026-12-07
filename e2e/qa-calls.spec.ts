@@ -38,6 +38,8 @@ test.describe("12 · the wallet summary under 390", () => {
         const row = page.getByTestId("score-row");
         const share = row.getByRole("button", { name: /^Share \d+%$/ });
         await expect(share, at).toBeVisible();
+        // The pill says "Share" (the % is by the Vessel); its name keeps the %.
+        await expect(share, at).toHaveText("Share");
         const [r, b] = [(await row.boundingBox())!, (await share.boundingBox())!];
         const words = row.locator("p").first();
         expect(await sideways(page), at).toBe(0);
@@ -50,9 +52,11 @@ test.describe("12 · the wallet summary under 390", () => {
           expect(await lines(row.locator("p").nth(1)), `${at}: "of the screen price" on one line`).toBe(1);
           expect(await share.evaluate((e) => getComputedStyle(e).justifyContent), at).toBe("center");
         } else {
-          // As before: Share beside the gauge, on the same row.
+          // As before: Share beside the gauge, on the same row, and the words beside it on two lines.
           expect(b.width, at).toBeLessThan(r.width / 2);
           expect(Math.abs(b.y + b.height / 2 - (r.y + r.height / 2)), at).toBeLessThanOrEqual(1);
+          expect(await lines(words), `${at}: "{n}% real" on one line`).toBe(1);
+          expect(await lines(row.locator("p").nth(1)), `${at}: "of the screen price" on one line`).toBe(1);
         }
         // The label never wraps.
         expect(await lines(page.locator("#sold-now")), at).toBe(1);

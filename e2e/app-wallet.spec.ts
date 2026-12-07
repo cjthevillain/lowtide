@@ -239,11 +239,9 @@ test.describe("wallet report", () => {
       await expect(page.getByRole("link", { name: "See all 6" })).toBeVisible();
     } else {
       await expect(rows).toHaveCount(6);
-      // Under 3 checks the gap card opens on By token; its History option shows the latest values.
+      // One check: the gap card is By token, with no History switch until a second check.
       await expect(page.getByTestId("gap-card")).toHaveAttribute("data-view", "token");
-      await showHistory(page);
-      await expect(page.getByTestId("history-card").getByTestId("history-values")).toBeVisible();
-      await expect(page.getByTestId("gap-switch")).toContainText("History · 1 check");
+      await expect(page.getByTestId("gap-switch")).toHaveCount(0);
     }
     await expect(rows.first()).toContainText("Ted Crypto");
     await expect(rows.first()).toContainText("No buyers");
@@ -306,7 +304,7 @@ test.describe("wallet report", () => {
 
   test("the live example basket (no recording date) is labelled and keeps a history like any wallet", async ({
     page,
-  }, info) => {
+  }) => {
     // Shaped like the engine's live example run: example amounts, live sources, no recordedAt. Test data.
     const r = walletReport();
     r.address = "example-basket";
@@ -316,12 +314,11 @@ test.describe("wallet report", () => {
     await page.goto("/w/example-basket");
     await expect(page.getByTestId("example-label")).toContainText("Real tokens, live quotes, example amounts.");
     await expect(visible(page, "freshness")).toContainText("Live · updated");
-    if (info.project.name !== "mobile") {
-      await showHistory(page);
-      await expect(page.getByTestId("gap-switch")).toContainText("History · 1 check");
-      await expect(page.getByTestId("history-card").getByTestId("history-values")).toBeVisible();
-      await expect(page.getByTestId("gap-card")).not.toContainText("recorded");
-    }
+    // Like any wallet, one check shows By token only; the history (and its switch) comes with the second.
+    await expect(page.getByTestId("gap-card")).toHaveAttribute("data-view", "token");
+    await expect(page.getByTestId("gap-switch")).toHaveCount(0);
+    await expect(page.getByTestId("gap-toggle")).toHaveCount(0);
+    await expect(page.getByTestId("gap-card")).not.toContainText("recorded");
   });
 
   test("rows out of the total keep their reason, and nothing unknown is shown as 0 (test data)", async ({ page }) => {
@@ -427,6 +424,48 @@ test.describe("wallet report", () => {
     await expect(page.getByTestId("cleanup-card")).toBeVisible();
     await expect(page.getByTestId("hero-value")).toHaveCount(0);
     await expectNoSeriousA11y(page);
+  });
+
+  test("an empty wallet has no status or Refresh, and offers the example and Check (test data)", async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, emptyReport());
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/w/${TEST_WALLET}`);
+      const state = page.getByTestId("empty-state");
+      await expect(state.getByRole("heading")).toHaveText("No tokens to price here");
+      await expect(page.getByTestId("freshness")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Share/ })).toHaveCount(0);
+      const actions = state.getByTestId("empty-wallet-actions");
+      const example = actions.getByRole("link", { name: "Try the example basket" });
+      const check = actions.getByRole("link", { name: "Check a token instead" });
+      const another = actions.getByRole("link", { name: "Check another wallet" });
+      await expect(example).toHaveAttribute("href", "/w/example-basket");
+      await expect(check).toHaveAttribute("href", "/check");
+      await expect(another).toHaveAttribute("href", "/w");
+      const [e, c, a, card] = await Promise.all([
+        example.boundingBox(),
+        check.boundingBox(),
+        another.boundingBox(),
+        state.boundingBox(),
+      ]);
+      expect(e!.height, `${width} px: 44 px buttons`).toBeGreaterThanOrEqual(44);
+      expect(c!.height).toBeGreaterThanOrEqual(44);
+      if (width === 1440) {
+        expect(Math.round(e!.y), "a row from 1024 px").toBe(Math.round(c!.y));
+        expect(c!.x - (e!.x + e!.width), "8 px apart").toBeCloseTo(8, 0);
+      } else {
+        expect(c!.y - (e!.y + e!.height), "a stack below 1024 px, 8 px apart").toBeCloseTo(8, 0);
+        expect(Math.round(e!.width), "full width inside the card's padding").toBe(Math.round(card!.width - 48));
+      }
+      expect(a!.y, "Check another wallet after the buttons").toBeGreaterThan(c!.y + c!.height);
+      const wrap = await another.evaluate((el) => el.parentElement!.getBoundingClientRect().height);
+      expect(wrap, "its row is 44 px tall").toBeGreaterThanOrEqual(44);
+      await expectNoSeriousA11y(page);
+    }
   });
 
   const failures: [string, unknown, RegExp, boolean][] = [
@@ -863,6 +902,8 @@ test.describe("wallet report", () => {
     // The rents grouped are the fold's first line, not on the card.
     await expect(card.getByTestId("rent-groups")).toHaveCount(0);
     const list = sheet.getByTestId("cleanup-accounts");
+    // The card closes 2 of the 3, so the fold says "all" to show the 2 are part of the 3.
+    await expect(list.locator("summary")).toHaveText("See all 3 empty accounts");
     await list.locator("summary").click();
     // One line for the rents (the two closable accounts hold the same); the rows keep their exact amounts.
     await expect(list.getByTestId("rent-groups")).toHaveText("Each holds 0.0020 SOL.");

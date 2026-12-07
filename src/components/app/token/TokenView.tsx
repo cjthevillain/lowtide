@@ -13,6 +13,7 @@ import { networkFeePerSale } from "../data/report";
 import type { SellReview } from "../sheets/ReviewSellSheet";
 import { useMountedOnce } from "../ui/lazy";
 import { buttonClass } from "../ui/primitives";
+import { curveNote } from "./curve-note";
 import { ExitDoorChart } from "./ExitDoorChart";
 import { PoolActivityCard } from "./PoolActivity";
 import { Receipt } from "./Receipt";
@@ -140,7 +141,7 @@ export function TokenView({
   );
 
   const quoteNote = curve
-    ? `${points.length}\u00a0quotes, ${formatUtc(curve.at)}`
+    ? curveNote(points, curve.at)
     : h.quote.kind === "no_route"
       ? `Quote tried ${formatUtc(h.quote.at)}`
       : h.quote.kind === "quoted"

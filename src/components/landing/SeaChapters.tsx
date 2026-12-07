@@ -1,21 +1,30 @@
 /**
- * S5 "What it does": three tinted chapters, each with a card in the app's own format. The values are fixed,
- * dated examples (Delia token page at 15:48 UTC and a $100 check at 17:54 UTC, both on 3 Dec 2026), labelled
- * "Example" with their quote times. The chapter 3 push uses the app's real "no buyers" alert wording, live from the
- * example snapshot when TED has no route in it (sea-view.ts).
+ * S5 "What it does": three tinted chapters, each with a card in the app's own format (FeatureCards.tsx). The token
+ * page and Check cards come from the example basket as the server last read it (feature-facts.ts), or from the dated
+ * snapshot (3 Dec 2026) when it has nothing recent; the footnote says which. The chapter 3 push uses the app's real
+ * "no buyers" alert wording, live from the example snapshot when TED has no route in it (sea-view.ts).
  *
  * Each chapter starts with its H3, with no numbered label.
  *
  * Motion: each chapter rises 24 as it comes in; its text follows (title, body, bullets) and the UI card rises
  * after 200 ms (on its own on phones, as it enters). Inside the cards: the reasons step in, the four bars grow and
- * $95.84 counts up, the push drops in (sea.css, sea-motion.ts).
+ * the amount that comes back counts up, the push drops in (sea.css, sea-motion.ts).
  */
 import type { ReactNode } from "react";
-import { formatClockUtc, formatDateUtc, formatUtc, splitUsd } from "@/lib/format";
+import { getRouteApi } from "@tanstack/react-router";
+import { formatClockUtc, formatDateUtc, formatUtc } from "@/lib/format";
 import { Credit } from "./CreditLine";
 import { useLive } from "./live";
-import { CheckIcon, Count, Kicker, Logo, SeaMark, SeaPill, type CountText } from "./SeaParts";
-import { chapterAlert, tokenBySymbol } from "./sea-view";
+import { CheckCard, TokenCard, WatchCard } from "./FeatureCards";
+import { CheckIcon, Kicker } from "./SeaParts";
+import { chapterAlert } from "./sea-view";
+import type { FeatureFacts } from "@/contracts/client";
+
+const landing = getRouteApi("/");
+
+/** "Example data, live: quoted 05:35 UTC", or "Example data from 3 Dec 2026" for the dated snapshot. */
+export const featureNote = (f: Pick<FeatureFacts, "live" | "at">) =>
+  f.live ? `Example data, live: quoted ${formatClockUtc(f.at)} UTC` : `Example data from ${formatDateUtc(f.at)}`;
 
 function Bullets({ items }: { items: string[] }) {
   return (
@@ -70,165 +79,16 @@ function Chapter({
   );
 }
 
-const REASONS: [warn: boolean, text: string][] = [
-  [true, "Selling the whole bag pays 93% of the screen price."],
-  [false, "Up to $432.47 sells while keeping 95% of the screen price."],
-  [false, "The pool opened 3 days ago."],
-  [false, "The top 10 wallets hold 42% of the supply."],
-];
-
-function TokenCard() {
-  const { report } = useLive();
-  const delia = tokenBySymbol(report.state === "ready" ? report.data : null, "DELIA");
-  const pill = <SeaPill facts={{ status: "price_slips", pct: 93, about: false }} />;
-  return (
-    <div className="sg-uicard sg-tokcard">
-      <div className="sg-tok-pill-m sg-only-m">{pill}</div>
-      <div className="sg-tok-head">
-        <Logo token={delia ?? { logoUrl: null, symbol: "Delia" }} size={44} />
-        <div className="sg-tok-name">
-          <b>Delia</b>
-          <span>
-            DELIA · $0.00005544 · <em className="sg-red">−58.7% in 24h</em>
-          </span>
-        </div>
-        <span className="sg-only-d">{pill}</span>
-      </div>
-      <p className="sg-uicard-title">What we see</p>
-      <ul className="sg-reasons">
-        {REASONS.map(([warn, text]) => (
-          <li key={text}>
-            <span className={warn ? "sg-rdot sg-rdot-w" : "sg-rdot"} aria-hidden="true">
-              {warn ? "!" : "i"}
-            </span>
-            {text}
-          </li>
-        ))}
-      </ul>
-      <p className="sg-uicard-foot">Example: 13,000,000 DELIA · 17 quotes, 3 Dec 2026, 15:48 UTC</p>
-    </div>
-  );
-}
-
-const SIZES: [string, string, number, boolean][] = [
-  ["$50", "$48.36 · 97%", 96.7, true],
-  ["$100", "$95.84 · 96%", 95.8, true],
-  ["$500", "$446.67 · 89%", 89.3, false],
-  ["$1,000", "$823.36 · 82%", 82.3, false],
-];
-
-/** "$95" and the dimmed ".84", for the count-up. */
-function dollarsCents(v: number): CountText {
-  const { whole, decimals } = splitUsd(Math.round(v * 100) / 100);
-  return [whole, decimals];
-}
-
-function CheckCard() {
-  const { report } = useLive();
-  const delia = tokenBySymbol(report.state === "ready" ? report.data : null, "DELIA");
-  return (
-    <div className="sg-uicard sg-chkcard">
-      <div className="sg-chk-head">
-        <p className="sg-uicard-title">Check before you buy</p>
-        <span className="sg-chk-chip">
-          <Logo token={delia ?? { logoUrl: null, symbol: "Delia" }} size={28} />
-          Delia
-        </span>
-      </div>
-      <div className="sg-seg" aria-hidden="true">
-        {SIZES.map(([s]) => (
-          <span key={s} className={s === "$100" ? "is-on" : ""}>
-            {s}
-          </span>
-        ))}
-      </div>
-      <p className="sg-chk-k">$100 in comes back as</p>
-      <div className="sg-chk-big">
-        <b>
-          <Count value={95.84} format={dollarsCents} />
-        </b>
-        <span className="sg-pill" data-tone="up">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="sg-pill-ic">
-            <circle cx="8" cy="8" r="6" fill="none" stroke="var(--bd)" strokeWidth="2.5" />
-            <circle
-              cx="8"
-              cy="8"
-              r="6"
-              transform="rotate(-90 8 8)"
-              fill="none"
-              stroke="var(--ring)"
-              strokeWidth="2.5"
-              strokeDasharray="36.13 37.7"
-            />
-          </svg>
-          <span>96% comes back</span>
-        </span>
-      </div>
-      <ul className="sg-chk-rows">
-        {SIZES.map(([s, v, w, ok]) => (
-          <li key={s} className={s === "$100" ? "is-on" : ""}>
-            <span className="sg-chk-s">{s}</span>
-            <span className="sg-chk-track" aria-hidden="true">
-              <i className={ok ? "is-ok" : "is-slip"} style={{ width: `${w}%` }} />
-            </span>
-            <span className="sg-chk-v">{v}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="sg-uicard-foot">If the price stays the same · Quoted 3 Dec 2026, 17:54 UTC</p>
-    </div>
-  );
-}
-
-const ALERTS: [string, boolean][] = [
-  ["No buyers for a token I hold", true],
-  ["Pool drops by half", true],
-  ["Tokens leave this wallet", true],
-  ["My % real falls below a line", false],
-];
-
-function WatchCard({ alert }: { alert: string }) {
-  return (
-    <div className="sg-watch">
-      <div className="sg-push" data-testid="push">
-        <span className="sg-push-ic" aria-hidden="true">
-          <SeaMark size={26} className="sg-mark-inv" />
-        </span>
-        <span className="sg-push-t">
-          <span className="sg-push-top">
-            <b>Lowtide</b>
-            <span>now</span>
-          </span>
-          <span className="sg-push-msg">{alert}</span>
-        </span>
-      </div>
-      <div className="sg-uicard sg-tellcard">
-        <div className="sg-tell-head">
-          <p className="sg-uicard-title">Tell me when</p>
-          <span className="sg-tell-chip">Example alerts</span>
-        </div>
-        <ul className="sg-tell">
-          {ALERTS.map(([label, on]) => (
-            <li key={label}>
-              {label}
-              <span className={on ? "sg-tog is-on" : "sg-tog"} aria-hidden="true">
-                <i />
-              </span>
-              <span className="sg-sr">{on ? "On" : "Off"}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
 export function SeaChapters() {
   const { report } = useLive();
+  const { features } = landing.useLoaderData();
   const alert = chapterAlert(report.state === "ready" ? report.data : null);
-  // The line already names 3 Dec 2026 for the other two quotes, so a snapshot from that day shows its time only (as in the mock-ups).
+  // The footnote already names the cards' day, so an alert from that same day shows its time only.
   const alertAt =
-    alert.live && formatDateUtc(alert.at) !== "3 Dec 2026" ? formatUtc(alert.at) : `${formatClockUtc(alert.at)} UTC`;
+    alert.live && formatDateUtc(alert.at) !== formatDateUtc(features.at)
+      ? formatUtc(alert.at)
+      : `${formatClockUtc(alert.at)} UTC`;
+  const note = featureNote(features);
   return (
     <section id="features" className="sg-sec sg-feat" aria-labelledby="sg-feat-title" data-testid="s5">
       <div className="sg-in">
@@ -265,7 +125,7 @@ export function SeaChapters() {
               "Reasons from live quotes and CoinGecko pool data",
               "The exit door: how much sells before the price slips",
             ]}
-            card={<TokenCard />}
+            card={<TokenCard facts={features.token} />}
           />
           <Chapter
             n="2"
@@ -284,7 +144,7 @@ export function SeaChapters() {
               </>
             }
             bullets={["Four sizes side by side", "Both legs quoted live by Jupiter", "Any token, held or not"]}
-            card={<CheckCard />}
+            card={<CheckCard facts={features.check} name={features.token.name} symbol={features.token.symbol} />}
           />
           <Chapter
             n="3"
@@ -310,14 +170,12 @@ export function SeaChapters() {
             card={<WatchCard alert={alert.text} />}
           />
         </div>
-        <p className="sg-src sg-feat-src">
+        <p className="sg-src sg-feat-src" data-testid="feature-note">
           <span className="sg-only-d">
-            Example data. Delia page: 17 quotes, 3 Dec 2026, 15:48 UTC. Check: $100 of Delia, 3 Dec 2026, 17:54 UTC.
-            Alert text uses the app’s wording with the example basket ({alertAt}).{" "}
+            {note}. Alert text uses the app’s wording with the example basket ({alertAt}).{" "}
           </span>
           <span className="sg-only-m">
-            Example data. Delia page: 17 quotes, 3 Dec 2026, 15:48 UTC. Check: $100 of Delia, 3 Dec 2026, 17:54 UTC.
-            Alerts use the app’s wording with the example basket ({alertAt}).{" "}
+            {note}. Alerts use the app’s wording with the example basket ({alertAt}).{" "}
           </span>
           <Credit quotesLabel="Quotes: Jupiter" />
         </p>

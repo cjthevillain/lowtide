@@ -71,7 +71,7 @@ function Rows({ items, testId }: { items: ReactNode[]; testId?: string }) {
 // ---------------------------------------------------------------- what each number means
 
 const NUMBERS: [string, string, string][] = [
-  ["On screen", "Your amount times the latest pool price. This is the number most wallet apps show.", "CoinGecko API"],
+  ["On screen", "Your amount times CoinGecko’s price. This is the number most wallet apps show.", "CoinGecko API"],
   [
     "If sold now",
     "What a live sell quote pays out for your whole amount, after the price slips and swap fees.",
