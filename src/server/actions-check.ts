@@ -19,13 +19,12 @@ import {
   type ShareFacts,
   shareHref,
   shareLeakSentence,
-  sharePctLabel,
   WalletAddress,
   type WalletReport,
 } from "@/contracts";
 import type { Engine } from "@/engine/engine";
 import { sharePayloadOf } from "@/engine/report";
-import { formatUtc } from "@/contracts/format";
+import { formatUtc, pctRealLabel } from "@/contracts/format";
 import { checkAgain, checkAny, CREDIT, openReport, SHARE_ICON, shareOnX, SITE_ICON } from "./actions";
 import { actionError, actionJson, INTERNAL, invalid, originOf, readBody } from "./actions-http";
 import { admit, apiDeps, NOT_A_SOLANA_ADDRESS, TOO_MANY } from "./api";
@@ -125,7 +124,7 @@ function resultAction(origin: string, who: Who, report: WalletReport): BlinkActi
   };
   const n = share.tokenCount;
   const description = [
-    `${sharePctLabel(facts)}% of its screen value would really pay out if sold now.`,
+    `${pctRealLabel(facts.pct, facts.about)}% of its screen value would really pay out if sold now.`,
     shareLeakSentence(facts),
     // A no-break space keeps the count with its word on a narrow card.
     `${n}\u00a0${n === 1 ? "token" : "tokens"}, checked ${formatUtc(share.snapshotAt)}.`,
@@ -137,7 +136,7 @@ function resultAction(origin: string, who: Who, report: WalletReport): BlinkActi
   return {
     type: "action",
     icon: `${origin}${shareHref(facts, SHARE_ICON)}`,
-    title: `${subject} is ${sharePctLabel(facts)}% real`,
+    title: `${subject} is ${pctRealLabel(facts.pct, facts.about)}% real`,
     description: description.filter(Boolean).join(" "),
     label: "Full report",
     links: {

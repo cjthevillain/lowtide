@@ -361,12 +361,6 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
     opacity: 0;
   }
 }
-@keyframes lt-rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
 @keyframes lt-sheet-up {
   from {
     transform: translateY(100%);
@@ -395,15 +389,6 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
   50% {
     box-shadow: 0 0 0 4px rgb(91 227 154 / 0.12);
   }
-}
-
-/* Content arrives with a short rise; lists stagger by --i (set per row). */
-.lt-enter {
-  animation: lt-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 40ms);
-}
-.lt-fade-in {
-  animation: lt-fade 400ms ease-out both;
 }
 
 /* Loading shapes hold the layout while quotes come in. */

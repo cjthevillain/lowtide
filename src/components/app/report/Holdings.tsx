@@ -16,15 +16,8 @@ import {
   type WalletReport,
 } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
-import {
-  formatPctChange,
-  formatTokenAmount,
-  formatTokenAmountShort,
-  formatUsd,
-  formatUsdWhole,
-  pctRealWhole,
-} from "@/lib/format";
-import { countPills, type CountPill } from "../data/insights";
+import { formatPctChange, formatTokenAmount, formatTokenAmountShort, formatUsd, formatUsdWhole } from "@/lib/format";
+import { countPills, pctRealText, type CountPill } from "../data/insights";
 import {
   TONE_FILL,
   isQuotePending,
@@ -49,12 +42,6 @@ const tokenLink = (address: string, mint: string) => ({
 /** What the row sells for now, or "Not available" (never 0 for an unknown). */
 function sellNowText(h: Holding): string {
   return h.sellNowUsd.value === null ? NOT_AVAILABLE : formatUsd(h.sellNowUsd.value);
-}
-
-export function pctText(h: Holding): string {
-  const p = h.pctReal;
-  if (p.value === null) return NOT_AVAILABLE;
-  return p.priceLag ? "≈100%" : `${pctRealWhole(p.value)}%`;
 }
 
 /** The exit door in the table: a measured part of the bag is its amount (whole dollars), else "Whole bag", "Part of bag" or "None". */
@@ -266,9 +253,10 @@ function columns(wide: boolean): Col[] {
  */
 export function PctStatusPill({ h, size = "md", className }: { h: Holding; size?: PillSize; className?: string }) {
   const label = STATUS_LABEL[h.status];
+  const pct = pctRealText(h);
   return (
     <Pill tone={toneOf(h.status)} size={size} className={className} data-testid="pct-pill">
-      {h.pctReal.value === null ? label : `${pctText(h)} · ${label}`}
+      {pct === null ? label : `${pct} · ${label}`}
     </Pill>
   );
 }

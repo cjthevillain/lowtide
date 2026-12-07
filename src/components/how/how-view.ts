@@ -5,7 +5,7 @@
 import { type WalletReport } from "@/contracts/client";
 import { listRows } from "@/components/app/data/report";
 import { barWeights } from "@/components/landing/sea-view";
-import { wholePct } from "@/components/landing/pct";
+import { pctRealLabel, pctRealWhole } from "@/lib/format";
 
 /** "Delia", "Delia and FORTNITE INFINITE", "A, B and C". */
 export function nameList(names: string[]): string {
@@ -65,11 +65,10 @@ export function legendPcts(r: WalletReport | null): { kept: string; slips: numbe
   const w = r ? barWeights(r) : null;
   const p = r?.totals.pctReal;
   if (!w || !p || p.value === null) return null;
-  const kept = wholePct(p.value);
-  const about = "priceLag" in p ? p.priceLag : false;
+  const kept = pctRealLabel(p.value, "priceLag" in p ? p.priceLag : false);
   const lost = w.slips + w.noBuyers;
-  const rest = Math.max(0, 100 - kept);
-  if (!(lost > 0)) return { kept: `${about ? "≈" : ""}${kept}`, slips: 0, noBuyers: 0 };
+  const rest = 100 - pctRealWhole(p.value);
+  if (!(lost > 0)) return { kept, slips: 0, noBuyers: 0 };
   const exact = [(w.slips / lost) * rest, (w.noBuyers / lost) * rest];
   const floors = exact.map(Math.floor);
   let left = rest - floors[0]! - floors[1]!;
@@ -79,7 +78,7 @@ export function legendPcts(r: WalletReport | null): { kept: string; slips: numbe
     floors[i]! += 1;
     left -= 1;
   }
-  return { kept: `${about ? "≈" : ""}${kept}`, slips: floors[0]!, noBuyers: floors[1]! };
+  return { kept, slips: floors[0]!, noBuyers: floors[1]! };
 }
 
 /** "60 seconds", "an hour", "a day", "2 hours": how long a cache keeps a fact, from its seconds. */

@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, type WalletReport } from "@/contracts/client";
 import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
-import { formatUsd, pctRealWhole } from "@/lib/format";
+import { formatUsd, pctRealLabel, pctRealWhole } from "@/lib/format";
 import { barShares, isPendingValue, networkFeePerSale, networkFeeWords } from "../data/report";
 import { sharePct } from "../data/share";
 import { HeroValue } from "../ui/HeroValue";
@@ -35,7 +35,7 @@ function vesselLabel(report: WalletReport, frame: SummaryFrame): string {
     return word ? `${word} real` : `% real: ${NOT_AVAILABLE}`;
   }
   if (!t.available || t.done === 0) return "% real: still checking";
-  return `${t.priceLag ? "≈100" : pctRealWhole(t.fig.pct)}% real so far`;
+  return `${pctRealLabel(t.fig.pct, t.priceLag)}% real so far`;
 }
 
 /** The phone score row's two lines. */
@@ -46,13 +46,13 @@ function scoreWords(report: WalletReport, frame: SummaryFrame): [string, string]
   }
   if (!t.complete) {
     if (t.done === 0) return ["Checking", "sell quotes on the way"];
-    const n = frame.moving ? pctRealWhole(frame.fig.pct) : t.priceLag ? "≈100" : pctRealWhole(t.fig.pct);
+    const n = frame.moving ? pctRealLabel(frame.fig.pct) : pctRealLabel(t.fig.pct, t.priceLag);
     // "so far" rides on the first line (as the Vessel's label says it), so the second line is the same one-liner
     // as at rest and the words never change height when the last quote lands.
     return [`${n}% real so far`, "of the screen price"];
   }
   // While the number moves it reads "94%"; "real" joins it once it settles.
-  if (frame.moving) return [`${pctRealWhole(frame.fig.pct)}%`, "of the screen price"];
+  if (frame.moving) return [`${pctRealLabel(frame.fig.pct)}%`, "of the screen price"];
   return [`${pctWord(report)} real`, "of the screen price"];
 }
 

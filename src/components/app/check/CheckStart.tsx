@@ -11,7 +11,7 @@
  */
 import { useId } from "react";
 import { STATUS_LABEL, type Holding, type MarketLists as Lists, type WalletReport } from "@/contracts/client";
-import { formatClockUtc, formatTokenAmount, formatUsd, formatUsdWhole, pctRealWhole } from "@/lib/format";
+import { formatClockUtc, formatTokenAmount, formatUsd, formatUsdWhole, wholePctDown } from "@/lib/format";
 import { listRows, sortRows, toneOf, TONE_FILL } from "../data/report";
 import { useTableSort } from "../data/session";
 import type { ResourceState } from "../data/store";
@@ -94,7 +94,7 @@ function AskCard({ recent, onPaste, checking, known, onCheck, invalid }: StartPr
 }
 
 const recentWords = (r: RecentCheck) => `${r.name} · ${formatUsdWhole(r.inUsd)} in, ${formatUsd(r.backUsd)} back`;
-const recentPct = (r: RecentCheck) => `${pctRealWhole(r.pct)}%`;
+const recentPct = (r: RecentCheck) => `${wholePctDown(r.pct)}%`;
 
 /** From 1024 px: Recently checked as a line of pills in the ask card. */
 function RecentLine({ recent, onCheck }: { recent: RecentCheck[]; onCheck: StartProps["onCheck"] }) {

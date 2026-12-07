@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatClockUtc, formatDateUtc, formatLoss, moneyShown } from "@/lib/format";
+import { formatClockUtc, formatDateUtc, formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
 import { Credit } from "../CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "../live";
 import { NoScriptLine } from "../NoScript";
@@ -82,9 +82,7 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           <dt>
             % real<small className="sg-only-d">If sold now ÷ on screen</small>
           </dt>
-          <dd className="sg-rc-pct">
-            {v(p?.value == null ? NOT_AVAILABLE : `${about ? "≈" : ""}${Math.floor(p.value + 1e-9)}%`)}
-          </dd>
+          <dd className="sg-rc-pct">{v(p?.value == null ? NOT_AVAILABLE : `${pctRealLabel(p.value, about)}%`)}</dd>
         </div>
       </dl>
       {/* The parts are rounded so they add up to the total (largest remainder), so one line says both, at every width. */}

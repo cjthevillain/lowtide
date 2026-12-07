@@ -9,7 +9,7 @@
 import { Suspense, lazy } from "react";
 import { Link } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESSES, type ExampleAddress } from "@/contracts/client";
-import { pctRealWhole } from "@/lib/format";
+import { pctRealLabel } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "../ui/primitives";
 import { EXAMPLE_NAMES } from "../example-names";
@@ -41,7 +41,7 @@ function Ring({ pct, about }: { pct: number; about: boolean }) {
         className="fill-fg-1 font-semibold tabular-nums"
         style={{ fontSize: 13 }}
       >
-        {about ? "≈100" : pctRealWhole(pct)}
+        {pctRealLabel(pct, about)}
       </text>
     </svg>
   );
@@ -71,7 +71,7 @@ export function ExampleCard({ address, state: s }: { address: ExampleAddress; st
         ) : (
           <span className="truncate text-callout text-fg-2">
             {s.kind === "ready"
-              ? `${s.tokens} ${s.tokens === 1 ? "token" : "tokens"} · ${s.about ? "≈100" : pctRealWhole(s.pct)}% real`
+              ? `${s.tokens} ${s.tokens === 1 ? "token" : "tokens"} · ${pctRealLabel(s.pct, s.about)}% real`
               : "Live quotes, example amounts"}
           </span>
         )}

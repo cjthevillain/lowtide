@@ -4,10 +4,10 @@
  * most one public token symbol: no amounts, no address. It is null while the report is partial or % real is unknown,
  * and the screens then offer no Share. `named` is the sheet's switch: off, nothing of the leak is shared.
  */
-import { type ShareFacts, shareHref, type SharePayload, shareSentences } from "@/contracts/client";
+import { pctRealLabel, type ShareFacts, shareHref, type SharePayload, shareSentences } from "@/contracts/client";
 
 /** "72%" or "≈100%". */
-export const sharePct = (s: SharePayload) => (s.priceLag ? "≈100%" : `${s.pctReal}%`);
+export const sharePct = (s: SharePayload) => `${pctRealLabel(s.pctReal, s.priceLag)}%`;
 
 /** The facts a share link and its card carry: the number, the example mark, "≈100" and, when named, the leak. */
 export const shareFacts = (s: SharePayload, named = true): ShareFacts => ({

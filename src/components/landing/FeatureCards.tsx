@@ -12,6 +12,7 @@ import {
   formatUsdWhole,
   formatUtc,
   splitUsd,
+  wholePctDown,
 } from "@/lib/format";
 import { curveNoteOf } from "@/components/app/token/curve-note";
 import { useLive } from "./live";
@@ -19,7 +20,7 @@ import { Count, Logo, PillIcon, SeaMark, SeaPill, type CountText } from "./SeaPa
 import { tokenBySymbol } from "./sea-view";
 
 /** The share that comes back, whole and rounded down, so it never reads more than came back. */
-export const backPctWords = (pct: number) => `${Math.max(0, Math.floor(pct + 1e-9))}%`;
+export const backPctWords = (pct: number) => `${wholePctDown(pct)}%`;
 
 export function TokenCard({ facts: t }: { facts: FeatureFacts["token"] }) {
   const { report } = useLive();

@@ -5,13 +5,19 @@
  */
 import type { ReactNode } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, shareHref, type WalletReport } from "@/contracts/client";
+import {
+  EXAMPLE_ADDRESS,
+  GAP_LABEL,
+  NOT_AVAILABLE,
+  shareHref,
+  sharePctOf,
+  type WalletReport,
+} from "@/contracts/client";
 import { networkFeePerSale, networkFeeWords } from "@/components/app/data/report";
-import { formatClockUtc, formatDayMonthUtc, formatLoss, moneyShown } from "@/lib/format";
+import { formatClockUtc, formatDayMonthUtc, formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
 import { SourceLine } from "./CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine, NoScriptSwap } from "./NoScript";
-import { wholePct } from "./pct";
 import { GaugeCard, SummaryHead } from "./SeaSummary";
 import { Logo, SeaPill, money } from "./SeaParts";
 import { sharePct } from "./ShareCard";
@@ -93,13 +99,13 @@ function WalletView({ report }: { report: Live<WalletReport> }) {
     <>
       <ShareIcon />
       <span className="sg-only-d">Share</span>
-      <span className="sg-only-m">Share{pct ? ` ${pct.about ? "≈" : ""}${wholePct(pct.pct)}%` : ""}</span>
+      <span className="sg-only-m">Share{pct ? ` ${pctRealLabel(pct.pct, pct.about)}%` : ""}</span>
     </>
   );
   const shareBtn = pct ? (
     <a
       className="sg-btn sg-btn-ink sg-share-btn"
-      href={shareHref({ pct: wholePct(pct.pct), example: true, about: pct.about })}
+      href={shareHref({ pct: sharePctOf(pct.pct, pct.about), example: true, about: pct.about })}
     >
       {shareLabel}
     </a>

@@ -213,11 +213,6 @@ export function useIsDesktop(): boolean {
   return useMinWidth("(min-width: 64rem)");
 }
 
-/** 768 px and wider: Check's two market lists side by side instead of a switch. */
-export function useIsTablet(): boolean {
-  return useMinWidth("(min-width: 48rem)");
-}
-
 /** 1280 px and wider: the wallet's summary and history side by side, the Exit door column, the token side panel. */
 export function useIsWide(): boolean {
   return useMinWidth("(min-width: 80rem)");

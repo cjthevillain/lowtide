@@ -3,6 +3,7 @@
  * page prints these numbers, so the page and the engine can never disagree.
  */
 import { USDC_MINT, USDT_MINT, WSOL_MINT } from "./constants";
+import { pctRealWhole } from "./format";
 import type { RoundTripCheck } from "./round-trip";
 
 /**
@@ -223,11 +224,12 @@ export const roundTripNothingToCheck = (c: Pick<RoundTripCheck, "rows">): boolea
 export const SALE_COMPUTE_UNITS_ASSUMED = 300_000;
 
 /**
- * The share card's percentage: % real as a whole number, rounded down (72.9 -> 72), and 100 when the quote beat the
- * screen price (shown as "≈100"). The server builds the share payload with this; a client can use it too.
+ * The share card's percentage, the number a share link carries: % real as a whole number (72.9 -> 72), and 100 when
+ * the quote beat the screen price (the link's about mark then makes it "≈100"). The server builds the share payload
+ * with this; a client can use it too.
  */
 export function sharePctOf(pctRealValue: number, priceLag: boolean): number {
-  return priceLag ? 100 : Math.max(0, Math.min(100, Math.floor(pctRealValue + 1e-9)));
+  return priceLag ? 100 : pctRealWhole(pctRealValue);
 }
 
 // ---------------------------------------------------------------- Watch (alerts by web push)

@@ -275,8 +275,3 @@ export function Segmented<T extends string>({
 export function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
   return <span aria-hidden className={`lt-skeleton block ${className}`} style={style} />;
 }
-
-/** A small "label · value" line used under hero numbers. */
-export function Dot({ className = "" }: { className?: string }) {
-  return <span aria-hidden className={`inline-block size-2 shrink-0 rounded-pill ${className}`} />;
-}

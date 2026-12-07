@@ -160,11 +160,6 @@ export type Percent = z.infer<typeof Percent>;
 export const Count = measured(z.number().int().nonnegative());
 export type Count = z.infer<typeof Count>;
 
-/** True when a measured value is known. Narrowing helper for UI and engine code. */
-export function isKnown<V>(m: { value: V | null }): m is { value: V } & typeof m {
-  return m.value !== null;
-}
-
 // ---------------------------------------------------------------- % real
 
 /**

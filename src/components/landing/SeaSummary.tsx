@@ -4,9 +4,8 @@
  */
 import { type ReactNode } from "react";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatClockUtc, formatLoss, moneyShown } from "@/lib/format";
+import { formatClockUtc, formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
 import { quotesIn, type Live } from "./live";
-import { wholePct } from "./pct";
 import { ArcGauge, Cents, GapBar, money, pctRealWords } from "./SeaParts";
 import { barWeights, quotedAt } from "./sea-view";
 import { Vessel } from "@/components/app/ui/Vessel";
@@ -124,7 +123,7 @@ export function GaugeCard({
     <div className="sg-gcard">
       <div className="sg-gcard-row">
         {vessel ? (
-          <Vessel size={56} level={pct} text={pct === null ? "–" : `${about ? "≈" : ""}${wholePct(pct)}`} />
+          <Vessel size={56} level={pct} text={pctRealLabel(pct, about) ?? "–"} />
         ) : (
           <ArcGauge pct={report.state === "loading" ? null : drain ? drain.pct : pct} about={about} />
         )}

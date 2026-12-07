@@ -21,7 +21,7 @@ import {
   type WalletReport,
   wholeShares,
 } from "@/contracts/client";
-import { formatUsd, formatUsdCompact, pctRealWhole } from "@/lib/format";
+import { formatUsd, formatUsdCompact, pctRealLabel } from "@/lib/format";
 import { listRows, toneOf, type Tone } from "./report";
 
 // ---------------------------------------------------------------- shared rounding
@@ -32,8 +32,7 @@ export { GAP_OWN_ROWS, lossOf, wholeShares };
 /** % real of one row as shown everywhere: rounded down, "≈100" when the quote beat the screen price. */
 export function pctRealText(h: Holding): string | null {
   const p = h.pctReal;
-  if (p.value === null) return null;
-  return p.priceLag ? "≈100%" : `${pctRealWhole(p.value)}%`;
+  return p.value === null ? null : `${pctRealLabel(p.value, p.priceLag)}%`;
 }
 
 // ---------------------------------------------------------------- where the gap comes from

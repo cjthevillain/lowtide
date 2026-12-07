@@ -7,8 +7,7 @@
 import { useEffect } from "react";
 import {
   isExampleAddress,
-  sharePctLabel,
-  sharePctOf,
+  pctRealLabel,
   shareSymbol,
   type PctRealOrUnknown,
   type TokenDetail,
@@ -24,8 +23,7 @@ export const walletBaseTitle = (address: string) =>
   `${isExampleAddress(address) ? "Example basket" : `Wallet ${shortAddress(address)}`} · Lowtide`;
 export const tokenBaseTitle = (mint: string) => `Token ${shortAddress(mint)} · Lowtide`;
 
-const pctLabel = (p: PctRealOrUnknown) =>
-  p.value === null ? null : sharePctLabel({ pct: sharePctOf(p.value, p.priceLag), about: p.priceLag });
+const pctLabel = (p: PctRealOrUnknown) => (p.value === null ? null : pctRealLabel(p.value, p.priceLag));
 
 /** "Checking… · Wallet 7xKX…a9Fq · Lowtide" while quotes come in, then "75% real · …"; null keeps the route's. */
 export function walletTitle(address: string, report: WalletReport | null): string | null {

@@ -52,6 +52,7 @@ export const ALERT_TEXT = {
     `${label(t)}: the money in its pools fell ${pctWords((1 - to / from) * 100)}, from ${usdWords(from)} to ${usdWords(to)} in ${minutesWords(min)}.`,
   pool_emptied: (t: TokenRef, from: number, to: number, min: number) =>
     `${label(t)}: its pools are almost empty, from ${usdWords(from)} to ${usdWords(to)} in ${minutesWords(min)}.`,
+  // A plain floor, without pctRealWhole's nudge for float noise: the number must read under the line it fell below.
   pct_real_below: (pct: number, line: number, sell: number | null, screen: number | null) =>
     `Your wallet is now ${Math.floor(pct)}% real, under your ${line}% line` +
     (sell !== null && screen !== null

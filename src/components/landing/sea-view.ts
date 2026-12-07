@@ -12,8 +12,7 @@ import {
   type WalletReport,
 } from "@/contracts/client";
 import { listRows } from "@/components/app/data/report";
-import { usdWords } from "@/lib/format";
-import { wholePct } from "./pct";
+import { pctRealLabel, usdWords } from "@/lib/format";
 
 export type SeaTone = "up" | "warn" | "down" | "neutral";
 
@@ -44,7 +43,7 @@ export function pillOf(h: Holding): PillFacts {
 export function pillText(p: PillFacts): string {
   const word = STATUS_LABEL[p.status];
   if (!WITH_PCT.has(p.status) || p.pct === null) return word;
-  return `${p.about ? "≈" : ""}${wholePct(p.pct)}% · ${word}`;
+  return `${pctRealLabel(p.pct, p.about)}% · ${word}`;
 }
 
 /** Worst news first: the order the peek lists rows in. */

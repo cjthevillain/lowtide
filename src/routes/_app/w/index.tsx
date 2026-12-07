@@ -10,6 +10,7 @@ import { ConnectWalletButton } from "@/components/app/ConnectButton";
 import { AddressForm } from "@/components/app/start/AddressForm";
 import { ExampleCards } from "@/components/app/start/ExampleCards";
 import { ProtectSheet } from "@/components/app/sheets/ProtectSheet";
+import { RESEARCH } from "@/components/landing/research";
 
 export const Route = createFileRoute("/_app/w/")({
   head: () => ({ meta: [{ title: "Check a wallet · Lowtide" }] }),
@@ -53,13 +54,13 @@ function StartPage() {
       </div>
 
       <footer className="mt-auto flex flex-col items-center gap-2 px-2 pt-12 text-center">
-        {/* Dated research, not live data: the wallet sweep of 2 Dec 2026 (40 wallets with priced tokens, median 26.5% real). */}
+        {/* Dated research, not live data: the wallet sweep's median % real, over the wallets with priced tokens. */}
         <figure className="flex flex-col items-center gap-2" data-testid="research-stat">
           <figcaption className="rounded-pill bg-surface-2 px-3 py-1 text-footnote font-regular text-fg-2">
-            Research, 2 Dec 2026 · 40 real wallets
+            {`Research, ${RESEARCH.measured} · ${RESEARCH.walletsPriced} real wallets`}
           </figcaption>
           <p className="text-footnote text-fg-2">
-            In a sample of 40 recent memecoin buyers’ wallets, the middle wallet was 26.5% real.
+            {`In a sample of ${RESEARCH.walletsPriced} recent memecoin buyers’ wallets, the middle wallet was ${RESEARCH.medianPctReal} real.`}
           </p>
         </figure>
         <Attribution className="text-center" />

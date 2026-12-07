@@ -105,11 +105,6 @@ export function peek<T>(key: string): T | null {
   return (entries.get(key)?.data as T | undefined) ?? null;
 }
 
-/** True while a loader for the key is running. */
-export function isLoading(key: string): boolean {
-  return inflight.has(key);
-}
-
 function watch(key: string, cb: () => void): () => void {
   let set = listeners.get(key);
   if (!set) listeners.set(key, (set = new Set()));

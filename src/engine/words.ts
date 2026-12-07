@@ -1,5 +1,5 @@
 /** Small number formats for the plain-English "What we see" lines the engine writes. */
-import { formatHours, usdWords } from "@/contracts/format";
+import { formatHours, pctRealWhole, usdWords } from "@/contracts/format";
 
 /** A sale size: whole dollars read as "$1" or "$50" (not "$1.00"); anything else as usdWords. */
 export function saleSizeWords(v: number): string {
@@ -28,7 +28,7 @@ export function changeWords(v: number): string | null {
  * and its pill never disagree. Capped at 100.
  */
 export function pctRealWords(v: number): string {
-  return `${Math.max(0, Math.floor(Math.min(v, 100) + 1e-9))}%`;
+  return `${pctRealWhole(v)}%`;
 }
 
 /**

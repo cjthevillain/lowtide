@@ -5,6 +5,7 @@
  * The engine decides whether a report has one (leakFactsOf), the link carries it signed (the server checks the
  * signature), and the card, the share page and the Blink word it from here. Browser-safe: no zod, no crypto.
  */
+import { pctRealWhole } from "./format";
 import type { StatusPill } from "./wallet-report";
 
 /** The top gap row must be at least this share of the gap. */
@@ -67,7 +68,7 @@ export function leakFactsOf(o: { pctReal: number; priceLag: boolean; top: LeakCa
     symbol: shareSymbol(t.symbol),
     gapSharePct: t.sharePct,
     status: t.status,
-    tokenPctReal: Math.max(0, Math.min(100, Math.floor(t.tokenPctReal + 1e-9))),
+    tokenPctReal: pctRealWhole(t.tokenPctReal),
   };
 }
 

@@ -3,13 +3,12 @@
  * token pages show them without loading the wallet summary.
  */
 import type { WalletReport } from "@/contracts/client";
-import { pctRealWhole } from "@/lib/format";
+import { pctRealLabel } from "@/lib/format";
 import { MiniVessel } from "../ui/Vessel";
 
 export function pctWord(report: WalletReport): string | null {
   const p = report.totals.pctReal;
-  if (p.value === null) return null;
-  return p.priceLag ? "≈100%" : `${pctRealWhole(p.value)}%`;
+  return p.value === null ? null : `${pctRealLabel(p.value, p.priceLag)}%`;
 }
 
 /** "Checking sell quotes · 4 of 11" while a partial report fills in (read as "Checking sell quotes, 4 of 11"). */

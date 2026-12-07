@@ -5,7 +5,7 @@
  * SVG path) and the bar's parts inside their fixed 8 px row.
  */
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { formatLoss, formatUsd, pctRealWhole, splitUsd, toCents } from "@/lib/format";
+import { formatLoss, formatUsd, pctRealLabel, splitUsd, toCents } from "@/lib/format";
 import { glide, settle, unit } from "../ui/curves";
 import { heroChars, heroFontSize } from "../ui/hero-size";
 import { Vessel } from "../ui/Vessel";
@@ -121,8 +121,9 @@ export function OnScreenLine({ frame }: { frame: SummaryFrame }) {
 /** The number inside the Vessel: "75", "≈100", or "–" before any quote is in. */
 export function vesselText(target: TideTarget, level: number, moving: boolean): string {
   if (!target.available || (!target.complete && target.done === 0)) return "–";
-  if (!moving && target.priceLag) return "≈100";
-  return String(pctRealWhole(target.complete && !moving ? target.fig.pct : level));
+  if (moving) return pctRealLabel(level);
+  // At rest a quote that beat the screen reads "≈100"; then fig.pct is 100, as % real is capped there.
+  return pctRealLabel(target.complete || target.priceLag ? target.fig.pct : level, target.priceLag);
 }
 
 /** The Vessel with the tide's water. */

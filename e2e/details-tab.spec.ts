@@ -9,14 +9,13 @@ import { TEST_WALLET, expect, test } from "./fixtures";
 import { emptyReport, partialReport, walletReport } from "./app-data";
 import { mockToken, mockWallet, mockWalletSequence } from "./app-mock";
 import { slider } from "./sell-slider-data";
-import { sharePctLabel, sharePctOf, shareSymbol, type PctRealOrUnknown } from "../src/contracts/client";
+import { pctRealLabel, shareSymbol, type PctRealOrUnknown } from "../src/contracts/client";
 import { shortAddress } from "../src/lib/format";
 
 const PLAIN = "/brand/favicon.svg?v=3";
 const WALLET = `Wallet ${shortAddress(TEST_WALLET)} · Lowtide`;
 const icon = (page: Page) => page.locator('link[rel="icon"][type="image/svg+xml"]');
-const label = (p: PctRealOrUnknown) =>
-  p.value === null ? "" : sharePctLabel({ pct: sharePctOf(p.value, p.priceLag), about: p.priceLag });
+const label = (p: PctRealOrUnknown) => (p.value === null ? "" : pctRealLabel(p.value, p.priceLag));
 
 /** Every title the tab shows, from the first one. */
 async function recordTitles(page: Page) {

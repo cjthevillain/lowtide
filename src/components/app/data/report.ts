@@ -19,13 +19,6 @@ import { aboutUsd, formatSol, formatUsd } from "@/lib/format";
 export type Tone = "up" | "warn" | "down" | "neutral";
 export const toneOf = (s: StatusPill): Tone => STATUS_TONE[s];
 
-/** Text colour class per tone. */
-export const TONE_TEXT: Record<Tone, string> = {
-  up: "text-up",
-  warn: "text-warn",
-  down: "text-down",
-  neutral: "text-fg-2",
-};
 /** Fill colour class per tone (meters, dots). */
 export const TONE_FILL: Record<Tone, string> = { up: "bg-up", warn: "bg-warn", down: "bg-down", neutral: "bg-fg-3" };
 

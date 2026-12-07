@@ -52,11 +52,30 @@ export function usdWords(v: number): string {
 }
 
 /**
- * A share of the screen price as a whole number, rounded DOWN so a token just under the 95% line never reads as 95%
- * (94.7 -> "94%"). The gauge and the share card use the same rule.
+ * A percentage as a whole number, rounded DOWN so it never reads more than it is (94.7 -> 94, 99.96 -> 99), and never
+ * under 0. The 1e-9 nudge keeps a sum like 94.99999999999 that means 95 at 95.
+ */
+export function wholePctDown(n: number): number {
+  return Math.max(0, Math.floor(n + 1e-9));
+}
+
+/**
+ * % real as a whole number: rounded down, so a token just under the 95% line never reads as 95%, and at most 100,
+ * where % real is capped.
  */
 export function pctRealWhole(n: number): number {
-  return Math.max(0, Math.floor(n + 1e-9));
+  return Math.min(100, wholePctDown(n));
+}
+
+/**
+ * % real as every screen, title, share card and Blink writes it, before its "%": "72", or "≈100" when the quote beat
+ * the screen price (`about`, the report's priceLag; % real is then 100). Unknown stays null, so each place can say
+ * so in its own words.
+ */
+export function pctRealLabel(pct: number, about?: boolean): string;
+export function pctRealLabel(pct: number | null, about?: boolean): string | null;
+export function pctRealLabel(pct: number | null, about = false): string | null {
+  return pct === null ? null : `${about ? "≈" : ""}${pctRealWhole(pct)}`;
 }
 
 /**

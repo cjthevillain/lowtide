@@ -5,6 +5,7 @@
  * "TED is 90% of the missing 25%."). Percentages only, and at most one public token symbol. No amounts, no address,
  * no balances.
  */
+import { pctRealLabel } from "./format";
 import { leakQuery, leakWords, type SignedLeak } from "./share-leak";
 
 /** `leak` is only ever one the server made or checked; a link's unchecked leak never reaches a card. */
@@ -38,12 +39,9 @@ export function shareHref(f: ShareFacts, base = "/s/"): string {
   return `${base}${f.pct}${q ? `?${q}` : ""}`;
 }
 
-/** "72", or "≈100" when the quote beat the screen price. */
-export const sharePctLabel = (f: Pick<ShareFacts, "pct" | "about">) => (f.about ? `≈${f.pct}` : String(f.pct));
-
 /** "My wallet is 72% real." or "This example basket is 33% real." */
 export const shareHeadline = (f: ShareFacts) =>
-  `${f.example ? "This example basket is" : "My wallet is"} ${sharePctLabel(f)}% real.`;
+  `${f.example ? "This example basket is" : "My wallet is"} ${pctRealLabel(f.pct, f.about)}% real.`;
 
 /** "TED is 90% of the missing 25%.", or null without a leak. */
 export const shareLeakSentence = (f: ShareFacts): string | null =>
@@ -55,6 +53,6 @@ export const shareSentences = (f: ShareFacts): string =>
 
 /** The card's two headline lines: "This example basket" / "is 75% real.", or "My wallet is" / "72% real.". */
 export function shareHeadlineLines(f: ShareFacts): [string, string] {
-  const pct = `${sharePctLabel(f)}% real.`;
+  const pct = `${pctRealLabel(f.pct, f.about)}% real.`;
   return f.example ? ["This example basket", `is ${pct}`] : ["My wallet is", pct];
 }

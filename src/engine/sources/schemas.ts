@@ -109,12 +109,6 @@ export const GetAccountKinds = rpcResult(
     ),
   }),
 );
-export const GetMultipleRaw = rpcResult(
-  z.object({
-    context: z.object({ slot: z.number() }),
-    value: z.array(z.object({ owner: B58, data: z.tuple([z.string(), z.literal("base64")]) }).nullable()),
-  }),
-);
 export const GetEpochInfo = rpcResult(z.object({ epoch: z.number().int().nonnegative() }));
 export const GetLatestBlockhash = rpcResult(z.object({ value: z.object({ blockhash: B58 }) }));
 export const GetFeeForMessage = rpcResult(z.object({ value: z.number().int().nonnegative().nullable() }));

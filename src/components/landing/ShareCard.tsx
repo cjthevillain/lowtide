@@ -4,12 +4,11 @@
  * number only: no amounts, no address. No leak line here: at 390 the wide card has no room for one.
  */
 import { useId } from "react";
-import { NOT_AVAILABLE, shareHeadline, type WalletReport } from "@/contracts/client";
+import { NOT_AVAILABLE, shareHeadline, sharePctOf, type WalletReport } from "@/contracts/client";
 import { WATER_OPACITY, surfacePaths } from "@/components/app/ui/Vessel";
 import { Credit } from "./CreditLine";
 import { NoScriptLine } from "./NoScript";
 import { SeaMark } from "./SeaParts";
-import { wholePct } from "./pct";
 
 export type SharePct = { pct: number; about: boolean };
 
@@ -76,7 +75,7 @@ export function ShareCard({
   busy?: true;
 }) {
   const headline = pct
-    ? shareHeadline({ pct: wholePct(pct.pct), example: true, about: pct.about })
+    ? shareHeadline({ pct: sharePctOf(pct.pct, pct.about), example: true, about: pct.about })
     : `This example basket: ${NOT_AVAILABLE}.`;
   const wide = variant === "wide";
   return (

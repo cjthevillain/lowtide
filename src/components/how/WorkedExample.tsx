@@ -5,10 +5,9 @@
  */
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { listRows, networkFeePerSale, networkFeeWords } from "@/components/app/data/report";
-import { formatLoss, formatUtc, moneyShown } from "@/lib/format";
+import { formatLoss, formatUtc, moneyShown, pctRealLabel } from "@/lib/format";
 import { Credit } from "@/components/landing/CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "@/components/landing/live";
-import { wholePct } from "@/components/landing/pct";
 import { GapBar, money } from "@/components/landing/SeaParts";
 import { barWeights, quotedAt } from "@/components/landing/sea-view";
 import { GuideLink } from "./GuideLink";
@@ -70,10 +69,7 @@ function BigGauge({ pct, about }: { pct: number | null; about: boolean }) {
             <span className="sg-sr">{NOT_AVAILABLE}</span>
           </>
         ) : (
-          <b>
-            {about ? "≈" : ""}
-            {wholePct(v)}
-          </b>
+          <b>{pctRealLabel(v, about)}</b>
         )}
         <span>% real</span>
       </span>

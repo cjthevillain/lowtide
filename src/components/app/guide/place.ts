@@ -47,7 +47,6 @@ export type Placement = { side: Side; card: Box; caret: number; fits: boolean };
 export const GAP = 12;
 export const EDGE = 16;
 export const CARET_W = 16;
-export const CARET_H = 8;
 const CARET_IN = 28;
 const CARET_SIDE_TOP = 44;
 /** The card's corner radius: the caret keeps clear of it. */

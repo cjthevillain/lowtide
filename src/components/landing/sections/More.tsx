@@ -6,7 +6,7 @@ import { NOT_AVAILABLE } from "@/contracts/client";
 import { formatNumber } from "@/lib/format";
 import { Credit } from "../CreditLine";
 import { useLive } from "../live";
-import { RESEARCH, RESEARCH_COUNT } from "../research";
+import { EMPTY_ACCOUNT_SHARE, RESEARCH, RESEARCH_COUNT } from "../research";
 import { Count, PillIcon, SeaMark } from "../SeaParts";
 import { exitDoorRows } from "../sea-view";
 
@@ -123,7 +123,7 @@ const MORE: {
           of {RESEARCH.tokenAccounts}
         </p>
         <span className="sg-clean-bar" aria-hidden="true">
-          <i style={{ width: `${((1251 / 1652) * 100).toFixed(1)}%` }} />
+          <i style={{ width: `${(EMPTY_ACCOUNT_SHARE * 100).toFixed(1)}%` }} />
         </span>
         <small>token accounts in our {RESEARCH.studyDay} study were empty</small>
       </div>

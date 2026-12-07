@@ -3,10 +3,9 @@
  * cents, token logos, the logo lockup and a few icons. Colours come from the landing's CSS variables (sea.css), so
  * every part follows the light and dark themes.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { NOT_AVAILABLE, type TokenRef } from "@/contracts/client";
-import { formatUsd, splitUsd } from "@/lib/format";
-import { wholePct } from "./pct";
+import { formatUsd, pctRealLabel, splitUsd } from "@/lib/format";
 import { settle, useArmed, type ObserverKey } from "./sea-motion";
 import { SEA_TONE, pillText, type PillFacts } from "./sea-view";
 
@@ -273,7 +272,7 @@ export function ArcGauge({
         )}
       </svg>
       <span className="sg-gauge-n" aria-hidden="true">
-        {pct === null ? "–" : `${about ? "≈" : ""}${wholePct(v)}`}
+        {pctRealLabel(pct, about) ?? "–"}
       </span>
     </span>
   );
@@ -281,7 +280,7 @@ export function ArcGauge({
 
 /** "81% real", "≈100% real" or "Not available". */
 export const pctRealWords = (pct: number | null, about = false) =>
-  pct === null ? NOT_AVAILABLE : `${about ? "≈" : ""}${wholePct(pct)}% real`;
+  pct === null ? NOT_AVAILABLE : `${pctRealLabel(pct, about)}% real`;
 
 // ---------------------------------------------------------------- logos
 
@@ -296,7 +295,8 @@ export function Logo({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const style = { width: size, height: size };
+  // The size goes in as a CSS variable, not a width, so a layout can still resize the logo from sea.css (--logo).
+  const style = { "--logo-size": `${size}px` } as CSSProperties;
   if (!token?.logoUrl || failed) {
     return (
       <span
