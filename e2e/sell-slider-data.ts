@@ -15,7 +15,7 @@ import {
   type WalletReport,
 } from "../src/contracts";
 import { pctRealOf } from "../src/contracts/invariants";
-import { tokenDetail, walletReport } from "./app-data";
+import { retotal, tokenDetail, walletReport } from "./app-data";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ENGINE = path.join(root, "fixtures/engine");
@@ -102,11 +102,11 @@ export function deliaSlider(): SliderData {
   return { report: syncRow(report, detail), detail };
 }
 
-/** The wallet row is the token page's row (same snapshot). */
+/** The wallet row is the token page's row (same snapshot), and the wallet's totals count it. */
 function syncRow(report: WalletReport, detail: TokenDetail): WalletReport {
   const i = report.holdings.findIndex((x) => x.token.mint === detail.token.mint);
   report.holdings[i] = structuredClone(detail.holding);
-  return report;
+  return retotal(report);
 }
 
 /** A failed quote at 75% and no route at 90% (TEST DATA). */

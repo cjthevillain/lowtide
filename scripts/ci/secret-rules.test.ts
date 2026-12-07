@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs helper without types
@@ -35,12 +34,8 @@ describe("secret scan: CoinGecko Demo keys", () => {
     expect(broken(line)).toEqual([]);
   });
 
-  it("every tracked file passes (the scan itself, as CI runs it)", () => {
-    const out = execFileSync(process.execPath, ["scripts/ci/secret-scan.mjs"], {
-      encoding: "utf8",
-      env: { ...process.env, GITLEAKS_BIN: "/nonexistent" },
-    });
-    expect(out).toMatch(/Secret scan passed/);
+  // The scan of the whole working copy is the hygiene:secrets step; a unit test reads no untracked file.
+  it(".env.example lists the Demo key's name with no value", () => {
     expect(fs.readFileSync(".env.example", "utf8")).toMatch(/^COINGECKO_DEMO_API_KEY=$/m);
   });
 });

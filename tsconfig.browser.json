@@ -1,0 +1,13 @@
+{
+  // The browser code checked without Node's types, so a Node global (process, Buffer, __dirname) in code that ships to
+  // the browser fails the typecheck. The page routes are linked to the server's API routes through the generated
+  // route tree, so they cannot be checked apart from them: the browser block in eslint.config.mjs bans Node globals
+  // there instead. `npm run typecheck` runs this and tsconfig.json (everything, with Node's types).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.browser.tsbuildinfo"
+  },
+  "include": ["src/components", "src/lib", "src/design", "src/vite-env.d.ts"],
+  "exclude": ["node_modules", ".output", "dist", "src/**/*.test.ts", "src/**/*.test.tsx"]
+}

@@ -83,3 +83,45 @@ describe("cachedCall", () => {
     expect(s.cache.fresh("k")).toEqual({ value: "b", at: 950 });
   });
 });
+
+describe("a load that throws", () => {
+  it("reaches every caller sharing it, keeps nothing, and the next call loads again", async () => {
+    const c = new TtlCache<number>(1000, () => 0);
+    let calls = 0;
+    const boom = async () => {
+      calls++;
+      await flush();
+      throw new Error("source broke");
+    };
+    const both = await Promise.allSettled([c.coalesce("k", boom), c.coalesce("k", boom)]);
+    expect(both.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    expect(calls).toBe(1);
+    expect(c.running("k")).toBeNull();
+    expect(c.size).toBe(0);
+    expect(await c.coalesce("k", async () => 9)).toBe(9);
+  });
+
+  it("in cachedCall: rejects every sharer, leaves the last good value as it was, and frees the key", async () => {
+    let now = 1_000;
+    const c = new TtlCache<string, Down>(100, () => now);
+    await c.cachedCall("k", async () => ({ ok: true, value: "a" }));
+    now = 1_500;
+    let calls = 0;
+    const boom = async (): Promise<{ ok: true; value: string } | Down> => {
+      calls++;
+      await flush();
+      throw new Error("parse failed");
+    };
+    const stale = { maxAgeMs: 10_000 };
+    const both = await Promise.allSettled([c.cachedCall("k", boom, stale), c.cachedCall("k", boom, stale)]);
+    expect(both.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    expect(calls).toBe(1);
+    expect(c.lastGood("k", 10_000)).toEqual({ value: "a", at: 1_000 });
+    expect(await c.cachedCall("k", async () => ({ ok: true, value: "b" }))).toEqual({
+      ok: true,
+      value: "b",
+      at: 1_500,
+      ms: 0,
+    });
+  });
+});

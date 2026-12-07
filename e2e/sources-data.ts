@@ -49,7 +49,7 @@ export const recentReport = (): WalletReport => readAgo(walletReport(5), { jupit
 export const outOfDateReport = (): WalletReport => staleReport();
 
 /** CoinGecko slow and rate limited: the prices on screen are the last ones, read two minutes ago. */
-export function slowReport(): WalletReport {
+export function coingeckoSlowReport(): WalletReport {
   const r = readAgo(walletReport(5), { coingecko: 120 });
   r.sourceHealth = [
     health("coingecko", "slow", "Prices are slow right now", { rateLimited: true, showingCachedFrom: isoAgo(120) }),

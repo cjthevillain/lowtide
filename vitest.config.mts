@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "fixtures/**/*.test.ts"],
+    // e2e/*.test.ts check the screen tests' own data (its contracts, its alerts); the Playwright specs are *.spec.ts.
+    include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "fixtures/**/*.test.ts", "e2e/**/*.test.ts"],
   },
 });

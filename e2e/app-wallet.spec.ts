@@ -13,7 +13,7 @@ import {
   partialReport,
   retotal,
   roundTrip,
-  slowReport,
+  jupiterSlowReport,
   staleReport,
   statesReport,
   tokenDetail,
@@ -306,7 +306,7 @@ test.describe("wallet report", () => {
     r.address = "example-basket";
     r.example = { label: "Real tokens, live quotes, example amounts.", recordedAt: null };
     for (const h of r.holdings) h.amount.source = "example";
-    await mockWallet(page, "example-basket", r);
+    await mockWallet(page, "example-basket", retotal(r));
     await page.goto("/w/example-basket");
     await expect(page.getByTestId("example-label")).toContainText("Real tokens, live quotes, example amounts.");
     await expect(visible(page, "freshness")).toContainText("Live · updated");
@@ -337,7 +337,7 @@ test.describe("wallet report", () => {
   });
 
   test("a slow source shows the banner with the age of the value", async ({ page }) => {
-    await mockWallet(page, TEST_WALLET, slowReport());
+    await mockWallet(page, TEST_WALLET, jupiterSlowReport());
     await page.goto(`/w/${TEST_WALLET}`);
     const banner = page.getByTestId("source-health-banner");
     await expect(banner).toContainText("Sell quotes are slow right now");
@@ -435,7 +435,8 @@ test.describe("wallet report", () => {
       "no CoinGecko key (local run)",
       apiError.keyMissing,
       "No CoinGecko API key",
-      "Prices need a CoinGecko API key. Add one to .env.local and restart. The README shows how.",
+      // The setup steps (.env.local, the README) show only in a dev build; this is the production build.
+      "This site has no CoinGecko API key set up right now, so prices can't load. Please check back later.",
       "info",
       false,
     ],
@@ -443,7 +444,7 @@ test.describe("wallet report", () => {
       "a CoinGecko key turned down (local run)",
       apiError.keyRejected,
       "CoinGecko didn't accept the key",
-      "Check the key in .env.local. Demo and Pro keys go on different lines: the README shows which.",
+      "CoinGecko didn't accept this site's API key, so prices can't load. Please check back later.",
       "warning",
       false,
     ],
@@ -756,15 +757,22 @@ test.describe("wallet report", () => {
     page,
   }) => {
     const r = walletReport();
-    // The server's payload is what is shared, even where the page could work out its own.
-    r.share = { ...r.share!, pctReal: 84, logos: [] };
+    // The share payload's % real (the report's, rounded down) is what the button and the card show.
+    const pct = r.share!.pctReal;
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
-    await page.getByRole("button", { name: "Share 84%" }).locator("visible=true").first().click();
-    await expect(page.getByRole("dialog", { name: "Share 84%" }).getByTestId("share-card")).toContainText("84");
+    await page
+      .getByRole("button", { name: `Share ${pct}%` })
+      .locator("visible=true")
+      .first()
+      .click();
+    await expect(page.getByRole("dialog", { name: `Share ${pct}%` }).getByTestId("share-card")).toContainText(
+      String(pct),
+    );
     await page.keyboard.press("Escape");
-    const none = walletReport();
-    none.share = null;
+    // A report still filling in has no share payload yet.
+    const none = partialReport(2);
+    expect(none.share).toBeNull();
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await mockWallet(page, TEST_WALLET, none);
     await page.reload();

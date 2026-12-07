@@ -14,9 +14,9 @@ import {
   exampleReport,
   nothingQuotedReport,
   partialReport,
-  sharePayload,
   tokenDetail,
   walletReport,
+  walletSellingAt,
 } from "./app-data";
 import { mockToken, mockWallet, mockWalletSequence } from "./app-mock";
 import { formatUsd, pctRealWhole } from "../src/lib/format";
@@ -266,14 +266,7 @@ test.describe("first-visit guide", () => {
   });
 
   test("when the quote beat the screen price (shown as about 100%), step 3 says so", async ({ page }) => {
-    const report = walletReport();
-    report.totals.pctReal = {
-      ...report.totals.pctReal,
-      value: 100,
-      raw: 103.2,
-      priceLag: true,
-    } as WalletReport["totals"]["pctReal"];
-    report.share = sharePayload(report);
+    const report = walletSellingAt(103.2);
     await openWallet(page, report);
     await expect(page.getByRole("img", { name: "≈100% real" }).locator("visible=true")).toHaveCount(1);
     await page.keyboard.press("ArrowRight");

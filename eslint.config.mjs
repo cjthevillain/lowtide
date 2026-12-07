@@ -25,6 +25,10 @@ const NO_UI = [layer("components", UI), layer("routes", UI)];
 const NO_LIB = layer("lib", "lib/ holds browser helpers. Formats the server shares live in @/contracts/format.");
 const CONTRACTS_CLIENT =
   "Import contract types and constants from @/contracts/client: the schemas bring zod into the browser.";
+// Node globals do not exist in the browser. Build-time settings come from import.meta.env (VITE_ names only).
+const NODE_GLOBALS = ["process", "Buffer", "__dirname", "__filename", "require", "module", "exports", "global"].map(
+  (name) => ({ name, message: "Browser code runs without Node globals; use import.meta.env or a browser API." }),
+);
 
 export default defineConfig([
   globalIgnores([
@@ -58,6 +62,7 @@ export default defineConfig([
           patterns: [NO_ENGINE, NO_SERVER, layer("contracts", CONTRACTS_CLIENT, ["client"])],
         },
       ],
+      "no-restricted-globals": ["error", ...NODE_GLOBALS],
     },
   },
   {
@@ -99,6 +104,11 @@ export default defineConfig([
     rules: {
       "no-restricted-imports": ["error", { patterns: [...NO_UI, NO_LIB] }],
     },
+  },
+  {
+    // CommonJS config files (lighthouserc.cjs) load with require().
+    files: ["**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   // Last: turns off every stylistic rule that Prettier owns, so lint and format never disagree.
   prettier,

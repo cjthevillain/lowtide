@@ -36,6 +36,16 @@ describe("format", () => {
     expect(formatUsdWhole(945.2)).toBe("$945");
     expect(formatUsdWhole(1450.65)).toBe("$1,451");
   });
+  it("prints a negative value that rounds to zero without a minus", () => {
+    expect(formatUsd(-0.004)).toBe("$0.00");
+    expect(formatUsd(-0)).toBe("$0.00");
+    expect(formatUsd(-0.005)).toBe("−$0.01");
+    expect(formatUsdWhole(-0.4)).toBe("$0");
+    expect(formatPct(-0.4)).toBe("0%");
+    expect(formatPct(-0.04, 1)).toBe("0.0%");
+    expect(formatPct(-0.5)).toBe("−1%");
+    expect(formatPct(-0.06, 1)).toBe("−0.1%");
+  });
   it("uses U+2212 for every minus sign", () => {
     expect(MINUS).toBe("−");
     for (const s of [

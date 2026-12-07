@@ -4,8 +4,8 @@ import { fixture, mockLanding } from "./landing-mock";
 
 /**
  * A few values taken from the design boards (Desktop 1440, Tablet 768, Phone 390, light and dark), so the landing
- * keeps matching them. `npm run landing:pixel` compares the whole page with the mock-up exports; this keeps the key
- * numbers in CI.
+ * keeps matching them. `npm run maintainer:landing-pixel` compares the whole page with the mock-up exports (it needs
+ * them locally); this keeps the key numbers in CI.
  */
 const usd = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const IF_SOLD = usd(fixture.totals.ifSoldNowUsd.value!);

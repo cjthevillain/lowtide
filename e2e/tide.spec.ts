@@ -8,7 +8,14 @@
  */
 import type { Page } from "@playwright/test";
 import { TEST_WALLET, expect, settled, test } from "./fixtures";
-import { exampleReport, nothingQuotedReport, partialReport, walletReport, watchConfig } from "./app-data";
+import {
+  exampleReport,
+  nothingQuotedReport,
+  partialReport,
+  walletReport,
+  walletSellingAt,
+  watchConfig,
+} from "./app-data";
 import { mockWallet, mockWalletSequence } from "./app-mock";
 import { mockLanding } from "./landing-mock";
 import { mockWatchApi } from "./watch-mock";
@@ -279,9 +286,7 @@ test.describe("the tide goes out", () => {
   });
 
   test("a price lag reads ≈100", async ({ page }) => {
-    const r = walletReport();
-    r.totals.pctReal = { ...r.totals.pctReal, value: 100, priceLag: true } as WalletReport["totals"]["pctReal"];
-    await mockWallet(page, TEST_WALLET, r);
+    await mockWallet(page, TEST_WALLET, walletSellingAt(103.2));
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(visible(page, "summary")).toHaveAttribute("data-tide", "rest");
     await expect(visible(page, "summary").getByRole("img", { name: "≈100% real" }).locator("visible=true")).toHaveText(

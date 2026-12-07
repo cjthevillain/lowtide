@@ -1,5 +1,5 @@
 /**
- * The alerts in the screen tests and review screenshots (e2e/app-data.ts, TEST DATA) must be alerts the watcher could
+ * The alerts in the screen tests and review screenshots (app-data.ts, TEST DATA) must be alerts the watcher could
  * really send. Each one is replayed here through the watcher's own rules (evaluate, the same thresholds: a pool drop of
  * WATCH_POOL_DROP_PCT% or more within WATCH_POOL_WINDOW_MINUTES, under WATCH_POOL_EMPTY_USD for pool_emptied, two checks
  * in a row for no buyers, % real crossing the watch's line, a token gone from the balances for two complete checks, the
@@ -15,9 +15,16 @@ import {
   type WalletReport,
   type WatchAlert,
   type WatchRules,
-} from "@/contracts";
-import { walletReport, watchLeftState, watchState } from "../../../e2e/app-data";
-import { emptyMemory, evaluate, type Seen, type TokenSeen, type WalletSeen, type WatchMemory } from "./rules";
+} from "../src/contracts";
+import {
+  emptyMemory,
+  evaluate,
+  type Seen,
+  type TokenSeen,
+  type WalletSeen,
+  type WatchMemory,
+} from "../src/server/watch/rules";
+import { walletReport, watchLeftState, watchState } from "./app-data";
 
 type Check = WalletSeen;
 

@@ -3,6 +3,7 @@
  * market data and must never reach the UI. Real example data lives in fixtures/example-basket.json (recorded quotes).
  */
 import bs58 from "bs58";
+import testWallet from "./test-wallet.json" with { type: "json" };
 import { ATTRIBUTION, type Freshness, type TokenRef } from "./primitives";
 import { pctRealOf } from "./invariants";
 import type { Holding, StatusPill, WalletReport } from "./wallet-report";
@@ -10,8 +11,8 @@ import type { Holding, StatusPill, WalletReport } from "./wallet-report";
 export const T0 = "2026-12-02T14:01:00.000Z";
 export const T1 = "2026-12-02T14:01:30.000Z";
 export const SNAP = "snap_test_000001";
-/** A generated 32-byte key (all bytes 7). Not anybody's wallet. */
-export const TEST_WALLET = bs58.encode(new Uint8Array(32).fill(7));
+/** A generated 32-byte key (all bytes 7). Not anybody's wallet. The one copy is test-wallet.json. */
+export const TEST_WALLET: string = testWallet.address;
 export const testMint = (n: number) => bs58.encode(new Uint8Array(32).fill(n));
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 

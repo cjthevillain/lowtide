@@ -2,8 +2,8 @@ import { test as base, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import axe from "axe-core";
 
-/** A generated 32-byte key (all bytes 7), not anybody's wallet. Listed in scripts/ci/public-addresses.json. */
-export const TEST_WALLET = "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx";
+/** A generated 32-byte key (all bytes 7), not anybody's wallet (src/contracts/test-wallet.json). */
+export { TEST_WALLET } from "../src/contracts/test-factory";
 export const JUP_MINT = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
 
 // 1x1 transparent PNG, served for every third-party image so tests never touch the network.

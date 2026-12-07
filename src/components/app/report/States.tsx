@@ -57,10 +57,13 @@ export function loadErrorWords(error: LoadError, what: string): ErrorWords {
       };
     case "upstream_unavailable":
       // The server's CoinGecko key is the cause (a local run): what to fix, and nothing to try again until then.
+      // The setup steps are for whoever runs the server, so only a dev build shows them.
       if (e.keyStatus === "missing")
         return {
           title: "No CoinGecko API key",
-          body: "Prices need a CoinGecko API key. Add one to .env.local and restart. The README shows how.",
+          body: import.meta.env.DEV
+            ? "Prices need a CoinGecko API key. Add one to .env.local and restart. The README shows how."
+            : "This site has no CoinGecko API key set up right now, so prices can't load. Please check back later.",
           retry: false,
           tone: "neutral",
           icon: "info",
@@ -68,7 +71,9 @@ export function loadErrorWords(error: LoadError, what: string): ErrorWords {
       if (e.keyStatus === "rejected")
         return {
           title: "CoinGecko didn't accept the key",
-          body: "Check the key in .env.local. Demo and Pro keys go on different lines: the README shows which.",
+          body: import.meta.env.DEV
+            ? "Check the key in .env.local. Demo and Pro keys go on different lines: the README shows which."
+            : "CoinGecko didn't accept this site's API key, so prices can't load. Please check back later.",
           retry: false,
           tone: "neutral",
           icon: "warning",

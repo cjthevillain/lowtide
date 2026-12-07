@@ -20,7 +20,7 @@ import {
   outOfDateReport,
   readAgo,
   recentReport,
-  slowReport,
+  coingeckoSlowReport,
   troubledExample,
 } from "./sources-data";
 import { EXAMPLE_LABEL } from "../src/engine/example-basket";
@@ -350,7 +350,7 @@ test.describe("every state", () => {
   });
 
   test("slow, rate limited, showing a cached value: the problem line and Retry", async ({ page }) => {
-    const urls = await mockWalletSequence(page, TEST_WALLET, [slowReport(), liveReport()]);
+    const urls = await mockWalletSequence(page, TEST_WALLET, [coingeckoSlowReport(), liveReport()]);
     await page.goto(`/w/${TEST_WALLET}`);
     await openFromLink(page);
     await expectTile(page, "coingecko", "Slow right now", "Read 2 min ago · refresh target 60s · rate limited", {

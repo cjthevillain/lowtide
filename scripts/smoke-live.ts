@@ -30,6 +30,7 @@ import {
 } from "../src/contracts";
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from "../src/contracts/constants";
 import { mediaUrl } from "../src/contracts/media";
+import testWallet from "../src/contracts/test-wallet.json" with { type: "json" };
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "./ci/copy-rules.mjs";
 // @ts-expect-error plain .mjs helper without types
@@ -37,7 +38,7 @@ import { ciServerEnv } from "./ci/config.mjs";
 // @ts-expect-error plain .mjs helper without types
 import { freePort, startServer, waitForUrl } from "./ci/lib.mjs";
 
-const TEST_WALLET = "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"; // generated test key, not a wallet
+const TEST_WALLET = testWallet.address; // generated test key, not a wallet
 const JUP_MINT = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
 const copyRules = COPY as [RegExp, string][];
 

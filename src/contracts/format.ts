@@ -7,17 +7,20 @@
 /** The minus sign used everywhere numbers are shown (U+2212, not a hyphen). */
 export const MINUS = "−";
 
+// signDisplay "negative": a value that rounds to zero prints as "$0.00", never "−$0.00".
 const usd2 = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+  signDisplay: "negative",
 });
 const usd0 = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   minimumFractionDigits: 0,
   maximumFractionDigits: 0,
+  signDisplay: "negative",
 });
 const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 

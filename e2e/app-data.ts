@@ -25,14 +25,14 @@ import type {
 import type { MarketList, MarketListRow, WatchConfig, WatchState } from "../src/contracts";
 import { MarketLists as MarketListsContract, RoundTripCheck as RoundTripContract } from "../src/contracts";
 import bs58 from "bs58";
-import { pctRealOf } from "../src/contracts/invariants";
+import { pctRealOf, sumKnown } from "../src/contracts/invariants";
 import { sharePctOf } from "../src/contracts/rules";
 import { ageWords } from "../src/engine/words";
 import { marketListsOf } from "../src/engine/market-lists";
 import { listedPoolsOf, tokensMultiOf } from "../src/engine/sources/coingecko";
 import { CgPoolList, CgTokensMulti } from "../src/engine/sources/schemas";
 import { poolActivityOf } from "../src/engine/token";
-import { TEST_WALLET } from "./fixtures";
+import { TEST_WALLET } from "../src/contracts/test-factory";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RECORDED = path.join(root, "fixtures/recorded/2026-12-02T18-12-19Z");
@@ -123,9 +123,20 @@ export function retotal(r: WalletReport): WalletReport {
     rowsToQuote: toQuote,
     pollAfterMs: waiting ? 1000 : null,
   };
+  // Fee totals that are known add up the quoted rows in the totals, as the server's do.
+  const fees = r.totals.fees;
+  const transferSum = sumKnown(quotedIn.map((h) => h.feesInQuote!.transferUsd));
+  const transferFeesUsd =
+    fees.transferFeesUsd.value !== null && quotedIn.length && transferSum !== null
+      ? { ...fees.transferFeesUsd, value: transferSum }
+      : fees.transferFeesUsd;
+  const poolFeesUsd =
+    fees.poolFeesUsd.value !== null
+      ? { ...fees.poolFeesUsd, value: quotedIn.reduce((s, h) => s + (h.feesInQuote!.poolUsd.value ?? 0), 0) }
+      : fees.poolFeesUsd;
   r.totals = {
     ...r.totals,
-    fees: { ...r.totals.fees, poolFeeLegs: legs },
+    fees: { ...fees, poolFeeLegs: legs, transferFeesUsd, poolFeesUsd },
     onScreenUsd: { value: screen, ...lowtide(at, from) },
     ifSoldNowUsd: { value: sell, ...lowtide(at, from) },
     pctReal:
@@ -331,7 +342,7 @@ export function v2Report(): WalletReport {
 }
 
 /** Jupiter slow: answering, but we show the last quote from 40 s ago. Test data. */
-export function slowReport(): WalletReport {
+export function jupiterSlowReport(): WalletReport {
   const r = walletReport(45);
   const health: SourceHealth = {
     source: "jupiter",
@@ -346,7 +357,48 @@ export function slowReport(): WalletReport {
   return r;
 }
 
-/** Checked ten minutes ago: stale. Test data. */
+/** A row's dollar figures times `scale`, as after a price move: price, on screen, the sale, its quote, the cross-check. */
+function scaleRowUsd(h: Holding, scale: number): void {
+  for (const m of [h.priceUsd, h.onScreenUsd, h.sellNowUsd]) if (m.value !== null) m.value *= scale;
+  if (h.quote.kind === "quoted") h.quote = { ...h.quote, outUsd: h.quote.outUsd * scale };
+  const cc = h.crossCheck;
+  if (cc.kind !== "not_checked")
+    h.crossCheck = {
+      ...cc,
+      coingeckoUnitUsd: cc.coingeckoUnitUsd * scale,
+      smallQuoteUnitUsd: cc.smallQuoteUnitUsd * scale,
+    };
+}
+
+/**
+ * A copy of row `from` standing in for another small token (TEST DATA): its own mint, name and symbol, and an amount
+ * worth about `usd` on screen at the same price. Its quote sells that amount, and the sale brings back `sellPct`% of it.
+ */
+export function smallTokenLike(
+  from: Holding,
+  token: { mint: string; name: string; symbol: string },
+  usd: number,
+  sellPct: number,
+  status: Holding["status"],
+  at: string,
+): Holding {
+  const h = clone(from);
+  const mint = token.mint as Holding["token"]["mint"];
+  h.token = { ...h.token, mint, name: token.name, symbol: token.symbol, logoUrl: null };
+  const price = h.priceUsd.value!;
+  const raw = BigInt(Math.max(1, Math.round((usd / price) * 10 ** h.amount.decimals)));
+  h.amount = { ...h.amount, raw: raw.toString() as Holding["amount"]["raw"] };
+  const on = (Number(raw) / 10 ** h.amount.decimals) * price;
+  const sell = (on * sellPct) / 100;
+  h.onScreenUsd = { ...h.onScreenUsd, value: on } as Holding["onScreenUsd"];
+  h.sellNowUsd = { ...h.sellNowUsd, value: sell } as Holding["sellNowUsd"];
+  if (h.quote.kind === "quoted") h.quote = { ...h.quote, inMint: mint, inAmountRaw: h.amount.raw, outUsd: sell };
+  else if (h.quote.kind === "no_route") h.quote = { ...h.quote, inMint: mint, inAmountRaw: h.amount.raw };
+  h.pctReal = pctRealOf(sell, on, at);
+  h.status = status;
+  return h;
+}
+
 /**
  * Check number `i` of the test wallet, made at `at` (its own snapshot id), with every row's price, on-screen and sell
  * value times `scale`, and every source stale so the page offers Refresh. TEST DATA for the history strip.
@@ -357,7 +409,7 @@ export function walletCheckAt(i: number, at: string, scale = 1): WalletReport {
   r.snapshotId = `snap_e2e_hist_${String(i).padStart(4, "0")}`;
   for (const h of r.holdings) {
     h.snapshotId = r.snapshotId;
-    for (const m of [h.priceUsd, h.onScreenUsd, h.sellNowUsd]) if (m.value !== null) m.value *= scale;
+    scaleRowUsd(h, scale);
   }
   for (const f of Object.values(r.freshness)) f.state = "stale";
   return retotal(r);
@@ -368,8 +420,10 @@ export function walletCheckAt(i: number, at: string, scale = 1): WalletReport {
  * that sell at or above the screen price. The ratios are made up (by default Bonk at 100%, Jupiter at 101%, Wrapped
  * SOL at 102% of its on-screen value), so the merged "+3" row nets a gain.
  */
-export function walletWithGains(pcts: Record<string, number> = { Bonk: 100, JUP: 101, SOL: 102 }): WalletReport {
-  const r = walletReport();
+export function walletWithGains(
+  pcts: Record<string, number> = { Bonk: 100, JUP: 101, SOL: 102 },
+  r: WalletReport = walletReport(),
+): WalletReport {
   for (const h of r.holdings) {
     const pct = pcts[h.token.symbol];
     if (pct === undefined || h.onScreenUsd.value === null) continue;
@@ -384,6 +438,16 @@ export function walletWithGains(pcts: Record<string, number> = { Bonk: 100, JUP:
 }
 
 /**
+ * TEST DATA: the test wallet without its no-buyers row, every token selling at `pct`% of its screen value: at 100
+ * nothing is lost, past 100 the whole wallet sells above the screen price (a price lag, shown as about 100%).
+ */
+export function walletSellingAt(pct: number): WalletReport {
+  const r = walletReport();
+  r.holdings = r.holdings.filter((h) => h.quote.kind === "quoted");
+  return walletWithGains(Object.fromEntries(r.holdings.map((h) => [h.token.symbol, pct])), r);
+}
+
+/**
  * TEST DATA: the wallet with two more small tokens in the merged "+5" row, made from Ted Crypto (no buyers): one with no
  * buyers, one dead, each worth a few cents on screen. With Jupiter, Bonk and Wrapped SOL selling in full, the row is
  * mostly "sell in full" with one of each kind where nothing sells. Their mints are the listed USDT mint and a
@@ -392,20 +456,8 @@ export function walletWithGains(pcts: Record<string, number> = { Bonk: 100, JUP:
 export function walletWithMixedGroup(): WalletReport {
   const r = walletReport();
   const ted = bySymbol(r, "TED");
-  const small = (mint: string, name: string, status: "no_buyers" | "dead"): Holding => {
-    const h = clone(ted);
-    h.token = {
-      ...h.token,
-      mint: mint as Holding["token"]["mint"],
-      name,
-      symbol: name.toUpperCase().slice(0, 6),
-      logoUrl: null,
-    };
-    h.onScreenUsd = { ...h.onScreenUsd, value: 0.05 } as Holding["onScreenUsd"];
-    h.pctReal = pctRealOf(0, 0.05, r.snapshotAt);
-    h.status = status;
-    return h;
-  };
+  const small = (mint: string, name: string, status: "no_buyers" | "dead"): Holding =>
+    smallTokenLike(ted, { mint, name, symbol: name.toUpperCase().slice(0, 6) }, 0.05, 0, status, r.snapshotAt);
   r.holdings.push(
     small("Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "Quiet Pool", "no_buyers"),
     small("4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi", "Empty Pool", "dead"),
@@ -413,6 +465,7 @@ export function walletWithMixedGroup(): WalletReport {
   return retotal(r);
 }
 
+/** Checked ten minutes ago: stale. Test data. */
 export function staleReport(): WalletReport {
   const r = walletReport(600);
   for (const f of Object.values(r.freshness)) f.state = "stale";

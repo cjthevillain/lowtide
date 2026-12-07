@@ -12,7 +12,11 @@ test-results
 playwright-report
 .lighthouseci
 ci-reports
-fixtures/recorded
+# Tests, recorded data and prose: the image's build (npm run build) reads none of them.
+e2e
+fixtures
+research
+docs
 .env
 .env.*
 !.env.example

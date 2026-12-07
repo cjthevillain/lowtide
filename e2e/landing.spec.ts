@@ -339,8 +339,9 @@ test.describe("landing (Sea glass)", () => {
   });
 
   for (const [mode, line] of [
-    ["no-key", "No CoinGecko API key is set, so prices can't load. The README shows how."],
-    ["bad-key", "CoinGecko didn't accept the API key, so prices can't load. Check .env.local."],
+    // The production build: the setup steps (.env.local, the README) show only in a dev build.
+    ["no-key", "No CoinGecko API key is set, so prices can't load."],
+    ["bad-key", "CoinGecko didn't accept the API key, so prices can't load."],
   ] as const) {
     test(`a local run with ${mode === "no-key" ? "no CoinGecko key" : "a key CoinGecko turned down"} says so, with nothing to try again`, async ({
       page,
@@ -350,6 +351,7 @@ test.describe("landing (Sea glass)", () => {
       await page.goto("/");
       const peek = page.getByTestId("peek");
       await expect(peek).toContainText(line);
+      await expect(peek).not.toContainText(/\.env\.local|README/);
       await expect(peek.getByRole("button", { name: "Try again" })).toHaveCount(0);
       await expect(page.getByTestId("example-chip")).toHaveText("ExampleNeeds a CoinGecko API key →");
       await expect(page.getByTestId("peek-value")).toHaveText("Not available");

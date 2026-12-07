@@ -182,9 +182,10 @@ export function formatPrice(n: number): string {
   return `$${s}`;
 }
 
-/** "72%" (whole) or "92.8%" (one decimal). */
+/** "72%" (whole) or "92.8%" (one decimal). A value that rounds to zero prints as "0%", never "−0%". */
 export function formatPct(n: number, digits = 0): string {
-  return `${n.toFixed(digits).replace("-", MINUS)}%`;
+  const s = n.toFixed(digits);
+  return `${/^-0(\.0+)?$/.test(s) ? s.slice(1) : s.replace("-", MINUS)}%`;
 }
 
 /** A 24h change: "+611.8%", "−3.7%". */

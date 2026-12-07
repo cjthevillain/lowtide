@@ -19,6 +19,7 @@ import {
   tokenInfo,
   walletCheckAt,
   walletReport,
+  walletSellingAt,
 } from "./app-data";
 import { mockCheck, mockMarketLists, mockToken, mockTokenInfo, mockWallet, mockWalletSequence } from "./app-mock";
 import { formatHours, formatPctChange, formatUsdCompact, formatUsdWhole } from "../src/lib/format";
@@ -162,13 +163,7 @@ test.describe("wallet: where the gap comes from, what we see, count pills, 24h",
   });
 
   test("nothing lost if sold now: one line, no bars", async ({ page }) => {
-    const r = walletReport();
-    for (const h of r.holdings) {
-      if (h.onScreenUsd.value === null) continue;
-      h.sellNowUsd = { ...h.sellNowUsd, value: h.onScreenUsd.value } as typeof h.sellNowUsd;
-      h.status = "sells_in_full";
-    }
-    await mockWallet(page, TEST_WALLET, r);
+    await mockWallet(page, TEST_WALLET, walletSellingAt(100));
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(page.getByTestId("gap-empty")).toHaveText(

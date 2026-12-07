@@ -11,9 +11,16 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import webpush from "web-push";
-import { ciServerEnv } from "./config.mjs";
+import { buildMarkers, ciServerEnv } from "./config.mjs";
 import { freePort, root, startServer, waitForUrl } from "./lib.mjs";
 import { startPushSink } from "./push-sink.mjs";
+
+// No build, no server: say so now rather than after the wait for a server that never comes up.
+const missing = buildMarkers.filter((f) => !fs.existsSync(path.join(root, f)));
+if (missing.length) {
+  console.error(`No build found (${missing.join(", ")} is missing). Run \`npm run build\` first, then npm run e2e.`);
+  process.exit(1);
+}
 
 const port = await freePort();
 const server = startServer(port, ciServerEnv);

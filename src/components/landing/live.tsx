@@ -53,12 +53,18 @@ export function problemOf(
     };
   }
   if (status === 503 && err && "keyStatus" in err && err.keyStatus) {
+    // What to fix is for whoever runs the server, so only a dev build says it.
+    const fix = import.meta.env.DEV
+      ? err.keyStatus === "missing"
+        ? " The README shows how."
+        : " Check .env.local."
+      : "";
     return {
       problem: "key",
       message:
-        err.keyStatus === "missing"
-          ? "No CoinGecko API key is set, so prices can't load. The README shows how."
-          : "CoinGecko didn't accept the API key, so prices can't load. Check .env.local.",
+        (err.keyStatus === "missing"
+          ? "No CoinGecko API key is set, so prices can't load."
+          : "CoinGecko didn't accept the API key, so prices can't load.") + fix,
       waitSec: null,
     };
   }

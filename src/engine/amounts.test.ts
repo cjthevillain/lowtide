@@ -53,6 +53,29 @@ describe("raw amounts are BigInt end to end", () => {
     expect(rawForUsd(1, 4, 0)).toBe(0n); // a quarter of a unit
   });
 
+  it("takes no share below 0.001%, the finest step a percentage has", () => {
+    const bag = 10n ** 12n;
+    expect(pctOfRaw(bag, 0.0004)).toBe(0n); // under half a step: nothing, even from a big bag
+    expect(pctOfRaw(bag, 0.0005)).toBe(bag / 100_000n); // half a step rounds up to 0.001%
+    expect(pctOfRaw(bag, 0.001)).toBe(bag / 100_000n);
+    expect(pctOfRaw(99_999n, 0.001)).toBe(0n); // 0.99999 raw units: down to 0
+    expect(pctOfRaw(100_000n, 0.001)).toBe(1n);
+    expect(pctOfRaw(bag, 0)).toBe(0n);
+  });
+
+  it("finds the raw amount for a token with 0 decimals and with more than 18", () => {
+    expect(rawForUsd(10, 2, 0)).toBe(5n);
+    expect(rawForUsd(7.5, 1, 0)).toBe(8n); // 7.5 whole units: the nearer unit up
+    expect(rawForUsd(0, 2, 0)).toBe(0n);
+    // More than 18 decimals: 18 fractional digits are kept, the rest are zeros (a double holds no more).
+    expect(rawForUsd(50, 2, 24)).toBe(25n * 10n ** 24n);
+    const third = rawForUsd(1, 3, 24);
+    expect(third % 1_000_000n).toBe(0n);
+    expect(third / 1_000_000n).toBe(rawForUsd(1, 3, 18));
+    expect(rawForUsd(1, 1, 30)).toBe(10n ** 30n);
+    expect(rawForUsd(1e-30, 1, 24)).toBe(0n); // below the 18th digit: nothing
+  });
+
   it("computes the Token-2022 transfer fee as the program does: ceil, capped", () => {
     expect(transferFeeRaw(10_000n, 269, 10n ** 18n)).toBe(269n);
     expect(transferFeeRaw(1n, 1, 100n)).toBe(1n); // ceil

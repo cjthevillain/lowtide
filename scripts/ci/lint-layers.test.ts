@@ -67,3 +67,29 @@ describe("lint layer rules", () => {
     expect(await blocked(from, spec)).toBe(false);
   });
 });
+
+describe("Node globals in browser code", () => {
+  const flagged = async (filePath: string, code: string) => {
+    const [result] = await eslint.lintText(code, { filePath });
+    expect(result!.messages.filter((m) => m.fatal)).toEqual([]);
+    return result!.messages.some((m) => m.ruleId === "no-restricted-globals");
+  };
+
+  it.each([
+    ["src/routes/probe.tsx", "export const k = process.env.KEY;\n"],
+    ["src/routes/_app/probe.tsx", "export const b = Buffer.from([1]);\n"],
+    ["src/components/probe.tsx", "export const d = __dirname;\n"],
+    ["src/lib/probe.ts", "export const g = global;\n"],
+  ])("%s may not use them", async (from, code) => {
+    expect(await flagged(from, code)).toBe(true);
+  });
+
+  it.each([
+    ["src/routes/api/probe.ts", "export const k = process.env.KEY;\n"],
+    ["src/server/probe.ts", "export const k = process.env.KEY;\n"],
+    ["src/routes/probe.tsx", "export const k = import.meta.env.VITE_SITE_URL;\n"],
+    ["src/lib/probe.test.ts", "export const k = process.env.KEY;\n"],
+  ])("%s may", async (from, code) => {
+    expect(await flagged(from, code)).toBe(false);
+  });
+});

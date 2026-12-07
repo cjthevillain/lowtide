@@ -1,6 +1,6 @@
 /**
  * Parts that load only when they are needed (sheets, the wallet menu), so the first load of a page carries only what
- * it shows. A sheet mounts the first time it opens and stays mounted (its close animation still plays).
+ * it shows. A sheet mounts the first time it opens and stays mounted, so opening it again loads nothing.
  */
 import { createElement, lazy, useState, type ComponentType } from "react";
 

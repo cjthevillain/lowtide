@@ -1,6 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.E2E_BASE_URL || "http://127.0.0.1:4311";
+/**
+ * `npm run e2e` (scripts/ci/run-e2e.mjs) starts the servers and passes E2E_BASE_URL. A plain `npx playwright test`
+ * starts one itself (webServer below): the production build, offline, on the second port of the project range
+ * (LOWTIDE_PORTS, default 4310-4314, as in scripts/ci/config.mjs; the dev server takes the first). The Watch test
+ * that needs the second server and the mock push service is skipped then.
+ */
+const [firstPort] = (process.env.LOWTIDE_PORTS || "4310-4314").split("-").map(Number);
+const ownPort = firstPort! + 1;
+const baseURL = process.env.E2E_BASE_URL || `http://127.0.0.1:${ownPort}`;
 
 /**
  * Every browser starts as a visitor who has already seen the wallet page's first-visit guide
@@ -21,6 +29,8 @@ const guideSeen = {
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Only the browser specs: e2e/*.test.ts check the test data and run in Vitest.
+  testMatch: "**/*.spec.ts",
   timeout: 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
@@ -28,7 +38,19 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : 3,
   outputDir: "test-results",
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
+  reporter: [["list"], ["html", { open: "never" }]],
+  // Builds when there is no build yet, else reuses it (scripts/ci/e2e-server.mjs). Locally a server already answering
+  // on that port is reused; in CI the port must be free.
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: "node scripts/ci/e2e-server.mjs",
+        url: `${baseURL}/api/health`,
+        env: { PORT: String(ownPort) },
+        reuseExistingServer: !process.env.CI,
+        timeout: 600_000,
+        stdout: "pipe",
+      },
   use: {
     baseURL,
     storageState: guideSeen,

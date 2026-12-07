@@ -6,8 +6,9 @@ import path from "node:path";
 import { chromium } from "@playwright/test";
 import { ciServerEnv } from "./config.mjs";
 import { freePort, root, startServer, waitForUrl } from "./lib.mjs";
+import testWallet from "../../src/contracts/test-wallet.json" with { type: "json" };
 
-const TEST_WALLET = "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"; // generated test key, not a wallet
+const TEST_WALLET = testWallet.address; // generated test key, not a wallet
 const PAGES = [
   ["landing", "/"],
   ["wallet", `/w/${TEST_WALLET}`],

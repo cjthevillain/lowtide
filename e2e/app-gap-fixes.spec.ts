@@ -9,10 +9,16 @@ import type { Locator, Page } from "@playwright/test";
 import bs58 from "bs58";
 import type { Holding, WalletReport } from "../src/contracts";
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
-import { retotal, walletCheckAt, walletReport, walletWithGains, walletWithMixedGroup } from "./app-data";
+import {
+  retotal,
+  smallTokenLike,
+  walletCheckAt,
+  walletReport,
+  walletWithGains,
+  walletWithMixedGroup,
+} from "./app-data";
 import { mockWallet, mockWalletSequence } from "./app-mock";
 import { formatLoss } from "../src/lib/format";
-import { pctRealOf } from "../src/contracts/invariants";
 import { gapRows } from "../src/components/app/data/insights";
 
 const WIDTHS = [390, 1024, 1440] as const;
@@ -79,20 +85,9 @@ function walletWithLongTail(sells: number, noBuyers: number, dead: number): Wall
   const ted = r.holdings.find((h) => h.token.symbol === "TED")!;
   let n = 0;
   const small = (from: Holding, status: Holding["status"], pct: number): Holding => {
-    const h = structuredClone(from);
     n++;
-    h.token = {
-      ...h.token,
-      mint: bs58.encode(new Uint8Array(32).fill(100 + n)) as Holding["token"]["mint"],
-      name: `Tail ${n}`,
-      symbol: `TAIL${n}`,
-      logoUrl: null,
-    };
-    h.onScreenUsd = { ...h.onScreenUsd, value: 0.05 } as Holding["onScreenUsd"];
-    h.sellNowUsd = { ...h.sellNowUsd, value: (0.05 * pct) / 100 } as Holding["sellNowUsd"];
-    h.pctReal = pctRealOf((0.05 * pct) / 100, 0.05, r.snapshotAt);
-    h.status = status;
-    return h;
+    const token = { mint: bs58.encode(new Uint8Array(32).fill(100 + n)), name: `Tail ${n}`, symbol: `TAIL${n}` };
+    return smallTokenLike(from, token, 0.05, pct, status, r.snapshotAt);
   };
   for (let i = 0; i < sells; i++) r.holdings.push(small(bonk, "sells_in_full", 99));
   for (let i = 0; i < noBuyers; i++) r.holdings.push(small(ted, "no_buyers", 0));

@@ -1,0 +1,4 @@
+{
+  "_about": "The one test wallet for unit tests, screen tests, Lighthouse and the scripts: a generated 32-byte key (all bytes 7), not anybody's wallet. Listed in scripts/ci/public-addresses.json.",
+  "address": "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"
+}
