@@ -11,6 +11,8 @@ import { createEngine } from "./engine";
 import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
 import { SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM } from "./sources/rpc";
 import { hasWithheldFees } from "./balances";
+import { PRICE_CACHE_SEC, REPORT_TTL_MS } from "@/contracts/rules";
+import { freshnessAt } from "@/components/app/data/report";
 
 const HIGH = testMint(41); // CoinGecko $2, a $1 sale gets $0.70 worth per $1 at that price: flagged
 const BEHIND = testMint(42); // CoinGecko $1, a $1 sale gets $1.20: the screen price is behind
@@ -477,5 +479,56 @@ describe("withheld transfer fees on an empty Token-2022 account", () => {
       hasWithheldFees([{ extension: "transferFeeAmount", state: { withheldAmount: "18446744073709551615" } }]),
     ).toBe(true);
     expect(hasWithheldFees([{ extension: "transferFeeAmount", state: {} }])).toBe(true);
+  });
+});
+
+describe("CoinGecko freshness on a page that has just loaded (test data)", () => {
+  // A clock that only moves when the test moves it, so the price's age is exact.
+  const T0 = Date.parse("2026-12-07T12:00:00.000Z");
+  const clockedEngine = (calls: string[]) => {
+    let t = T0;
+    const engine = createEngine({
+      fetch: fakeFetch({ calls }),
+      now: () => t,
+      config: { coingeckoKey: "test", offline: false, rpcUrl: "https://rpc.test", jupiterBase: "https://jup.test" },
+    });
+    return { engine, at: (sec: number) => void (t = T0 + sec * 1000) };
+  };
+  const priceCalls = (calls: string[]) =>
+    calls.filter((u) => u.includes("/simple/networks/solana/token_price/")).length;
+
+  it("a token page opened 55 s after the last price read reads the price again, and stays Live", async () => {
+    const calls: string[] = [];
+    const { engine, at } = clockedEngine(calls);
+    const first = await engine.wallet(TEST_WALLET, { waitMs: 10_000 });
+    if (!first.ok) throw new Error(first.error.message);
+    expect(priceCalls(calls)).toBe(1);
+
+    // A fresh load of the token page, after the wallet's snapshot has expired: a new snapshot and a new price read.
+    // Reused for the whole 60 s, that price would be 55 s old here and Recent a few seconds later.
+    at(55);
+    const t = await engine.token(BEHIND, TEST_WALLET);
+    if (!t.ok) throw new Error(t.error.message);
+    expect(priceCalls(calls)).toBe(2);
+    const cg = t.value.freshness.coingecko;
+    expect(cg).toMatchObject({ fetchedAt: new Date(T0 + 55_000).toISOString(), targetTtlSec: 60, state: "live" });
+    // Until the snapshot is old enough to refresh, the price is inside its 60 s target with no grace needed.
+    expect(freshnessAt(cg, T0 + 55_000 + REPORT_TTL_MS)).toBe("live");
+  });
+
+  it("within half the target a price is reused (no new call), and a page then still reads Live until Refresh", async () => {
+    const calls: string[] = [];
+    const { engine, at } = clockedEngine(calls);
+    await engine.wallet(TEST_WALLET, { waitMs: 10_000 });
+    at(PRICE_CACHE_SEC - 0.001);
+    const t = await engine.token(BEHIND, TEST_WALLET);
+    if (!t.ok) throw new Error(t.error.message);
+    expect(priceCalls(calls)).toBe(1);
+    const cg = t.value.freshness.coingecko;
+    expect(cg.fetchedAt).toBe(new Date(T0).toISOString());
+    // The oldest it can be when Refresh is offered: just under the 60 s target.
+    expect(freshnessAt(cg, T0 + (PRICE_CACHE_SEC - 0.001) * 1000 + REPORT_TTL_MS)).toBe("live");
+    // Honest after that: a page left open past its target turns Recent.
+    expect(freshnessAt(cg, T0 + 61_000)).toBe("recent");
   });
 });

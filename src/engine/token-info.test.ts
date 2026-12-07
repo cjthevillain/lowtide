@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { TokenInfo } from "@/contracts";
 import { testMint } from "@/contracts/test-factory";
+import { PRICE_CACHE_SEC } from "@/contracts/rules";
 import { createEngine } from "./engine";
 import { SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM } from "./sources/rpc";
 
@@ -242,7 +243,7 @@ describe('token info for "Check before you buy" (test data)', () => {
     }
   });
 
-  it("an address that is not a token is a 404, and a second ask within a minute is served from memory", async () => {
+  it("an address that is not a token is a 404, and a second ask right after is served from memory", async () => {
     const calls: string[] = [];
     const e = engine(calls);
     expect(await e.tokenInfo(WALLET_LIKE)).toMatchObject({
@@ -254,5 +255,33 @@ describe('token info for "Check before you buy" (test data)', () => {
     expect(e.startsWork({ kind: "token_info", mint: PLAIN })).toBe(false);
     expect((await e.tokenInfo(PLAIN)).ok).toBe(true);
     expect(calls.length).toBe(before);
+  });
+
+  it("is reused for as long as a price is, then read again with a new price; its CoinGecko time is the price's", async () => {
+    const T0 = Date.parse("2026-12-07T12:00:00.000Z");
+    let t = T0;
+    const calls: string[] = [];
+    const e = createEngine({
+      fetch: fakeFetch(calls),
+      now: () => t,
+      config: { coingeckoKey: "test", offline: false, rpcUrl: "https://rpc.test", jupiterBase: "https://jup.test" },
+    });
+    const priceCalls = () => calls.filter((u) => u.includes("/simple/networks/solana/token_price/")).length;
+    const first = await e.tokenInfo(PLAIN);
+    if (!first.ok) throw new Error(first.error.message);
+    expect(priceCalls()).toBe(1);
+
+    t = T0 + PRICE_CACHE_SEC * 1000 - 1;
+    expect(e.startsWork({ kind: "token_info", mint: PLAIN })).toBe(false);
+    expect((await e.tokenInfo(PLAIN)).ok && priceCalls()).toBe(1);
+
+    // Half the 60 s target: the info is put together again with a new price; the holders (15 min) are reused.
+    t = T0 + PRICE_CACHE_SEC * 1000;
+    expect(e.startsWork({ kind: "token_info", mint: PLAIN })).toBe(true);
+    const again = await e.tokenInfo(PLAIN);
+    if (!again.ok) throw new Error(again.error.message);
+    expect(priceCalls()).toBe(2);
+    expect(calls.filter((u) => u.includes(`/tokens/${PLAIN}/info`))).toHaveLength(1);
+    expect(again.value.freshness.coingecko).toMatchObject({ fetchedAt: new Date(t).toISOString(), state: "live" });
   });
 });

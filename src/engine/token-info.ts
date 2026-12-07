@@ -21,7 +21,7 @@ import {
 import { idlePool } from "./classify";
 import type { LookalikeHit } from "./lookalike";
 import { lookalikeRefOf } from "./holding-reasons";
-import { errorReason, freshnessOf, iso } from "./sourced";
+import { coingeckoReadAt, errorReason, freshnessOf, iso } from "./sourced";
 import type { CgInfo, CgPoolMeta, CgPrice, CgToken, Lookup } from "./sources/coingecko";
 import type { MintFacts } from "./sources/rpc";
 import type { CallResult } from "./upstream";
@@ -79,12 +79,10 @@ export function tokenInfoOf(inp: TokenInfoInput, sourceHealth: SourceHealth[], n
   const view = poolsOf(inp, now);
   const d = inp.data?.kind === "ok" ? inp.data.value : null;
   const info = inp.info.ok ? inp.info.value : null;
-  const cgTimes = [
-    p?.kind === "ok" ? p.value.at : null,
-    d?.at ?? null,
-    inp.pools.ok ? inp.pools.at : null,
-    info?.at ?? null,
-  ].filter((x): x is number => x !== null);
+  const priceAt = p?.kind === "ok" ? p.value.at : p?.kind === "not_listed" ? p.at : null;
+  const slowerTimes = [d?.at ?? null, inp.pools.ok ? inp.pools.at : null, info?.at ?? null].filter(
+    (x): x is number => x !== null,
+  );
   const checks = checksOf(inp, view, now);
   const others = otherLinesOf(inp, view, now);
   return {
@@ -108,7 +106,7 @@ export function tokenInfoOf(inp: TokenInfoInput, sourceHealth: SourceHealth[], n
     reasons: [...others, ...checks.lines].slice(0, INFO_REASONS_MAX),
     verdict: { checks: checks.checks, standsOut: others.length + checks.checks.filter((c) => c.standsOut).length },
     freshness: {
-      coingecko: freshnessOf("coingecko", cgTimes.length ? Math.max(...cgTimes) : null, now),
+      coingecko: freshnessOf("coingecko", coingeckoReadAt(priceAt === null ? [] : [priceAt], slowerTimes), now),
       solana_rpc: freshnessOf("solana_rpc", inp.factsAt, now),
     },
     sourceHealth,

@@ -13,6 +13,7 @@ import {
   DEAD_VOLUME_24H_USD,
   DUST_LINE_USD,
   FRESHNESS_TTL_SEC,
+  PRICE_CACHE_SEC,
   QUOTE_SLIPPAGE_BPS,
   SALE_COMPUTE_UNITS_ASSUMED,
   SELLS_IN_FULL_LINE,
@@ -147,7 +148,7 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
 
 export function SourcesSection() {
   const lead =
-    `Three sources. Sell quotes are asked each time you check, and prices refresh every ${FRESHNESS_TTL_SEC.coingecko}${NBSP}seconds. ` +
+    `Three sources. Sell quotes are asked each time you check, and prices refresh every ${PRICE_CACHE_SEC}${NBSP}seconds. ` +
     `Slower facts are kept longer: pools for ${durationWords(CACHE_TTL_SEC.pools)}, the coin list for ${durationWords(CACHE_TTL_SEC.coinList)}.`;
   return (
     <Section id="sources" title="Where the numbers come from" lead={lead} wide>
@@ -292,7 +293,12 @@ export function StatusSection() {
 
 export function FreshnessSection() {
   const tiles: [string, number, string][] = [
-    ["Prices", FRESHNESS_TTL_SEC.coingecko, `We aim to refresh every ${FRESHNESS_TTL_SEC.coingecko} seconds.`],
+    [
+      "Prices",
+      FRESHNESS_TTL_SEC.coingecko,
+      // The tile states the target; prices are read again at half of it, so a page that has just loaded reads Live.
+      `Read again once ${PRICE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.coingecko} seconds old.`,
+    ],
     [
       "Sell quotes",
       FRESHNESS_TTL_SEC.jupiter,

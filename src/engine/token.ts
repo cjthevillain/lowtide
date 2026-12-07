@@ -27,7 +27,7 @@ import { holdingOf } from "./holding";
 import { feeEstimatesOf } from "./report-totals";
 import type { Row } from "./rows";
 import type { WalletSnapshot } from "./snapshot";
-import { errorReason, freshnessOf, iso } from "./sourced";
+import { coingeckoReadAt, errorReason, freshnessOf, iso } from "./sourced";
 import { pricePathOf } from "./price-path";
 import type { CgCandles, CgInfo, CgPoolMeta, CoinGecko } from "./sources/coingecko";
 import type { Jupiter } from "./sources/jupiter";
@@ -67,12 +67,6 @@ export async function tokenDetailOf(snap: WalletSnapshot, r: Row, deps: PageDeps
   );
   const reasons = pageLinesOf(holding.reasons, curve, r, routePool, infoValue, now);
   const pricePath = activity ? pricePathOf(candles, holding, now) : null;
-  const cgTimes = [
-    r.price.at,
-    ...(infoValue ? [infoValue.at] : []),
-    ...(routePool ? [routePool.at] : []),
-    ...(pricePath ? [Date.parse(pricePath.at)] : []),
-  ];
   const jupTimes = [...times, ...(r.full ? [r.full.at] : [])];
   return {
     kind: "token_detail",
@@ -90,7 +84,8 @@ export async function tokenDetailOf(snap: WalletSnapshot, r: Row, deps: PageDeps
     poolActivity: activity && { ...activity, pricePath },
     fees: pageFeesOf(snap, r, holding, now),
     freshness: {
-      coingecko: freshnessOf("coingecko", Math.max(...cgTimes), now),
+      // The price decides; the holders, pool and candles are slower facts with read times of their own.
+      coingecko: freshnessOf("coingecko", coingeckoReadAt([r.price.at]), now),
       jupiter: freshnessOf("jupiter", jupTimes.length ? Math.max(...jupTimes) : null, now),
       solana_rpc: freshnessOf("solana_rpc", snap.example ? r.factsAt : snap.holdingsAt, now),
     },

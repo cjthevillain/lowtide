@@ -2,7 +2,8 @@
  * CoinGecko API (server only; the key goes in the plan's key header and nowhere else). A Pro key uses the Pro API
  * (pro-api.coingecko.com, x-cg-pro-api-key); a Demo key the Demo API (api.coingecko.com, x-cg-demo-api-key). Addresses
  * per call are the plan's (COINGECKO_PLANS in ../../context; Pro first, Demo second). The endpoints, by file:
- *  - prices.ts: simple/networks/solana/token_price, price and 24h change, 100 / 30 tokens per call (60 s)
+ *  - prices.ts: simple/networks/solana/token_price, price and 24h change, 100 / 30 tokens per call (30 s, half the
+ *    60 s refresh target; see PRICE_CACHE_SEC)
  *  - tokens.ts: networks/solana/tokens/multi?include=top_pools, name, symbol, logo, reserve, volume, top pools,
  *    50 / 30 per call (5 min); networks/solana/tokens/{mint}/info, holders, top-10 share, creator share (15 min)
  *  - pools.ts: networks/solana/pools/multi, pool reserve, volume, age and pool_fee_percentage, 30 per call on both

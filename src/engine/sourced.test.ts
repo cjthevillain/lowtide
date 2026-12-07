@@ -1,11 +1,12 @@
 /**
  * The freshness label on every source: live up to its target age, recent up to five times it, stale after that, and
- * unknown when the source gave nothing. The edges are exact to the millisecond.
+ * unknown when the source gave nothing. The edges are exact to the millisecond. Also which CoinGecko time a screen is
+ * judged by, and how long a price may be reused so that a page that has just loaded reads Live.
  */
 import { describe, expect, it } from "vitest";
 import { ExternalSource, Freshness } from "@/contracts";
-import { FRESHNESS_TTL_SEC } from "@/contracts/rules";
-import { freshnessOf } from "./sourced";
+import { FRESHNESS_TTL_SEC, PRICE_CACHE_SEC, REPORT_TTL_MS } from "@/contracts/rules";
+import { coingeckoReadAt, freshnessOf } from "./sourced";
 
 const NOW = Date.parse("2026-12-02T14:01:30.000Z");
 
@@ -35,5 +36,36 @@ describe.each(ExternalSource.options)("freshnessOf(%s)", (source) => {
     const f = freshnessOf(source, null, NOW);
     expect(f).toEqual({ source, fetchedAt: null, targetTtlSec: FRESHNESS_TTL_SEC[source], state: "unknown" });
     expect(Freshness.safeParse(f).success).toBe(true);
+  });
+});
+
+describe("coingeckoReadAt: the CoinGecko time a screen's freshness is judged by", () => {
+  it("is the oldest price, so one fresh price never hides an old one beside it", () => {
+    expect(coingeckoReadAt([NOW - 5_000, NOW - 25_000, NOW - 1_000])).toBe(NOW - 25_000);
+  });
+
+  it("leaves out the slower facts while there is a price, even when they are older or newer", () => {
+    expect(coingeckoReadAt([NOW - 10_000], [NOW - 600_000])).toBe(NOW - 10_000);
+    expect(coingeckoReadAt([NOW - 10_000], [NOW])).toBe(NOW - 10_000);
+  });
+
+  it("uses the newest slower fact only when no price was read, and null when nothing was", () => {
+    expect(coingeckoReadAt([], [NOW - 300_000, NOW - 40_000])).toBe(NOW - 40_000);
+    expect(coingeckoReadAt([], [])).toBeNull();
+    expect(coingeckoReadAt([])).toBeNull();
+  });
+});
+
+describe("how long a CoinGecko price is reused", () => {
+  const targetMs = FRESHNESS_TTL_SEC.coingecko * 1000;
+
+  it("is half the refresh target", () => {
+    expect(PRICE_CACHE_SEC).toBe(FRESHNESS_TTL_SEC.coingecko / 2);
+  });
+
+  it("plus the time a snapshot is shown before Refresh stays inside the target", () => {
+    // The oldest a reused price can be when a refresh first could bring a newer one.
+    expect(PRICE_CACHE_SEC * 1000 + REPORT_TTL_MS).toBeLessThanOrEqual(targetMs);
+    expect(freshnessOf("coingecko", NOW - PRICE_CACHE_SEC * 1000 - REPORT_TTL_MS, NOW).state).toBe("live");
   });
 });

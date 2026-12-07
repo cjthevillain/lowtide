@@ -2,7 +2,7 @@
  * The CoinGecko client the engine holds: one cache per endpoint with its refresh target, and the read-through rules
  * (batched per token, or one cached, coalesced call per key) around the endpoint modules beside it.
  */
-import { CACHE_TTL_SEC, FRESHNESS_TTL_SEC } from "@/contracts/rules";
+import { CACHE_TTL_SEC, FRESHNESS_TTL_SEC, PRICE_CACHE_SEC } from "@/contracts/rules";
 import { TtlCache } from "../../cache";
 import type { Budget, EngineContext } from "../../context";
 import type { CallErr, CallResult } from "../../upstream";
@@ -15,12 +15,15 @@ import { fetchPoolsMulti, fetchTokenPools, type CgPoolMeta } from "./pools";
 import { fetchTokenPrices, type CgPrice } from "./prices";
 import { fetchTokenInfo, fetchTokensMulti, type CgInfo, type CgToken } from "./tokens";
 
-const PRICE_TTL = FRESHNESS_TTL_SEC.coingecko * 1000;
+/** Prices are reused for half their refresh target (see PRICE_CACHE_SEC) ... */
+const PRICE_TTL = PRICE_CACHE_SEC * 1000;
+/** ...but a failed call still falls back on a price up to 10x the target old, not 10x the shorter reuse. */
+const PRICE_TARGET = FRESHNESS_TTL_SEC.coingecko * 1000;
 const TOKEN_TTL = 5 * 60_000;
 const POOL_TTL = CACHE_TTL_SEC.pools * 1000;
 const INFO_TTL = 15 * 60_000;
 const INDEX_TTL = CACHE_TTL_SEC.coinList * 1000;
-/** The market lists change by the minute; 60 s, like the prices. */
+/** The market lists change by the minute; kept for the price refresh target, 60 s. */
 const MARKET_LIST_TTL = 60_000;
 
 export class CoinGecko {
@@ -51,7 +54,7 @@ export class CoinGecko {
 
   /** Price and 24h change per mint (simple token price, the plan's batch: 100 on Pro, 30 on Demo). */
   tokenPrices(mints: string[], deadline?: number, budget?: Budget | null): Promise<Map<string, Lookup<CgPrice>>> {
-    return batched(this.ctx, this.prices, PRICE_TTL, mints, this.plan.batch.tokenPrice, (batch) =>
+    return batched(this.ctx, this.prices, PRICE_TARGET, mints, this.plan.batch.tokenPrice, (batch) =>
       fetchTokenPrices(this.ctx, batch, deadline, budget),
     );
   }

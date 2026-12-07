@@ -29,7 +29,7 @@ import {
   type SourceHealth,
 } from "@/contracts";
 import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
-import { REPORT_TTL_MS } from "@/contracts/rules";
+import { PRICE_CACHE_SEC, REPORT_TTL_MS } from "@/contracts/rules";
 import { TtlCache } from "./cache";
 import { roundTripOf } from "./check";
 import { bestPool, noRouteStatus } from "./classify";
@@ -88,8 +88,11 @@ export const MIN_QUOTE_WAIT_MS = 500;
 /** How long a poll waits for the next row before answering. */
 export const POLL_WAIT_MS = 2_500;
 const CHECK_TTL_MS = 20_000;
-/** A token's info (name, price, pools) is reused for this long: the CoinGecko price refresh target. */
-const TOKEN_INFO_TTL_MS = 60_000;
+/**
+ * A token's info (name, price, pools) is reused for as long as a price is (PRICE_CACHE_SEC): the info's price may
+ * already be that old when the info is put together, and the two together stay inside the price refresh target.
+ */
+const TOKEN_INFO_TTL_MS = PRICE_CACHE_SEC * 1000;
 
 /**
  * An address that is not a wallet: a token mint (the app sends the visitor to Check with it instead), or another token

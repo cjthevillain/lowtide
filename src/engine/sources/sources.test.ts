@@ -14,6 +14,7 @@ import {
   transferInForce,
 } from "./rpc";
 import { WSOL_MINT } from "@/contracts/constants";
+import { PRICE_CACHE_SEC } from "@/contracts/rules";
 import { CgCoinsList, CgPoolList, CgTokensMulti, decodeEntities, GetBalance } from "./schemas";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -107,6 +108,33 @@ describe("Jupiter quotes: route, no route and error are three different answers"
 });
 
 describe("CoinGecko", () => {
+  it("reuses a price for half its refresh target; a failed call still falls back on one up to 10x the target old", async () => {
+    let up = true;
+    let calls = 0;
+    const { ctx, advance } = ctxWith(async () => {
+      calls++;
+      return up
+        ? res(200, { data: { attributes: { token_prices: { [JUP]: "0.24" }, h24_price_change_percentage: {} } } })
+        : res(400, { error: "down" });
+    });
+    const cg = new CoinGecko(ctx);
+    const read = async () => (await cg.tokenPrices([JUP])).get(JUP);
+    expect(await read()).toMatchObject({ kind: "ok" });
+    expect(calls).toBe(1);
+    advance(PRICE_CACHE_SEC * 1000 - 1);
+    await read();
+    expect(calls).toBe(1); // still reused
+    advance(1);
+    await read();
+    expect(calls).toBe(2); // read again at half the 60 s target
+    // CoinGecko fails: the last price is served for 10x the 60 s target (not 10x the shorter reuse), then it is an error.
+    up = false;
+    advance(450_000);
+    expect(await read()).toMatchObject({ kind: "ok", value: { priceUsd: 0.24 } });
+    advance(210_000);
+    expect(await read()).toMatchObject({ kind: "error" });
+  });
+
   it("without a key every call is a source error (never a price)", async () => {
     let called = false;
     const { ctx } = ctxWith(async () => {

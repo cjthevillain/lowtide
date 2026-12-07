@@ -168,6 +168,15 @@ export const QUOTE_SLIPPAGE_BPS = 50;
 /** Refresh targets per source, in seconds (the caching plan in docs/ARCHITECTURE.md). Freshness is judged by these. */
 export const FRESHNESS_TTL_SEC = { coingecko: 60, jupiter: 20, solana_rpc: 30 } as const;
 
+/**
+ * How long a CoinGecko price is reused, in seconds: half its refresh target. A price goes into a wallet snapshot, and
+ * a snapshot is what every screen shows for REPORT_TTL_MS before Refresh is offered. Reusing a price for the whole
+ * target would put a 50-second-old price on a page that has just loaded, and it would read Recent a few seconds
+ * later with nothing newer to get. Half the target plus the snapshot's time adds up to the target, so a price stays
+ * Live until a refresh could bring a newer one.
+ */
+export const PRICE_CACHE_SEC = FRESHNESS_TTL_SEC.coingecko / 2;
+
 /** How long the slower CoinGecko facts are kept, in seconds: pool facts and the coin list (the lookalike reference). */
 export const CACHE_TTL_SEC = { pools: 3_600, coinList: 86_400 } as const;
 

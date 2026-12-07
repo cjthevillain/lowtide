@@ -16,6 +16,7 @@ import {
   DEAD_VOLUME_24H_USD,
   DUST_LINE_USD,
   FRESHNESS_TTL_SEC,
+  PRICE_CACHE_SEC,
   SELLS_IN_FULL_LINE,
 } from "../src/contracts/rules";
 import { formatLoss, formatUsd, moneyShown } from "../src/lib/format";
@@ -265,7 +266,7 @@ test.describe("How we calculate", () => {
     ).toBeVisible();
     await expect(page.getByText(`${CURVE_POINTS_TARGET} quotes per token, for the Exit door`)).toBeVisible();
     await expect(
-      page.getByText(`prices refresh every ${FRESHNESS_TTL_SEC.coingecko}\u00a0seconds`, { exact: false }),
+      page.getByText(`prices refresh every ${PRICE_CACHE_SEC}\u00a0seconds`, { exact: false }),
     ).toBeVisible();
     await expect(page.getByText("pools for an hour, the coin list for a day", { exact: false })).toBeVisible();
     await expect(
@@ -286,6 +287,9 @@ test.describe("How we calculate", () => {
       ["Balances", FRESHNESS_TTL_SEC.solana_rpc],
     ] as const)
       await expect(page.locator(".hw-tile").filter({ hasText: label })).toContainText(`${sec}\u00a0s`);
+    await expect(page.locator(".hw-tile").filter({ hasText: "Prices" })).toContainText(
+      `Read again once ${PRICE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.coingecko} seconds old.`,
+    );
     await expect(page.getByText(/These are targets, not promises/)).toBeVisible();
     // Eight status words in the app's colours, and the Dead or No buyers steps.
     await expect(page.locator(".hw-status .sg-pill")).toHaveText([
