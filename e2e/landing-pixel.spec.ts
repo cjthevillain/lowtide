@@ -39,7 +39,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 768,
-    heights: [1220, 908, 958, 828, 1674, 633, 560, 858, 762],
+    heights: [1220, 908, 958, 828, 1674, 633, 582, 858, 762],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

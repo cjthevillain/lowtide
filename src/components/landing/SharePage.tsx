@@ -4,15 +4,20 @@
  * knows the facts in the link: percentages and at most one public token symbol. No amounts, no address.
  *
  * It wears the landing's look in dark, always (.sg-dark), to match the card that was shared: the landing's nav (no
- * theme button), the hero's aurora, its gauge and light pill button, its ask box and its footer. Styles: sea.css and
+ * theme button), the hero's aurora, the card's Vessel filled to the shared % (no number in it: the headline says it,
+ * once), the light pill button, its ask box and its footer. Styles: sea.css and
  * share.css, both linked by the route. No motion of its own: the page is one screen and shows at rest.
  */
 import { AskBox } from "./AskBox";
 import { Credit } from "./CreditLine";
-import { ArcGauge, PillIcon } from "./SeaParts";
+import { PillIcon } from "./SeaParts";
 import { SeaNav } from "./SeaHero";
 import { SeaFooter } from "./sections/Footer";
+import { CardVessel } from "@/components/share/CardParts";
 import { leakPill, type ShareFacts, shareHeadline, shareLeakSentence } from "@/contracts/client";
+
+/** The Vessel's size: the wide card's (280) at the page's scale, its line as thick for its size. */
+const VESSEL = 176;
 
 /** The leak sentence and the app's pill for it, under the headline. */
 function Leak({ facts }: { facts: ShareFacts }) {
@@ -53,9 +58,8 @@ export function SharePage({ facts }: { facts: ShareFacts }) {
             <i className="sg-blob sg-b3" />
           </div>
           <div className="sp-in">
-            <span className="sp-gauge" data-long={facts.about ? "" : undefined}>
-              <ArcGauge pct={facts.pct} about={facts.about} size={176} stroke={(4.5 * 176) / 56} />
-              <small aria-hidden="true">% real</small>
+            <span className="sp-vessel" data-testid="share-vessel" data-level={facts.about ? 100 : facts.pct}>
+              <CardVessel id="sp-v" size={VESSEL} pct={facts.about ? 100 : facts.pct} line={(4 * VESSEL) / 280} />
             </span>
             <h1 id="sp-title" className="sg-h2 sp-title">
               {shareHeadline(facts)}

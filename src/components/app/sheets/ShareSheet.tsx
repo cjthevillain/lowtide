@@ -8,7 +8,7 @@
  * most one public token symbol: no amounts, no address. The card is always dark (it draws its own colours); the rest
  * of the sheet follows the theme.
  */
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { leakWords, type SharePayload } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { CARD_SIZE, ShareCardArt, shareCardText, type CardShape } from "@/components/share/ShareCardArt";
@@ -28,6 +28,40 @@ function subOf(named: boolean, symbol: string | null): string {
     : "Only percentages are shared. No amounts, no address.";
 }
 
+/**
+ * Two texts in one grid cell: the active one shows, the other keeps its place (hidden from screen readers), so a
+ * change of text never changes the height or the width and nothing below or above it moves.
+ */
+function Steady({
+  on,
+  texts,
+  className = "",
+  testId,
+}: {
+  on: boolean;
+  texts: [string, string];
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <span className="grid">
+      {texts.map((t, i) => {
+        const active = (i === 0) === on;
+        return (
+          <span
+            key={i}
+            aria-hidden={active ? undefined : true}
+            data-testid={active ? testId : undefined}
+            className={`col-start-1 row-start-1 ${className} ${FADE} ${active ? "opacity-100" : "opacity-0"}`}
+          >
+            {t}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 /** The switch row under the preview: its label stays put, its sub says what it adds (or that it is off). */
 function LeakSwitch({ payload, on }: { payload: SharePayload; on: boolean }) {
   const leak = payload.leak!;
@@ -36,11 +70,21 @@ function LeakSwitch({ payload, on }: { payload: SharePayload; on: boolean }) {
     <div className="flex items-center gap-4" data-testid="share-leak-row">
       <div className="min-w-0 flex-1">
         <p className="text-callout font-medium text-fg-1">{label}</p>
-        <p className="text-footnote text-fg-2" data-testid="share-leak-sub">
-          {on ? `Adds “${leakWords(leak, payload.pctReal).sentence}”` : "Off: only the % real is shared."}
+        <p className="text-footnote text-fg-2">
+          <Steady
+            on={on}
+            texts={[`Adds “${leakWords(leak, payload.pctReal).sentence}”`, "Off: only the % real is shared."]}
+            className="text-pretty"
+            testId="share-leak-sub"
+          />
         </p>
       </div>
-      <Toggle checked={on} onChange={setShareLeakOn} label={label} />
+      <span className="flex shrink-0 items-center gap-3">
+        <span aria-hidden className="text-footnote text-fg-2">
+          <Steady on={on} texts={["On", "Off"]} className="text-right" />
+        </span>
+        <Toggle checked={on} onChange={setShareLeakOn} label={label} showState={false} />
+      </span>
     </div>
   );
 }
@@ -95,7 +139,13 @@ export function ShareSheet({
         onClose();
       }}
       title={`Share ${sharePct(payload)}`}
-      sub={subOf(named, payload.leak?.symbol ?? null)}
+      sub={
+        hasLeak ? (
+          <Steady on={named} texts={[subOf(true, payload.leak!.symbol), subOf(false, null)]} />
+        ) : (
+          subOf(false, null)
+        )
+      }
       testId="share-sheet"
     >
       <Segmented
@@ -107,7 +157,14 @@ export function ShareSheet({
           { value: "wide", label: "Wide" },
         ]}
       />
-      <div ref={ref} className="w-full">
+      {/* From 1024 the preview is as wide as the panel allows, but never so tall that the sheet stops fitting the
+          screen: its height is capped at the screen height less 516 px (the rest of the sheet with the switch row,
+          468, and 24 above and below), and its width follows from the card's shape. Phones keep the full width. */}
+      <div
+        ref={ref}
+        className="w-full lg:mx-auto lg:w-[min(100%,calc((100dvh_-_516px)_*_var(--card-ratio)))]"
+        style={{ "--card-ratio": size.width / size.height } as CSSProperties}
+      >
         {/* The card stays dark in either theme: the preview shows what will be posted (the share page and link
             previews are dark too). */}
         <div

@@ -21,10 +21,10 @@ export function SeaShare() {
             </h2>
             <p className="sg-lead" data-ri="2">
               <span className="sg-only-d">
-                Your card shows one number. The link opens a page where friends can check their own wallet.
+                Your card shows percentages only. The link opens a page where friends can check their own wallet.
               </span>
               <span className="sg-only-m">
-                One number on the card. No balances, no address. The link lets friends check their own wallet.
+                Percentages only on the card. No balances, no address. The link lets friends check their own wallet.
               </span>
             </p>
             <ul className="sg-bullets sg-bullets-acc sg-only-d" data-ri="3">

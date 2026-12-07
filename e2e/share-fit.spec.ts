@@ -1,0 +1,165 @@
+/**
+ * The share sheet on short screens and while its switch moves, landing S7's lead, and the share page's Vessel.
+ *
+ * - From 1024 the whole sheet fits the screen with room above and below, square or wide, light or dark: the demo
+ *   records at 1440 x 810, so it must never scroll inside.
+ * - On phones the switch changes words, never heights: the sheet's top and its Copy button stay where they are.
+ * - S7 says the card shows percentages only (it can name the biggest leak), never "one number".
+ * - "/s" draws the card's Vessel filled to the shared %, with the % said once, in the headline.
+ *
+ * TEST DATA: the recorded example basket (2 Dec), as a wallet and as the example.
+ */
+import type { Page } from "@playwright/test";
+import type { LeakFacts } from "../src/contracts";
+import { leakQuery } from "../src/contracts/share-leak";
+import { signLeak } from "../src/engine/share-sign";
+import { mockWallet } from "./app-mock";
+import { mockLanding } from "./landing-mock";
+import { E2E_SHARE_SECRET, walletReport } from "./app-data";
+import { TEST_WALLET, expect, test } from "./fixtures";
+
+const FORT: LeakFacts = { symbol: "FORTFINITE", gapSharePct: 61, status: "price_slips", tokenPctReal: 0 };
+const signed = (pct: number, l: LeakFacts) =>
+  `${pct}?${leakQuery({ ...l, sig: signLeak(E2E_SHARE_SECRET!, { pct, example: false, about: false }, l) })}`;
+
+async function openSheet(page: Page) {
+  const r = walletReport();
+  await mockWallet(page, TEST_WALLET, r);
+  await page.goto(`/w/${TEST_WALLET}`);
+  await page
+    .getByRole("button", { name: `Share ${r.share!.pctReal}%` })
+    .locator("visible=true")
+    .first()
+    .click();
+  const sheet = page.getByRole("dialog", { name: `Share ${r.share!.pctReal}%` });
+  await expect(sheet.getByTestId("share-preview")).toBeVisible();
+  return sheet;
+}
+
+/** The panel's box, and whether it scrolls inside. */
+const panelBox = (page: Page) =>
+  page.locator(".lt-sheet-panel").evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, scrolls: el.scrollHeight > el.clientHeight + 1 };
+  });
+
+test.describe("the share sheet fits and holds still", () => {
+  test("from 1024 the whole sheet fits short screens with room above and below, square and wide, light and dark", async ({
+    page,
+  }) => {
+    test.skip(!!test.info().project.use.isMobile, "the centred panel is a desktop layout");
+    test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes (the switch row is the tallest sheet)");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, height] of [
+      [1440, 810],
+      [1280, 720],
+      [1440, 900],
+    ] as const) {
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme });
+        const sheet = await openSheet(page);
+        await expect(sheet.getByTestId("share-leak-row")).toBeVisible();
+        for (const shape of ["Square", "Wide"]) {
+          await sheet.getByRole("radio", { name: shape }).click();
+          const at = `${width}x${height} ${shape} ${colorScheme}`;
+          const box = await panelBox(page);
+          expect(box.scrolls, `${at}: scrolls inside`).toBe(false);
+          expect(box.top, `${at}: room above`).toBeGreaterThanOrEqual(16);
+          expect(height - box.bottom, `${at}: room below`).toBeGreaterThanOrEqual(16);
+          await expect(sheet.getByRole("button", { name: "Copy text" })).toBeInViewport({ ratio: 1 });
+          const card = await sheet.getByTestId("share-preview").boundingBox();
+          const ratio = shape === "Square" ? 1 : 1200 / 630;
+          expect(Math.abs(card!.width / card!.height - ratio), `${at}: the card keeps its shape`).toBeLessThan(0.02);
+        }
+        await page.keyboard.press("Escape");
+      }
+    }
+  });
+
+  test("on phones the switch moves neither the sheet's top nor the Copy button", async ({ page }) => {
+    test.skip(!test.info().project.use.isMobile, "the bottom sheet is a phone layout");
+    test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const sheet = await openSheet(page);
+      const sw = sheet.getByRole("switch");
+      const copy = sheet.getByRole("button", { name: "Copy text" });
+      const where = async () => ({ top: (await panelBox(page)).top, copy: (await copy.boundingBox())!.y });
+      const on = await where();
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "false");
+      expect(await where(), `${width}: off`).toEqual(on);
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "true");
+      expect(await where(), `${width}: on again`).toEqual(on);
+      await page.keyboard.press("Escape");
+    }
+  });
+});
+
+test("S7's lead: percentages only, never one number", async ({ page }) => {
+  await mockLanding(page);
+  await page.goto("/");
+  const lead = page.getByTestId("s7").locator(".sg-lead span").locator("visible=true");
+  await expect(lead).toHaveText(
+    test.info().project.use.isMobile
+      ? "Percentages only on the card. No balances, no address. The link lets friends check their own wallet."
+      : "Your card shows percentages only. The link opens a page where friends can check their own wallet.",
+  );
+  await expect(page.getByTestId("s7")).not.toContainText("one number", { ignoreCase: true });
+});
+
+test.describe("the share page's Vessel", () => {
+  for (const [name, link, pct] of [
+    ["plain", "72", 72],
+    ["signed", "21", 21],
+  ] as const) {
+    test(`${name}: the card's Vessel filled to the %, no number in it, the % said once`, async ({ page, errors }) => {
+      test.skip(name === "signed" && !E2E_SHARE_SECRET, "needs the share secret npm run e2e makes");
+      await page.goto(`/s/${name === "signed" ? signed(pct, FORT) : link}`);
+      const vessel = page.getByTestId("share-vessel");
+      await expect(vessel).toBeVisible();
+      await expect(vessel).toHaveAttribute("data-level", String(pct));
+      await expect(vessel.locator("svg")).toHaveAttribute("aria-hidden", "true");
+      expect(await vessel.textContent()).toBe("");
+      await expect(page.locator(".sg-gauge")).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(`My wallet is ${pct}% real.`);
+      if (name === "signed") await expect(page.getByTestId("share-leak")).toBeVisible();
+      const box = await vessel.boundingBox();
+      expect([Math.round(box!.width), Math.round(box!.height)]).toEqual([176, 176]);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("≈100 fills the Vessel to the top", async ({ page }) => {
+    await page.goto("/s/100?about=1");
+    await expect(page.getByTestId("share-vessel")).toHaveAttribute("data-level", "100");
+  });
+});
+
+test("no sideways scroll from 320 to 1920, light and dark: the landing, the share page and the sheet", async ({
+  page,
+}) => {
+  test.skip(!!test.info().project.use.isMobile, "one run covers every width");
+  test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes");
+  test.setTimeout(180_000);
+  await mockLanding(page);
+  const wide = (w: number) => page.evaluate(() => document.documentElement.scrollWidth).then((s) => s <= w);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await page.getByTestId("s7").scrollIntoViewIfNeeded();
+      expect(await wide(width), `/ at ${width} ${colorScheme}`).toBe(true);
+      await page.goto(`/s/${signed(21, { ...FORT, symbol: "LONGESTNAME1" })}`);
+      await expect(page.getByTestId("share-vessel")).toBeVisible();
+      expect(await wide(width), `/s at ${width} ${colorScheme}`).toBe(true);
+      await openSheet(page);
+      expect(await wide(width), `sheet at ${width} ${colorScheme}`).toBe(true);
+      await page.keyboard.press("Escape");
+    }
+  }
+});
