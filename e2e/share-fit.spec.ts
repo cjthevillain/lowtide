@@ -68,9 +68,16 @@ test.describe("the share sheet fits and holds still", () => {
           expect(box.top, `${at}: room above`).toBeGreaterThanOrEqual(16);
           expect(height - box.bottom, `${at}: room below`).toBeGreaterThanOrEqual(16);
           await expect(sheet.getByRole("button", { name: "Copy text" })).toBeInViewport({ ratio: 1 });
-          const card = await sheet.getByTestId("share-preview").boundingBox();
           const ratio = shape === "Square" ? 1 : 1200 / 630;
-          expect(Math.abs(card!.width / card!.height - ratio), `${at}: the card keeps its shape`).toBeLessThan(0.02);
+          await expect
+            .poll(
+              async () => {
+                const card = (await sheet.getByTestId("share-preview").boundingBox())!;
+                return Math.abs(card.width / card.height - ratio);
+              },
+              { message: `${at}: the card keeps its shape` },
+            )
+            .toBeLessThan(0.02);
         }
         await page.keyboard.press("Escape");
       }
@@ -90,8 +97,12 @@ test.describe("the share sheet fits and holds still", () => {
       const sheet = await openSheet(page);
       for (const shape of ["Square", "Wide"]) {
         await sheet.getByRole("radio", { name: shape }).click();
-        const card = await sheet.getByTestId("share-preview").boundingBox();
-        expect(card!.height, `${width}x${height} ${shape}: the card is never a thumbnail`).toBeGreaterThanOrEqual(219);
+        // The preview's scale follows its measured width a frame after the shape changes, so wait for it to settle.
+        await expect
+          .poll(async () => (await sheet.getByTestId("share-preview").boundingBox())!.height, {
+            message: `${width}x${height} ${shape}: the card is never a thumbnail`,
+          })
+          .toBeGreaterThanOrEqual(219);
         const box = await panelBox(page);
         expect(box.top, `${width}x${height} ${shape}: the panel starts on screen`).toBeGreaterThanOrEqual(0);
         expect(box.bottom, `${width}x${height} ${shape}: the panel ends on screen`).toBeLessThanOrEqual(height);
