@@ -38,7 +38,7 @@
     "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "outAmountRaw": "48300941",
     "outDecimals": 6,
-    "outUsd": 48.1672097187921,
+    "outUsd": 48.300941,
     "routeLegs": 3,
     "jupiterPriceImpactPct": 0.016700658678616923,
     "slippageBps": 50
@@ -82,7 +82,7 @@
     "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "outAmountRaw": "95597254",
     "outDecimals": 6,
-    "outUsd": 95.33257296081742,
+    "outUsd": 95.597254,
     "routeLegs": 3,
     "jupiterPriceImpactPct": 0.021788003840898455,
     "slippageBps": 50
@@ -126,7 +126,7 @@
     "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "outAmountRaw": "441269632",
     "outDecimals": 6,
-    "outUsd": 440.04788451384854,
+    "outUsd": 441.269632,
     "routeLegs": 3,
     "jupiterPriceImpactPct": 0.05896748495326509,
     "slippageBps": 50
@@ -170,7 +170,7 @@
     "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "outAmountRaw": "805240428",
     "outDecimals": 6,
-    "outUsd": 803.0109510604753,
+    "outUsd": 805.240428,
     "routeLegs": 3,
     "jupiterPriceImpactPct": 0.09810009337885635,
     "slippageBps": 50

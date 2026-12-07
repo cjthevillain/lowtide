@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { Holding } from "@/contracts";
 import { TEST_WALLET } from "@/contracts/test-factory";
 import { createEngine } from "./engine";
-import { SPL_TOKEN_PROGRAM, WSOL_MINT } from "./sources/rpc";
+import { WSOL_MINT } from "@/contracts/constants";
+import { SPL_TOKEN_PROGRAM } from "./sources/rpc";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

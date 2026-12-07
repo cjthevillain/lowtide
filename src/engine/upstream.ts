@@ -79,63 +79,32 @@ export async function callUpstream<T>(deps: UpstreamDeps, spec: CallSpec<T>): Pr
     message: string,
     status: number | null = null,
     retryAfterMs: number | null = null,
-  ): CallErr => ({
-    ok: false,
-    error,
-    message,
-    at: deps.now(),
-    status,
-    retryAfterMs,
-  });
+  ): CallErr => ({ ok: false, error, message, at: deps.now(), status, retryAfterMs });
   if (deps.offline) return fail("network", OFFLINE_MESSAGE);
   const deadline = spec.deadline ?? Infinity;
+  // One quick retry after a network failure or a 5xx, when there is time for it.
+  const retryOnce = async (attempt: number, now: number) => {
+    if (attempt !== 1 || now + 500 >= deadline) return false;
+    await deps.sleep(300 + Math.floor(deps.random() * 200));
+    return true;
+  };
 
   for (let attempt = 1; ; attempt++) {
-    let res: Response | null = null;
-    let text = "";
-    let started = 0;
-    try {
-      const run = async () => {
-        started = deps.now();
-        const r = await deps.fetch(spec.url, { ...spec.init, signal: AbortSignal.timeout(spec.timeoutMs ?? 10_000) });
-        const t = await r.text();
-        return { r, t };
-      };
-      // Pass every limiter, outermost first.
-      const through = spec.limiters.reduceRight<() => Promise<{ r: Response; t: string }>>(
-        (inner, lim) => () => lim.schedule(inner, spec.priority ?? 0, deadline, spec.tag),
-        run,
-      );
-      const out = await through();
-      res = out.r;
-      text = out.t;
-    } catch (e) {
-      const ms = started ? deps.now() - started : 0;
-      if (e instanceof LimiterTimeout) return fail("timeout", "We waited too long for a turn with this source.");
-      const name = (e as Error)?.name;
-      const timedOut = name === "TimeoutError" || name === "AbortError";
-      health.record(false, ms);
-      if (attempt === 1 && deps.now() + 500 < deadline) {
-        await deps.sleep(300 + Math.floor(deps.random() * 200));
-        continue;
-      }
-      return timedOut
+    const sent = await send(deps, spec, deadline);
+    if (sent.kind === "limiter_timeout") return fail("timeout", "We waited too long for a turn with this source.");
+    if (sent.kind === "failed") {
+      health.record(false, sent.ms);
+      if (await retryOnce(attempt, deps.now())) continue;
+      return sent.timedOut
         ? fail("timeout", "The source did not answer in time.")
         : fail("network", "The source could not be reached.");
     }
-
+    const { res } = sent;
     const now = deps.now();
-    const ms = now - started;
+    const ms = now - sent.started;
     spec.onHeaders?.(res.headers, now);
-    let body: unknown = null;
-    try {
-      body = text ? JSON.parse(text) : null;
-    } catch {
-      body = text;
-    }
-    // A JSON-RPC 429 can come back as an error object too.
-    const rpc429 = !!body && typeof body === "object" && (body as { error?: { code?: number } }).error?.code === 429;
-    if (res.status === 429 || rpc429) {
+    const body = bodyOf(sent.text);
+    if (res.status === 429 || isRpc429(body)) {
       health.record(false, ms, true);
       const wait = retryDelayMs(res.headers, attempt, now, deps.random);
       for (const lim of spec.limiters) lim.pause(now + wait);
@@ -148,10 +117,7 @@ export async function callUpstream<T>(deps: UpstreamDeps, spec: CallSpec<T>): Pr
     }
     if (res.status >= 500) {
       health.record(false, ms);
-      if (attempt === 1 && now + 500 < deadline) {
-        await deps.sleep(300 + Math.floor(deps.random() * 200));
-        continue;
-      }
+      if (await retryOnce(attempt, now)) continue;
       return fail("http_error", `The source answered ${res.status}.`, res.status);
     }
     const answer = spec.accept(res.status, body);
@@ -160,3 +126,45 @@ export async function callUpstream<T>(deps: UpstreamDeps, spec: CallSpec<T>): Pr
     return { ok: true, value: answer.value, at: now, ms };
   }
 }
+
+type Sent =
+  | { kind: "answered"; res: Response; text: string; started: number }
+  | { kind: "limiter_timeout" }
+  | { kind: "failed"; ms: number; timedOut: boolean };
+
+/** One request through every limiter, outermost first, with its own timeout. */
+async function send<T>(deps: UpstreamDeps, spec: CallSpec<T>, deadline: number): Promise<Sent> {
+  let started = 0;
+  try {
+    const run = async () => {
+      started = deps.now();
+      const r = await deps.fetch(spec.url, { ...spec.init, signal: AbortSignal.timeout(spec.timeoutMs ?? 10_000) });
+      const t = await r.text();
+      return { r, t };
+    };
+    const through = spec.limiters.reduceRight<() => Promise<{ r: Response; t: string }>>(
+      (inner, lim) => () => lim.schedule(inner, spec.priority ?? 0, deadline, spec.tag),
+      run,
+    );
+    const out = await through();
+    return { kind: "answered", res: out.r, text: out.t, started };
+  } catch (e) {
+    const ms = started ? deps.now() - started : 0;
+    if (e instanceof LimiterTimeout) return { kind: "limiter_timeout" };
+    const name = (e as Error)?.name;
+    return { kind: "failed", ms, timedOut: name === "TimeoutError" || name === "AbortError" };
+  }
+}
+
+/** The body as JSON when it parses, else the text itself (null when empty). */
+function bodyOf(text: string): unknown {
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return text;
+  }
+}
+
+/** A JSON-RPC 429 can come back as an error object too. */
+const isRpc429 = (body: unknown) =>
+  !!body && typeof body === "object" && (body as { error?: { code?: number } }).error?.code === 429;

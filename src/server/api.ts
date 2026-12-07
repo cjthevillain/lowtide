@@ -19,7 +19,7 @@ import {
   type TokenInfo,
   type WalletReport,
 } from "@/contracts";
-import { getEngine, marketListsFor, type Engine } from "@/engine/engine";
+import { getEngine, type Engine } from "@/engine/engine";
 import { apiError, json } from "./http";
 import { API_LIMITS, clientIp, IpRateLimiter } from "./rate-limit";
 
@@ -177,7 +177,7 @@ export async function marketListsResult(ip: string, d: ApiDeps = deps()): Promis
   const engine = d.engine();
   const limited = admit(d, ip, () => engine.startsWork({ kind: "market_lists" }));
   if (limited) return limited;
-  return fromEngine(await marketListsFor(engine));
+  return fromEngine(await engine.marketLists());
 }
 
 export function toResponse<T>(r: ApiResult<T>): Response {

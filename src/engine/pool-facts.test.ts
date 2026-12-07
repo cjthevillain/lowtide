@@ -20,7 +20,7 @@ import {
 } from "@/contracts/rules";
 import { formatHours, usdWords } from "@/lib/format";
 import { bestPool, idlePool } from "./classify";
-import { poolMoneyOf } from "./report";
+import { poolMoneyOf } from "./classify";
 import { CgTokensMulti } from "./sources/schemas";
 import { tokensMultiOf } from "./sources/coingecko";
 import { ageWords, poolAgeHours } from "./words";

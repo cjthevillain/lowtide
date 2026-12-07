@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findLookalike } from "./lookalike";
-import { lookalikeRefOf, lookalikeWords } from "./report";
+import { lookalikeRefOf, lookalikeWords } from "./holding-reasons";
 import type { CoinIndex } from "./sources/coingecko";
 import { usdWords } from "@/lib/format";
 import { higherWords, moreWords, pctWords } from "./words";

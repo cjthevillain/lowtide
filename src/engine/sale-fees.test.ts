@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { CgPoolMeta } from "./sources/coingecko";
 import { poolFeeEstimate, saleFeesOf, type FeeLeg } from "./sale-fees";
 
 // TEST DATA: made-up mints, pools and prices.
@@ -12,7 +11,7 @@ const prices: Record<string, { usd: number; decimals: number }> = {
   [USDC]: { usd: 1, decimals: 6 },
 };
 const priceOf = (m: string) => prices[m] ?? null;
-const pool = (feePct: number | null) => ({ kind: "ok", value: { feePct } as CgPoolMeta });
+const pool = (feePct: number | null) => ({ kind: "ok" as const, value: { feePct } });
 
 const legs: FeeLeg[] = [
   // 1,000 COIN ($500) to 2.5 SOL, then 2.5 SOL ($500) to 499 USDC.
@@ -47,7 +46,7 @@ describe("poolFeeEstimate", () => {
     );
     expect(some.usd).toBeCloseTo(1.25, 10);
     expect(some).toMatchObject({ withFee: 1, total: 2 });
-    const none = poolFeeEstimate(legs, new Map([["poolA", { kind: "not_listed" }]]), priceOf, 1);
+    const none = poolFeeEstimate(legs, new Map([["poolA", { kind: "not_listed" as const, at: 1 }]]), priceOf, 1);
     expect(none).toMatchObject({ usd: null, withFee: 0, total: 2 });
   });
 

@@ -229,6 +229,12 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
     for (const r of ted.rows) if (r.sell.kind === "no_route") expect(r.backOutUsd.value).toBe(0);
   });
 
+  it("round trips: both legs are USDC at $1, so the sell leg pays exactly the money back", () => {
+    const sold = run.checks.flatMap((c) => c.rows).filter((r) => r.sell.kind === "quoted");
+    expect(sold.length).toBeGreaterThan(0);
+    for (const r of sold) if (r.sell.kind === "quoted") expect(r.sell.outUsd).toBe(r.backOutUsd.value);
+  });
+
   it("token info: the same CoinGecko price as the report, pools largest first, the credit, no quotes", () => {
     const [delia, jup] = run.infos;
     const row = run.wallet.holdings.find((h) => h.token.mint === delia!.token.mint)!;

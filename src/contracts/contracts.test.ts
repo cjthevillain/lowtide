@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   API_ERROR_STATUS,
   ATTRIBUTION,
+  CROSS_CHECK_LINE_PCT,
+  CROSS_CHECK_MIN_BAG_USD,
+  CROSS_CHECK_PROBE_USD,
   CROSS_CHECK_RULE_PARTS,
-  CROSS_CHECK_RULE_TEXT,
   ApiErrorBody,
   EXAMPLE_ADDRESS,
   EXIT_DOOR_LABEL,
@@ -844,15 +846,15 @@ describe("UI words", () => {
   const parts = [x.lead, x.screenAbove.head, x.screenAbove.body, x.quoteAbove.head, x.quoteAbove.body, x.note];
   const all = [
     ...[STATUS_LABEL, STATUS_MEANING, EXIT_DOOR_LABEL, GAP_LABEL, UNKNOWN_NOTE].flatMap((m) => Object.values(m)),
-    CROSS_CHECK_RULE_TEXT,
     ...parts,
     SCREEN_ABOVE_SMALL_SALE_LABEL,
     PRICE_LAG_NOTE,
   ];
-  it("the cross-check rule in parts keeps the rule’s own words", () => {
-    const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-    for (const s of [x.lead, x.screenAbove.body, x.quoteAbove.body, x.note])
-      expect(CROSS_CHECK_RULE_TEXT.toLowerCase()).toContain(lower(s).toLowerCase());
+  it("the cross-check rule in parts carries the rule’s own numbers", () => {
+    expect(x.lead).toContain(`$${CROSS_CHECK_PROBE_USD}`);
+    for (const head of [x.screenAbove.head, x.quoteAbove.head]) expect(head).toContain(`${CROSS_CHECK_LINE_PCT}%`);
+    expect(x.note).toContain(`$${CROSS_CHECK_MIN_BAG_USD}`);
+    for (const s of [x.screenAbove.body, x.note]) expect(s).toContain("Price slips as you sell");
   });
   it("are never blank", () => {
     for (const s of all) expect(s.trim().length).toBeGreaterThan(0);

@@ -11,8 +11,9 @@ import {
   SolanaRpc,
   SPL_TOKEN_PROGRAM,
   TOKEN_2022_PROGRAM,
-  WSOL_MINT,
+  transferInForce,
 } from "./rpc";
+import { WSOL_MINT } from "@/contracts/constants";
 import { CgCoinsList, CgPoolList, CgTokensMulti, decodeEntities, GetBalance } from "./schemas";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -253,6 +254,36 @@ describe("Solana RPC parsing", () => {
   it("a transfer-fee extension we cannot read leaves the fee unknown, not 0", () => {
     const f = parseMint(JUP, mintAcct([{ extension: "transferFeeConfig", state: { something: "else" } }]) as never)!;
     expect(f.transferFeeReadable).toBe(false);
+  });
+
+  it("the transfer fee in force: none without the extension, unknown when the extension or the epoch is unreadable", () => {
+    const epoch = (value: number) => ({ ok: true as const, value, at: 0, ms: 0 });
+    const down = {
+      ok: false as const,
+      error: "timeout" as const,
+      message: "",
+      at: 0,
+      status: null,
+      retryAfterMs: null,
+    };
+    const fee = parseMint(
+      JUP,
+      mintAcct([
+        {
+          extension: "transferFeeConfig",
+          state: {
+            newerTransferFee: { epoch: 900, maximumFee: 5000, transferFeeBasisPoints: 100 },
+            olderTransferFee: { epoch: 600, maximumFee: 0, transferFeeBasisPoints: 0 },
+          },
+        },
+      ]) as never,
+    )!;
+    const plain = parseMint(JUP, mintAcct([]) as never)!;
+    const unreadable = parseMint(JUP, mintAcct([{ extension: "transferFeeConfig", state: {} }]) as never)!;
+    expect(transferInForce(fee, epoch(901))).toEqual({ bps: 100, maxFee: 5000n });
+    expect(transferInForce(fee, down)).toBeNull();
+    expect(transferInForce(plain, down)).toEqual({ bps: 0, maxFee: 0n });
+    expect(transferInForce(unreadable, epoch(901))).toBeNull();
   });
 
   it("reads a SOL balance above 2^53 lamports (about 9 million SOL), as the RPC sends it, instead of failing the answer", async () => {

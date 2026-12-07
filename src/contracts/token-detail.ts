@@ -23,7 +23,7 @@ import {
   measured,
 } from "./primitives";
 import { MinReceived, RouteStep } from "./quote";
-import { CURVE_POINTS_MAX, CURVE_POINTS_MIN } from "./rules";
+import { CURVE_POINTS_MAX, CURVE_POINTS_MIN, SELLS_IN_FULL_LINE } from "./rules";
 import { SourceHealthList } from "./source-health";
 import { FeeEstimates, HoldingShape } from "./wallet-report";
 
@@ -100,8 +100,8 @@ export type CurvePoint = z.infer<typeof CurvePoint>;
 export const ExitCurve = z.object({
   snapshotId: SnapshotId,
   source: z.literal("jupiter"),
-  /** The 95% line drawn across the chart. */
-  line: z.literal(95),
+  /** The Sells in full line drawn across the chart. */
+  line: z.literal(SELLS_IN_FULL_LINE),
   points: z.array(CurvePoint).min(CURVE_POINTS_MIN).max(CURVE_POINTS_MAX),
   at: IsoUtc,
 });

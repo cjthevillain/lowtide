@@ -18,7 +18,7 @@ import {
   readsAsNumber,
 } from "@/contracts";
 import { testMint } from "@/contracts/test-factory";
-import { createEngine, marketListsFor } from "./engine";
+import { createEngine } from "./engine";
 import { listedSide, marketListsOf, marketRowsOf } from "./market-lists";
 import { CgPoolList, CgTokensMulti } from "./sources/schemas";
 import {
@@ -476,8 +476,8 @@ describe("the engine’s market lists and checked status (fake sources, test dat
     const calls: string[] = [];
     const batches: string[][] = [];
     const engine = engineWith(calls, batches);
-    const [a, b] = await Promise.all([marketListsFor(engine), marketListsFor(engine)]);
-    const c = await marketListsFor(engine);
+    const [a, b] = await Promise.all([engine.marketLists(), engine.marketLists()]);
+    const c = await engine.marketLists();
     expect(a.ok && b.ok && c.ok).toBe(true);
     if (!a.ok) return;
     const trending = a.value.trending as Extract<MarketLists["trending"], { rows: unknown }>;
@@ -497,6 +497,18 @@ describe("the engine’s market lists and checked status (fake sources, test dat
     expect(batches).toHaveLength(1);
     expect(new Set(batches[0])).toEqual(new Set([FEE, LOOK, PLAIN]));
     expect(c.ok && c.value).toBe(a.value);
+  });
+
+  it("a cold engine starts work for the lists and a check; once both are cached it does not", async () => {
+    const engine = engineWith();
+    expect(engine.startsWork({ kind: "market_lists" })).toBe(true);
+    expect(engine.startsWork({ kind: "check", mint: DRY, usd: 100 })).toBe(true);
+    expect((await engine.marketLists()).ok).toBe(true);
+    expect((await engine.check(DRY, 100)).ok).toBe(true);
+    expect(engine.startsWork({ kind: "market_lists" })).toBe(false);
+    expect(engine.startsWork({ kind: "check", mint: DRY, usd: 100 })).toBe(false);
+    // Another amount is a new check.
+    expect(engine.startsWork({ kind: "check", mint: DRY, usd: 500 })).toBe(true);
   });
 
   it("a check with no route says Dead or No buyers by the wallet rows’ rule (every pool looked at before Dead)", async () => {

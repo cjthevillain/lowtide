@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SourceHealth } from "@/contracts";
-import { TtlCache } from "./cache";
+import { createBudget, createContext, MEASURED_PER_10S, PUBLIC_RPC_URL } from "./context";
 import { createHealthBoard, SourceHealthTracker } from "./health";
 import { LimiterTimeout, RateLimiter, type Clock } from "./limiter";
 import { callUpstream, retryDelayMs, type FetchLike, type UpstreamDeps } from "./upstream";
@@ -31,31 +31,34 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-describe("TtlCache", () => {
-  it("serves fresh values, keeps the last good one, and shares one call per key", async () => {
-    let now = 0;
-    const c = new TtlCache<number>(1000, () => now, 2);
-    c.set("a", 1);
-    expect(c.fresh("a")?.value).toBe(1);
-    now = 1500;
-    expect(c.fresh("a")).toBeNull();
-    expect(c.lastGood("a", 10_000)?.value).toBe(1);
-    let calls = 0;
-    const load = async () => {
-      calls++;
-      await flush();
-      return 7;
-    };
-    const [x, y] = await Promise.all([c.coalesce("k", load), c.coalesce("k", load)]);
-    expect([x, y, calls]).toEqual([7, 7, 1]);
-    c.set("b", 2);
-    c.set("c", 3);
-    expect(c.size).toBe(2); // bounded: the oldest went
-    expect(c.lastGood("a", 1e9)).toBeNull();
+describe("RPC method limits", () => {
+  const perWindow = (rpcUrl: string, method: string) =>
+    createContext({ config: { rpcUrl } }).limiters.rpcMethod(method).opts.maxPerWindow;
+
+  it("sit 10% under each measured public limit, 4x on a dedicated endpoint, and the watcher's share follows them", () => {
+    for (const [method, measured] of Object.entries(MEASURED_PER_10S.rpc)) {
+      expect(perWindow(PUBLIC_RPC_URL, method)).toBe(Math.floor(measured * 0.9));
+      expect(perWindow("https://rpc.test", method)).toBe(Math.floor(measured * 0.9) * 4);
+    }
+    expect(perWindow(PUBLIC_RPC_URL, "getTokenAccountsByOwner")).toBe(9);
+    expect(perWindow(PUBLIC_RPC_URL, "getSomethingNew")).toBe(40);
+    const clock = createContext().clock;
+    const watch = createBudget("watch", 15, clock, { publicRpc: true });
+    expect(watch.rpcMethod("getMultipleAccounts").opts.maxPerWindow).toBe(7);
+    expect(watch.rpcMethod("getMultipleAccounts")).toBe(watch.rpcMethod("getMultipleAccounts"));
   });
 });
 
 describe("RateLimiter", () => {
+  it("a task that throws at once fails on its own and frees its place for the next", async () => {
+    const lim = new RateLimiter({ maxConcurrent: 1, maxPerWindow: 10, windowMs: 1000 }, manualClock().clock);
+    const broken = lim.schedule((): Promise<number> => {
+      throw new Error("broken task");
+    });
+    await expect(broken).rejects.toThrow("broken task");
+    await expect(lim.schedule(async () => 2)).resolves.toBe(2);
+  });
+
   it("keeps to the window and the concurrency, biggest priority first", async () => {
     const m = manualClock();
     const lim = new RateLimiter({ maxConcurrent: 2, maxPerWindow: 3, windowMs: 10_000 }, m.clock);
@@ -120,6 +123,7 @@ describe("RateLimiter", () => {
     const a = lim.schedule(async () => void order.push("wallet row"), 10, Infinity, "X");
     const b = lim.schedule(async () => void order.push("token page"), 1, Infinity, "Y");
     lim.bump("Y", 1e15);
+    await flush(); // the blocker has started
     release();
     await Promise.all([blocker, a, b]);
     expect(order).toEqual(["token page", "wallet row"]);

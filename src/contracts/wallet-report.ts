@@ -91,7 +91,7 @@ export type ExitDoor = z.infer<typeof ExitDoor>;
 
 /**
  * Cross-check of the CoinGecko price against a tiny Jupiter probe sale (unit prices, USD per whole token). Rules in
- * rules.ts (CROSS_CHECK_LINE_PCT, CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_TEXT). It never changes "On screen", which is
+ * rules.ts (CROSS_CHECK_LINE_PCT, CROSS_CHECK_PROBE_USD, CROSS_CHECK_RULE_PARTS). It never changes "On screen", which is
  * always the CoinGecko price x the amount.
  *  agree         neither price is more than 10% above the other
  *  screen_above  CoinGecko is more than 10% above what the probe gets: the row is flagged (screenAboveSmallSale)

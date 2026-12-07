@@ -2,6 +2,7 @@
  * Rule constants shared by the contracts, the engine and the "How we calculate" page. Browser-safe (no zod): the How
  * page prints these numbers, so the page and the engine can never disagree.
  */
+import { USDC_MINT, USDT_MINT, WSOL_MINT } from "./constants";
 
 /** A full sale must keep at least this share of the screen price to count as "Sells in full" (the 95% line). */
 export const SELLS_IN_FULL_LINE = 95;
@@ -64,28 +65,8 @@ export function crossCheckVerdict(
 }
 
 /**
- * @deprecated Cross-check v1 sizes (1% of the bag, $1 to $50). The engine no longer uses them since v2: the probe is
- * CROSS_CHECK_PROBE_USD and the How page should print CROSS_CHECK_RULE_TEXT. Kept only so older imports compile.
- */
-export const CROSS_CHECK_BAG_PCT = 1;
-/** @deprecated See CROSS_CHECK_BAG_PCT. */
-export const CROSS_CHECK_MAX_USD = 50;
-/** @deprecated See CROSS_CHECK_BAG_PCT. */
-export const CROSS_CHECK_MIN_USD = 1;
-
-/** The cross-check rule in plain English, for the "How we calculate" page. Built from the constants above. */
-export const CROSS_CHECK_RULE_TEXT =
-  `"On screen" is always the CoinGecko price times your amount. We also ask Jupiter what a tiny sale gets right now: ` +
-  `$${CROSS_CHECK_PROBE_USD}, or the whole bag if it is worth less. If the CoinGecko price is more than ` +
-  `${CROSS_CHECK_LINE_PCT}% above what that tiny sale gets, we flag the token and say so. The difference stays in ` +
-  `"Price slips as you sell". If the tiny sale gets more than ${CROSS_CHECK_LINE_PCT}% above the CoinGecko price, the ` +
-  `screen price is behind, and a sale that beats it shows as about 100%. A bag worth less than ` +
-  `$${CROSS_CHECK_MIN_BAG_USD} on screen is not flagged: its whole sale is the tiny sale, and its gap counts in ` +
-  `"Price slips as you sell".`;
-
-/**
- * The same rule in parts, for the page that shows it as a lead, two cases and a note. Each part keeps the rule's own
- * words; the two case heads name the case.
+ * The cross-check rule in plain English, for the "How we calculate" page, as a lead, two cases and a note. Built from
+ * the constants above; each case head names the case.
  */
 export const CROSS_CHECK_RULE_PARTS = {
   lead:
@@ -150,6 +131,14 @@ export const CURVE_SIZES_PCT = [1, 2, 3, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60,
 
 /** "Check before you buy": the amounts (USD) every check quotes, plus the one the person typed. */
 export const ROUND_TRIP_SIZES_USD = [50, 100, 500, 1000] as const;
+
+/**
+ * A round trip's line in "What we see": SELLS_IN_FULL_LINE% or more back reads good, under ROUND_TRIP_BAD_LINE% bad,
+ * and a warning in between.
+ */
+export const ROUND_TRIP_BAD_LINE = 80;
+export const roundTripTone = (comesBackPct: number): "good" | "warn" | "bad" =>
+  comesBackPct >= SELLS_IN_FULL_LINE ? "good" : comesBackPct >= ROUND_TRIP_BAD_LINE ? "warn" : "bad";
 
 /**
  * Network fee estimate per sale: the base fee for one signature (read live) plus the recent priority fee (read live,
@@ -232,11 +221,7 @@ export const WATCH_RULE_TEXT = {
 /** Each market list on Check shows at most this many tokens. */
 export const MARKET_LIST_ROWS = 6;
 /** Base tokens the market lists leave out: wrapped SOL, USDC and USDT (the money side of most pools). */
-export const MARKET_LIST_SKIP_MINTS: ReadonlySet<string> = new Set([
-  "So11111111111111111111111111111111111111112",
-  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
-]);
+export const MARKET_LIST_SKIP_MINTS: ReadonlySet<string> = new Set([WSOL_MINT, USDC_MINT, USDT_MINT]);
 /** The same three by symbol, so a copy under another address is left out too. */
 export const MARKET_LIST_SKIP_SYMBOLS: ReadonlySet<string> = new Set(["sol", "wsol", "usdc", "usdt"]);
 

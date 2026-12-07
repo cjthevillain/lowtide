@@ -59,7 +59,9 @@ export class RateLimiter {
         tag,
         start: () => {
           this.active++;
-          fn()
+          // Through a promise, so a task that throws before it returns one still frees its place.
+          Promise.resolve()
+            .then(fn)
             .then(resolve, reject)
             .finally(() => {
               this.active--;

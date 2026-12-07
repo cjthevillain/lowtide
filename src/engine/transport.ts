@@ -68,13 +68,42 @@ export function recordingFetch(
 }
 
 const POOLS_MULTI = /\/onchain\/networks\/solana\/pools\/multi\/([^?]+)/;
+const TOKEN_PRICE = /\/onchain\/simple\/networks\/solana\/token_price\/([^?]+)/;
+
+type PriceBody = {
+  data: {
+    attributes: { token_prices: Record<string, unknown>; h24_price_change_percentage?: Record<string, unknown> };
+  };
+};
+
+/** A recorded price call's answer cut down to `asked`, or null when that call did not ask for all of them. */
+function pricesFor(e: Exchange, asked: string[]): PriceBody | null {
+  const recorded = TOKEN_PRICE.exec(e.what)?.[1]?.split(",");
+  if (e.status !== 200 || !recorded || !asked.every((m) => recorded.includes(m))) return null;
+  const a = (e.body as PriceBody).data.attributes;
+  const pick = (m?: Record<string, unknown>) =>
+    m && Object.fromEntries(asked.filter((k) => k in m).map((k) => [k, m[k]]));
+  return {
+    data: {
+      ...(e.body as PriceBody).data,
+      attributes: {
+        ...a,
+        token_prices: pick(a.token_prices) ?? {},
+        h24_price_change_percentage: pick(a.h24_price_change_percentage),
+      },
+    },
+  };
+}
 
 /**
  * Answers from recorded exchanges. Repeats of a request get the next recording of it, then the last one again.
  *
- * One exception to exact matching: CoinGecko pools/multi. The engine batches pool lookups as quotes arrive, so which
- * pools share a call depends on timing. A pools/multi request that was not recorded as such is answered with the
- * recorded entries for the pools it asks about (each entry exactly as CoinGecko sent it).
+ * Two exceptions to exact matching, both for CoinGecko calls that take a list of addresses:
+ *  - pools/multi. The engine batches pool lookups as quotes arrive, so which pools share a call depends on timing. A
+ *    pools/multi request that was not recorded as such is answered with the recorded entries for the pools it asks
+ *    about (each entry exactly as CoinGecko sent it).
+ *  - simple token price. A request for some of the mints of a recorded price call is answered with that call's
+ *    prices for those mints (the first such call recorded).
  */
 export function replayFetch(exchanges: Exchange[], onMiss?: (url: string) => void): FetchLike {
   const byKey = new Map<string, Exchange[]>();
@@ -98,6 +127,11 @@ export function replayFetch(exchanges: Exchange[], onMiss?: (url: string) => voi
         status: 200,
         headers: { "content-type": "application/json" },
       });
+    }
+    const priced = !list ? TOKEN_PRICE.exec(url)?.[1]?.split(",") : null;
+    const subset = priced ? exchanges.map((e) => pricesFor(e, priced)).find((b) => b !== null) : null;
+    if (subset) {
+      return new Response(JSON.stringify(subset), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (!list) {
       onMiss?.(url);

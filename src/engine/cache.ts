@@ -3,15 +3,22 @@
  *  - `fresh(key)`: a value younger than its TTL.
  *  - `lastGood(key, maxAgeMs)`: the last value we read, if younger than maxAgeMs (served, marked as cached, when the
  *    source is failing: the caching plan allows up to 10x the refresh target).
- *  - `coalesce(key, fn)`: one in-flight promise per key, so concurrent visitors asking for the same thing share one
- *    upstream call.
+ *  - `cachedCall(key, load, stale)`: the one way to read through the cache: fresh, else one shared load, else the
+ *    stale fallback.
+ *  - `coalesce(key, fn)`: one in-flight promise per key, for callers whose failures are values of their own (quotes)
+ *    or that fill many keys at once (batches).
  * Bounded: the oldest entries go first once `maxEntries` is reached.
  */
 export type Entry<V> = { value: V; at: number };
 
-export class TtlCache<V> {
+/** A value as `cachedCall` gives it: when it was read, and how long the call took (0 from the cache). */
+export type Loaded<V> = { ok: true; value: V; at: number; ms: number };
+
+/** `F` is the failure a `cachedCall` load may answer with (never cached). */
+export class TtlCache<V, F extends { ok: false } = never> {
   private readonly map = new Map<string, Entry<V>>();
   private readonly inflight = new Map<string, Promise<V>>();
+  private readonly loads = new Map<string, Promise<Loaded<V> | F>>();
 
   constructor(
     private readonly ttlMs: number,
@@ -61,20 +68,41 @@ export class TtlCache<V> {
     return p;
   }
 
-  /** Fresh value, or one shared call that fills the cache when `keep(value)` says the value is worth keeping. */
-  async getOrLoad(
+  /**
+   * Read through the cache: a fresh value; else one shared `load` (callers that arrive while it runs get the same
+   * answer), whose good answer is kept; when it fails, the last value up to `stale.maxAgeMs` old, which `stale.served`
+   * hears about. A failure with nothing to fall back on is returned as it came.
+   */
+  async cachedCall(
     key: string,
-    load: () => Promise<V>,
-    keep: (v: V) => boolean = () => true,
-  ): Promise<{ value: V; at: number; cached: boolean }> {
+    load: () => Promise<{ ok: true; value: V; at?: number; ms?: number } | F>,
+    stale?: { maxAgeMs: number; served?: (at: number) => void },
+  ): Promise<Loaded<V> | F> {
     const hit = this.fresh(key);
-    if (hit) return { ...hit, cached: true };
-    const value = await this.coalesce(key, async () => {
-      const v = await load();
-      if (keep(v)) this.set(key, v);
-      return v;
-    });
-    const e = this.map.get(key);
-    return { value, at: e && e.value === value ? e.at : this.now(), cached: false };
+    if (hit) return { ok: true, value: hit.value, at: hit.at, ms: 0 };
+    const answer = await this.loadOnce(key, load);
+    if (answer.ok || !stale) return answer;
+    const old = this.lastGood(key, stale.maxAgeMs);
+    if (!old) return answer;
+    stale.served?.(old.at);
+    return { ok: true, value: old.value, at: old.at, ms: 0 };
+  }
+
+  private loadOnce(
+    key: string,
+    load: () => Promise<{ ok: true; value: V; at?: number; ms?: number } | F>,
+  ): Promise<Loaded<V> | F> {
+    const running = this.loads.get(key);
+    if (running) return running;
+    const p = load()
+      .then((r): Loaded<V> | F => {
+        if (!r.ok) return r;
+        const at = r.at ?? this.now();
+        this.set(key, r.value, at);
+        return { ok: true, value: r.value, at, ms: r.ms ?? 0 };
+      })
+      .finally(() => this.loads.delete(key));
+    this.loads.set(key, p);
+    return p;
   }
 }

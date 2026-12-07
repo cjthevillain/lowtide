@@ -5,10 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { testToken } from "@/contracts/test-factory";
 import type { CoinIndex } from "./sources/coingecko";
-import type { QuoteResult } from "./sources/jupiter";
-import { WSOL_MINT } from "./sources/rpc";
-import { USDC_MINT, type WalletSnapshot } from "./snapshot";
-import { routeStepsOf } from "./token";
+import type { RouteQuote } from "./sources/jupiter";
+import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
+import type { WalletSnapshot } from "./snapshot";
+import { routeStepsOf } from "./token-curve";
 
 const USDT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
 const HELD = testToken(2).mint;
@@ -23,7 +23,7 @@ const leg = (inputMint: string, outputMint: string) => ({
   outAmount: 9n,
   percent: 100,
 });
-const route = (legs: ReturnType<typeof leg>[]): Extract<QuoteResult, { kind: "route" }> => ({
+const route = (legs: ReturnType<typeof leg>[]): RouteQuote => ({
   kind: "route",
   at: 0,
   inMint: legs[0]!.inputMint,

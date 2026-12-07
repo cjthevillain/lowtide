@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { U64_MAX, parseRaw, pctOfRaw, ratio, rawForUsd, transferFeeRaw, unitsOf, usdOf } from "./amounts";
+import { U64_MAX } from "@/contracts/constants";
+import { parseRaw, pctOfRaw, ratio, rawForUsd, transferFeeRaw, unitsOf, usdOf } from "./amounts";
 
 describe("raw amounts are BigInt end to end", () => {
   it("parses u64 strings and nothing else", () => {
@@ -44,6 +45,12 @@ describe("raw amounts are BigInt end to end", () => {
     expect(rawForUsd(0, 1, 6)).toBe(0n);
     expect(rawForUsd(10, 0, 6)).toBe(0n);
     expect(rawForUsd(10, Number.NaN, 6)).toBe(0n);
+  });
+
+  it("rounds a USD amount to the nearest raw unit", () => {
+    expect(rawForUsd(1, 3, 2)).toBe(33n); // 0.333… whole tokens
+    expect(rawForUsd(2, 3, 2)).toBe(67n); // 0.666…: up, to the nearer unit
+    expect(rawForUsd(1, 4, 0)).toBe(0n); // a quarter of a unit
   });
 
   it("computes the Token-2022 transfer fee as the program does: ceil, capped", () => {

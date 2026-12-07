@@ -14,10 +14,10 @@ import {
   createContext,
   type EngineConfig,
 } from "./context";
-import { createEngine, marketListsFor } from "./engine";
+import { createEngine } from "./engine";
 import { CoinGecko } from "./sources/coingecko";
-import { TOKEN_2022_PROGRAM, WSOL_MINT } from "./sources/rpc";
-import { USDC_MINT } from "./snapshot";
+import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
+import { TOKEN_2022_PROGRAM } from "./sources/rpc";
 
 // Made-up keys, built here so no key-shaped text sits in the repository.
 const PRO_KEY = ["CG", "Pk3yQz7Wx2Lm9Ty4Rv8Nb1Hs"].join("-");
@@ -582,7 +582,7 @@ describe("a call the plan refuses: only its own values are Not available", () =>
 
   it("a market list (trending or new pools): that list is Not available right now, the other still shows", async () => {
     const engine = demoEngine(/\/trending_pools/);
-    const r = await marketListsFor(engine);
+    const r = await engine.marketLists();
     if (!r.ok) throw new Error(r.error.message);
     const lists = MarketLists.parse(r.value);
     expect(lists.trending).toMatchObject({ value: null, source: "coingecko" });

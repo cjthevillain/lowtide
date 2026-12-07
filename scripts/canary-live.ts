@@ -18,7 +18,7 @@
  */
 import { ATTRIBUTION, nearlyEqual } from "../src/contracts";
 import { createEngine } from "../src/engine/engine";
-import { USDC_MINT } from "../src/engine/snapshot";
+import { USDC_MINT } from "../src/contracts/constants";
 
 if (!process.env.COINGECKO_PRO_API_KEY) {
   console.error("COINGECKO_PRO_API_KEY is not set for this command.");

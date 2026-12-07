@@ -19,7 +19,7 @@ import {
   type Usd,
 } from "@/contracts";
 import { findLookalike } from "./lookalike";
-import { errorReason, iso } from "./report";
+import { errorReason, iso } from "./sourced";
 import type { CgListedPoolMeta, CgListedToken, CgMarketList, CoinIndex } from "./sources/coingecko";
 import type { CallResult } from "./upstream";
 import { cleanLabel } from "./words";

@@ -3,7 +3,7 @@
  * when a whole-token amount is multiplied by a USD price. Pure functions, safe anywhere.
  */
 
-export const U64_MAX = (1n << 64n) - 1n;
+import { U64_MAX } from "@/contracts/constants";
 
 /** Parse a raw amount string (u64 decimal). Throws on anything else, so bad upstream data never becomes a number. */
 export function parseRaw(s: string): bigint {
@@ -43,7 +43,10 @@ export function pctOfRaw(raw: bigint, pct: number): bigint {
   return (raw * milli) / 100_000n;
 }
 
-/** The raw amount worth about `usd` at a unit price (rounded down; 0 when the price is not positive). */
+/**
+ * The raw amount worth about `usd` at a unit price, to the nearest raw unit (0 when the price is not positive). The
+ * cross-check probe is this much; its size is pinned by the recorded engine replay, so the rounding stays as it is.
+ */
 export function rawForUsd(usd: number, unitPriceUsd: number, decimals: number): bigint {
   if (!(usd > 0) || !(unitPriceUsd > 0)) return 0n;
   const units = usd / unitPriceUsd;

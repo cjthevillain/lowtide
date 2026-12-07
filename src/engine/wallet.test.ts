@@ -3,13 +3,14 @@
  * rules (a token whose CoinGecko price sits above what a $1 sale gets, one whose screen price is behind, empty
  * accounts to close). It is not market data. Real-data checks live in golden.test.ts.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WalletReport, type Holding } from "@/contracts";
 import { TEST_WALLET, testMint } from "@/contracts/test-factory";
 import { createBudget } from "./context";
 import { createEngine } from "./engine";
-import { SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM, WSOL_MINT } from "./sources/rpc";
-import { USDC_MINT, hasWithheldFees } from "./snapshot";
+import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
+import { SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM } from "./sources/rpc";
+import { hasWithheldFees } from "./balances";
 
 const HIGH = testMint(41); // CoinGecko $2, a $1 sale gets $0.70 worth per $1 at that price: flagged
 const BEHIND = testMint(42); // CoinGecko $1, a $1 sale gets $1.20: the screen price is behind
@@ -77,7 +78,7 @@ const pool = (n: number, reserve: string, volume: string) => ({
 });
 
 function fakeFetch(
-  opts: { rpcDown?: boolean; calls?: string[] } = {},
+  opts: { rpcDown?: boolean; calls?: string[]; quotesDown?: { now: boolean } } = {},
 ): (url: string, init?: RequestInit) => Promise<Response> {
   return async (url, init) => {
     opts.calls?.push(url);
@@ -156,6 +157,8 @@ function fakeFetch(
     if (url.includes(`/tokens/${DRY}/pools`)) return json({ data: [pool(71, "10", "0")] });
     if (url.includes("/coins/list") || url.includes("/coins/markets")) return json([]);
     if (url.includes("/pools/multi/")) return json({ data: [] });
+    if (url.startsWith("https://jup.test/swap/v1/quote") && opts.quotesDown?.now)
+      return json({ error: "quotes are down in this test" }, 400);
     if (url.startsWith("https://jup.test/swap/v1/quote")) {
       const q = new URL(url).searchParams;
       const inMint = q.get("inputMint")!;
@@ -349,6 +352,55 @@ describe("the token page reads ?snapshot=", () => {
     expect(
       engine.startsWork({ kind: "token", address: TEST_WALLET, mint: BEHIND, snapshotId: w.value.snapshotId }),
     ).toBe(false);
+  });
+});
+
+describe("a row that breaks the contract", () => {
+  it("is Not available and out of the totals, and the rest of the wallet is still served", async () => {
+    const engine = testEngine();
+    const first = await engine.wallet(TEST_WALLET, { waitMs: 10_000 });
+    if (!first.ok) throw new Error(first.error.message);
+    // Break one rule on one row: a token can never be a lookalike of itself.
+    const s = engine.snapshotFor(TEST_WALLET, first.value.snapshotId);
+    const r = s.rowFor(BEHIND)!;
+    r.lookalike = { id: "test-coin", symbol: "TEST", name: "Test", mint: BEHIND, rank: 1, matchedOn: "symbol" };
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const again = await engine.wallet(TEST_WALLET, { snapshotId: first.value.snapshotId, waitMs: 0 });
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+    if (!again.ok) throw new Error(again.error.message);
+    const bad = row(again.value, BEHIND);
+    expect(bad).toMatchObject({ status: "unavailable", inTotals: false, sellNowUsd: { value: null } });
+    const before = row(first.value, BEHIND);
+    expect(again.value.totals.onScreenUsd.value).toBeCloseTo(
+      first.value.totals.onScreenUsd.value! - before.onScreenUsd.value!,
+      9,
+    );
+    expect(again.value.holdings).toHaveLength(first.value.holdings.length);
+    expect(WalletReport.safeParse(again.value).success).toBe(true);
+  });
+});
+
+describe("the token page's curve", () => {
+  it("is not kept when most of its quotes failed, so the next visit asks again", async () => {
+    const quotesDown = { now: false };
+    const engine = testEngine({ quotesDown });
+    const w = await engine.wallet(TEST_WALLET, { waitMs: 10_000 });
+    if (!w.ok) throw new Error(w.error.message);
+    const visit = async () => {
+      const t = await engine.token(BEHIND, TEST_WALLET, { snapshotId: w.value.snapshotId });
+      if (!t.ok) throw new Error(t.error.message);
+      if (!("points" in t.value.curve)) throw new Error("no curve");
+      return t.value.curve.points.filter((p) => p.outcome === "error").length;
+    };
+    const asksAgain = () =>
+      engine.startsWork({ kind: "token", address: TEST_WALLET, mint: BEHIND, snapshotId: w.value.snapshotId });
+    quotesDown.now = true;
+    expect(await visit()).toBeGreaterThan(3);
+    expect(asksAgain()).toBe(true);
+    quotesDown.now = false;
+    expect(await visit()).toBe(0);
+    expect(asksAgain()).toBe(false);
   });
 });
 

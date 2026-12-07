@@ -1,5 +1,13 @@
 /** Contract constants with no runtime dependencies (safe to import from browser code; no zod). */
 
+/** The largest raw on-chain token amount (u64). */
+export const U64_MAX = (1n << 64n) - 1n;
+
+/** Wrapped SOL (native SOL trades as this mint), and the two dollar coins most pools trade against. */
+export const WSOL_MINT = "So11111111111111111111111111111111111111112";
+export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+export const USDT_MINT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
+
 export const SOURCE_IDS = ["coingecko", "jupiter", "solana_rpc", "lowtide", "example"] as const;
 
 /** The placeholder "address" of the labelled example basket. It is clearly not a wallet and never validates as one. */

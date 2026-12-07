@@ -26,7 +26,6 @@ import {
 
 export const SPL_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
-export const WSOL_MINT = "So11111111111111111111111111111111111111112";
 
 export type TransferFeeSetting = { epoch: number; bps: number; maxFee: bigint };
 export type MintFacts = {
@@ -50,6 +49,16 @@ export function activeTransferFee(f: MintFacts["transferFee"], epoch: number): {
   if (!f) return { bps: 0, maxFee: 0n };
   const s = epoch >= f.newer.epoch ? f.newer : f.older;
   return { bps: s.bps, maxFee: s.maxFee };
+}
+
+/**
+ * A mint's transfer fee in force now: none for a mint without the extension, null when the extension or the epoch
+ * could not be read (unknown, never 0).
+ */
+export function transferInForce(facts: MintFacts, epoch: CallResult<number>): { bps: number; maxFee: bigint } | null {
+  if (!facts.transferFeeReadable) return null;
+  if (facts.transferFee === null) return { bps: 0, maxFee: 0n };
+  return epoch.ok ? activeTransferFee(facts.transferFee, epoch.value) : null;
 }
 
 export type NetworkFee = { baseLamports: number; priorityMicroLamportsPerCu: number; perSaleLamports: number };

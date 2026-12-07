@@ -7,7 +7,7 @@
  * has them netted out.
  */
 import { transferFeeRaw, unitsOf, usdOf } from "./amounts";
-import type { CgPoolMeta } from "./sources/coingecko";
+import type { CgPoolMeta, Lookup } from "./sources/coingecko";
 
 /** The transfer fee in force for a mint: bps and the cap in raw units; null when it could not be read. */
 export type TransferFeeRule = { bps: number; maxFee: bigint } | null;
@@ -25,7 +25,7 @@ export type PriceOf = (mint: string) => { usd: number; decimals: number } | null
  */
 export function poolFeeEstimate(
   legs: FeeLeg[],
-  pools: Map<string, { kind: string; value?: CgPoolMeta }>,
+  pools: ReadonlyMap<string, Lookup<Pick<CgPoolMeta, "feePct">>>,
   priceOf: PriceOf,
   at: number,
 ): PoolFeeEstimate {
@@ -33,8 +33,8 @@ export function poolFeeEstimate(
   let withFee = 0;
   for (const leg of legs) {
     const p = pools.get(leg.ammKey);
-    const fee = p?.kind === "ok" ? p.value!.feePct : null;
-    if (fee === null || fee === undefined) continue;
+    const fee = p?.kind === "ok" ? p.value.feePct : null;
+    if (fee === null) continue;
     const pin = priceOf(leg.inputMint);
     const pout = priceOf(leg.outputMint);
     const value = pin

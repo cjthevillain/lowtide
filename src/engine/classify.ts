@@ -19,10 +19,52 @@ import { pctOfRaw, rawForUsd, ratio, unitsOf } from "./amounts";
 export type PoolFacts = { reserveUsd: number | null; volume24hUsd: number | null };
 
 /** The pool with the largest reserve, or null when there is none. */
-export function bestPool(pools: PoolFacts[]): PoolFacts | null {
-  let best: PoolFacts | null = null;
+export function bestPool<P extends PoolFacts>(pools: readonly P[]): P | null {
+  let best: P | null = null;
   for (const p of pools) if (!best || (p.reserveUsd ?? -1) > (best.reserveUsd ?? -1)) best = p;
   return best;
+}
+
+/** A USD amount CoinGecko gives for a token's pools, and when it was read. */
+export type Reserve = { usd: number; at: number };
+/** A pool as CoinGecko names it for a token. */
+export type ListedPool = PoolFacts & { address: string; at: number };
+
+/** The token's liquidity (CoinGecko's total reserve for it) when it is a usable number: the figure Check shows. */
+export function liquidityOf(r: { totalReserve: Reserve | null }): Reserve | null {
+  const t = r.totalReserve;
+  return t && Number.isFinite(t.usd) && t.usd >= 0 ? t : null;
+}
+
+/**
+ * "All the money in this token's pools", for the line that says a screen value is bigger than it. CoinGecko has two
+ * measures: the token's `total_reserve_in_usd` counts only this token's side of its pools, while a pool's
+ * `reserve_in_usd` counts both of its tokens. So the token total can read below a single pool (Ted Crypto: $0.00000037
+ * against a $0.0000008 pool), and the line would contradict "The biggest pool holds …". This takes the larger of the
+ * token total and the sum of the pools CoinGecko names for the token (top pools and the pool list when read, each pool
+ * once): both are CoinGecko's own numbers, and the result is never below the biggest of those pools. Null when neither
+ * is known. (The Watch alerts keep comparing the token total with itself, unchanged.)
+ */
+export function poolMoneyOf(r: {
+  totalReserve: Reserve | null;
+  topPools: readonly ListedPool[];
+  poolList: readonly ListedPool[] | null;
+}): Reserve | null {
+  const seen = new Set<string>();
+  let sum = 0;
+  let at = 0;
+  let counted = 0;
+  for (const p of [...r.topPools, ...(r.poolList ?? [])]) {
+    if (seen.has(p.address)) continue;
+    seen.add(p.address);
+    if (p.reserveUsd === null || !Number.isFinite(p.reserveUsd) || p.reserveUsd < 0) continue;
+    sum += p.reserveUsd;
+    at = Math.max(at, p.at);
+    counted++;
+  }
+  const total = liquidityOf(r);
+  if (!counted) return total;
+  return total && total.usd >= sum ? total : { usd: sum, at };
 }
 
 /**
@@ -66,8 +108,8 @@ export const routedStatus = (pctRaw: number): Extract<StatusPill, "sells_in_full
  */
 export function probeRaw(raw: bigint, decimals: number, unitPriceUsd: number): bigint {
   if (raw <= 0n) return 0n;
-  const probe = rawForUsd(CROSS_CHECK_PROBE_USD, unitPriceUsd, decimals);
   if (!(unitPriceUsd > 0)) return raw;
+  const probe = rawForUsd(CROSS_CHECK_PROBE_USD, unitPriceUsd, decimals);
   const atLeastOne = probe > 0n ? probe : 1n;
   return atLeastOne >= raw ? raw : atLeastOne;
 }

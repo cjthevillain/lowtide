@@ -88,17 +88,6 @@ export function coingeckoPlanOf(config: Pick<EngineConfig, "coingeckoKey" | "coi
   return config.coingeckoKey ? config.coingeckoPlan : "none";
 }
 
-/** Per-method RPC budgets per 10 s on the public endpoint, with a margin under the measured limit. */
-const PUBLIC_RPC_METHOD_LIMITS: Record<string, number> = {
-  getTokenAccountsByOwner: 9,
-  getMultipleAccounts: 45,
-  getRecentPrioritizationFees: 18,
-  getLatestBlockhash: 90,
-  getFeeForMessage: 90,
-  getBalance: 130,
-  getEpochInfo: 130,
-};
-
 export type Limiters = {
   jupiter: RateLimiter;
   coingecko: RateLimiter;
@@ -110,7 +99,7 @@ export type Limiters = {
  * The measured free limits per 10 s (2 Dec 2026, see the header above and docs/ARCHITECTURE.md). The engine's own
  * budgets sit under these; a Budget (below) is a share of them.
  */
-export const MEASURED_PER_10S = {
+export const MEASURED_PER_10S: { jupiter: number; coingecko: number; rpc: Readonly<Record<string, number>> } = {
   jupiter: 100,
   /** About 500 calls a minute on the current CoinGecko plan (Pro). The Demo plan's 100 a minute is DEMO_PER_MINUTE. */
   coingecko: 83,
@@ -122,8 +111,36 @@ export const MEASURED_PER_10S = {
     getFeeForMessage: 100,
     getBalance: 150,
     getEpochInfo: 150,
-  } as Record<string, number>,
-} as const;
+  },
+};
+
+/** An RPC method with no measured limit is given this many calls per 10 s. */
+const UNMEASURED_RPC_PER_10S = 40;
+/** A dedicated RPC endpoint has its own (unknown) limits: start this many times the public ones, steered by its 429s. */
+const DEDICATED_RPC_FACTOR = 4;
+
+/** The engine's own per-method RPC budget per 10 s on the public endpoint: 10% under the measured limit. */
+const publicRpcMethodLimit = (method: string): number => {
+  const measured = MEASURED_PER_10S.rpc[method];
+  return measured === undefined ? UNMEASURED_RPC_PER_10S : Math.floor(measured * 0.9);
+};
+
+/** One RPC limiter per method, made on first use, with `perWindow(method)` starts in any 10 s. */
+function perMethodLimiters(
+  clock: Clock,
+  maxConcurrent: number,
+  perWindow: (method: string) => number,
+): (method: string) => RateLimiter {
+  const made = new Map<string, RateLimiter>();
+  return (method) => {
+    let l = made.get(method);
+    if (!l) {
+      l = new RateLimiter({ maxConcurrent, maxPerWindow: perWindow(method), windowMs: 10_000 }, clock);
+      made.set(method, l);
+    }
+    return l;
+  };
+}
 
 /**
  * Limiters a caller puts IN FRONT of the shared ones, so that caller never uses more than a share of a source: the
@@ -148,7 +165,7 @@ export function createBudget(
   opts: { publicRpc: boolean; priority?: number; coingeckoPlan?: CoinGeckoPlan },
 ): Budget {
   const share = (perWindow: number) => Math.max(1, Math.floor((perWindow * sharePct) / 100));
-  const methods = new Map<string, RateLimiter>();
+  const rpcFactor = opts.publicRpc ? 1 : DEDICATED_RPC_FACTOR;
   return {
     name,
     priority: opts.priority ?? -1,
@@ -163,16 +180,10 @@ export function createBudget(
         : { maxConcurrent: 2, maxPerWindow: share(MEASURED_PER_10S.coingecko), windowMs: 10_000 },
       clock,
     ),
-    rpcMethod: (m) => {
-      let l = methods.get(m);
-      if (!l) {
-        // A dedicated endpoint starts at 4x the public limits in the engine; the share follows the same base.
-        const base = (MEASURED_PER_10S.rpc[m] ?? 40) * (opts.publicRpc ? 1 : 4);
-        l = new RateLimiter({ maxConcurrent: 2, maxPerWindow: share(base), windowMs: 10_000 }, clock);
-        methods.set(m, l);
-      }
-      return l;
-    },
+    // A dedicated endpoint starts above the public limits in the engine; the share follows the same base.
+    rpcMethod: perMethodLimiters(clock, 2, (m) =>
+      share((MEASURED_PER_10S.rpc[m] ?? UNMEASURED_RPC_PER_10S) * rpcFactor),
+    ),
   };
 }
 
@@ -197,17 +208,8 @@ export function createContext(overrides: ContextOverrides = {}): EngineContext {
   const clock = overrides.clock ?? (overrides.now ? { now: overrides.now, setTimer: realClock.setTimer } : realClock);
   const now = overrides.now ?? clock.now;
   const publicRpc = config.rpcUrl === PUBLIC_RPC_URL;
-  const methods = new Map<string, RateLimiter>();
-  const rpcMethod = (m: string) => {
-    let l = methods.get(m);
-    if (!l) {
-      // A dedicated endpoint has its own (unknown) limits: start 4x higher and let its 429s steer us.
-      const base = PUBLIC_RPC_METHOD_LIMITS[m] ?? 40;
-      l = new RateLimiter({ maxConcurrent: 6, maxPerWindow: publicRpc ? base : base * 4, windowMs: 10_000 }, clock);
-      methods.set(m, l);
-    }
-    return l;
-  };
+  const rpcFactor = publicRpc ? 1 : DEDICATED_RPC_FACTOR;
+  const rpcMethod = perMethodLimiters(clock, 6, (m) => publicRpcMethodLimit(m) * rpcFactor);
   return {
     config,
     clock,

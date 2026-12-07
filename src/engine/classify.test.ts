@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   CROSS_CHECK_LINE_PCT,
   CROSS_CHECK_PROBE_USD,
-  CROSS_CHECK_RULE_TEXT,
   CURVE_POINTS_MAX,
   CURVE_POINTS_TARGET,
   CURVE_SIZES_PCT,
@@ -104,12 +103,6 @@ describe('cross-check (v2: a tiny probe sale flags, it never changes "On screen"
     const high = compareUnitPrices(1, 1.5, T, 1);
     expect(high.kind).toBe("quote_above");
     if (high.kind === "quote_above") expect(high.abovePct).toBeCloseTo(50, 9);
-  });
-
-  it("has a plain-English rule built from the constants", () => {
-    expect(CROSS_CHECK_RULE_TEXT).toContain(`$${CROSS_CHECK_PROBE_USD}`);
-    expect(CROSS_CHECK_RULE_TEXT).toContain(`${CROSS_CHECK_LINE_PCT}%`);
-    expect(CROSS_CHECK_RULE_TEXT).toContain("Price slips as you sell");
   });
 });
 

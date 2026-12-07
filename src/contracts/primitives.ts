@@ -7,7 +7,14 @@
  */
 import { z } from "zod";
 import { isSolanaAddress } from "./address";
-import { ATTRIBUTION, COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS, SOURCE_IDS } from "./constants";
+import {
+  ATTRIBUTION,
+  COINGECKO_API_URL,
+  COINGECKO_ATTRIBUTION_TEXT,
+  EXAMPLE_ADDRESS,
+  SOURCE_IDS,
+  U64_MAX,
+} from "./constants";
 
 export { ATTRIBUTION, COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS, SOURCE_IDS };
 
@@ -15,7 +22,7 @@ export { ATTRIBUTION, COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADD
 
 /**
  * Where a value came from.
- *  coingecko   CoinGecko Pro API (on-chain endpoints): prices, pools, holders, token info.
+ *  coingecko   CoinGecko API, Pro or Demo plan (on-chain endpoints): prices, pools, holders, token info.
  *  jupiter     Jupiter swap quotes (lite-api): what a sale or a buy pays out right now.
  *  solana_rpc  Solana JSON-RPC: balances, token programs, transfer fees, rent, network fees.
  *  lowtide     Worked out by our engine from other sourced values; `from` lists the inputs.
@@ -49,7 +56,6 @@ export type SolanaAddress = z.infer<typeof SolanaAddress>;
 export const WalletAddress = z.union([SolanaAddress, z.literal(EXAMPLE_ADDRESS)]);
 export type WalletAddress = z.infer<typeof WalletAddress>;
 
-const U64_MAX = (1n << 64n) - 1n;
 /** A raw on-chain token amount (u64) as a decimal string. Parse with BigInt, never with Number. */
 export const RawAmount = z
   .string()
