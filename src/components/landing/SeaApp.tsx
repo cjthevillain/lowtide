@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
+import { EXAMPLE_ADDRESS, GAP_LABEL, NOT_AVAILABLE, shareHref, type WalletReport } from "@/contracts/client";
 import { networkFeePerSale, networkFeePerSaleUsd, networkFeeWords } from "@/components/app/data/report";
 import { formatLoss, moneyShown } from "@/lib/format";
 import { SourceLine } from "./CreditLine";
@@ -16,7 +16,6 @@ import { GaugeCard, SummaryHead } from "./SeaHero";
 import { Kicker, Logo, SeaPill, money } from "./SeaParts";
 import { sharePct } from "./ShareCard";
 import { pillOf, quotedAt, tableRows } from "./sea-view";
-import { shareHref } from "./share-pct";
 import { utcDay, utcTime } from "./format-time";
 
 const landing = getRouteApi("/");

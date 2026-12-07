@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CARD_SIZE, ShareCardArt, type CardShape } from "./ShareCardArt";
+import { CARD_SIZE, ShareCardArt, shareCardText, type CardShape } from "./ShareCardArt";
+import type { ShareFacts } from "@/contracts/client";
 import { SiteCard, SquareSiteCard } from "@/routes/api/og/-render/cards";
 
 const text = (html: string) =>
@@ -9,32 +10,54 @@ const text = (html: string) =>
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-const draw = (shape: CardShape, pct = 76, example = false, about = false) =>
-  renderToStaticMarkup(createElement(ShareCardArt, { facts: { pct, example, about }, shape }));
+const TED = { symbol: "TED", gapSharePct: 90, status: "dead" as const, tokenPctReal: 0, sig: "3f9a1c07e2b4d685" };
+const draw = (shape: CardShape, pct = 76, example = false, about = false, leak: ShareFacts["leak"] = null) =>
+  renderToStaticMarkup(createElement(ShareCardArt, { facts: { pct, example, about, leak }, shape }));
 
 describe("the one share card", () => {
   it("is drawn at the posted sizes: wide 1200 x 630, square 1080 x 1080", () => {
     expect(CARD_SIZE).toEqual({ wide: { width: 1200, height: 630 }, square: { width: 1080, height: 1080 } });
-    expect(draw("wide")).toMatch(/^<div[^>]*style="width:1200px;height:630px/);
-    expect(draw("square")).toMatch(/^<div[^>]*style="width:1080px;height:1080px/);
+    expect(draw("wide")).toMatch(/<div data-testid="share-card"[^>]*style="width:1200px;height:630px/);
+    expect(draw("square")).toMatch(/<div data-testid="share-card"[^>]*style="width:1080px;height:1080px/);
   });
 
-  it("carries the CoinGecko credit on both shapes, and the Jupiter line on the wide one", () => {
-    expect(text(draw("wide"))).toContain("Powered by CoinGecko API · Sell quotes: Jupiter");
-    expect(text(draw("square"))).toContain("Powered by CoinGecko API");
+  it("carries the CoinGecko credit and the Jupiter line on both shapes", () => {
+    for (const shape of ["wide", "square"] as const)
+      expect(text(draw(shape))).toContain("Powered by CoinGecko API · Sell quotes: Jupiter");
   });
 
-  it("shows the landing card's words: the brand, the number, the sentence and, wide, the question", () => {
+  it("says the headline in two lines and the question; the Vessel carries no number", () => {
     expect(text(draw("wide", 72))).toBe(
-      "lowtide 72 % real My wallet is 72% real. What’s your wallet really worth? Powered by CoinGecko API · Sell quotes: Jupiter",
+      "My wallet is 72% real. What’s your wallet really worth? Powered by CoinGecko API · Sell quotes: Jupiter",
     );
-    expect(text(draw("square", 33, true))).toBe("lowtide 33 This example basket is 33% real. Powered by CoinGecko API");
-    expect(text(draw("wide", 100, false, true))).toContain("≈100");
+    expect(draw("wide", 72)).toMatch(/<span>My wallet is<\/span><span>72% real\.<\/span>/);
+    expect(draw("square", 33, true)).toMatch(/<span>This example basket<\/span><span>is 33% real\.<\/span>/);
+    expect(text(draw("wide", 100, false, true))).toContain("My wallet is ≈100% real.");
   });
 
-  it("shows one percentage and nothing else: no amounts, no button", () => {
+  it("names the biggest leak with its pill when the facts carry one, and nothing of it otherwise", () => {
     for (const shape of ["wide", "square"] as const) {
-      expect(text(draw(shape))).not.toMatch(/\$|Check yours|What’s yours/);
+      expect(text(draw(shape, 75, true, false, TED))).toBe(
+        "This example basket is 75% real. TED is 90% of the missing 25%. 0% · Dead What’s your wallet really worth? Powered by CoinGecko API · Sell quotes: Jupiter",
+      );
+      expect(text(draw(shape, 26, false, false, { ...TED, symbol: null, status: "price_slips" }))).toContain(
+        "One token is 90% of the missing 74%. 0% · Price slips",
+      );
+      expect(draw(shape, 75)).not.toContain("share-card-leak");
+      // "≈100" never carries one.
+      expect(text(draw(shape, 100, false, true, TED))).not.toContain("TED");
+    }
+  });
+
+  it("its full text, for the preview's name, reads the card in order", () => {
+    expect(shareCardText({ pct: 75, example: true, about: false, leak: TED })).toBe(
+      "This example basket is 75% real. TED is 90% of the missing 25%. 0% · Dead. What’s your wallet really worth? Powered by CoinGecko API · Sell quotes: Jupiter",
+    );
+  });
+
+  it("shows percentages and nothing else: no amounts, no button", () => {
+    for (const shape of ["wide", "square"] as const) {
+      expect(text(draw(shape, 75, true, false, TED))).not.toMatch(/\$|Check yours|What’s yours/);
     }
   });
 });

@@ -1,4 +1,4 @@
-import { createRouter } from "@tanstack/react-router";
+import { createRouter, defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import { createIsomorphicFn, getGlobalStartContext } from "@tanstack/react-start";
 import { routeTree } from "./routeTree.gen";
 import { ErrorPage, NotFoundPage } from "./components/RouteStates";
@@ -20,6 +20,34 @@ const requestNonce = createIsomorphicFn()
   })
   .client((): string | undefined => undefined);
 
+/**
+ * A share link's leak carries three text parts: t (a token symbol), k (a status letter) and s (a signature). The
+ * router reads every query value as JSON by default, so a symbol "1000" or a signature "1234e56789012345" would turn
+ * into a number and lose its exact text. These three are read as the link has them, and written back as they are.
+ */
+const TEXT_KEYS = new Set(["t", "k", "s"]);
+
+function parseSearch(str: string): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...defaultParseSearch(str) };
+  const raw = new URLSearchParams(str.startsWith("?") ? str.slice(1) : str);
+  for (const k of TEXT_KEYS) {
+    const v = raw.get(k);
+    if (v !== null) out[k] = v;
+  }
+  return out;
+}
+
+function stringifySearch(search: Record<string, unknown>): string {
+  const parts = Object.entries(search)
+    .map(([k, v]) =>
+      TEXT_KEYS.has(k) && typeof v === "string"
+        ? `${encodeURIComponent(k)}=${encodeURIComponent(v)}`
+        : defaultStringifySearch({ [k]: v }).replace(/^\?/, ""),
+    )
+    .filter(Boolean);
+  return parts.length ? `?${parts.join("&")}` : "";
+}
+
 export function getRouter() {
   const nonce = requestNonce();
   return createRouter({
@@ -30,6 +58,8 @@ export function getRouter() {
     defaultPreloadStaleTime: 0,
     defaultNotFoundComponent: NotFoundPage,
     defaultErrorComponent: ErrorPage,
+    parseSearch,
+    stringifySearch,
     ...(nonce ? { ssr: { nonce } } : {}),
   });
 }

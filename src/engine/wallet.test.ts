@@ -277,10 +277,10 @@ describe("a wallet report from fake sources (test data)", () => {
       pctReal: 48,
       priceLag: false,
       tokenCount: r.holdings.length,
-      logos: [],
       snapshotAt: r.snapshotAt,
       example: false,
       attribution: r.attribution,
+      leak: null,
     });
     expect(JSON.stringify(r.share)).not.toContain(TEST_WALLET);
   });

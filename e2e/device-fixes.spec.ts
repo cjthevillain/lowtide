@@ -125,7 +125,7 @@ test.describe("device QA fixes", () => {
     await expect(field).toBeFocused();
   });
 
-  test("share sheet, square card: the posted card, with no button, and the sentence leaves no word alone on a line", async ({
+  test("share sheet, square card: the posted card, with no button, and the headline in its two set lines", async ({
     page,
   }) => {
     await mockWallet(page, "example-basket", exampleReport());
@@ -139,14 +139,18 @@ test.describe("device QA fixes", () => {
     const card = page.getByRole("dialog").getByTestId("share-card");
     await expect(card).toHaveAttribute("data-shape", "square");
     await expect(card).not.toContainText("Check yours");
-    await expect(card.getByTestId("share-card-credit")).toHaveText("Powered by CoinGecko API");
-    const lines = await card.getByText(/ is \d+% real\.$/).evaluate((el) => {
-      const r = document.createRange();
-      r.selectNodeContents(el);
-      return [...r.getClientRects()].filter((x) => x.width > 1).map((x) => x.width);
-    });
-    expect(lines.length, "the sentence takes two or three lines").toBeGreaterThan(1);
-    expect(Math.min(...lines), "no line is one short word").toBeGreaterThan(Math.max(...lines) * 0.4);
+    await expect(card.getByTestId("share-card-credit")).toHaveText("Powered by CoinGecko API · Sell quotes: Jupiter");
+    // "This example basket" / "is 85% real.": two set lines, each on one line of its own.
+    const lines = card.getByText(/^(This example basket|is \d+% real\.)$/);
+    await expect(lines).toHaveCount(2);
+    for (const line of await lines.all()) {
+      const rows = await line.evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return [...r.getClientRects()].filter((x) => x.width > 1).length;
+      });
+      expect(rows).toBe(1);
+    }
   });
 
   test("share page: the logo and the footer links reach 44 for a finger; Questions opens the landing’s questions", async ({

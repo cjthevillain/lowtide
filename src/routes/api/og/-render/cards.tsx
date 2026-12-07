@@ -1,16 +1,17 @@
 /**
  * Social cards, drawn as plain flexbox for the SVG renderer: the site card for "/" (1200 x 630) and the share card,
- * which shows one percentage and nothing else: no amounts, no addresses, no token names. Each has a square twin
- * (1080 x 1080) for places that show a square image, such as a Blink's icon.
+ * which shows percentages and at most one public token symbol (the biggest leak, only when its link's signature
+ * checks out): no amounts, no addresses. Each has a square twin (1080 x 1080) for places that show a square image,
+ * such as a Blink's icon.
  *
- * The share cards are the landing's example card (ShareCardArt, also the Share sheet's preview). The site cards are
+ * The share cards are ShareCardArt, also the Share sheet's preview. The site cards are
  * the landing's hero in dark: the aurora on the page colour, the lockup, the question and the sub. They show no
  * numbers, so they carry no credit; every share card carries it.
  */
 import "@tanstack/react-start/server-only";
 import type { ReactNode } from "react";
 import lockupSvg from "@/../public/brand/lockup-flat.svg?raw";
-import type { ShareFacts } from "@/components/landing/share-pct";
+import type { ShareFacts } from "@/contracts";
 import { CARD_SIZE, Glows, SEA_DARK, ShareCardArt, type Glow } from "@/components/share/ShareCardArt";
 
 export const CARD = CARD_SIZE.wide;
@@ -203,12 +204,12 @@ export function SquareSiteCard() {
   );
 }
 
-/** The share card, wide: the landing's example card at 1200 x 630. */
+/** The share card, wide (1200 x 630). `facts.leak` must be one whose signature checked out. */
 export function ShareCard({ facts }: { facts: ShareFacts }) {
-  return <ShareCardArt facts={facts} shape="wide" />;
+  return <ShareCardArt facts={facts} shape="wide" lockup={LOCKUP} />;
 }
 
-/** The share card, square: the landing's square example card at 1080 x 1080. */
+/** The share card, square (1080 x 1080). `facts.leak` must be one whose signature checked out. */
 export function SquareShareCard({ facts }: { facts: ShareFacts }) {
-  return <ShareCardArt facts={facts} shape="square" />;
+  return <ShareCardArt facts={facts} shape="square" lockup={LOCKUP} />;
 }

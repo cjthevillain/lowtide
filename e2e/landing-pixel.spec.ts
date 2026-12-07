@@ -13,7 +13,10 @@ const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const
 
 type Width = {
   width: number;
-  /** The mock-ups' section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed). */
+  /**
+   * The mock-ups' section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed).
+   * Below 1024 S7's list under the card has a third bullet ("Name your biggest leak, or leave it off"): 32 more.
+   */
   heights: number[];
   /** Height of the mock-ups' S4 tab row, which the build leaves out. */
   tabRow: number;
@@ -36,7 +39,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 768,
-    heights: [1220, 908, 958, 828, 1674, 633, 528, 858, 762],
+    heights: [1220, 908, 958, 828, 1674, 633, 560, 858, 762],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
@@ -44,7 +47,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 390,
-    heights: [1000, 1034, 1280, 848, 2152, 719, 576, 926, 754],
+    heights: [1000, 1034, 1280, 848, 2152, 719, 608, 926, 754],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

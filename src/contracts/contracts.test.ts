@@ -670,7 +670,6 @@ describe("SharePayload", () => {
     pctReal: 72,
     priceLag: false,
     tokenCount: 11,
-    logos: [],
     snapshotAt: T1,
     example: false,
     attribution: ATTRIBUTION,
@@ -681,6 +680,21 @@ describe("SharePayload", () => {
     expect(SharePayload.safeParse({ ...share, address: TEST_WALLET }).success).toBe(false);
     expect(SharePayload.safeParse({ ...share, pctReal: 72.4 }).success).toBe(false);
     expect(SharePayload.safeParse({ ...share, pctReal: 104 }).success).toBe(false);
+  });
+
+  it("carries the biggest leak as percentages and one plain symbol: an amount, a link or a bad signature fails", () => {
+    const leak = { symbol: "TED", gapSharePct: 90, status: "dead", tokenPctReal: 0, sig: "3f9a1c07e2b4d685" };
+    expect(SharePayload.safeParse({ ...share, leak }).success).toBe(true);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, symbol: null } }).success).toBe(true);
+    expect(SharePayload.safeParse({ ...share, leak: null }).success).toBe(true);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, lossUsd: 401.74 } }).success).toBe(false);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, symbol: "x.co/a?b" } }).success).toBe(false);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, symbol: "咪豆" } }).success).toBe(false);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, symbol: "THIRTEENCHARS" } }).success).toBe(false);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, gapSharePct: 39 } }).success).toBe(false);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, status: "lookalike" } }).success).toBe(false);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, sig: "3F9A1C07E2B4D685" } }).success).toBe(false);
+    expect(SharePayload.safeParse({ ...share, leak: { ...leak, sig: "3f9a1c07" } }).success).toBe(false);
   });
 
   it("the report’s own share payload is its % real rounded down, and only on a complete report", () => {
@@ -695,9 +709,10 @@ describe("SharePayload", () => {
     expect(issues(WalletReport.safeParse({ ...r, share: { ...own, example: true } })).join("\n")).toMatch(
       /example basket/,
     );
-    expect(
-      issues(WalletReport.safeParse({ ...r, share: { ...own, logos: ["https://example.com/other.png"] } })).join("\n"),
-    ).toMatch(/logos come from/);
+    const leak = { symbol: "OTHER", gapSharePct: 90, status: "dead", tokenPctReal: 0, sig: "3f9a1c07e2b4d685" };
+    expect(issues(WalletReport.safeParse({ ...r, share: { ...own, leak } })).join("\n")).toMatch(
+      /names one of the report’s tokens/,
+    );
     const partial = { ...r, progress: { ...r.progress, complete: false, pollAfterMs: 1000 } };
     expect(issues(WalletReport.safeParse({ ...partial, share: own })).join("\n")).toMatch(/complete report/);
     // Older reports without the field still parse (additive).

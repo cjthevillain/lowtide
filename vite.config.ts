@@ -35,10 +35,15 @@ export default defineConfig({
       // Route code splitting (autoCodeSplitting) is on by default in Start 1.170: one chunk per route.
     }),
     // Node server build: `node .output/server/index.mjs` (honours PORT and HOST). On boot the plugins start the Watch
-    // loop (off when offline or without VAPID keys) and say when VITE_SITE_URL is missing.
+    // loop (off when offline or without VAPID keys), say when VITE_SITE_URL is missing, and say whether share links may
+    // carry the biggest leak.
     nitro({
       preset: "node-server",
-      plugins: ["./src/server/plugins/watcher.ts", "./src/server/plugins/site-url.ts"],
+      plugins: [
+        "./src/server/plugins/watcher.ts",
+        "./src/server/plugins/site-url.ts",
+        "./src/server/plugins/share-secret.ts",
+      ],
       compressPublicAssets: { gzip: true, brotli: true },
       routeRules: landingCacheRules(),
     }),

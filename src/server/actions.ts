@@ -5,8 +5,9 @@ import "@tanstack/react-start/server-only";
  * share page: everywhere else the same link opens /s/72, and a browser that opens an action URL itself is sent there.
  *
  *   GET  /actions.json                 the rules that map site pages to the action API (see ACTIONS_JSON)
- *   GET  /api/actions/share/$pct       a shared result: "My wallet is 72% real. What's yours?" (same facts and marks
- *                                      as /s/$pct; a bad number gets the neutral action, never an error)
+ *   GET  /api/actions/share/$pct       a shared result: "My wallet is 72% real. What's yours?" (same facts, marks and
+ *                                      signed leak as /s/$pct; a bad number gets the neutral action, a bad leak the
+ *                                      plain one, never an error)
  *   GET  /api/actions/check            the neutral action: "What's your wallet really worth?"
  *   POST /api/actions/check[?address=] checks the typed address, or else the connected wallet (`account`), with the
  *                                      real engine, and answers the next action inline: "This wallet is 54% real",
@@ -26,26 +27,24 @@ import "@tanstack/react-start/server-only";
  */
 import {
   ActionGetResponse,
+  type ActionParameter,
   ActionPostRequest,
   ActionPostResponse,
   ActionsJson,
-  COINGECKO_ATTRIBUTION_TEXT,
-  publicOrigin,
-  WalletAddress,
-  type ActionParameter,
   type ApiError,
   type BlinkAction,
+  COINGECKO_ATTRIBUTION_TEXT,
   type LinkedAction,
-  type WalletReport,
-} from "@/contracts";
-import {
-  parseShareMarks,
   parseSharePct,
+  publicOrigin,
+  type ShareFacts,
   shareHeadline,
   shareHref,
+  shareLeakSentence,
   sharePctLabel,
-  type ShareFacts,
-} from "@/components/landing/share-pct";
+  WalletAddress,
+  type WalletReport,
+} from "@/contracts";
 import type { Engine } from "@/engine/engine";
 import { sharePayloadOf } from "@/engine/report";
 import { formatUtc } from "@/contracts/format";
@@ -53,6 +52,7 @@ import { actionError, actionJson } from "./actions-http";
 import { readCappedText } from "./http";
 import { admit, apiDeps, NOT_A_SOLANA_ADDRESS, TOO_MANY } from "./api";
 import { clientIp, type IpRateLimiter } from "./rate-limit";
+import { queryOf, trustedShareFacts } from "./share-facts";
 
 /**
  * How long a check may take before it answers "Still checking": under a 10 s request limit, which some proxies and
@@ -157,20 +157,30 @@ export function neutralAction(origin: string): ActionGetResponse {
   });
 }
 
-/** A shared result, from the same facts as /s/$pct (the number and its two marks); a bad number is the neutral action. */
+/** What a shared link shared, and what it did not. */
+function sharedWords(f: ShareFacts): string {
+  if (f.example) return "This is Lowtide’s example basket, with live prices and quotes.";
+  if (!shareLeakSentence(f)) return "Only the percentage was shared: no amounts, no address.";
+  return f.leak?.symbol
+    ? "Only percentages and one token were shared: no amounts, no address."
+    : "Only percentages were shared: no amounts, no address.";
+}
+
+/**
+ * A shared result, from the same facts as /s/$pct (the number, its two marks and the biggest leak when its signature
+ * checks out); a bad number is the neutral action, a bad leak the plain one.
+ */
 export function shareAction(pctRaw: string, query: URLSearchParams, origin: string): ActionGetResponse {
   const pct = parseSharePct(pctRaw);
   if (pct === null) return neutralAction(origin);
-  const facts: ShareFacts = { pct, ...parseShareMarks(pct, Object.fromEntries(query)) };
-  const shared = facts.example
-    ? "This is Lowtide’s example basket, with live prices and quotes."
-    : "Only the percentage was shared: no amounts, no address.";
+  const facts = trustedShareFacts(pct, queryOf(query));
+  const leak = shareLeakSentence(facts);
   const lag = facts.about ? " A sale beat the screen price, so it shows as about 100%." : "";
   return ActionGetResponse.parse({
     type: "action",
     icon: `${origin}${shareHref(facts, SHARE_ICON)}`,
     title: `${shareHeadline(facts)} What’s yours?`,
-    description: `${shared}${lag} Check your own wallet the same way: ${HOW} ${CREDIT}`,
+    description: `${leak ? `${leak} ` : ""}${sharedWords(facts)}${lag} Check your own wallet the same way: ${HOW} ${CREDIT}`,
     label: "Check my wallet",
     links: { actions: [checkMine(origin), checkAny(origin)] },
   });
@@ -189,7 +199,7 @@ export function getShareAction(pct: string, request: Request): Response {
   const query = new URL(request.url).searchParams;
   if (isNavigation(request)) {
     const n = parseSharePct(pct);
-    return toPage(n === null ? "/" : shareHref({ pct: n, ...parseShareMarks(n, Object.fromEntries(query)) }));
+    return toPage(n === null ? "/" : shareHref(trustedShareFacts(n, queryOf(query))));
   }
   return actionJson(shareAction(pct, query, originOf(request)));
 }
@@ -317,11 +327,13 @@ function resultAction(origin: string, address: string, report: WalletReport): Bl
     pct: share.pctReal,
     example: share.example,
     about: share.priceLag && share.pctReal === 100,
+    leak: share.leak ?? null,
   };
   const tokens = `${share.tokenCount} ${share.tokenCount === 1 ? "token" : "tokens"}`;
   const description = [
     `${tokens}, checked ${formatUtc(share.snapshotAt)}.`,
     "How much of its value on screen would really pay out if sold now.",
+    shareLeakSentence(facts),
     facts.about ? "A sale beat the screen price, so it shows as about 100%." : null,
     share.example ? "Example basket, live prices and quotes." : null,
     CREDIT,

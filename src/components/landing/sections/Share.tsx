@@ -30,6 +30,7 @@ export function SeaShare() {
             <ul className="sg-bullets sg-bullets-acc sg-only-d" data-ri="3">
               {[
                 "No balances and no address on the card",
+                "Name your biggest leak, or leave it off",
                 "Wide for X, square for chats",
                 "The link is a Solana Action (Blink) too",
               ].map((t) => (
@@ -46,7 +47,11 @@ export function SeaShare() {
               <ShareCard pct={pct} variant="square" live busy={busy} />
             </span>
             <ul className="sg-bullets sg-bullets-acc sg-only-m">
-              {["Wide for X, square for chats", "The link is a Solana Action (Blink) too"].map((t) => (
+              {[
+                "Name your biggest leak, or leave it off",
+                "Wide for X, square for chats",
+                "The link is a Solana Action (Blink) too",
+              ].map((t) => (
                 <li key={t}>
                   <CheckIcon />
                   {t}

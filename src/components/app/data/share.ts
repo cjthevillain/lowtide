@@ -1,20 +1,24 @@
 /**
  * Words and the link for the share card. The payload itself is the server's (`WalletReport.share`): the percentage
- * only (rounded down), up to three public logos and a token count, no amounts, no address. It is null while the
- * report is partial or % real is unknown, and the screens then offer no Share.
+ * (rounded down), a token count and, when one token is most of the gap, the biggest leak, signed. Percentages and at
+ * most one public token symbol: no amounts, no address. It is null while the report is partial or % real is unknown,
+ * and the screens then offer no Share. `named` is the sheet's switch: off, nothing of the leak is shared.
  */
-import type { SharePayload } from "@/contracts/client";
-import { shareHref, type ShareFacts } from "@/components/landing/share-pct";
+import { type ShareFacts, shareHref, type SharePayload, shareSentences } from "@/contracts/client";
 
 /** "72%" or "≈100%". */
 export const sharePct = (s: SharePayload) => (s.priceLag ? "≈100%" : `${s.pctReal}%`);
 
-/** The sentence on the card and in the shared text. */
-export const shareSentence = (s: SharePayload) =>
-  s.example ? `This example basket is ${sharePct(s)} real.` : `My wallet is ${sharePct(s)} real.`;
+/** The facts a share link and its card carry: the number, the example mark, "≈100" and, when named, the leak. */
+export const shareFacts = (s: SharePayload, named = true): ShareFacts => ({
+  pct: s.pctReal,
+  example: s.example,
+  about: s.priceLag,
+  leak: named && !s.priceLag ? (s.leak ?? null) : null,
+});
 
-/** The three facts a share link and its card carry: the number, the example mark and "≈100". */
-export const shareFacts = (s: SharePayload): ShareFacts => ({ pct: s.pctReal, example: s.example, about: s.priceLag });
+/** The sentence on the card and in the shared text (with the leak, when named). */
+export const shareSentence = (s: SharePayload, named = true) => shareSentences(shareFacts(s, named));
 
-/** The page the shared link opens ("/s/72", "/s/33?example=1", "/s/100?about=1"): the same three facts, nothing else. */
-export const shareLinkPath = (s: SharePayload) => shareHref(shareFacts(s));
+/** The page the shared link opens ("/s/72", "/s/33?example=1", "/s/75?…&t=TED&g=90&k=d&r=0&s=…"). */
+export const shareLinkPath = (s: SharePayload, named = true) => shareHref(shareFacts(s, named));

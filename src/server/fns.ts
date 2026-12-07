@@ -62,3 +62,22 @@ export const fetchTokenInfo = createServerFn({ method: "GET" })
     const { tokenInfoResult } = await import("./api");
     return tokenInfoResult(data.mint, await ip());
   });
+
+/**
+ * fetchShareFacts({ data: { pct, query } }): a share link's facts as the server trusts them. The biggest leak comes
+ * back only when its signature checks out; anything else gives the plain facts (never an error).
+ */
+export const fetchShareFacts = createServerFn({ method: "GET" })
+  .validator((d: { pct: number; query: Record<string, unknown> }) => {
+    const o = obj(d);
+    const q = obj(o.query);
+    const pick = (k: string) => (typeof q[k] === "string" || typeof q[k] === "number" ? q[k] : undefined);
+    return {
+      pct: typeof o.pct === "number" && Number.isInteger(o.pct) && o.pct >= 0 && o.pct <= 100 ? o.pct : 0,
+      query: Object.fromEntries(["example", "about", "t", "g", "k", "r", "s"].map((k) => [k, pick(k)])),
+    };
+  })
+  .handler(async ({ data }) => {
+    const { trustedShareFacts } = await import("./share-facts");
+    return trustedShareFacts(data.pct, data.query);
+  });

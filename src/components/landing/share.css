@@ -55,6 +55,20 @@
 .sp-title {
   text-wrap: balance;
 }
+/* The biggest leak under the headline: the sentence in body size, the app's pill under it. */
+.sp-leak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.sp-leak-line {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--t1);
+  text-wrap: balance;
+}
 .sp-lead {
   max-width: 560px;
   text-wrap: pretty;

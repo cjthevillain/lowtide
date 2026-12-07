@@ -8,17 +8,16 @@ import {
   ATTRIBUTION,
   CLEANUP_ACCOUNTS_MAX,
   type Holding,
-  type SharePayload,
   type SourceHealth,
   type Usd,
   type WalletReport,
 } from "@/contracts";
 import { WSOL_MINT } from "@/contracts/constants";
-import { sharePctOf } from "@/contracts/rules";
 import { EXAMPLE_LABEL } from "./example-basket";
 import { checkedHoldingOf, type ContractIssues } from "./holding-check";
 import { totalsOf } from "./report-totals";
 import type { WalletSnapshot } from "./snapshot";
+import { sharePayloadOf } from "./share";
 import { freshnessOf, iso } from "./sourced";
 
 /** The rent back in USD at SOL's CoinGecko price, when that price is known (else nothing: the screen keeps SOL). */
@@ -160,29 +159,4 @@ function cleanupOf(snap: WalletSnapshot): WalletReport["cleanup"] {
   };
 }
 
-/**
- * The share card's payload from a report: % real rounded down (100 with the price-lag flag), how many tokens, up to
- * three logos of the biggest rows in the totals, the time and whether it is the example. No amounts, no address.
- * Null while the report is partial or when % real is unknown.
- */
-export function sharePayloadOf(r: WalletReport): SharePayload | null {
-  const p = r.totals.pctReal;
-  if (!r.progress.complete || p.value === null) return null;
-  const logos = r.holdings
-    .filter((h) => h.inTotals && h.token.logoUrl !== null && h.onScreenUsd.value !== null)
-    .sort((a, b) => b.onScreenUsd.value! - a.onScreenUsd.value!)
-    .map((h) => h.token.logoUrl!)
-    .filter((l, i, all) => all.indexOf(l) === i)
-    .slice(0, 3);
-  return {
-    kind: "share",
-    schemaVersion: 1,
-    pctReal: sharePctOf(p.value, p.priceLag),
-    priceLag: p.priceLag,
-    tokenCount: r.holdings.length,
-    logos,
-    snapshotAt: r.snapshotAt,
-    example: r.example !== null,
-    attribution: { ...ATTRIBUTION },
-  };
-}
+export { sharePayloadOf };

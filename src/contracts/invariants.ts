@@ -7,6 +7,7 @@ import type { RoundTripCheck } from "./round-trip";
 import type { TokenDetail } from "./token-detail";
 import type { Holding, WalletReport } from "./wallet-report";
 import { EXAMPLE_ADDRESS } from "./constants";
+import { SHARE_LEAK_MAX_PCT_REAL } from "./share-leak";
 import type { PctReal, PctRealOrUnknown, SourceId, Unknown } from "./primitives";
 import {
   CROSS_CHECK_MIN_BAG_USD,
@@ -381,9 +382,11 @@ export function checkWalletReport(r: WalletReport): Violation[] {
       if (r.share.snapshotAt !== r.snapshotAt) bad(["share", "snapshotAt"], "the share card carries the report’s time");
       if (r.share.tokenCount !== r.holdings.length)
         bad(["share", "tokenCount"], "the share card counts the report’s tokens");
-      const logos = new Set(r.holdings.map((h) => h.token.logoUrl));
-      if (r.share.logos.some((l) => !logos.has(l)))
-        bad(["share", "logos"], "share logos come from the report’s tokens");
+      const leak = r.share.leak;
+      if (leak && (p.priceLag || r.share.pctReal > SHARE_LEAK_MAX_PCT_REAL))
+        bad(["share", "leak"], "a leak is named only at 95% real or less, with no price lag");
+      if (leak?.symbol && !r.holdings.some((h) => h.token.symbol.trim() === leak.symbol))
+        bad(["share", "leak", "symbol"], "the leak names one of the report’s tokens");
     }
   }
 

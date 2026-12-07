@@ -2663,6 +2663,15 @@ html:has(.sg) {
   display: flex;
   flex: none;
 }
+/* The Vessel in the gauge's slot (ShareCard.tsx). */
+.sg-vessel {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.sg-vessel svg {
+  display: block;
+}
 .sg-card-wide .sg-gauge-n {
   inset: 38px 0 auto;
   display: block;
@@ -4105,7 +4114,9 @@ html:has(.sg) {
     gap: 14px;
   }
   .sg-card-wide .sg-gauge,
-  .sg-card-wide .sg-gauge svg {
+  .sg-card-wide .sg-gauge svg,
+  .sg-card-wide .sg-vessel,
+  .sg-card-wide .sg-vessel svg {
     width: 68px !important;
     height: 68px !important;
   }

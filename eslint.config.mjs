@@ -95,12 +95,7 @@ export default defineConfig([
   },
   {
     files: ["src/server/**"],
-    ignores: [
-      ...TESTS,
-      // Temporary: imports the share helpers from @/components/landing/share-pct, which moves to contracts with the
-      // share card. Drop this line then.
-      "src/server/actions.ts",
-    ],
+    ignores: TESTS,
     rules: {
       "no-restricted-imports": ["error", { patterns: [...NO_UI, NO_LIB] }],
     },

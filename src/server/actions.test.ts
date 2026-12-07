@@ -1,7 +1,10 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ActionErrorBody,
   ActionGetResponse,
+  type LeakFacts,
+  type SignedLeak,
   ActionPostResponse,
   ActionsJson,
   COINGECKO_ATTRIBUTION_TEXT,
@@ -11,6 +14,7 @@ import { TEST_WALLET, testHolding, testReport } from "@/contracts/test-factory";
 import { createEngine, type Engine } from "@/engine/engine";
 import { sharePayloadOf } from "@/engine/report";
 import { formatUtc } from "@/contracts/format";
+import { signLeak } from "@/engine/share-sign";
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "../../scripts/ci/copy-rules.mjs";
 import { loadEngineRecording, newestEngineRecording, replayEngine } from "../../scripts/fixtures/engine-golden";
@@ -209,6 +213,77 @@ describe("action GET: a shared result", () => {
     const r = getCheckAction(get("/api/actions/check"));
     expect(r.status).toBe(200);
     expectPlainCopy(ActionGetResponse.parse(await r.json()));
+  });
+});
+
+describe("action GET and POST: the biggest leak", () => {
+  // Made for this run only.
+  const secret = randomBytes(32).toString("hex");
+  afterEach(() => vi.unstubAllEnvs());
+  const ted: LeakFacts = { symbol: "TED", gapSharePct: 90, status: "dead", tokenPctReal: 0 };
+  const signed = (l: LeakFacts = ted, pct = 75, example = true): SignedLeak => ({
+    ...l,
+    sig: signLeak(secret, { pct, example, about: false }, l),
+  });
+  const q = (l: SignedLeak) =>
+    new URLSearchParams(`example=1${l.symbol ? `&t=${l.symbol}` : ""}&g=${l.gapSharePct}&k=d&r=0&s=${l.sig}`);
+
+  it("a signed leak leads the description; the title stays; the icon is the signed card", () => {
+    vi.stubEnv("SHARE_SECRET", secret);
+    const l = signed();
+    const a = shareAction("75", q(l), O);
+    expect(a.title).toBe("This example basket is 75% real. What’s yours?");
+    expect(a.description).toMatch(/^TED is 90% of the missing 25%\. This is Lowtide’s example basket/);
+    expect(a.icon).toBe(`${O}/api/og/share-square/75?example=1&t=TED&g=90&k=d&r=0&s=${l.sig}`);
+    const mine = signed(ted, 75, false);
+    const m = shareAction("75", new URLSearchParams(q(mine).toString().replace("example=1&", "")), O);
+    expect(m.description).toMatch(
+      /^TED is 90% of the missing 25%\. Only percentages and one token were shared: no amounts, no address\./,
+    );
+    const anon = signed({ ...ted, symbol: null }, 75, false);
+    const n = shareAction("75", new URLSearchParams(q(anon).toString().replace("example=1&", "")), O);
+    expect(n.description).toMatch(/^One token is 90% of the missing 25%\. Only percentages were shared: no amounts/);
+    expectPlainCopy(a);
+  });
+
+  it("a forged, broken or unsigned leak is the plain action, never an error", () => {
+    vi.stubEnv("SHARE_SECRET", secret);
+    const l = signed();
+    for (const query of [
+      q({ ...l, gapSharePct: 100 }),
+      q({ ...l, sig: l.sig.slice(0, 15) }),
+      new URLSearchParams(q(l).toString().replace("t=TED", "t=BONK")),
+    ]) {
+      const a = shareAction("75", query, O);
+      expect(a.title).toBe("This example basket is 75% real. What’s yours?");
+      expect(a.description).toMatch(/^This is Lowtide’s example basket/);
+      expect(a.icon).toBe(`${O}/api/og/share-square/75?example=1`);
+    }
+    vi.stubEnv("SHARE_SECRET", "");
+    expect(shareAction("75", q(l), O).icon).toBe(`${O}/api/og/share-square/75?example=1`);
+  });
+
+  it("a browser that opens it goes to the share page with the signed leak kept, a forged one dropped", () => {
+    vi.stubEnv("SHARE_SECRET", secret);
+    const nav = { "sec-fetch-mode": "navigate" };
+    const l = signed();
+    const go = (query: URLSearchParams) =>
+      getShareAction("75", get(`/api/actions/share/75?${query}`, nav)).headers.get("location");
+    expect(go(q(l))).toBe(`/s/75?example=1&t=TED&g=90&k=d&r=0&s=${l.sig}`);
+    expect(go(q({ ...l, sig: "0000000000000000" }))).toBe("/s/75?example=1");
+  });
+
+  it("a check's result adds the wallet's own leak sentence after what % real means", async () => {
+    const report = testReport();
+    const own = sharePayloadOf(report, null)!;
+    const leak = { symbol: "TST1", gapSharePct: 64, status: "no_buyers" as const, tokenPctReal: 0 };
+    report.share = { ...own, leak: { ...leak, sig: "0123456789abcdef" } };
+    const d = deps(async () => ({ ok: true, value: report }));
+    const { action } = await nextAction(await postCheck(post("/api/actions/check", { account: TEST_WALLET }), d));
+    expect(action.description).toContain(
+      `How much of its value on screen would really pay out if sold now. TST1 is 64% of the missing ${100 - own.pctReal}%.`,
+    );
+    expect(action.icon).toBe(`${O}/api/og/share-square/${own.pctReal}?t=TST1&g=64&k=n&r=0&s=0123456789abcdef`);
   });
 });
 

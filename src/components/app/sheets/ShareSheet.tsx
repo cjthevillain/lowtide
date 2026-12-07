@@ -1,18 +1,49 @@
 /**
- * Share: the percentage-only card (square 1080 and wide 1200 x 630) from the server's share payload
- * (`WalletReport.share`), scaled to fit the sheet. It is the same card the share page's social image draws
- * (ShareCardArt), so the sheet shows exactly what gets posted: no amounts, no address. Sharing sends the sentence and
- * the link to its share page ("/s/72"). The card is always dark (it draws its own colours); the rest of the sheet
- * follows the theme.
+ * Share: the card (square 1080 and wide 1200 x 630) from the server's share payload (`WalletReport.share`), scaled to
+ * fit the sheet. It is the same card the share page's social image draws (ShareCardArt), so the sheet shows exactly
+ * what gets posted. Sharing sends the sentence and the link to its share page ("/s/72").
+ *
+ * When the payload names the biggest leak, a switch under the preview adds it ("TED is 90% of the missing 25%."): on
+ * by default, "off" remembered on this device. Toggling cross-fades the card and the shared text. Percentages and at
+ * most one public token symbol: no amounts, no address. The card is always dark (it draws its own colours); the rest
+ * of the sheet follows the theme.
  */
 import { useState } from "react";
-import type { SharePayload } from "@/contracts/client";
+import { leakWords, type SharePayload } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
-import { CARD_SIZE, ShareCardArt, type CardShape } from "@/components/share/ShareCardArt";
+import { CARD_SIZE, ShareCardArt, shareCardText, type CardShape } from "@/components/share/ShareCardArt";
 import { shareFacts, shareLinkPath, sharePct, shareSentence } from "../data/share";
+import { setShareLeakOn, useShareLeakOn } from "../data/share-pref";
 import { Sheet } from "../ui/Sheet";
-import { Segmented, buttonClass } from "../ui/primitives";
+import { Segmented, Toggle, buttonClass } from "../ui/primitives";
 import { useMeasure } from "../ui/useMeasure";
+
+const FADE = "transition-opacity duration-[160ms] ease-out";
+
+/** The sheet's sub line: what is shared, and what is not. */
+function subOf(named: boolean, symbol: string | null): string {
+  if (!named) return "Only the percentage is shared. No amounts, no address.";
+  return symbol
+    ? "Percentages and one token name. No amounts, no address."
+    : "Only percentages are shared. No amounts, no address.";
+}
+
+/** The switch row under the preview: its label stays put, its sub says what it adds (or that it is off). */
+function LeakSwitch({ payload, on }: { payload: SharePayload; on: boolean }) {
+  const leak = payload.leak!;
+  const label = leak.symbol ? "Name the biggest leak" : "Show the biggest leak";
+  return (
+    <div className="flex items-center gap-4" data-testid="share-leak-row">
+      <div className="min-w-0 flex-1">
+        <p className="text-callout font-medium text-fg-1">{label}</p>
+        <p className="text-footnote text-fg-2" data-testid="share-leak-sub">
+          {on ? `Adds “${leakWords(leak, payload.pctReal).sentence}”` : "Off: only the % real is shared."}
+        </p>
+      </div>
+      <Toggle checked={on} onChange={setShareLeakOn} label={label} />
+    </div>
+  );
+}
 
 export function ShareSheet({
   open,
@@ -26,14 +57,18 @@ export function ShareSheet({
   const [shape, setShape] = useState<CardShape>("square");
   const [note, setNote] = useState<string | null>(null);
   const [ref, width] = useMeasure<HTMLDivElement>(342);
+  const leakOn = useShareLeakOn();
   if (!payload) return null;
+  const hasLeak = !!payload.leak && !payload.priceLag;
+  const named = hasLeak && leakOn;
   const size = CARD_SIZE[shape];
   const scale = width / size.width;
-  const text = `${shareSentence(payload)} Check yours on Lowtide.`;
+  const textOf = (on: boolean) => `${shareSentence(payload, on)} Check yours on Lowtide.`;
+  const text = textOf(named);
   // The shared link opens the share page for this percentage (its card is the social image): the same facts only.
   // `||`, not `??`: a VITE_SITE_URL built in as "" (an empty line in .env.local) must fall back to the page's origin.
   const link = () =>
-    `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload)}`;
+    `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload, named)}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(`${text} ${link()}`);
@@ -50,6 +85,8 @@ export function ShareSheet({
       if ((e as Error).name !== "AbortError") await copy();
     }
   };
+  // With a leak, both cards are drawn and cross-fade; without one, only the plain card.
+  const variants = hasLeak ? [true, false] : [false];
   return (
     <Sheet
       open={open}
@@ -58,7 +95,7 @@ export function ShareSheet({
         onClose();
       }}
       title={`Share ${sharePct(payload)}`}
-      sub="Only the percentage is shared. No amounts, no address."
+      sub={subOf(named, payload.leak?.symbol ?? null)}
       testId="share-sheet"
     >
       <Segmented
@@ -76,20 +113,42 @@ export function ShareSheet({
         <div
           data-theme="dark"
           data-testid="share-preview"
+          role="img"
+          aria-label={shareCardText(shareFacts(payload, named))}
           className="relative overflow-hidden rounded-tile"
           style={{ height: Math.round(size.height * scale) }}
         >
-          <div
-            className="absolute left-0 top-0 origin-top-left"
-            style={{ width: size.width, height: size.height, transform: `scale(${scale})` }}
-          >
-            <ShareCardArt facts={shareFacts(payload)} shape={shape} />
-          </div>
+          {variants.map((v) => (
+            <div
+              key={String(v)}
+              aria-hidden
+              data-active={v === named ? "" : undefined}
+              className={`absolute left-0 top-0 origin-top-left ${FADE} ${v === named ? "opacity-100" : "opacity-0"}`}
+              style={{ width: size.width, height: size.height, transform: `scale(${scale})` }}
+            >
+              <ShareCardArt
+                facts={shareFacts(payload, v)}
+                shape={shape}
+                id={`${shape}-${v ? "leak" : "plain"}`}
+                testId={v === named ? "share-card" : "share-card-out"}
+              />
+            </div>
+          ))}
         </div>
       </div>
-      <p className="text-callout text-fg-2" data-testid="share-text">
-        {text}
-      </p>
+      {hasLeak ? <LeakSwitch payload={payload} on={named} /> : null}
+      <div className="grid">
+        {variants.map((v) => (
+          <p
+            key={String(v)}
+            aria-hidden={v === named ? undefined : true}
+            data-testid={v === named ? "share-text" : undefined}
+            className={`col-start-1 row-start-1 text-callout text-fg-2 ${FADE} ${v === named ? "opacity-100" : "opacity-0"}`}
+          >
+            {textOf(v)}
+          </p>
+        ))}
+      </div>
       <div className="flex flex-col gap-3">
         <button type="button" onClick={share} className={buttonClass("primary", "control", "w-full")}>
           <Icon name="share" size={20} strokeWidth={2} />

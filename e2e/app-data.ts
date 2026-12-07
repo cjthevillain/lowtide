@@ -26,9 +26,9 @@ import type { MarketList, MarketListRow, WatchConfig, WatchState } from "../src/
 import { MarketLists as MarketListsContract, RoundTripCheck as RoundTripContract } from "../src/contracts";
 import bs58 from "bs58";
 import { pctRealOf, sumKnown } from "../src/contracts/invariants";
-import { sharePctOf } from "../src/contracts/rules";
 import { ageWords } from "../src/engine/words";
 import { marketListsOf } from "../src/engine/market-lists";
+import { sharePayloadOf } from "../src/engine/share";
 import { listedPoolsOf, tokensMultiOf } from "../src/engine/sources/coingecko";
 import { CgPoolList, CgTokensMulti } from "../src/engine/sources/schemas";
 import { poolActivityOf } from "../src/engine/token";
@@ -49,28 +49,16 @@ export const exampleReport = (): WalletReport => {
   return r;
 };
 
-/** The share payload the server sends with a report (engine rule): % real rounded down, the 3 biggest logos. */
+/**
+ * The share payload the server sends with a report: the engine's own rule (% real rounded down, and the biggest leak
+ * signed with the e2e server's test secret, which npm run e2e makes for each run).
+ */
 export function sharePayload(r: WalletReport): WalletReport["share"] {
-  const p = r.totals.pctReal;
-  if (!r.progress.complete || p.value === null) return null;
-  const logos = r.holdings
-    .filter((h) => h.inTotals && h.token.logoUrl !== null && h.onScreenUsd.value !== null)
-    .sort((a, b) => b.onScreenUsd.value! - a.onScreenUsd.value!)
-    .map((h) => h.token.logoUrl!)
-    .filter((l, i, all) => all.indexOf(l) === i)
-    .slice(0, 3);
-  return {
-    kind: "share",
-    schemaVersion: 1,
-    pctReal: sharePctOf(p.value, p.priceLag),
-    priceLag: p.priceLag,
-    tokenCount: r.holdings.length,
-    logos,
-    snapshotAt: r.snapshotAt,
-    example: r.example !== null,
-    attribution: { ...r.attribution },
-  };
+  return sharePayloadOf(r, E2E_SHARE_SECRET);
 }
+
+/** The e2e server's share secret (made per run by npm run e2e; null when the tests run without it). */
+export const E2E_SHARE_SECRET = process.env.E2E_SHARE_SECRET || null;
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 

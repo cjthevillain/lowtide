@@ -6,6 +6,11 @@
 // a VAPID pair made here in memory (passed to that server through its environment only: never written, never
 // printed), a temporary data folder that is deleted afterwards, and the push test hook pointing at a local mock push
 // service (push-sink.mjs), so no push ever reaches a real push service.
+//
+// Both servers sign share links with a SHARE_SECRET made here for this run (random, in memory, never written or
+// printed). Playwright gets the same value as E2E_SHARE_SECRET, so its test reports carry signed leaks the server
+// accepts.
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,8 +27,9 @@ if (missing.length) {
   process.exit(1);
 }
 
+const shareSecret = randomBytes(32).toString("hex");
 const port = await freePort();
-const server = startServer(port, ciServerEnv);
+const server = startServer(port, { ...ciServerEnv, SHARE_SECRET: shareSecret });
 let watchServer = null;
 let sink = null;
 let dataDir = null;
@@ -36,6 +42,7 @@ try {
   const vapid = webpush.generateVAPIDKeys();
   watchServer = startServer(watchPort, {
     ...ciServerEnv,
+    SHARE_SECRET: shareSecret,
     VAPID_PUBLIC_KEY: vapid.publicKey,
     VAPID_PRIVATE_KEY: vapid.privateKey,
     VAPID_SUBJECT: "https://lowtide.test/e2e",
@@ -56,6 +63,7 @@ try {
           E2E_BASE_URL: `http://127.0.0.1:${port}`,
           E2E_WATCH_BASE_URL: `http://127.0.0.1:${watchPort}`,
           E2E_PUSH_SINK_URL: sink.url,
+          E2E_SHARE_SECRET: shareSecret,
         },
       },
     );

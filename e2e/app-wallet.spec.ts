@@ -720,6 +720,8 @@ test.describe("wallet report", () => {
 
   test("the share sheet shows the percentage only, square or wide", async ({ page }) => {
     const r = walletReport();
+    // A report with no leak to name (share-card.spec.ts covers the leak and its switch).
+    r.share = { ...r.share!, leak: null };
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
     await page
@@ -757,8 +759,9 @@ test.describe("wallet report", () => {
     page,
   }) => {
     const r = walletReport();
-    // The share payload's % real (the report's, rounded down) is what the button and the card show.
-    const pct = r.share!.pctReal;
+    // The share payload's % real (the report's, rounded down) is what the button and the card show; no leak line here.
+    r.share = { ...r.share!, leak: null };
+    const pct = r.share.pctReal;
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
     await page
