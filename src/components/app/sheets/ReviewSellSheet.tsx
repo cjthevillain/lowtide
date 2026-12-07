@@ -2,7 +2,8 @@
  * Review sell: the live quote for the size picked on the token page, laid out for a decision. Its rows are the token
  * page's receipt rows (ReceiptRows), from the same quote, so the page and the sheet never disagree: on screen, the
  * slip and the fees already inside it (shown, never taken off again), what comes back, the least it returns, the
- * network fee on top, "Lowtide fee: None" and the route.
+ * network fee on top, "Lowtide fee: None" and the route, then the receipt's own credit line (the sheet covers the
+ * page's).
  *
  * Nothing is signed or sent from Lowtide. A real wallet (read-only or connected) gets "Sell on Jupiter": Jupiter's
  * own swap page in a new tab, filled in with this token, USDC and the amount picked, where the person signs in their
@@ -14,7 +15,7 @@ import { jupiterSellUrl } from "@/lib/jupiter-link";
 import { useWalletMode } from "../wallet-mode";
 import { ProtectList, Sheet } from "../ui/Sheet";
 import { buttonClass } from "../ui/primitives";
-import { ReceiptRows } from "../token/Receipt";
+import { ReceiptFoot, ReceiptRows } from "../token/Receipt";
 import { receiptLead, type ReceiptContext, type ReceiptSale } from "../token/receipt-rows";
 
 /** One sale the person is reviewing: a measured size from the curve, or the whole bag. */
@@ -48,6 +49,7 @@ export function ReviewSellSheet({
       <div className="flex flex-col">
         <p className="pb-2 text-footnote text-fg-2">{receiptLead(review.receipt)}</p>
         <ReceiptRows sale={review.receipt} ctx={ctx} />
+        <ReceiptFoot />
       </div>
       <p className="text-footnote text-fg-2">Plus any priority fee your wallet adds.</p>
       <ProtectList

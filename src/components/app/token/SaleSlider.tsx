@@ -24,8 +24,13 @@ import {
   type Zone,
 } from "./sale-steps";
 
-/** The rail's inset from each side of the box: the thumb's centre reaches both ends. */
+/** The steps' inset from each side of the box: the thumb's centre reaches both ends. */
 const INSET = 14;
+/** The rail (and the band and the fill on it) reaches this far past the first and the last step, so the end dots sit
+ * inside its round caps instead of on them. Half the rail's height: step 0's dot is centred in the fill's cap. */
+const OVERHANG = 3;
+/** Where step `frac` (0 to 1) sits on the rail, as a CSS length. */
+const onRail = (frac: number) => `calc(${OVERHANG}px + ${frac} * (100% - ${2 * OVERHANG}px))`;
 const DOOR_LABEL_HALF = 32;
 
 const CHIP: Record<Zone, string> = {
@@ -70,6 +75,20 @@ export function SaleSlider({
   const dots = useRef<(HTMLSpanElement | null)[]>([]);
   const drag = useRef<{ at: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  // Nothing glides into place: on arrival and on a resize, the thumb and the fill are placed with their transitions
+  // off (still until the width they were placed at has been drawn), and the transitions come back the frame after.
+  const [drawnAt, setDrawnAt] = useState<number | null>(null);
+  const still = drawnAt !== width;
+  useLayoutEffect(() => {
+    let next = 0;
+    const first = requestAnimationFrame(() => {
+      next = requestAnimationFrame(() => setDrawnAt(width));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(next);
+    };
+  }, [width]);
 
   const last = points.length - 1;
   const track = Math.max(0, width - 2 * INSET);
@@ -83,7 +102,7 @@ export function SaleSlider({
 
   const place = (frac: number) => {
     if (thumb.current) thumb.current.style.transform = `translateX(${frac * track}px)`;
-    if (fill.current) fill.current.style.width = `${frac * track}px`;
+    if (fill.current) fill.current.style.width = `${frac * track + 2 * OVERHANG}px`;
   };
   // At rest (and on release), the thumb sits on its step; a drag places it itself.
   useLayoutEffect(() => {
@@ -168,6 +187,7 @@ export function SaleSlider({
         aria-valuenow={value}
         aria-valuetext={stepValueText(points, value, decimals, symbol)}
         data-drag={dragging ? "" : undefined}
+        data-still={still ? "" : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={end}
@@ -187,15 +207,23 @@ export function SaleSlider({
             <span aria-hidden className="absolute top-[18px] h-2 w-px bg-accent-line" style={{ left: doorX }} />
           </>
         ) : null}
-        <span aria-hidden className="absolute inset-x-3.5 top-[34px] h-1.5 rounded-pill bg-surface-3">
+        <span
+          aria-hidden
+          className="absolute inset-x-[11px] top-[34px] h-1.5 rounded-pill bg-surface-3"
+          data-testid="sale-rail"
+        >
           {doorAt >= 0 ? (
             <span
               className="absolute -top-1 left-0 h-3.5 rounded-pill bg-accent-glow"
-              style={{ width: `${fracOf(doorAt) * 100}%` }}
+              style={{ width: doorAt >= last ? "100%" : onRail(fracOf(doorAt)) }}
               data-testid="exit-door-band"
             />
           ) : null}
-          <span ref={fill} className={`lt-sale-move absolute inset-y-0 left-0 rounded-pill ${fillColour}`} />
+          <span
+            ref={fill}
+            className={`lt-sale-move absolute inset-y-0 left-0 rounded-pill ${fillColour}`}
+            data-testid="sale-fill"
+          />
           {points.map((p, k) => (
             <span
               key={k}
@@ -209,7 +237,7 @@ export function SaleSlider({
                     ? "bg-bg opacity-90"
                     : "bg-fg-3 opacity-55"
               }`}
-              style={{ left: `${fracOf(k) * 100}%` }}
+              style={{ left: onRail(fracOf(k)) }}
               data-step={k}
             />
           ))}

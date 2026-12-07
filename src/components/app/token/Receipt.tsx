@@ -35,7 +35,7 @@ function Row({ row, ruled }: { row: ReceiptRow; ruled: boolean }) {
       >
         {row.value}
       </dd>
-      {row.note ? <dd className="col-span-2 pt-0.5 text-footnote text-fg-3">{row.note}</dd> : null}
+      {row.note ? <dd className="col-span-2 text-pretty pt-0.5 text-footnote text-fg-3">{row.note}</dd> : null}
     </div>
   );
 }
@@ -81,6 +81,35 @@ export function ReceiptRows({
   );
 }
 
+/**
+ * The receipt's credit: where the prices and the quotes come from, and that nothing was sold. Where the line is too
+ * narrow for all of it (phones), it breaks after a "·", never inside a part.
+ */
+export function ReceiptFoot() {
+  return (
+    <p className="border-t border-hairline pt-3 text-footnote text-fg-3" data-testid="receipt-foot">
+      <span className="whitespace-nowrap" data-part>
+        Prices:{" "}
+        <a
+          href={COINGECKO_API_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-fg-2 underline underline-offset-2 hover:text-fg-1"
+        >
+          CoinGecko API
+        </a>{" "}
+        ·
+      </span>{" "}
+      <span className="whitespace-nowrap" data-part>
+        Sell quotes: Jupiter ·
+      </span>{" "}
+      <span className="whitespace-nowrap" data-part>
+        Nothing was sold
+      </span>
+    </p>
+  );
+}
+
 /** The polite line a screen reader hears once the size has stopped changing for half a second. */
 function useSettledWords(words: string): string {
   const [said, setSaid] = useState("");
@@ -108,18 +137,7 @@ export function Receipt({ sale, ctx, card }: { sale: ReceiptSale; ctx: ReceiptCo
         {receiptLead(sale)}
       </p>
       <ReceiptRows sale={sale} ctx={ctx} />
-      <p className="mt-0 border-t border-hairline pt-3 text-footnote text-fg-3">
-        Prices:{" "}
-        <a
-          href={COINGECKO_API_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-fg-2 underline underline-offset-2 hover:text-fg-1"
-        >
-          CoinGecko API
-        </a>{" "}
-        · Sell quotes: Jupiter · Nothing was sold
-      </p>
+      <ReceiptFoot />
       <p className="sr-only" aria-live="polite" data-testid="receipt-live">
         {said}
       </p>
