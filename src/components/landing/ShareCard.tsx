@@ -5,7 +5,7 @@
  */
 import { useId } from "react";
 import { NOT_AVAILABLE, shareHeadline, sharePctOf, type WalletReport } from "@/contracts/client";
-import { WATER_OPACITY, surfacePaths } from "@/components/app/ui/Vessel";
+import { WATER_OPACITY, hasWater, surfacePaths } from "@/components/app/ui/Vessel";
 import { Credit } from "./CreditLine";
 import { NoScriptLine } from "./NoScript";
 import { SeaMark } from "./SeaParts";
@@ -17,11 +17,11 @@ const RING = { stroke: 4, r: 30, rIn: 25 };
 
 /**
  * The Vessel in the landing's colours: the ring in the gauge track and the water, one solid line in the water colour at
- * 2 px whatever the card's scale over the app's flat water body. An unknown % draws the empty ring.
+ * 2 px whatever the card's scale over the app's flat water body. An unknown % or 0% draws the empty ring.
  */
 function SeaVessel({ pct, size }: { pct: number | null; size: number }) {
   const clip = `sg-vessel-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const water = pct === null ? null : surfacePaths(pct, 0.6, 0, RING.rIn);
+  const water = hasWater(pct) ? surfacePaths(pct, 0.6, 0, RING.rIn) : null;
   return (
     <span className="sg-vessel" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">

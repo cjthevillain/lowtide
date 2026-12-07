@@ -25,7 +25,9 @@ import {
 } from "./insights";
 
 const FIXTURE = path.resolve(import.meta.dirname, "../../../../fixtures/example-basket.json");
+const MESSY = path.resolve(import.meta.dirname, "../../../../fixtures/example-messy.json");
 const example = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE, "utf8")));
+const messy = (): WalletReport => WalletReport.parse(JSON.parse(fs.readFileSync(MESSY, "utf8")));
 const row = (r: WalletReport, name: string): Holding => r.holdings.find((h) => h.token.name === name)!;
 const at = "2026-12-02T18:13:04.673Z";
 
@@ -538,8 +540,44 @@ describe("what we see", () => {
     expect(change24h(small)).not.toBeNull();
   });
 
+  it("the messy basket: the lookalike's own line takes the third slot from the test sale", () => {
+    const r = messy();
+    const pepe = r.holdings.find((h) => h.reasons.some((x) => x.code === "lookalike"))!;
+    const line = pepe.reasons.find((x) => x.code === "lookalike")!;
+    expect(line.text).toMatch(
+      /^Same symbol as Pepe \(PEPE\), a bigger coin that CoinGecko lists with no Solana address\.$/,
+    );
+    const s = whatWeSee(r);
+    expect(s.map((x) => x.key)).toEqual(["biggest_gap", "change_24h", "lookalike"]);
+    expect(s[2]).toEqual({ key: "lookalike", tone: "down", text: line.text });
+  });
+
+  it("a lookalike outranks the test sale, never the biggest gap or the 24h move; three sentences at most (test data)", () => {
+    const r = example();
+    const delia = row(r, "Delia");
+    const look = {
+      code: "lookalike",
+      tone: "bad" as const,
+      text: "Same name as Delia, a bigger coin.",
+      source: "coingecko" as const,
+      at,
+    };
+    delia.reasons = [look, ...delia.reasons];
+    expect(whatWeSee(r).map((x) => x.key)).toEqual(["biggest_gap", "change_24h", "lookalike"]);
+    expect(whatWeSee(r)[2]).toEqual({ key: "lookalike", tone: "down", text: look.text });
+    // With no 24h figure there is room for the test sale after it.
+    for (const h of r.holdings) h.change24hPct = { value: null, reason: "not_listed", source: "coingecko" };
+    reinsight(r);
+    expect(whatWeSee(r).map((x) => x.key)).toEqual(["biggest_gap", "lookalike", "cross_check"]);
+    // Two lookalikes: the one worth more on screen is named.
+    const bonk = row(r, "Bonk");
+    bonk.reasons = [{ ...look, text: "Same name as Bonk, a bigger coin." }, ...bonk.reasons];
+    const bigger = [delia, bonk].sort((a, b) => b.onScreenUsd.value! - a.onScreenUsd.value!)[0]!;
+    expect(whatWeSee(r)[1]!.text).toBe(bigger.reasons[0]!.text);
+  });
+
   it("never gives advice, and never says safe", () => {
-    for (const s of whatWeSee(example()))
+    for (const s of [...whatWeSee(example()), ...whatWeSee(messy())])
       expect(s.text).not.toMatch(/\b(safe|should|buy now|sell now|avoid|recommend)\b/i);
   });
 });

@@ -30,6 +30,14 @@ export function levelY(pct: number, rIn: number): number {
   return 32 + rIn - (p / 100) * (2 * rIn - 3);
 }
 
+/**
+ * Whether a Vessel at this level has water to draw. At 0 (and below) there is none: the surface line would sit on the
+ * bottom of the clip as a short crescent that reads as a little water left. The ring and the "0" say it.
+ */
+export function hasWater(pct: number | null): pct is number {
+  return pct !== null && pct > 0;
+}
+
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
 
 /**
@@ -61,7 +69,7 @@ export function Vessel({
   className = "",
 }: {
   size: number;
-  /** The water's level, 0 to 100; null draws the empty Vessel ("not available"). */
+  /** The water's level, 0 to 100; null ("not available") and 0 draw the empty ring. */
   level: number | null;
   /** The number inside: "75", "≈100", "–". */
   text: string;
@@ -74,7 +82,7 @@ export function Vessel({
 }) {
   const clip = `lt-vessel-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const g = vesselGeometry(size);
-  const water = level === null ? null : surfacePaths(level, amp, phase, g.rIn);
+  const water = hasWater(level) ? surfacePaths(level, amp, phase, g.rIn) : null;
   return (
     <span
       role={label ? "img" : undefined}

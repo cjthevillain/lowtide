@@ -47,6 +47,28 @@ describe("the Vessel's water body", () => {
     expect(clipped(html(createElement(Vessel, { size: 64, level: null, text: "–" })))).toEqual([]);
   });
 
+  it("at 0% every copy is the ring alone, no line and no body; at 1% the water is back", () => {
+    const water = (markup: string) => [...markup.matchAll(/<path [^>]*\/?>/g)].length;
+    const renderers = {
+      app: (pct: number) => html(createElement(Vessel, { size: 64, level: pct, text: String(pct) })),
+      // Only the card's Vessel: the rest of the card has its own paths (the mark, the arrow).
+      landing: (pct: number) =>
+        html(createElement(ShareCard, { pct: { pct, about: false }, variant: "wide" })).match(
+          /<span class="sg-vessel"[\s\S]*?<\/svg>/,
+        )![0],
+      card: (pct: number) => html(createElement(CardVessel, { id: "t", size: 176, pct, line: 2.5 })),
+    };
+    for (const [name, draw] of Object.entries(renderers)) {
+      expect(water(draw(0)), `${name} at 0%`).toBe(0);
+      expect(clipped(draw(0)), `${name} at 0%`).toEqual([]);
+      // The ring is still drawn.
+      expect(draw(0), `${name} ring`).toMatch(/<circle cx="32" cy="32" r="[\d.]+" fill="none"/);
+      const [body, line] = clipped(draw(1));
+      expect(body, `${name} body at 1%`).toMatch(/fill-opacity="0.12"/);
+      expect(line, `${name} line at 1%`).toMatch(/fill="none" stroke="/);
+    }
+  });
+
   it("keeps the number on it legible: 13.9:1 in dark and 14.1:1 in light on the card", () => {
     const water = (accent: string, card: string) =>
       solid(`color-mix(in srgb, ${accent} ${WATER_OPACITY * 100}%, transparent)`, card);

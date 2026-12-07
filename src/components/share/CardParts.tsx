@@ -3,7 +3,7 @@
  * draw them the same: the Vessel filled to the % real (no number: the headline says it) and the status pill, on the
  * flat card. No hooks, no classes.
  */
-import { WATER_OPACITY, levelY, vesselGeometry } from "@/components/app/ui/Vessel";
+import { WATER_OPACITY, hasWater, levelY, vesselGeometry } from "@/components/app/ui/Vessel";
 
 /** The landing's dark tokens (sea.css, :root[data-theme="dark"] .sg). */
 export const SEA_DARK = {
@@ -31,7 +31,7 @@ function wave(level: number, amp: number, phase: number, rIn: number): string {
 /**
  * The Vessel on a card: the ring and the water at the % real, one solid line for the surface over the app's flat water
  * body (no gradient, no glow), and no number. `line` is the line's width in card pixels. `id` keeps its clip apart from
- * another card's in the page.
+ * another card's in the page. At 0% it is the ring alone (hasWater).
  */
 export function CardVessel({ id, size, pct, line }: { id: string; size: number; pct: number; line: number }) {
   const { stroke, r, rIn } = vesselGeometry(size);
@@ -42,23 +42,31 @@ export function CardVessel({ id, size, pct, line }: { id: string; size: number; 
   const lw = (line * 64) / size;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" style={{ flexShrink: 0 }} aria-hidden="true">
-      <defs>
-        <clipPath id={`${id}-c`}>
-          <circle cx="32" cy="32" r={rIn} />
-        </clipPath>
-      </defs>
       <circle cx="32" cy="32" r={r} fill="none" stroke="#2f343c" strokeWidth={stroke} />
-      <g clipPath={`url(#${id}-c)`}>
-        <path d={body} fill={SEA_DARK.water} fillOpacity={WATER_OPACITY} />
-        <path d={front} fill="none" stroke={SEA_DARK.water} strokeWidth={f2(lw)} strokeLinecap="round" />
-      </g>
+      {hasWater(pct) ? (
+        <>
+          <defs>
+            <clipPath id={`${id}-c`}>
+              <circle cx="32" cy="32" r={rIn} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${id}-c)`}>
+            <path d={body} fill={SEA_DARK.water} fillOpacity={WATER_OPACITY} />
+            <path d={front} fill="none" stroke={SEA_DARK.water} strokeWidth={f2(lw)} strokeLinecap="round" />
+          </g>
+        </>
+      ) : null}
     </svg>
   );
 }
 
-const PILL_TONE = {
-  down: { bg: "#2e1614", border: "#5a2722", text: "#ff9b8f", dot: "#f0705f" },
-  warn: { bg: "#2b2111", border: "#4e3a17", text: "#f4be5e", dot: "#e0a23a" },
+/**
+ * The app's dark down and warn colours. The fill and border are that colour at 10% and 24% over the card's #0C0D10,
+ * written out solid because satori may not draw color-mix; they match the app's translucent tints on the same dark.
+ */
+export const PILL_TONE = {
+  down: { bg: "#24191C", border: "#462A2C", text: "#FF8585", dot: "#FF8585" },
+  warn: { bg: "#241F18", border: "#463922", text: "#FFC55C", dot: "#FFC55C" },
 } as const;
 
 /** The status pill on the card's dark: "0% · Dead", at 600 like the share page's pill under the same sentence. */

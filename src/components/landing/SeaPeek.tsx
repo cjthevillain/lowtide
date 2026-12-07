@@ -3,16 +3,7 @@
  * number counting down from the on-screen value to If sold now) runs when the numbers are new to the visitor: on load
  * (see SeaHero.tsx's header) and after each pick on the switch.
  */
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useCountUp } from "@/components/app/ui/motion";
 import { EXAMPLE_ADDRESS, EXAMPLE_MESSY_ADDRESS, type ExampleAddress, type WalletReport } from "@/contracts/client";
 import { useLiveBusy, useLiveReport, type Live } from "./live";
@@ -190,12 +181,10 @@ function Draining({
   report,
   going,
   onDone,
-  top,
 }: {
   report: Live<WalletReport> & { state: "ready" };
   going: boolean;
   onDone: () => void;
-  top: ReactNode;
 }) {
   const t = report.data.totals;
   const sold = t.ifSoldNowUsd.value ?? 0;
@@ -208,39 +197,33 @@ function Draining({
   }, [going, shown, sold, onDone]);
   return (
     <>
-      <SummaryHead report={report} idPrefix="peek" drain={shown} top={top} />
+      <SummaryHead report={report} idPrefix="peek" drain={shown} />
       <GaugeCard report={report} drain={{ pct: 100 - (100 - pct) * p, p }} />
     </>
   );
 }
 
 /**
- * The left of the peek card for one basket (keyed by it, so a new pick starts its own drain): the drain when its
- * numbers are new to the visitor, else the numbers at rest.
+ * The numbers on the left of the peek card for one basket (keyed by it, so a new pick starts its own drain): the drain
+ * when its numbers are new to the visitor, else the numbers at rest.
  */
-function PeekLeft({
+function PeekNumbers({
   report,
   cardRef,
   picked,
-  top,
 }: {
   report: Live<WalletReport>;
   cardRef: RefObject<HTMLDivElement | null>;
   picked: boolean;
-  top: ReactNode;
 }) {
   const [phase, rest] = usePeekDrain(report, cardRef, picked);
-  return (
-    <div className="sg-peek-l">
-      {phase !== "rest" && report.state === "ready" ? (
-        <Draining report={report} going={phase === "drain"} onDone={rest} top={top} />
-      ) : (
-        <>
-          <SummaryHead report={report} idPrefix="peek" top={top} />
-          <GaugeCard report={report} />
-        </>
-      )}
-    </div>
+  return phase !== "rest" && report.state === "ready" ? (
+    <Draining report={report} going={phase === "drain"} onDone={rest} />
+  ) : (
+    <>
+      <SummaryHead report={report} idPrefix="peek" />
+      <GaugeCard report={report} />
+    </>
   );
 }
 
@@ -270,13 +253,12 @@ export function PeekCard({ report: simple, retry }: { report: Live<WalletReport>
       aria-label="Example basket, live"
       ref={ref}
     >
-      <PeekLeft
-        key={which}
-        report={report}
-        cardRef={ref}
-        picked={onMessy || asked}
-        top={<PeekSwitch value={which} onPick={pick} />}
-      />
+      <div className="sg-peek-l">
+        {/* The switch stays outside the keyed numbers: re-mounting it with them would drop the keyboard focus that
+            just picked the other basket, and again when the drain ends. */}
+        <PeekSwitch value={which} onPick={pick} />
+        <PeekNumbers key={which} report={report} cardRef={ref} picked={onMessy || asked} />
+      </div>
       <PeekRows report={report} retry={onMessy ? messy.reload : retry} />
       <NoScriptLine />
     </div>

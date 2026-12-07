@@ -1,6 +1,9 @@
 import { createElement } from "react";
+import fs from "node:fs";
+import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PILL_TONE } from "./CardParts";
 import { CARD_SIZE, ShareCardArt, shareCardText, type CardShape } from "./ShareCardArt";
 import type { ShareFacts } from "@/contracts/client";
 import { SiteCard, SquareSiteCard } from "@/routes/api/og/-render/cards";
@@ -104,5 +107,46 @@ describe("the share card's pill", () => {
   it("is set at 600, like the share page's pill under the same sentence", () => {
     for (const shape of ["wide", "square"] as const)
       expect(draw(shape, 75, true, false, TED)).toMatch(/data-testid="share-card-pill"[^>]*font-weight:600/);
+  });
+
+  it("takes the app's dark down and warn: the colour, and its 10% fill and 24% border solid over the card's #0C0D10", () => {
+    // Solid because satori may not draw color-mix; each channel is page + share x (colour - page), rounded.
+    const over = (hex: string, share: number) =>
+      "#" +
+      [1, 3, 5]
+        .map((i) => {
+          const c = parseInt(hex.slice(i, i + 2), 16);
+          const p = parseInt("0C0D10".slice(i - 1, i + 1), 16);
+          return Math.round(p + share * (c - p))
+            .toString(16)
+            .padStart(2, "0");
+        })
+        .join("")
+        .toUpperCase();
+    expect(PILL_TONE).toEqual({
+      down: { bg: "#24191C", border: "#462A2C", text: "#FF8585", dot: "#FF8585" },
+      warn: { bg: "#241F18", border: "#463922", text: "#FFC55C", dot: "#FFC55C" },
+    });
+    for (const t of Object.values(PILL_TONE)) {
+      expect(t.bg).toBe(over(t.text, 0.1));
+      expect(t.border).toBe(over(t.text, 0.24));
+    }
+    const dead = draw("wide", 75, true, false, TED);
+    expect(dead).toMatch(/data-testid="share-card-pill"[^>]*background:#24191C;border:2px solid #462A2C;color:#FF8585/);
+    const slips = draw("wide", 26, false, false, { ...TED, status: "price_slips", tokenPctReal: 60 });
+    expect(slips).toMatch(
+      /data-testid="share-card-pill"[^>]*background:#241F18;border:2px solid #463922;color:#FFC55C/,
+    );
+  });
+
+  it("never brings back the card's old reds and ambers", () => {
+    const OLD = /#(ff9b8f|f4be5e|e0a23a|f0705f|2e1614|5a2722|2b2111|4e3a17)\b/i;
+    const dir = import.meta.dirname;
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".tsx")))
+      expect(fs.readFileSync(path.join(dir, f), "utf8"), f).not.toMatch(OLD);
+    for (const shape of ["wide", "square"] as const) {
+      expect(draw(shape, 75, true, false, TED)).not.toMatch(OLD);
+      expect(draw(shape, 26, false, false, { ...TED, status: "price_slips", tokenPctReal: 60 })).not.toMatch(OLD);
+    }
   });
 });

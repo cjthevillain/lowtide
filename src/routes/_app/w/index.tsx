@@ -25,7 +25,12 @@ function StartPage() {
         <Logo height={28} />
       </div>
       <header className="flex flex-col gap-2 px-2 pb-8 pt-12 lg:pt-0">
-        <h1 className="text-title text-fg-1">What’s your wallet really worth?</h1>
+        {/* Two lines by hand on phones, as the landing's hero, so "worth?" never sits alone; one line from 1024 px. The
+            space between the spans keeps it one sentence for screen readers. */}
+        <h1 className="text-title text-fg-1" data-testid="start-title">
+          <span className="block lg:inline">What’s your wallet</span>{" "}
+          <span className="block lg:inline">really worth?</span>
+        </h1>
         <p className="text-body text-fg-2">
           Paste any Solana address to see what it would really sell for. Read-only, nothing to sign.
         </p>

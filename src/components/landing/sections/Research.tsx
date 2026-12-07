@@ -43,8 +43,12 @@ export function SeaResearch() {
             wallets, then added it all up.
             <Link to="/w/$address" params={{ address: EXAMPLE_MESSY_ADDRESS }} className="sg-lead-more">
               <span>
-                Real wallets are messy. Open the messy example
-                <ArrowIcon />
+                Real wallets are messy.{" "}
+                {/* Where the line cannot fit (under 390 px), it breaks between the two sentences, never before the arrow. */}
+                <span className="sg-lead-more-go">
+                  Open an example
+                  <ArrowIcon />
+                </span>
               </span>
             </Link>
           </p>

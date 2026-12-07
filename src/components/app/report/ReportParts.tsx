@@ -63,12 +63,12 @@ export function ReportHeader({
             <WalletChipButton address={address} />
           </span>
           <h1 className="sr-only text-title text-fg-1 lg:not-sr-only">{title}</h1>
-          {example ? <ExampleSwitch address={example} className="hidden lg:flex" /> : null}
+          {example ? <ExampleSwitch address={example} className="hidden lg:grid" /> : null}
           {freshness ? <span className="hidden lg:block">{freshness}</span> : null}
         </div>
         {trailing}
       </header>
-      {example ? <ExampleSwitch address={example} className="flex w-full lg:hidden" /> : null}
+      {example ? <ExampleSwitch address={example} className="grid w-full lg:hidden" /> : null}
     </>
   );
 }

@@ -79,11 +79,11 @@ html:has(.sg) {
   --n-t: #4a4f5a;
   --n-r: #5b606c;
   --n-track: #d9d9d3;
-  --bar-k: #101114;
+  --bar-k: var(--acc);
   --bar-s: #b86e00;
   --bar-n: #d92d20;
   --g-track: #edede8;
-  --g-value: #101114;
+  --g-value: var(--acc);
   --s6: #f6f6f2;
   --wl-band: #e1f1f6;
   --wl-line: #086a86;
@@ -167,11 +167,11 @@ html:has(.sg) {
   --n-t: #c4c8d0;
   --n-r: #a4aab5;
   --n-track: #33373f;
-  --bar-k: #f3f4f1;
-  --bar-s: #e0a23a;
-  --bar-n: #f0705f;
+  --bar-k: var(--acc);
+  --bar-s: var(--warn-r);
+  --bar-n: var(--down-r);
   --g-track: #2a2e35;
-  --g-value: #f3f4f1;
+  --g-value: var(--acc);
   --s6: #1d2025;
   /* The accent at 10% over the page, as the app's tint. */
   --wl-band: #152228;
@@ -234,11 +234,11 @@ html:has(.sg) {
     --n-t: #c4c8d0;
     --n-r: #a4aab5;
     --n-track: #33373f;
-    --bar-k: #f3f4f1;
-    --bar-s: #e0a23a;
-    --bar-n: #f0705f;
+    --bar-k: var(--acc);
+    --bar-s: var(--warn-r);
+    --bar-n: var(--down-r);
     --g-track: #2a2e35;
-    --g-value: #f3f4f1;
+    --g-value: var(--acc);
     --s6: #1d2025;
     /* The accent at 10% over the page, as the app's tint. */
     --wl-band: #152228;
@@ -1001,31 +1001,46 @@ html:has(.sg) {
   flex-direction: column;
   gap: 6px;
 }
-/* Simple | Messy on the peek card: a 44 px pill track, 38 px options. */
+/* Simple | Messy on the peek card: a 44 px pill track, 38 px options, set like .sg-seg (14/18, 400 off and 600 on).
+   It sits first in the left column, 18 px above "If sold now" (4 px here plus the column's 14 px gap). The options
+   share the track in equal columns, each as wide as the wider label in bold, so picking one never moves the other. */
 .sg-xswitch {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-self: flex-start;
   height: 44px;
   padding: 3px;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   border-radius: 999px;
   background: var(--chip);
 }
 .sg-xswitch a {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   height: 38px;
   padding: 0 16px;
   border-radius: 999px;
-  font-size: 13px;
-  line-height: 16px;
-  font-weight: 600;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 400;
   color: var(--t2);
   transition: color 160ms var(--glide);
+}
+/* The label again in bold, with no height and unseen: it holds the option at its bold width. */
+.sg-xswitch a::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
 }
 .sg-xswitch a[aria-checked="true"] {
   background: var(--btn-bg);
   color: var(--btn-t);
+  font-weight: 600;
 }
 @media (hover: hover) {
   .sg-xswitch a[aria-checked="false"]:hover {
@@ -1041,6 +1056,9 @@ html:has(.sg) {
   margin-top: 8px;
   font-weight: 600;
   color: var(--acc);
+}
+.sg-lead-more-go {
+  white-space: nowrap;
 }
 .sg-lead-more svg {
   display: inline;

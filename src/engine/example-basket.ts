@@ -4,7 +4,7 @@
  * quotes from Jupiter, mint facts from the RPC.
  *  - Simple (example-basket), behind "Try an example basket": six tokens from liquid to illiquid. The same mints and
  *    amounts are recorded by scripts/fixtures/record-example-basket.mjs (a unit test keeps them equal).
- *  - Messy (example-messy): tokens picked so that one basket shows every case: a transfer tax, a lookalike name, a
+ *  - Messy (example-messy): tokens picked so that one basket shows the hard cases: a transfer tax, a lookalike name, a
  *    token nobody will buy, a price that slips, one that sells in full and a dead one. Which status each row gets is
  *    whatever the live quotes say; nothing here fixes it. Recorded by scripts/fixtures/record-example-messy.ts.
  *
@@ -21,7 +21,7 @@ import { EXAMPLE_ADDRESS, EXAMPLE_MESSY_ADDRESS, isExampleAddress, type ExampleA
 import type { MintFacts } from "./sources/rpc";
 
 export const EXAMPLE_LABEL = "Real tokens, live quotes, example amounts.";
-export const EXAMPLE_MESSY_LABEL = "Real tokens picked to show every case. Live quotes, example amounts.";
+export const EXAMPLE_MESSY_LABEL = "Real tokens picked for the hard cases. Live quotes, example amounts.";
 
 export type ExampleToken = {
   symbol: string;

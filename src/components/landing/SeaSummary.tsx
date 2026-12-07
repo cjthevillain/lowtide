@@ -30,13 +30,10 @@ export function SummaryHead({
   report,
   idPrefix,
   drain,
-  top,
 }: {
   report: Live<WalletReport>;
   idPrefix: string;
   drain?: number;
-  /** Shown first, above "If sold now" (the peek's Simple | Messy switch). */
-  top?: ReactNode;
 }) {
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
@@ -45,7 +42,6 @@ export function SummaryHead({
   const loading = report.state === "loading";
   return (
     <div className="sg-sum-head">
-      {top}
       <div className="sg-sum-top">
         <span className="sg-sum-label" id={`${idPrefix}-label`}>
           If sold now

@@ -37,6 +37,7 @@ export function PeekSwitch({ value, onPick }: { value: ExampleAddress; onPick: (
           aria-checked={a === value}
           tabIndex={a === value ? 0 : -1}
           data-value={a}
+          data-label={NAMES[a]}
           onClick={(e) => onClick(e, a)}
           onKeyDown={(e) => onKey(e, i)}
         >

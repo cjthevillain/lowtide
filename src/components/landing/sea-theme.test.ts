@@ -91,4 +91,25 @@ describe("the landing theme in sea.css", () => {
     // No teal left anywhere in the landing's styles.
     expect(css).not.toMatch(/#(5fd3bd|0f766e|2bb79f|7ed0be|7fe0c4|3bc4a0|0b5e57|12876f)\b/i);
   });
+
+  it("fills its charts as the app does: kept money and the gauge in the accent, slips and no buyers in their own colours", () => {
+    const value = (lines: string[], name: string) =>
+      lines
+        .find((l) => l.startsWith(`${name}:`))
+        ?.slice(name.length + 1, -1)
+        .trim();
+    for (const lines of [block(".sg"), block(':root[data-theme="dark"] .sg')]) {
+      expect(value(lines, "--bar-k")).toBe("var(--acc)");
+      expect(value(lines, "--g-value")).toBe("var(--acc)");
+    }
+    // Light sets them to the same hex as its warn and down; dark points at them, so a bar matches its legend dot.
+    const light = block(".sg");
+    expect(value(light, "--bar-s")).toBe(value(light, "--warn-r"));
+    expect(value(light, "--bar-n")).toBe(value(light, "--down-r"));
+    const dark = block(':root[data-theme="dark"] .sg');
+    expect(value(dark, "--bar-s")).toBe("var(--warn-r)");
+    expect(value(dark, "--bar-n")).toBe("var(--down-r)");
+    // The old dark slip and no-buyers fills never come back.
+    expect(css).not.toMatch(/#(e0a23a|f0705f)\b/i);
+  });
 });

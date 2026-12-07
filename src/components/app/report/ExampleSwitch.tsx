@@ -9,8 +9,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESSES, type ExampleAddress } from "@/contracts/client";
 import { EXAMPLE_NAMES } from "../example-names";
 
-/** `className` carries the display (flex, or hidden at some widths). */
-export function ExampleSwitch({ address, className = "flex" }: { address: ExampleAddress; className?: string }) {
+/**
+ * `className` carries the display (grid, or hidden at some widths). The options are equal columns, each as wide as the
+ * wider label in bold (the unseen bold copy after the label), so picking the other basket moves nothing beside it.
+ */
+export function ExampleSwitch({ address, className = "grid" }: { address: ExampleAddress; className?: string }) {
   const navigate = useNavigate();
   const onKey = (e: KeyboardEvent<HTMLAnchorElement>, at: number) => {
     const n = EXAMPLE_ADDRESSES.length;
@@ -30,7 +33,7 @@ export function ExampleSwitch({ address, className = "flex" }: { address: Exampl
       role="radiogroup"
       aria-label="Example basket"
       data-testid="example-switch"
-      className={`h-11 shrink-0 rounded-pill bg-surface-2 p-0.5 ${className}`}
+      className={`h-11 shrink-0 auto-cols-fr grid-flow-col rounded-pill bg-surface-2 p-0.5 ${className}`}
     >
       {EXAMPLE_ADDRESSES.map((a, i) => {
         const on = a === address;
@@ -43,8 +46,9 @@ export function ExampleSwitch({ address, className = "flex" }: { address: Exampl
             aria-checked={on}
             tabIndex={on ? 0 : -1}
             data-value={a}
+            data-label={EXAMPLE_NAMES[a]}
             onKeyDown={(e) => onKey(e, i)}
-            className={`flex h-10 flex-1 items-center justify-center rounded-pill px-4 text-callout transition-colors duration-200 ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-regular text-fg-2 hover:text-fg-1"}`}
+            className={`flex h-10 flex-col items-center justify-center rounded-pill px-4 text-callout transition-colors duration-200 after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-regular text-fg-2 hover:text-fg-1"}`}
           >
             {EXAMPLE_NAMES[a]}
           </Link>

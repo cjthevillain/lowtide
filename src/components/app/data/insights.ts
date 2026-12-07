@@ -17,6 +17,7 @@ import {
   poolMoneyForSale,
   STATUS_LABEL,
   type Insight,
+  type Reason,
   type StatusPill,
   type WalletReport,
   wholeShares,
@@ -160,7 +161,17 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number;
 // ---------------------------------------------------------------- what we see
 
 export type SeeTone = "down" | "warn" | "up" | "neutral";
-export type Sentence = { key: "biggest_gap" | "change_24h" | "cross_check"; tone: SeeTone; text: string };
+export type Sentence = {
+  key: "biggest_gap" | "change_24h" | "lookalike" | "cross_check";
+  tone: SeeTone;
+  text: string;
+};
+
+/** The dot of an engine line: good is up, bad is down. */
+const SEE_TONE: Record<Reason["tone"], SeeTone> = { good: "up", warn: "warn", bad: "down", neutral: "neutral" };
+
+/** How many sentences the card holds: one cell each from 1280 px. */
+export const SEE_MAX = 3;
 
 /** "less than a cent", "$12.40", "$40.4K". */
 function poolMoney(v: number): string {
@@ -237,8 +248,21 @@ function changeSentence(report: WalletReport): Sentence | null {
 }
 
 /**
- * Up to three sentences: the token with the biggest gap, the 24h change on screen, and the $1 test sale of the
- * other tokens. A sentence whose facts are missing is left out.
+ * A token you hold that copies a bigger coin's name or symbol: the engine's own line for it, word for word ("Same
+ * symbol as Pepe (PEPE), a bigger coin..."). With more than one, the biggest on screen; the count pill has the rest.
+ */
+function lookalikeSentence(report: WalletReport): Sentence | null {
+  const found = listRows(report)
+    .map((h) => ({ h, line: h.reasons.find((x) => x.code === "lookalike") }))
+    .filter((x): x is { h: Holding; line: Reason } => x.line !== undefined)
+    .sort((a, b) => (b.h.onScreenUsd.value ?? 0) - (a.h.onScreenUsd.value ?? 0))[0];
+  return found ? { key: "lookalike", tone: SEE_TONE[found.line.tone], text: found.line.text } : null;
+}
+
+/**
+ * Up to three sentences, in this order: the token with the biggest gap, the 24h change on screen, a lookalike you
+ * hold, and the $1 test sale of the other tokens. A lookalike outranks the test sale: it is the one thing in a wallet
+ * worth naming, and otherwise it shows only as a pill on its row. A sentence whose facts are missing is left out.
  */
 export function whatWeSee(report: WalletReport): Sentence[] {
   const out: Sentence[] = [];
@@ -260,6 +284,8 @@ export function whatWeSee(report: WalletReport): Sentence[] {
   }
   const change = changeSentence(report);
   if (change) out.push(change);
+  const lookalike = lookalikeSentence(report);
+  if (lookalike) out.push(lookalike);
   // The $1 test sale (the cross-check probe) of every other token in the totals.
   const others = listRows(report).filter(
     (h) =>
@@ -288,7 +314,7 @@ export function whatWeSee(report: WalletReport): Sentence[] {
           },
     );
   }
-  return out;
+  return out.slice(0, SEE_MAX);
 }
 
 // ---------------------------------------------------------------- holdings head

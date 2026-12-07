@@ -71,6 +71,26 @@ test.describe("the Simple | Messy switch", () => {
     expect(errors).toEqual([]);
   });
 
+  test("its options are the same width, so picking the other one moves nothing beside it", async ({ page }, info) => {
+    await mockBoth(page);
+    await page.goto(`/w/${SIMPLE}`);
+    const measure = async () => {
+      const sw = theSwitch(page);
+      await expect(sw.getByRole("radio", { checked: true })).toBeVisible();
+      const opts = await sw.getByRole("radio").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+      const box = (await sw.boundingBox())!;
+      const fresh = page.getByTestId("example-switch").locator("visible=true").locator("xpath=following-sibling::*[1]");
+      const next = info.project.name === "desktop" ? (await fresh.boundingBox())?.x : null;
+      return { opts, width: box.width, next };
+    };
+    const simple = await measure();
+    expect(simple.opts[0]).toBeCloseTo(simple.opts[1]!, 1);
+    await theSwitch(page).getByRole("radio", { name: "Messy" }).click();
+    await expect(page).toHaveURL(new RegExp(`/w/${MESSY}$`));
+    await expect(theSwitch(page).getByRole("radio", { name: "Messy" })).toHaveAttribute("aria-checked", "true");
+    expect(await measure()).toEqual(simple);
+  });
+
   test("only on the example reports, never on a wallet's", async ({ page }) => {
     await mockBoth(page);
     await page.goto(`/w/${MESSY}/holdings`);
@@ -107,6 +127,21 @@ test.describe("the messy report, from the recorded fixture", () => {
     // Only the taxed token carries the line.
     await expect(page.getByTestId("transfer-tax").locator("visible=true")).toHaveCount(1);
     expect(errors).toEqual([]);
+  });
+
+  test("What we see names the lookalike in its third line, on every width", async ({ page }) => {
+    const r = messyReport();
+    await mockWallet(page, MESSY, r);
+    await page.goto(`/w/${MESSY}`);
+    const look = r.holdings.find((h) => h.reasons.some((x) => x.code === "lookalike"))!;
+    const words = look.reasons.find((x) => x.code === "lookalike")!.text;
+    expect(words).toMatch(/^Same symbol as Pepe \(PEPE\), a bigger coin/);
+    const lines = page.getByTestId("what-we-see").locator("visible=true").getByTestId("see-line");
+    await expect(lines).toHaveCount(3);
+    await expect(lines.nth(2)).toHaveText(words);
+    await expect(lines.nth(2)).toHaveAttribute("data-tone", "down");
+    await expect(lines.nth(2)).toBeVisible();
+    await expect(page.getByTestId("what-we-see").locator("visible=true")).not.toContainText("test sale");
   });
 
   test("the example line and the wallet menu say which example it is, and offer the other", async ({ page }, info) => {
@@ -152,6 +187,41 @@ test.describe("the messy report, from the recorded fixture", () => {
 });
 
 test.describe("/w example cards", () => {
+  test('the heading breaks by hand on phones: "really worth?" together on its second line', async ({ page }, info) => {
+    await mockBoth(page);
+    const title = page.getByRole("heading", { level: 1, name: "What’s your wallet really worth?" });
+    const lines = () =>
+      title.evaluate((h) => {
+        const rows: { top: number; text: string }[] = [];
+        const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const text = n.textContent!;
+          for (let i = 0; i < text.length; i++) {
+            if (!text[i]!.trim()) continue;
+            const range = document.createRange();
+            range.setStart(n, i);
+            range.setEnd(n, i + 1);
+            const top = Math.round(range.getBoundingClientRect().top);
+            let row = rows.find((r) => Math.abs(r.top - top) < 6);
+            if (!row) rows.push((row = { top, text: "" }));
+            row.text += text[i];
+          }
+        }
+        return rows.map((r) => r.text);
+      });
+    await page.goto("/w");
+    await expect(title).toBeVisible();
+    if (info.project.name === "desktop") {
+      // One line from 1024 px, as before.
+      expect(await lines()).toEqual(["What’syourwalletreallyworth?"]);
+      return;
+    }
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await lines(), `at ${width}`).toEqual(["What’syourwallet", "reallyworth?"]);
+    }
+  });
+
   test("one card per example with its live ring and line, then How we protect you", async ({ page, errors }, info) => {
     const simple = exampleReport();
     const messy = messyLive();
@@ -246,14 +316,112 @@ test.describe("landing: the peek switch and the S2 line", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the peek switch keeps the keyboard focus through the swap and the drain; a click keeps it too", async ({
+    page,
+    errors,
+  }, info) => {
+    await mockLanding(page);
+    await page.route(
+      (u) => u.pathname === `/api/wallet/${MESSY}`,
+      (r) => r.fulfill({ status: 200, contentType: "application/json", path: MESSY_FIXTURE_PATH }),
+    );
+    await page.goto("/");
+    const peek = page.getByTestId("peek");
+    const sw = peek.getByRole("radiogroup", { name: "Example basket" });
+    const simple = sw.getByRole("radio", { name: "Simple", exact: true });
+    const messy = sw.getByRole("radio", { name: "Messy", exact: true });
+    await expect(peek.getByTestId("peek-value")).toBeVisible();
+    await settled(page);
+    // From the switch's top to the bottom of the summary head: the same for either basket, so nothing below moves.
+    const head = () =>
+      peek.evaluate((el) => {
+        const s = el.querySelector("[data-testid=peek-switch]")!.getBoundingClientRect();
+        const h = el.querySelector(".sg-sum-head")!.getBoundingClientRect();
+        return Math.round(h.bottom - s.top);
+      });
+    const height = info.project.name === "desktop" ? 172 : 164;
+    expect(await head()).toBe(height);
+    const widths = () => sw.getByRole("radio").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+    const before = await widths();
+    expect(before[0]).toBeCloseTo(before[1]!, 1);
+    const on = async (radio: typeof simple, example: string) => {
+      await expect(radio).toHaveAttribute("aria-checked", "true");
+      await expect(peek).toHaveAttribute("data-example", example);
+      await expect(radio).toBeFocused();
+    };
+    await simple.focus();
+    await page.keyboard.press("ArrowRight");
+    await on(messy, MESSY);
+    // Still there once the new basket's numbers are in and its drain has run.
+    await page.waitForTimeout(300);
+    await expect(messy).toBeFocused();
+    await settled(page);
+    await expect(messy).toBeFocused();
+    expect(await head()).toBe(height);
+    expect(await widths()).toEqual(before);
+    await page.keyboard.press("ArrowLeft");
+    await on(simple, SIMPLE);
+    await page.keyboard.press("End");
+    await on(messy, MESSY);
+    await settled(page);
+    await expect(messy).toBeFocused();
+    await page.keyboard.press("Home");
+    await on(simple, SIMPLE);
+    await settled(page);
+    await expect(simple).toBeFocused();
+    await messy.click();
+    await on(messy, MESSY);
+    await settled(page);
+    await expect(messy).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test("the peek switch is set like the landing's other switch: 14/18, 400 off and 600 on", async ({ page }) => {
+    await mockLanding(page);
+    await page.goto("/");
+    const sw = page.getByTestId("peek").getByRole("radiogroup", { name: "Example basket" });
+    const type = await sw.getByRole("radio").evaluateAll((els) =>
+      els.map((e) => {
+        const c = getComputedStyle(e);
+        return [e.getAttribute("aria-checked"), c.fontSize, c.lineHeight, c.fontWeight];
+      }),
+    );
+    expect(type).toEqual([
+      ["true", "14px", "18px", "600"],
+      ["false", "14px", "18px", "400"],
+    ]);
+  });
+
   test("S2 ends its lead with a line into the messy example", async ({ page }) => {
     await mockLanding(page);
     await page.goto("/");
-    const link = page.getByTestId("s2").getByRole("link", { name: "Real wallets are messy. Open the messy example" });
+    const link = page.getByTestId("s2").getByRole("link", { name: "Real wallets are messy. Open an example" });
     await expect(link).toHaveAttribute("href", `/w/${MESSY}`);
     await link.scrollIntoViewIfNeeded();
     const box = (await link.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
+    // On one line from 390 px up. Narrower, it breaks between its two sentences, never leaving a word or the arrow
+    // alone on the second line.
+    for (const width of [1440, 1024, 768, 390, 360, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      // The rows the words sit on, from each text node's line boxes.
+      const lines = await link.evaluate((a) => {
+        const tops: number[] = [];
+        const walk = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent!.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const r of range.getClientRects())
+            if (r.width > 0 && !tops.some((t) => Math.abs(t - r.top) < 4)) tops.push(r.top);
+        }
+        return tops.length;
+      });
+      expect({ width, lines }).toEqual({ width, lines: width >= 390 ? 1 : 2 });
+      const go = link.locator(".sg-lead-more-go");
+      const goLines = await go.evaluate((e) => new Set([...e.getClientRects()].map((r) => Math.round(r.top))).size);
+      expect(goLines).toBe(1);
+    }
   });
 });
 

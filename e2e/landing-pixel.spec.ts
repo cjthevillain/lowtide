@@ -19,7 +19,7 @@ type Width = {
    * Below 1024 S7's list under the card has a third bullet ("Name your biggest leak, or leave it off"): 32 more.
    * S5's footnote names the cards' data in one short phrase ("Example data from 3 Dec 2026"), a line shorter than the
    * mock-ups' two quote times at 1440 and 390. S2's lead ends with a line into the messy example (8 px above it, 44
-   * px tall; two lines below 1024): 36 more at 1440, where the lead sits beside the heading, 52 at 768, 56 at 390.
+   * px tall, one line from 390 px up): 24 more at 1440, where the lead sits beside the heading, 52 at 768 and 390.
    */
   heights: number[];
   /** Height of the mock-ups' S4 tab row, which the build leaves out. */
@@ -35,7 +35,7 @@ type Width = {
 const WIDTHS: Width[] = [
   {
     width: 1440,
-    heights: [980, 1020, 838, 1144, 2156, 848, 680, 845, 886],
+    heights: [980, 1008, 838, 1144, 2156, 848, 680, 845, 886],
     tabRow: 98,
     faq: [32, 14, "1.8px"],
     shareCard: "rgba(16, 17, 20, 0.12) 0px 24px 56px 0px",
@@ -51,7 +51,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 390,
-    heights: [1000, 1064, 1194, 822, 2106, 719, 584, 902, 730],
+    heights: [1000, 1060, 1194, 822, 2106, 719, 584, 902, 730],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

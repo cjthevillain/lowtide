@@ -42,7 +42,7 @@ describe("fixtures/example-messy.json (golden)", () => {
     expect(rows).toEqual(EXAMPLE_MESSY_BASKET.map((t) => [t.mint, t.raw]).sort());
   });
 
-  it("shows every case: lookalike, no buyers, a slipping price, a full sale, a dead token and a transfer tax", () => {
+  it("shows the hard cases: lookalike, no buyers, a slipping price, a full sale, a dead token and a transfer tax", () => {
     const statuses = new Set(report.holdings.map((h) => h.status));
     for (const s of ["lookalike", "no_buyers", "price_slips", "sells_in_full", "dead"] as const)
       expect(statuses, s).toContain(s);
