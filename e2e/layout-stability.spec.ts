@@ -141,3 +141,23 @@ for (const c of CASES) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const path of [`/check?mint=${DELIA}`, `/check?mint=${DELIA}&usd=500`]) {
+  test(`${path.includes("usd") ? "a Check result" : "Check"} opened by its link at 390 shifts at most ${MAX_CLS}: the credit waits for the content`, async ({
+    page,
+    errors,
+  }) => {
+    await mockTokenInfo(page, DELIA, withOneLine(tokenInfo("DELIA")));
+    await mockCheck(page, roundTrip(500));
+    const shifts = await trackShifts(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    await expect(page.getByTestId(path.includes("usd") ? "round-trip" : "token-info")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const cls = await shifts();
+    console.log(`CLS at 390, ${path}: ${cls.toFixed(4)}`);
+    expect(cls).toBeLessThanOrEqual(MAX_CLS);
+    await expect(page.locator("footer").getByText("CoinGecko", { exact: false }).first()).toBeAttached();
+    expect(errors).toEqual([]);
+  });
+}

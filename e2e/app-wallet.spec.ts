@@ -364,16 +364,17 @@ test.describe("wallet report", () => {
     await expect(region).toBeEmpty();
   });
 
-  test("Refresh waits until the server's snapshot has expired, so a press always brings newer quotes", async ({
+  test("until the server's snapshot has expired the label stays Live with no Refresh, as a press couldn't bring newer quotes", async ({
     page,
   }) => {
-    // 22 s old: past the 20 s quote target (amber), but the server would hand back the same snapshot.
+    // 22 s old: past the 20 s quote target, but the server would hand back the same snapshot.
     const r = walletReport(22);
     for (const f of Object.values(r.freshness)) f.state = "recent";
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
     const fresh = visible(page, "freshness");
-    await expect(fresh).toHaveAttribute("data-state", "recent");
+    await expect(fresh).toHaveAttribute("data-state", "live");
+    await expect(fresh).toContainText("Live · updated");
     await expect(fresh.getByRole("button", { name: "Refresh" })).toHaveCount(0);
   });
 

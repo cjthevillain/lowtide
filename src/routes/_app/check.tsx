@@ -148,6 +148,8 @@ function CheckPage() {
   // Phones show the result as its own step, with a back button to the amount; from 1024 px the amount and the result
   // sit side by side. CSS picks one, so the server's page is already the right one.
   const resultStep = Boolean(mint && usd);
+  const loadingInfo = Boolean(mint) && !infoData && info.status !== "error";
+  const loadingResult = resultStep && !check && flow.result.status !== "error";
 
   return (
     <>
@@ -225,7 +227,9 @@ function CheckPage() {
           </div>
         </div>
       )}
-      {start ? null : <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>}
+      {/* Phones: the credit waits until the token and the round trip have loaded. Painted with the skeletons, it sat
+          inside the first screen and was then pushed below it, which counted as a layout shift. */}
+      {start || loadingInfo || loadingResult ? null : <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>}
       {pickerSheet}
       {sourcesSheet}
     </>

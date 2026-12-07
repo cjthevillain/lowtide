@@ -41,13 +41,25 @@ export { expect };
 
 /**
  * Wait until every animation that ends has ended (the landing's load sequence, the wallet report's tide going out), so
- * checks see the page at rest.
+ * checks see the page at rest. The page must stay at rest for 250 ms: right after the data lands, the next fade or
+ * the tide may not have started yet.
  */
 export async function settled(page: Page) {
   await page.waitForFunction(
-    () =>
-      !document.querySelector('[data-tide="moving"]') &&
-      document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+    () => {
+      const w = window as unknown as { __restSince?: number };
+      const atRest =
+        !document.querySelector('[data-tide="moving"]') &&
+        document
+          .getAnimations()
+          .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity);
+      if (!atRest) {
+        w.__restSince = undefined;
+        return false;
+      }
+      w.__restSince ??= performance.now();
+      return performance.now() - w.__restSince >= 250;
+    },
     null,
     { timeout: 10_000 },
   );

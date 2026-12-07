@@ -1,7 +1,8 @@
 /**
  * "Live · updated 12s ago": how fresh the numbers on screen are, judged against each source's refresh target as time
- * passes. Recent turns the dot amber; stale adds a Refresh button, but only once the server's snapshot has expired
- * (REPORT_TTL_MS), so a press always brings newer quotes. A recorded example says when it was recorded.
+ * passes. Recent turns the dot amber and adds a Refresh button, but only once the server's snapshot has expired
+ * (REPORT_TTL_MS), so a press always brings newer quotes: until then the label stays Live, as a refresh couldn't bring
+ * anything newer. A recorded example says when it was recorded.
  * When a refresh brings a newer snapshot, the live dot sends out one ring (ripple.ts).
  * With `onSources`, the label (not Refresh) is a button that opens "Where this data came from"; its padding is taken
  * back by a negative margin, so the text stays where it was.
@@ -35,7 +36,7 @@ export function FreshnessLabel({
   className?: string;
 }) {
   const now = useNow();
-  const live = !!now && !refreshing && !example?.recordedAt && worstFreshness(freshness, now) === "live";
+  const live = !!now && !refreshing && !example?.recordedAt && labelState(freshness, at, now) === "live";
   const ring = useFreshRipple(at, live, !!refreshing);
   if (!now) return null;
   if (refreshing) {
@@ -57,7 +58,7 @@ export function FreshnessLabel({
       </span>
     );
   }
-  const state = worstFreshness(freshness, now);
+  const state = labelState(freshness, at, now);
   const ago = formatAgo(at, now);
   const text = state === "live" ? `Live · updated ${ago}` : `Updated ${ago}`;
   return (
@@ -88,6 +89,12 @@ export function FreshnessLabel({
       ) : null}
     </span>
   );
+}
+
+/** The worst source's freshness, read as live while the server would still hand back this same snapshot. */
+function labelState(freshness: FreshnessBySource, at: string, now: number) {
+  const state = worstFreshness(freshness, now);
+  return state === "recent" && now - Date.parse(at) < REPORT_TTL_MS ? "live" : state;
 }
 
 /** The label's dot and words; with `onSources`, as the button that opens "Where this data came from". */
