@@ -1426,6 +1426,83 @@ export function roundTripNoRoute(
   });
 }
 
+const USDC_TOKEN = {
+  mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  symbol: "USDC",
+  name: "USD Coin",
+  logoUrl: null,
+  tokenProgram: "spl_token" as const,
+};
+
+/** Check's token info for USDC: the DELIA token info under USDC's name and address. TEST DATA, shape only. */
+export function tokenInfoUsdc(): TokenInfo {
+  return { ...tokenInfo("DELIA"), token: USDC_TOKEN };
+}
+
+/**
+ * USDC's round trip as the engine answers it: the round trip buys with USDC, so nothing is quoted (`same_as_base`) and
+ * Jupiter is not asked. Its health is as after a cold start with no quote asked for. TEST DATA, shape only.
+ */
+export function roundTripUsdc(selectedUsd = 100): RoundTripCheck {
+  const rt = roundTrip(selectedUsd);
+  const at = rt.snapshotAt;
+  const note = "The round trip buys with USDC, so USDC has none to check.";
+  const none = { value: null, reason: "not_applicable" as const, note };
+  const notQuoted = { kind: "not_quoted" as const, reason: "same_as_base" as const };
+  const ok = (source: "coingecko" | "solana_rpc"): SourceHealth => ({
+    source,
+    status: "ok",
+    checkedAt: at,
+    lastOkAt: at,
+    message: null,
+    rateLimited: false,
+    showingCachedFrom: null,
+  });
+  const jupiter: SourceHealth = {
+    source: "jupiter",
+    status: "unknown",
+    checkedAt: null,
+    lastOkAt: null,
+    message: "Not checked yet.",
+    rateLimited: false,
+    showingCachedFrom: null,
+  };
+  return RoundTripContract.parse({
+    ...rt,
+    token: USDC_TOKEN,
+    rows: rt.rows.map((r) => ({
+      putInUsd: r.putInUsd,
+      buy: notQuoted,
+      sell: notQuoted,
+      backOutUsd: none,
+      comesBackPct: none,
+      lossUsd: none,
+    })),
+    reasons: [],
+    sourceHealth: [ok("coingecko"), jupiter, ok("solana_rpc")],
+  });
+}
+
+/** A round trip whose quotes all failed just now (a 503 from Jupiter): nothing is known, never 0. TEST DATA. */
+export function roundTripFailed(selectedUsd = 100): RoundTripCheck {
+  const rt = roundTrip(selectedUsd);
+  const at = rt.snapshotAt;
+  const note = "The buy quote did not come back just now.";
+  const failed = { value: null, reason: "source_error" as const, source: "jupiter" as const, note };
+  return RoundTripContract.parse({
+    ...rt,
+    rows: rt.rows.map((r) => ({
+      putInUsd: r.putInUsd,
+      buy: { kind: "error", source: "jupiter", at, error: "http_error", message: "Jupiter answered 503." },
+      sell: { kind: "not_quoted", reason: "nothing_to_sell" },
+      backOutUsd: failed,
+      comesBackPct: failed,
+      lossUsd: { value: null, reason: "source_error", note: "What comes back is not known." },
+    })),
+    reasons: [],
+  });
+}
+
 /** A round trip for any basket token (the DELIA round trip with that token's name and logo). TEST DATA. */
 export function roundTripFor(mint: string, selectedUsd = 100): RoundTripCheck {
   const rt = roundTrip(selectedUsd);

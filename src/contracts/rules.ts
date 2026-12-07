@@ -3,6 +3,7 @@
  * page prints these numbers, so the page and the engine can never disagree.
  */
 import { USDC_MINT, USDT_MINT, WSOL_MINT } from "./constants";
+import type { RoundTripCheck } from "./round-trip";
 
 /**
  * A new request within this long of a wallet snapshot gets the same snapshot back (same id, same numbers). The app
@@ -181,6 +182,10 @@ export const ROUND_TRIP_SIZES_USD = [50, 100, 500, 1000] as const;
 export const ROUND_TRIP_BAD_LINE = 80;
 export const roundTripTone = (comesBackPct: number): "good" | "warn" | "bad" =>
   comesBackPct >= SELLS_IN_FULL_LINE ? "good" : comesBackPct >= ROUND_TRIP_BAD_LINE ? "warn" : "bad";
+
+/** The round trip buys with USDC, so USDC's own has nothing to quote: every row is `not_quoted: same_as_base`. */
+export const roundTripNothingToCheck = (c: Pick<RoundTripCheck, "rows">): boolean =>
+  c.rows.every((r) => r.buy.kind === "not_quoted" && r.buy.reason === "same_as_base");
 
 /**
  * Network fee estimate per sale: the base fee for one signature (read live) plus the recent priority fee (read live,

@@ -5,7 +5,17 @@
  */
 import type { Page } from "@playwright/test";
 import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "./fixtures";
-import { apiError, exampleReport, marketLists, roundTrip, tokenInfo, walletReport } from "./app-data";
+import {
+  apiError,
+  exampleReport,
+  marketLists,
+  roundTrip,
+  roundTripFailed,
+  roundTripUsdc,
+  tokenInfo,
+  tokenInfoUsdc,
+  walletReport,
+} from "./app-data";
 import { mockCheck, mockMarketLists, mockTokenInfo, mockWallet } from "./app-mock";
 import { formatPrice, formatUsd, formatUsdCompact } from "../src/lib/format";
 
@@ -230,6 +240,46 @@ test.describe("check before you buy", () => {
     await mockCheck(page, apiError.jupiterDown);
     await page.goto(`/check?mint=${DELIA}&usd=100`);
     await expect(page.getByTestId("empty-state")).toContainText("This is not the same as no buyers.");
+  });
+
+  test("USDC: the round trip buys with USDC, so one line says there is nothing to check (test data)", async ({
+    page,
+    errors,
+  }) => {
+    await mockTokenInfo(page, USDC, tokenInfoUsdc());
+    await mockCheck(page, (usd: number) => roundTripUsdc(usd));
+    await page.goto(`/check?mint=${USDC}&usd=100`);
+    const result = page.getByTestId("round-trip");
+    await expect(result.getByTestId("same-as-base")).toHaveText(
+      "The round trip buys with USDC, so USDC has none to check.",
+    );
+    await expect(result).toHaveText("The round trip buys with USDC, so USDC has none to check.");
+    // No figure, no table, no percentage, and no outage banner.
+    await expect(result.getByTestId("round-trip-table")).toHaveCount(0);
+    await expect(result.getByTestId("hero-value")).toHaveCount(0);
+    await expect(page.getByTestId("source-health-banner")).toHaveCount(0);
+    await expect(result).not.toContainText("Not available");
+    await expect(result).not.toContainText("comes back");
+    // Nothing was quoted, so the credit names no quote time.
+    await expect(page.getByTestId("attribution").locator("visible=true").first()).not.toContainText("Quoted");
+    await expectNoSeriousA11y(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('a round trip whose quotes failed: Not available once, never "Not available comes back" (test data)', async ({
+    page,
+    errors,
+  }) => {
+    await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
+    await mockCheck(page, (usd: number) => roundTripFailed(usd));
+    await page.goto(`/check?mint=${DELIA}&usd=100`);
+    const result = page.getByTestId("round-trip");
+    await expect(result.getByTestId("row-note")).toContainText("A quote failed just now");
+    await expect(result.getByRole("paragraph").filter({ hasText: /^Not available$/ })).toHaveCount(1);
+    await expect(result.getByTestId("comes-back")).toHaveCount(0);
+    await expect(result).not.toContainText("Not available comes back");
+    await expect(result).not.toContainText("comes back");
+    expect(errors).toEqual([]);
   });
 
   test("a token Jupiter does not trade, whose largest pool did not trade: one figure, and why there is no quote (test data)", async ({

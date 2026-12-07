@@ -8,6 +8,7 @@ import {
   ATTRIBUTION,
   NOT_TRADABLE_WORDS,
   ROUND_TRIP_ASSUMPTION_TEXT,
+  SAME_AS_BASE_LINE,
   type QuoteOutcome,
   type Reason,
   type RoundTripCheck,
@@ -47,9 +48,13 @@ export async function roundTripOf(
 ): Promise<RoundTripCheck> {
   const start = deps.now();
   const opts = { priority: CHECK_PRIORITY, deadline: start + 20_000, tag: `check:${mint}` };
-  const rows = await Promise.all(
-    checkSizes(selectedUsd).map(async (usd) => withLoss(await roundTripRowOf(jup, mint, usd, inp, opts))),
-  );
+  // USDC -> USDC is no trade, and Jupiter turns it down; asked anyway, it would read as Jupiter failing.
+  const rows =
+    mint === USDC_MINT
+      ? checkSizes(selectedUsd).map(sameAsBaseRow)
+      : await Promise.all(
+          checkSizes(selectedUsd).map(async (usd) => withLoss(await roundTripRowOf(jup, mint, usd, inp, opts))),
+        );
   const sel = rows.find((r) => r.putInUsd === selectedUsd)!;
   return {
     kind: "round_trip_check",
@@ -76,6 +81,13 @@ function withLoss(row: Omit<RoundTripRow, "lossUsd">): RoundTripRow {
         ? { value: null, reason: back.reason, note: "What comes back is not known." }
         : { value: row.putInUsd - back.value, source: "lowtide", from: ["jupiter"], at: back.at },
   };
+}
+
+/** USDC's row: nothing to buy or sell back, so nothing is quoted and nothing is known to come back (never 0). */
+function sameAsBaseRow(putInUsd: number): RoundTripRow {
+  const none = { value: null, reason: "not_applicable", note: SAME_AS_BASE_LINE } as const;
+  const notQuoted = { kind: "not_quoted", reason: "same_as_base" } as const;
+  return { putInUsd, buy: notQuoted, sell: notQuoted, backOutUsd: none, comesBackPct: none, lossUsd: none };
 }
 
 /** One size: buy the token with `putInUsd` USDC, then sell exactly what came out straight back. */

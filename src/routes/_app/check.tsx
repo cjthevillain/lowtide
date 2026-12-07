@@ -10,7 +10,7 @@
  */
 import { Suspense, lazy, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ROUND_TRIP_MAX_USD, isSolanaAddress } from "@/contracts/client";
+import { ROUND_TRIP_MAX_USD, isSolanaAddress, roundTripNothingToCheck } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
@@ -97,7 +97,9 @@ function CheckPage() {
     ) : null;
   };
 
-  const note = `Buy and sell quotes: Jupiter${check ? ` · Quoted ${formatUtc(check.snapshotAt)}` : ""}`;
+  // USDC's round trip asks Jupiter for nothing, so it has no quote time to give.
+  const quoted = check && !roundTripNothingToCheck(check) ? ` · Quoted ${formatUtc(check.snapshotAt)}` : "";
+  const note = `Buy and sell quotes: Jupiter${quoted}`;
   const credit = (
     <Attribution quotes={false} note={note} onSources={openSources} className="text-center lg:text-right" />
   );

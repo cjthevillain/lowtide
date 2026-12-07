@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { WalletReport, type SourceHealth } from "@/contracts";
+import { SAME_AS_BASE_LINE, WalletReport, type SourceHealth } from "@/contracts";
 import {
   EXAMPLE_RPC_NOTE,
   NOT_USED,
@@ -123,6 +123,20 @@ describe("Check", () => {
     expect(sourceMeta(m.rows[1]!, NOW)).toBe(NOT_USED.jupiter);
     expect(sourceMeta(m.rows[2]!, NOW)).toBe(NOT_USED.solana_rpc);
     expect(m.rows[0]!.usedFor).toEqual(USED_FOR.checkBefore.coingecko);
+  });
+
+  it("USDC's round trip: Jupiter was not asked, and the row says why", () => {
+    const none = { value: null, reason: "not_applicable", note: SAME_AS_BASE_LINE };
+    const notQuoted = { kind: "not_quoted", reason: "same_as_base" };
+    const check = {
+      snapshotAt: ago(5),
+      rows: [{ putInUsd: 100, buy: notQuoted, sell: notQuoted, backOutUsd: none, comesBackPct: none, lossUsd: none }],
+      sourceHealth: [],
+    } as never;
+    const jup = sourcesModel({ screen: "check", lists: null, info: null, check }).rows[1]!;
+    expect(jup.readAt).toBeNull();
+    expect(jup.usedFor).toEqual([]);
+    expect(jup.notUsed).toBe(SAME_AS_BASE_LINE);
   });
 });
 

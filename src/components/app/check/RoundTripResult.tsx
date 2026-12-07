@@ -6,7 +6,9 @@ import {
   NOT_AVAILABLE,
   NOT_TRADABLE_WORDS,
   ROUND_TRIP_ASSUMPTION_TEXT,
+  SAME_AS_BASE_LINE,
   SELLS_IN_FULL_LINE,
+  roundTripNothingToCheck,
   type Reason,
   type RoundTripCheck,
   type RoundTripRow,
@@ -26,6 +28,17 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
   const row = check.rows.find((r) => r.putInUsd === check.selectedUsd) ?? check.rows[0]!;
   const back = row.backOutUsd.value;
   const lost = row.lossUsd.value;
+  const pct = row.comesBackPct.value;
+  // Nothing was quoted, so there is no figure, no table and no failure to show: one plain line says why.
+  if (roundTripNothingToCheck(check))
+    return (
+      <div className="flex flex-col gap-6" data-testid="round-trip">
+        <p className="flex items-start gap-2 px-2 text-callout text-fg-2 lg:px-0" data-testid="same-as-base">
+          <Icon name="info" size={18} className="mt-px shrink-0" />
+          {SAME_AS_BASE_LINE}
+        </p>
+      </div>
+    );
   return (
     <div className="flex flex-col gap-6" data-testid="round-trip">
       <section aria-labelledby="rt-h" className="flex flex-col gap-2 px-2 lg:px-0">
@@ -34,13 +47,16 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
         </h2>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <HeroValue value={back} countKey={`check:${check.token.mint}:${row.putInUsd}`} />
-          <p className="text-callout text-fg-2 lg:text-right">
-            {lost !== null ? (
-              <span className={`font-regular ${lost >= 0 ? "text-down" : "text-up"}`}>{formatLoss(lost)}</span>
-            ) : null}
-            {lost !== null ? " · " : null}
-            {pctText(row.comesBackPct.value)} comes back
-          </p>
+          {/* With no figure the headline already says Not available, so this line says nothing rather than repeat it. */}
+          {lost !== null || pct !== null ? (
+            <p className="text-callout text-fg-2 lg:text-right" data-testid="comes-back">
+              {lost !== null ? (
+                <span className={`font-regular ${lost >= 0 ? "text-down" : "text-up"}`}>{formatLoss(lost)}</span>
+              ) : null}
+              {lost !== null && pct !== null ? " · " : null}
+              {pct !== null ? `${formatComesBackPct(pct)} comes back` : null}
+            </p>
+          ) : null}
         </div>
         <p className="text-footnote text-fg-2">Buy, then sell straight back, {ROUND_TRIP_ASSUMPTION_TEXT}.</p>
         <RowNote row={row} />

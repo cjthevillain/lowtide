@@ -6,7 +6,9 @@
  */
 import {
   FRESHNESS_TTL_SEC,
+  SAME_AS_BASE_LINE,
   SOURCE_STATUS_LABEL,
+  roundTripNothingToCheck,
   type ExampleInfo,
   type ExternalSource,
   type Freshness,
@@ -172,6 +174,8 @@ export function sourcesModel(input: SourcesInput): SourcesModel {
   const { lists, info, check } = input;
   const health = [check?.sourceHealth, info?.sourceHealth, lists?.sourceHealth];
   const after = check !== null;
+  // USDC's round trip asks Jupiter for nothing (the round trip buys with USDC), so Jupiter reads as not used.
+  const quoted = check && !roundTripNothingToCheck(check) ? check : null;
   const cgAt = info?.freshness.coingecko.fetchedAt ?? (lists ? listsReadAt(lists) : null);
   const rows: SourceRow[] = [
     {
@@ -185,11 +189,11 @@ export function sourcesModel(input: SourcesInput): SourcesModel {
     },
     {
       source: "jupiter",
-      readAt: check?.snapshotAt ?? null,
+      readAt: quoted?.snapshotAt ?? null,
       ttlSec: FRESHNESS_TTL_SEC.jupiter,
       health: healthOf(health, "jupiter"),
-      usedFor: check ? USED_FOR.checkAfter.jupiter : [],
-      notUsed: check ? null : NOT_USED.jupiter,
+      usedFor: quoted ? USED_FOR.checkAfter.jupiter : [],
+      notUsed: quoted ? null : check ? SAME_AS_BASE_LINE : NOT_USED.jupiter,
       note: null,
     },
     {

@@ -56,6 +56,12 @@ export const NOT_TRADABLE_WORDS = {
   row: "Jupiter marks this token as not tradable.",
 } as const;
 
+/**
+ * Check's round trip buys with USDC and sells back to USDC, so for USDC itself there is no trade to quote
+ * (`not_quoted: same_as_base`). Said in place of the result, never as a failure.
+ */
+export const SAME_AS_BASE_LINE = "The round trip buys with USDC, so USDC has none to check.";
+
 /** Under this much traded in 24 hours, an idle pool reads "nobody traded there"; from it, "only $0.42 traded there". */
 export const IDLE_NOBODY_BELOW_USD = 0.01;
 

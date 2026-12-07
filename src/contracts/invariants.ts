@@ -6,7 +6,7 @@
 import type { RoundTripCheck } from "./round-trip";
 import type { TokenDetail } from "./token-detail";
 import type { Holding, WalletReport } from "./wallet-report";
-import { EXAMPLE_ADDRESS } from "./constants";
+import { EXAMPLE_ADDRESS, USDC_MINT } from "./constants";
 import { SHARE_LEAK_MAX_PCT_REAL } from "./share-leak";
 import type { PctReal, PctRealOrUnknown, SourceId, Unknown } from "./primitives";
 import {
@@ -117,6 +117,11 @@ export function checkHolding(h: Holding): Violation[] {
     bad(["status"], "Not checked means we chose not to quote");
   if (q.kind === "not_quoted" && !pending && h.status !== "not_checked" && h.status !== "lookalike")
     bad(["status"], "a row we chose not to quote shows Not checked");
+  if (q.kind === "not_quoted" && q.reason === "same_as_base")
+    bad(
+      ["quote", "reason"],
+      "same_as_base is Check's round trip only; a holding sells to SOL or USDC, never to itself",
+    );
   if (q.kind === "not_quoted") {
     if (h.inTotals) bad(["inTotals"], "a row without a quote is left out of the totals");
     if (h.sellNowUsd.value !== null) bad(["sellNowUsd"], "a row without a quote has an unknown sell value, not 0");
@@ -434,6 +439,18 @@ export function checkTokenDetail(d: TokenDetail): Violation[] {
 export function checkRoundTrip(c: RoundTripCheck): Violation[] {
   const v: Violation[] = [];
   const bad = (path: (string | number)[], message: string) => v.push({ path, message });
+  // USDC is what the round trip buys with, so it has nothing to quote: every row says so, and only USDC's do.
+  const base = c.token.mint === USDC_MINT;
+  const sameAsBase = (q: RoundTripCheck["rows"][number]["buy"]) =>
+    q.kind === "not_quoted" && q.reason === "same_as_base";
+  c.rows.forEach((row, i) => {
+    if (base && !(sameAsBase(row.buy) && sameAsBase(row.sell)))
+      bad(["rows", i], "USDC's round trip trades USDC for USDC, so no row is quoted (same_as_base)");
+    if (!base && (sameAsBase(row.buy) || sameAsBase(row.sell)))
+      bad(["rows", i], "same_as_base is only for the round trip's own currency, USDC");
+    if (sameAsBase(row.buy) && row.backOutUsd.value !== null)
+      bad(["rows", i, "backOutUsd"], "with nothing to check, nothing is known to come back (not 0)");
+  });
   c.rows.forEach((row, i) => {
     const prev = c.rows[i - 1];
     if (prev && !(row.putInUsd > prev.putInUsd)) bad(["rows", i, "putInUsd"], "rows go up by amount, each amount once");
