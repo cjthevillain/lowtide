@@ -292,10 +292,10 @@ test.describe("How we calculate", () => {
     ] as const)
       await expect(page.locator(".hw-tile").filter({ hasText: label })).toContainText(`${sec}\u00a0s`);
     await expect(page.locator(".hw-tile").filter({ hasText: "Prices" })).toContainText(
-      `Read again once ${PRICE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.coingecko} seconds old.`,
+      `Read again once ${PRICE_CACHE_SEC}\u00a0seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.coingecko}\u00a0seconds old.`,
     );
     await expect(page.locator(".hw-tile").filter({ hasText: "Sell quotes" })).toContainText(
-      `Asked when the page loads and when you refresh, unless one is under ${QUOTE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter} seconds old.`,
+      `Asked when the page loads and when you refresh, unless one is under ${QUOTE_CACHE_SEC}\u00a0seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter}\u00a0seconds old.`,
     );
     await expect(page.getByText(/These are targets, not promises/)).toBeVisible();
     // Eight status words in the app's colours, and the Dead or No buyers steps.

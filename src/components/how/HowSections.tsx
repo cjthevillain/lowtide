@@ -298,18 +298,18 @@ export function FreshnessSection() {
       "Prices",
       FRESHNESS_TTL_SEC.coingecko,
       // The tile states the target; prices are read again at half of it, so a page that has just loaded reads Live.
-      `Read again once ${PRICE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.coingecko} seconds old.`,
+      `Read again once ${PRICE_CACHE_SEC}${NBSP}seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.coingecko}${NBSP}seconds old.`,
     ],
     [
       "Sell quotes",
       FRESHNESS_TTL_SEC.jupiter,
       // As with prices: the tile states the target; a quote is reused for what the 30 s a page is shown leaves of it.
-      `Asked when the page loads and when you refresh, unless one is under ${QUOTE_CACHE_SEC} seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter} seconds old.`,
+      `Asked when the page loads and when you refresh, unless one is under ${QUOTE_CACHE_SEC}${NBSP}seconds old. We aim to keep them under ${FRESHNESS_TTL_SEC.jupiter}${NBSP}seconds old.`,
     ],
     [
       "Balances",
       FRESHNESS_TTL_SEC.solana_rpc,
-      `Read when the page loads. We aim to keep them under ${FRESHNESS_TTL_SEC.solana_rpc} seconds old.`,
+      `Read when the page loads. We aim to keep them under ${FRESHNESS_TTL_SEC.solana_rpc}${NBSP}seconds old.`,
     ],
   ];
   return (
