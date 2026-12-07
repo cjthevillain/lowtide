@@ -12,6 +12,7 @@ import {
   COINGECKO_API_URL,
   COINGECKO_ATTRIBUTION_TEXT,
   EXAMPLE_ADDRESS,
+  EXAMPLE_ADDRESSES,
   SOURCE_IDS,
   U64_MAX,
 } from "./constants";
@@ -52,8 +53,8 @@ export const SolanaAddress = z
   .refine(isSolanaAddress, "not a Solana address");
 export type SolanaAddress = z.infer<typeof SolanaAddress>;
 
-/** A wallet report is for a real address or for the example basket (then `example` must be set). */
-export const WalletAddress = z.union([SolanaAddress, z.literal(EXAMPLE_ADDRESS)]);
+/** A wallet report is for a real address or for an example basket (then `example` must be set). */
+export const WalletAddress = z.union([SolanaAddress, z.enum(EXAMPLE_ADDRESSES)]);
 export type WalletAddress = z.infer<typeof WalletAddress>;
 
 /** A raw on-chain token amount (u64) as a decimal string. Parse with BigInt, never with Number. */

@@ -6,7 +6,7 @@
  */
 import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS, isWalletAddress } from "@/contracts/client";
+import { isExampleAddress, isWalletAddress } from "@/contracts/client";
 import { earlyWalletScript } from "@/components/app/data/api";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { shortAddress } from "@/lib/format";
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_app/w/$address/")({
   head: ({ params }) => ({
     meta: [
       {
-        title: `${params.address === EXAMPLE_ADDRESS ? "Example basket" : `Wallet ${shortAddress(params.address)}`} · Lowtide`,
+        title: `${isExampleAddress(params.address) ? "Example basket" : `Wallet ${shortAddress(params.address)}`} · Lowtide`,
       },
     ],
     // Ask for the report from the HTML itself, while the app's code loads (see earlyWalletScript).
@@ -125,9 +125,9 @@ function WalletReportPage() {
         <>
           <LoadErrorState
             error={res.error}
-            what={address === EXAMPLE_ADDRESS ? "the example basket" : "this wallet"}
+            what={isExampleAddress(address) ? "the example basket" : "this wallet"}
             onRetry={res.reload}
-            offerExample={address !== EXAMPLE_ADDRESS}
+            offerExample={!isExampleAddress(address)}
           />
           <ReportFooter report={null} />
         </>
@@ -159,6 +159,7 @@ function WalletReportPage() {
       <ReportHeader
         address={address}
         title={title}
+        exampleSwitch
         freshness={freshness}
         trailing={report ? <ShareButton report={report} onClick={() => setSheet("share")} /> : null}
       />

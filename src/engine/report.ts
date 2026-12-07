@@ -13,7 +13,7 @@ import {
   type WalletReport,
 } from "@/contracts";
 import { WSOL_MINT } from "@/contracts/constants";
-import { EXAMPLE_LABEL } from "./example-basket";
+import { exampleInfoOf } from "./example-basket";
 import { checkedHoldingOf, type ContractIssues } from "./holding-check";
 import { insightsOf } from "./insights";
 import { partialTotalsOf, totalsOf, type Src } from "./report-totals";
@@ -72,7 +72,7 @@ export function walletReportOf(
     quotedFrom: quoteTimes[0] ?? null,
     quotedTo: lastQuote,
     address: snap.address as WalletReport["address"],
-    example: snap.example ? { label: EXAMPLE_LABEL, recordedAt: null } : null,
+    example: exampleInfoOf(snap.address),
     progress: {
       complete: !pending,
       rowsDone: toQuote.filter((r) => r.done).length,

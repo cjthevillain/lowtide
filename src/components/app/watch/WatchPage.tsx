@@ -14,7 +14,7 @@
  * The cards are in WatchCards.tsx; rule edits are saved by useRuleEdits.ts.
  */
 import { useEffect, useState } from "react";
-import { EXAMPLE_ADDRESS, NOT_AVAILABLE, type WatchRules } from "@/contracts/client";
+import { isExampleAddress, NOT_AVAILABLE, type WatchRules } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { shortAddress } from "@/lib/format";
@@ -153,7 +153,7 @@ export function WatchPage() {
   // The % real "right now" only once every quote is in; until then, the progress.
   const partial = report !== null && !report.progress.complete;
   const word = report && !partial ? pctWord(report) : null;
-  const name = address === EXAMPLE_ADDRESS ? "the example basket" : shortAddress(address);
+  const name = isExampleAddress(address) ? "the example basket" : shortAddress(address);
   const cfg = config.data;
   const ready = cfg?.push === "ready" && Boolean(cfg.vapidPublicKey) && off?.feature !== "push";
   const canAsk = device === "default" || device === "granted";
@@ -329,7 +329,7 @@ export function WatchPage() {
               error={res.error}
               what={name}
               onRetry={res.reload}
-              offerExample={address !== EXAMPLE_ADDRESS}
+              offerExample={!isExampleAddress(address)}
             />
           ) : null}
 

@@ -11,7 +11,7 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from "r
 import { useHydrated } from "@/components/app/ui/motion";
 import { errorLine, type Problem } from "@/components/app/data/error-words";
 import { useWalletResource } from "@/components/app/data/wallet";
-import { EXAMPLE_ADDRESS, type WalletReport } from "@/contracts/client";
+import { EXAMPLE_ADDRESS, type ExampleAddress, type WalletReport } from "@/contracts/client";
 
 export type { Problem };
 
@@ -26,11 +26,12 @@ type LiveValue = { report: Live<WalletReport>; retry: () => void };
 const LiveContext = createContext<LiveValue | null>(null);
 
 /**
- * The example basket through the app's own wallet resource (data/wallet.ts): the same request, the same polling of a
- * partial report (paced, and paused while the tab is hidden), and the same words for a failure (data/error-words.ts).
+ * An example basket's report as a live slot, through the app's own wallet resource (data/wallet.ts): the same request,
+ * the same polling of a partial report (paced, and paused while the tab is hidden), and the same words for a failure
+ * (data/error-words.ts). A null address asks for nothing and stays loading.
  */
-export function LiveExampleProvider({ children }: { children: ReactNode }) {
-  const res = useWalletResource(EXAMPLE_ADDRESS);
+export function useLiveReport(address: ExampleAddress | null) {
+  const res = useWalletResource(address);
   const { data, error, status, reload } = res;
   const report = useMemo((): Live<WalletReport> => {
     if (data)
@@ -46,6 +47,12 @@ export function LiveExampleProvider({ children }: { children: ReactNode }) {
     }
     return { state: "loading" };
   }, [data, error, status, res.incomplete]);
+  return { report, reload };
+}
+
+/** The simple example basket, for every live slot on the page. */
+export function LiveExampleProvider({ children }: { children: ReactNode }) {
+  const { report, reload } = useLiveReport(EXAMPLE_ADDRESS);
 
   // Offline: start again by itself once the connection is back.
   const offline = report.state === "unavailable" && report.problem === "offline";
@@ -67,11 +74,12 @@ export function useLive(): LiveValue {
 
 /**
  * aria-busy for a live slot: true while the example loads or fills in, cleared once it is in, has failed or has stopped
- * asking. Only ever set in the browser (from the first render after hydration), so the server HTML, which is the whole
+ * asking (`of`: a slot showing another example's report). Only ever set in the browser (from the first render after hydration), so the server HTML, which is the whole
  * page without JavaScript, never marks a slot busy and screen readers read its still line (NoScript.tsx).
  */
-export function useLiveBusy(): true | undefined {
-  const { report } = useLive();
+export function useLiveBusy(of?: Live<WalletReport>): true | undefined {
+  const live = useLive();
+  const report = of ?? live.report;
   const inBrowser = useHydrated();
   const busy = report.state === "loading" || (report.state === "ready" && report.filling);
   return inBrowser && busy ? true : undefined;

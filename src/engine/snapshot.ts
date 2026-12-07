@@ -4,7 +4,7 @@
  * same amounts and the same prices; only quotes fill in.
  *
  * Order of work:
- *  1. Balances: SOL, and token accounts under SPL Token and Token-2022 (or the example basket's fixed amounts), and
+ *  1. Balances: SOL, and token accounts under SPL Token and Token-2022 (or an example basket's fixed amounts), and
  *     whether the address is a token mint or a token account (then WalletUnreadable, not_a_wallet).
  *  2. Mint facts (RPC), prices and token data (CoinGecko), the lookalike index, the epoch and the network fee, in
  *     parallel.
@@ -16,9 +16,9 @@
  *     sale has a route, its route's pools are looked up for listed pool fees. When it has none and the token's one
  *     named top pool looks empty, the token's pool list is read for the Dead rule. Then the row is done.
  *
- * The example basket's amounts are fixed, so it does not need the RPC for balances; when the RPC cannot give its mint
- * facts either, it uses the fixed facts in example-basket.ts (facts that cannot change once set). Only the network
- * fee is then unknown.
+ * An example basket's amounts are fixed, so it does not need the RPC for balances. When the RPC cannot give the simple
+ * basket's mint facts either, it uses the fixed facts in example-basket.ts (facts that cannot change once set); only
+ * the network fee is then unknown.
  *
  * Watch mode (`budget` set, used by the watcher only): every call passes the watcher's share limiters first, at a
  * priority below every visitor's; only the full sale is quoted (no probe: the watcher needs no cross-check); no network
@@ -26,7 +26,7 @@
  * snapshot is never served to a visitor.
  */
 import { WALLET_HOLDINGS_MAX } from "@/contracts/client";
-import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
+import { EXAMPLE_ADDRESS, USDC_MINT, WSOL_MINT, isExampleAddress } from "@/contracts/constants";
 import { exampleHoldings, holdingsOf, type Cleanup, type Holdings } from "./balances";
 import { bestPool, noRouteStatus } from "./classify";
 import type { Budget, EngineContext } from "./context";
@@ -129,7 +129,7 @@ export class WalletSnapshot {
   ) {
     this.createdAt = ctx.now();
     this.id = newSnapshotId(this.createdAt, ctx.random);
-    this.example = address === "example-basket";
+    this.example = isExampleAddress(address);
     this.budget = opts.budget ?? null;
     this.probes = !this.budget;
     this.ready = this.load();
@@ -194,9 +194,9 @@ export class WalletSnapshot {
 
   /** Step 1: what the wallet holds, and the empty accounts it could close. */
   private async readBalances(deadline: number): Promise<Holdings> {
-    if (this.example) {
+    if (isExampleAddress(this.address)) {
       this.holdingsAt = this.createdAt;
-      return exampleHoldings();
+      return exampleHoldings(this.address);
     }
     const { rpc } = this.src;
     const [bal, spl, t22, kind] = await Promise.all([
@@ -227,9 +227,9 @@ export class WalletSnapshot {
       src.rpc.epoch(deadline, budget),
       budget ? Promise.resolve(null) : src.rpc.networkFee(deadline),
     ]);
-    // The example basket falls back on its fixed facts when the RPC cannot give them (example-basket.ts).
+    // The simple example basket falls back on its fixed facts when the RPC cannot give them (example-basket.ts).
     const facts =
-      !factsRead.ok && this.example
+      !factsRead.ok && this.address === EXAMPLE_ADDRESS
         ? { ok: true as const, value: exampleFacts(), at: Date.parse(EXAMPLE_FACTS_CHECKED_AT) }
         : factsRead;
     if (!facts.ok) throw new SourceDown("solana_rpc", secondsOf(facts.retryAfterMs), facts.message);

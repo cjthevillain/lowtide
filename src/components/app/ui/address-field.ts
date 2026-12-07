@@ -4,7 +4,7 @@
  * explorer link works too: the first valid address inside it is used. A wallet field also takes the example basket.
  */
 import { useState } from "react";
-import { EXAMPLE_ADDRESS, isSolanaAddress } from "@/contracts/client";
+import { isExampleAddress, isSolanaAddress } from "@/contracts/client";
 
 export const ADDRESS_EMPTY = "Paste a Solana address first.";
 export const ADDRESS_INVALID = "That is not a Solana address. Check it and paste again.";
@@ -15,7 +15,7 @@ export type AddressKind = "wallet" | "token";
 /** The address in what was pasted: the whole text, or the first 32 to 44 character base58 run that decodes to 32 bytes. */
 export function addressFrom(text: string, kind: AddressKind): string | null {
   const t = text.trim();
-  if (kind === "wallet" && t === EXAMPLE_ADDRESS) return t;
+  if (kind === "wallet" && isExampleAddress(t)) return t;
   if (isSolanaAddress(t)) return t;
   for (const m of t.matchAll(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)) if (isSolanaAddress(m[0])) return m[0];
   return null;

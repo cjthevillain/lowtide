@@ -6,7 +6,7 @@
 import type { RoundTripCheck } from "./round-trip";
 import type { TokenDetail } from "./token-detail";
 import type { Holding, WalletReport } from "./wallet-report";
-import { EXAMPLE_ADDRESS, USDC_MINT } from "./constants";
+import { USDC_MINT, isExampleAddress } from "./constants";
 import { SHARE_LEAK_MAX_PCT_REAL } from "./share-leak";
 import type { PctReal, PctRealOrUnknown, SourceId, Unknown } from "./primitives";
 import {
@@ -240,7 +240,7 @@ export function checkWalletReport(r: WalletReport): Violation[] {
   if (new Set(mints).size !== mints.length) bad(["holdings"], "each token appears once");
 
   // Example basket: clearly labelled, never a real address, example amounts only there.
-  const isExample = r.address === EXAMPLE_ADDRESS;
+  const isExample = isExampleAddress(r.address);
   if (isExample !== (r.example !== null))
     bad(["example"], "the example placeholder address and the example label go together");
   r.holdings.forEach((h, i) => {
@@ -416,7 +416,7 @@ export function checkTokenDetail(d: TokenDetail): Violation[] {
   if (d.holding.snapshotId !== d.snapshotId) bad(["holding", "snapshotId"], "the row shares the snapshot id");
   if (d.holding.token.mint !== d.token.mint) bad(["holding", "token", "mint"], "the row is for this token");
   v.push(...at(["holding"], checkHolding(d.holding)));
-  if ((d.address === EXAMPLE_ADDRESS) !== (d.example !== null))
+  if (isExampleAddress(d.address) !== (d.example !== null))
     bad(["example"], "the example placeholder address and the example label go together");
   if ("points" in d.curve) {
     const curve = d.curve;

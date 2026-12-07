@@ -8,7 +8,7 @@
  * example basket holds no wallet, so no wallet address is ever asked for.
  *
  * What is saved, per call: the request key (a hash), a short description, the status, content-type and retry-after,
- * and the body as returned with two changes, both listed in the manifest:
+ * and the body as returned with two changes (tidy-calls.ts), both listed in the manifest:
  *  - the address scrub rule of record-example-basket.mjs: an address under a field that could name a person
  *    (an authority, a creator, free text) becomes "[address removed]" (a blockhash is a hash, not an address, and is
  *    kept, so the replay prices the network fee);
@@ -22,8 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_JUPITER_BASE, PUBLIC_RPC_URL } from "../../src/engine/context";
 import { createEngine } from "../../src/engine/engine";
-import { normaliseWord } from "../../src/engine/sources/coingecko";
-import { recordingFetch, type Exchange } from "../../src/engine/transport";
+import { recordingFetch } from "../../src/engine/transport";
 import {
   ENGINE_FIXTURES,
   loadEngineRecording,
@@ -33,7 +32,8 @@ import {
   summarise,
   type Manifest,
 } from "./engine-golden";
-import { describeCall, scrubBody } from "./scrub";
+import { describeCall } from "./scrub";
+import { tidyCalls, type RawCall } from "./tidy-calls";
 
 // `--replay [dir]`: no live calls; rewrite expected.json from a saved recording (after an intended engine change).
 if (process.argv.includes("--replay")) {
@@ -58,7 +58,7 @@ const listed: Record<string, string> = JSON.parse(
   fs.readFileSync(path.join(root, "scripts/ci/public-addresses.json"), "utf8"),
 );
 
-const raw: (Exchange & { url: string; requestBody: string | null })[] = [];
+const raw: RawCall[] = [];
 const clockMs = Date.now();
 const startedAt = new Date(clockMs).toISOString();
 const live = createEngine({
@@ -71,54 +71,12 @@ const live = createEngine({
 const liveRun = await runGolden(live);
 const finishedAt = new Date().toISOString();
 
-// Coins the lookalike check can touch: the mints, symbols and names of the basket and the token infos.
-const words = new Set<string>();
-const mints = new Set<string>();
-for (const t of [...liveRun.wallet.holdings.map((h) => h.token), ...liveRun.infos.map((i) => i.token)]) {
-  mints.add(t.mint);
-  words.add(normaliseWord(t.symbol));
-  words.add(normaliseWord(t.name));
-}
-type Coin = { id: string; symbol: string; name: string; platforms?: Record<string, string | null> | null };
-const relevant = (c: Coin) =>
-  mints.has(c.platforms?.solana ?? "") || words.has(normaliseWord(c.symbol)) || words.has(normaliseWord(c.name));
-const keptIds = new Set<string>();
-const filtered: string[] = [];
-
-const removed: Manifest["addressesRemoved"] = [];
-const scrub = (v: unknown, keyPath: (string | number)[], k: string) => scrubBody(v, keyPath, k, listed, removed);
+const { exchanges, filtered, removed } = tidyCalls(
+  raw,
+  [...liveRun.wallet.holdings.map((h) => h.token), ...liveRun.infos.map((i) => i.token)],
+  listed,
+);
 const describe = (url: string, body: string | null) => describeCall(url, body, listed);
-
-const exchanges: Exchange[] = [];
-for (const e of raw) {
-  let body = e.body;
-  if (e.url.includes("/coins/list") && Array.isArray(body)) {
-    const before = body.length;
-    body = (body as Coin[]).filter(relevant);
-    for (const c of body as Coin[]) keptIds.add(c.id);
-    filtered.push(
-      `coins/list: kept ${(body as Coin[]).length} of ${before} coins (same mint, symbol or name as a basket or token-info token)`,
-    );
-  }
-  exchanges.push({
-    key: e.key,
-    source: e.source,
-    what: describe(e.url, e.requestBody),
-    status: e.status,
-    headers: e.headers,
-    body,
-  });
-}
-for (const x of exchanges) {
-  if (x.what.includes("/coins/markets") && Array.isArray(x.body)) {
-    const before = x.body.length;
-    x.body = (x.body as Coin[]).filter((c) => keptIds.has(c.id));
-    filtered.push(
-      `coins/markets page: kept ${(x.body as Coin[]).length} of ${before} coins (the ones kept from the coin list)`,
-    );
-  }
-  x.body = scrub(x.body, ["body"], x.key);
-}
 
 const stamp = startedAt.replace(/\.\d+Z$/, "Z").replace(/:/g, "-");
 const dir = path.join(ENGINE_FIXTURES, stamp);

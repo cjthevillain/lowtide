@@ -3,7 +3,8 @@
  * fixed amounts), and the empty accounts it could close for their rent.
  */
 import { WSOL_MINT } from "@/contracts/constants";
-import { EXAMPLE_BASKET } from "./example-basket";
+import type { ExampleAddress } from "@/contracts/constants";
+import { EXAMPLES } from "./example-basket";
 import type { ParsedTokenAccount } from "./sources/schemas";
 
 /** A mint's balance across the wallet's accounts: in accounts that can move, and in frozen ones. */
@@ -33,10 +34,10 @@ const balanceIn = (balances: Map<string, Balance>, mint: string): Balance => {
   return b;
 };
 
-/** The example basket's fixed amounts; its SOL stands for native SOL. */
-export function exampleHoldings(): Holdings {
+/** An example basket's fixed amounts; its SOL (if any) stands for native SOL. */
+export function exampleHoldings(address: ExampleAddress): Holdings {
   const balances = new Map<string, Balance>();
-  for (const t of EXAMPLE_BASKET) balanceIn(balances, t.mint).raw += BigInt(t.raw);
+  for (const t of EXAMPLES[address].tokens) balanceIn(balances, t.mint).raw += BigInt(t.raw);
   return { balances, nativeRaw: balances.get(WSOL_MINT)?.raw ?? 0n };
 }
 

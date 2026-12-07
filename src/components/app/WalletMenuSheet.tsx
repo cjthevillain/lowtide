@@ -1,10 +1,13 @@
 /**
  * The wallet menu sheet (loaded on the chip's first tap): copy the address, check another wallet, connect or disconnect,
  * and show the 3-step guide again (on this wallet's page: from a token page or another screen it goes there first).
+ * On an example basket it names which one (Simple or Messy) and opens the other.
  */
 import { useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { EXAMPLE_ADDRESSES, isExampleAddress } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
+import { EXAMPLE_NAMES } from "./example-names";
 import { MODE_WORD, useWalletMode } from "./wallet-mode";
 import { disconnectWallet, openConnect } from "./wallet/connect";
 import { askForGuide } from "./guide/state";
@@ -24,6 +27,8 @@ export default function WalletMenuSheet({
   const path = useRouterState({ select: (s) => s.location.pathname });
   const mode = useWalletMode(address);
   const [copied, setCopied] = useState(false);
+  const example = isExampleAddress(address) ? address : null;
+  const other = example ? EXAMPLE_ADDRESSES.find((a) => a !== example)! : null;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(address);
@@ -38,7 +43,7 @@ export default function WalletMenuSheet({
       open={open}
       onClose={onClose}
       title={mode === "example" ? "Example basket" : "Wallet"}
-      sub={mode === "example" ? "Real tokens with example amounts." : MODE_WORD[mode]}
+      sub={example ? `${EXAMPLE_NAMES[example]} · Real tokens with example amounts.` : MODE_WORD[mode]}
       testId="wallet-menu"
     >
       {mode !== "example" ? (
@@ -57,6 +62,18 @@ export default function WalletMenuSheet({
         </div>
       ) : null}
       <div className="flex flex-col gap-2">
+        {other ? (
+          <button
+            type="button"
+            className={buttonClass("secondary", "control", "w-full")}
+            onClick={() => {
+              onClose();
+              void navigate({ to: "/w/$address", params: { address: other } });
+            }}
+          >
+            Open the {EXAMPLE_NAMES[other].toLowerCase()} example
+          </button>
+        ) : null}
         <button
           type="button"
           className={buttonClass("secondary", "control", "w-full")}

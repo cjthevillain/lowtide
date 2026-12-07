@@ -6,7 +6,7 @@
  */
 import { useEffect } from "react";
 import {
-  EXAMPLE_ADDRESS,
+  isExampleAddress,
   sharePctLabel,
   sharePctOf,
   shareSymbol,
@@ -21,7 +21,7 @@ const ICON = 'link[rel="icon"][type="image/svg+xml"]';
 
 /** The route's own titles (as the route heads write them). */
 export const walletBaseTitle = (address: string) =>
-  `${address === EXAMPLE_ADDRESS ? "Example basket" : `Wallet ${shortAddress(address)}`} · Lowtide`;
+  `${isExampleAddress(address) ? "Example basket" : `Wallet ${shortAddress(address)}`} · Lowtide`;
 export const tokenBaseTitle = (mint: string) => `Token ${shortAddress(mint)} · Lowtide`;
 
 const pctLabel = (p: PctRealOrUnknown) =>

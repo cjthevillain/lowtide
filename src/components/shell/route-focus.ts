@@ -2,7 +2,8 @@
  * Focus after a move to another app page, so a keyboard or screen-reader visitor carries on from the new page and not
  * from the top of the document: the page's main heading (the first one on screen in #main: on a token page from
  * 1280 px, the side panel's), or, when the move says which, the holdings row a closed token panel was opened from.
- * Only a change of page counts (Check's steps change the query, not the page), and the landing keeps its own.
+ * Only a change of page counts (Check's steps change the query, not the page), and the landing keeps its own. A move
+ * that keeps the focus where it is (a radio group's arrow keys, which open the next page) says so with `keepFocus`.
  */
 import { useEffect } from "react";
 import { useRouter } from "@tanstack/react-router";
@@ -11,6 +12,8 @@ declare module "@tanstack/history" {
   interface HistoryState {
     /** The token whose holdings row takes the focus on arrival (a token panel was closed). */
     focusRow?: string;
+    /** The focus stays where the move left it. */
+    keepFocus?: boolean;
   }
 }
 
@@ -61,6 +64,7 @@ export function useRouteFocus(): void {
     let stop = () => {};
     const off = router.subscribe("onRendered", (e) => {
       if (!e.fromLocation || !e.pathChanged || !FOCUSED_PAGES.test(e.toLocation.pathname)) return;
+      if (e.toLocation.state.keepFocus) return;
       stop();
       stop = focusWhenThere(e.toLocation.state.focusRow ?? null);
     });

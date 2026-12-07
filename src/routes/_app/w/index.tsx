@@ -1,15 +1,14 @@
 /**
- * Start (/w): paste an address or connect a wallet, or open the labelled example basket. The Wallet tab lands here
+ * Start (/w): paste an address or connect a wallet, or open one of the labelled example baskets. The Wallet tab lands here
  * when no wallet is open yet.
  */
 import { useState } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { EXAMPLE_ADDRESS } from "@/contracts/client";
+import { createFileRoute } from "@tanstack/react-router";
 import { Attribution } from "@/components/Attribution";
-import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/shell/Logo";
 import { ConnectWalletButton } from "@/components/app/ConnectButton";
 import { AddressForm } from "@/components/app/start/AddressForm";
+import { ExampleCards } from "@/components/app/start/ExampleCards";
 import { ProtectSheet } from "@/components/app/sheets/ProtectSheet";
 
 export const Route = createFileRoute("/_app/w/")({
@@ -39,15 +38,10 @@ function StartPage() {
           <span className="h-px flex-1 bg-hairline" />
         </div>
         <ConnectWalletButton className="w-full" />
+        <div className="mt-3">
+          <ExampleCards />
+        </div>
         <div className="mt-1 flex flex-col items-center">
-          <Link
-            to="/w/$address"
-            params={{ address: EXAMPLE_ADDRESS }}
-            className="inline-flex min-h-chip items-center gap-1.5 rounded-pill px-4 text-callout font-semibold text-accent hover:bg-surface-2"
-          >
-            Try an example basket
-            <Icon name="arrow" size={16} />
-          </Link>
           <button
             type="button"
             onClick={() => setProtect(true)}

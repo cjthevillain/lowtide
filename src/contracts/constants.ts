@@ -12,6 +12,15 @@ export const SOURCE_IDS = ["coingecko", "jupiter", "solana_rpc", "lowtide", "exa
 
 /** The placeholder "address" of the labelled example basket. It is clearly not a wallet and never validates as one. */
 export const EXAMPLE_ADDRESS = "example-basket" as const;
+/** The second labelled example: real tokens picked so that one basket shows every status. Not a wallet either. */
+export const EXAMPLE_MESSY_ADDRESS = "example-messy" as const;
+/** Every example placeholder, the simple basket first. */
+export const EXAMPLE_ADDRESSES = [EXAMPLE_ADDRESS, EXAMPLE_MESSY_ADDRESS] as const;
+export type ExampleAddress = (typeof EXAMPLE_ADDRESSES)[number];
+
+/** Whether an "address" is one of the labelled example baskets (never a wallet: not counted as anyone's address). */
+export const isExampleAddress = (s: string | null | undefined): s is ExampleAddress =>
+  (EXAMPLE_ADDRESSES as readonly (string | null | undefined)[]).includes(s);
 
 export const COINGECKO_ATTRIBUTION_TEXT = "Powered by CoinGecko API" as const;
 export const COINGECKO_API_URL = "https://www.coingecko.com/en/api" as const;

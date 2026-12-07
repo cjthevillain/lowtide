@@ -12,7 +12,7 @@ import { SourceLine } from "./CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine, NoScriptSwap } from "./NoScript";
 import { wholePct } from "./pct";
-import { GaugeCard, SummaryHead } from "./SeaHero";
+import { GaugeCard, SummaryHead } from "./SeaSummary";
 import { Logo, SeaPill, money } from "./SeaParts";
 import { sharePct } from "./ShareCard";
 import { pillOf, quotedAt, tableRows } from "./sea-view";

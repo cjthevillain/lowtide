@@ -1,0 +1,1100 @@
+{
+  "kind": "wallet_report",
+  "schemaVersion": 1,
+  "snapshotId": "snap_messy_20261207T104950Z",
+  "snapshotAt": "2026-12-07T10:49:50.315Z",
+  "quotedFrom": "2026-12-07T10:49:50.315Z",
+  "quotedTo": "2026-12-07T10:49:50.315Z",
+  "address": "example-messy",
+  "example": {
+    "label": "Messy example, real quotes recorded 7 Dec 2026, 10:49 UTC",
+    "recordedAt": "2026-12-07T10:49:50.315Z"
+  },
+  "progress": {
+    "complete": true,
+    "rowsDone": 6,
+    "rowsToQuote": 6,
+    "pollAfterMs": null,
+    "lastQuoteAt": "2026-12-07T10:49:50.315Z"
+  },
+  "freshness": {
+    "coingecko": {
+      "source": "coingecko",
+      "fetchedAt": "2026-12-07T10:49:50.315Z",
+      "targetTtlSec": 60,
+      "state": "live"
+    },
+    "jupiter": {
+      "source": "jupiter",
+      "fetchedAt": "2026-12-07T10:49:50.315Z",
+      "targetTtlSec": 20,
+      "state": "live"
+    },
+    "solana_rpc": {
+      "source": "solana_rpc",
+      "fetchedAt": "2026-12-07T10:49:50.315Z",
+      "targetTtlSec": 30,
+      "state": "live"
+    }
+  },
+  "sourceHealth": [
+    {
+      "source": "coingecko",
+      "status": "ok",
+      "checkedAt": "2026-12-07T10:49:50.315Z",
+      "lastOkAt": "2026-12-07T10:49:50.315Z",
+      "message": null,
+      "rateLimited": false,
+      "showingCachedFrom": null,
+      "keyStatus": "ok"
+    },
+    {
+      "source": "jupiter",
+      "status": "ok",
+      "checkedAt": "2026-12-07T10:49:50.315Z",
+      "lastOkAt": "2026-12-07T10:49:50.315Z",
+      "message": null,
+      "rateLimited": false,
+      "showingCachedFrom": null
+    },
+    {
+      "source": "solana_rpc",
+      "status": "ok",
+      "checkedAt": "2026-12-07T10:49:50.315Z",
+      "lastOkAt": "2026-12-07T10:49:50.315Z",
+      "message": null,
+      "rateLimited": false,
+      "showingCachedFrom": null
+    }
+  ],
+  "totals": {
+    "onScreenUsd": {
+      "value": 1643.0282288899039,
+      "source": "lowtide",
+      "at": "2026-12-07T10:49:50.315Z",
+      "from": [
+        "example",
+        "coingecko"
+      ]
+    },
+    "ifSoldNowUsd": {
+      "value": 1255.2638879481665,
+      "source": "lowtide",
+      "at": "2026-12-07T10:49:50.315Z",
+      "from": [
+        "jupiter",
+        "coingecko"
+      ]
+    },
+    "pctReal": {
+      "value": 76.39941090946888,
+      "raw": 76.39941090946888,
+      "priceLag": false,
+      "source": "lowtide",
+      "from": [
+        "example",
+        "coingecko",
+        "jupiter"
+      ],
+      "at": "2026-12-07T10:49:50.315Z"
+    },
+    "gap": {
+      "totalUsd": {
+        "value": 387.7643409417374,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "priceSlipsUsd": {
+        "value": 89.36314258876507,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "noBuyersUsd": {
+        "value": 298.4011983529721,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      }
+    },
+    "fees": {
+      "networkFeeLamports": {
+        "value": 20000,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "solana_rpc"
+        ]
+      },
+      "networkFeeUsd": {
+        "value": 0.0012242696731202644,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "solana_rpc",
+          "coingecko"
+        ]
+      },
+      "networkFeePerSaleLamports": {
+        "value": 5000,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "solana_rpc"
+        ]
+      },
+      "networkFeePerSaleUsd": {
+        "value": 0.0003060674182800661,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "solana_rpc",
+          "coingecko"
+        ]
+      },
+      "transferFeesUsd": {
+        "value": 9.010386318066264,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "solana_rpc",
+          "coingecko"
+        ]
+      },
+      "poolFeesUsd": {
+        "value": null,
+        "reason": "not_listed",
+        "source": "coingecko",
+        "note": "Already inside the sale prices. Pools on these routes don’t publish their fees."
+      },
+      "poolFeeLegs": {
+        "withFee": 0,
+        "total": 8
+      },
+      "inIfSoldNow": false
+    },
+    "counts": {
+      "holdings": 6,
+      "inTotals": 6,
+      "notInTotals": 0,
+      "byStatus": {
+        "sells_in_full": 2,
+        "price_slips": 1,
+        "no_buyers": 1,
+        "dead": 1,
+        "lookalike": 1,
+        "unavailable": 0,
+        "checking": 0,
+        "not_checked": 0
+      }
+    }
+  },
+  "partialTotals": null,
+  "insights": [
+    {
+      "kind": "change_24h",
+      "pct": -4.627982413900842,
+      "movers": {
+        "mints": [
+          "ABTZw146nJeRBbsxHqxtZasNnwMJBKaYrfxVk6zSJGip",
+          "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR"
+        ],
+        "sharePct": 100
+      },
+      "source": "lowtide",
+      "from": [
+        "example",
+        "coingecko"
+      ],
+      "at": "2026-12-07T10:49:50.315Z"
+    }
+  ],
+  "holdings": [
+    {
+      "snapshotId": "snap_messy_20261207T104950Z",
+      "token": {
+        "mint": "pf5rhURKgTpjSo3BGHJWJjne7eCLLKhCTx4scMoBAGS",
+        "symbol": "DEV",
+        "name": "Devcoin",
+        "logoUrl": "https://assets.geckoterminal.com/rzesss94e7dzeka695w76ofwfi9u",
+        "tokenProgram": "spl_token"
+      },
+      "amount": {
+        "raw": "100000000000000000",
+        "decimals": 9,
+        "source": "example",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "priceUsd": {
+        "value": 0.0000019796549544400905,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "change24hPct": {
+        "value": 8.9578509626,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "onScreenUsd": {
+        "value": 197.96549544400906,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko"
+        ]
+      },
+      "sellNowUsd": {
+        "value": 0,
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "lostUsd": {
+        "value": 197.96549544400906,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "pctReal": {
+        "value": 0,
+        "raw": 0,
+        "priceLag": false,
+        "source": "lowtide",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ],
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "quote": {
+        "kind": "no_route",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z",
+        "inMint": "pf5rhURKgTpjSo3BGHJWJjne7eCLLKhCTx4scMoBAGS",
+        "inAmountRaw": "100000000000000000",
+        "noRouteReason": "not_tradable"
+      },
+      "crossCheck": {
+        "kind": "not_checked",
+        "reason": "not_applicable"
+      },
+      "screenAboveSmallSale": false,
+      "status": "no_buyers",
+      "exitDoor": {
+        "kind": "none",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "lookalikeOf": null,
+      "transferFeeBps": {
+        "value": 0,
+        "source": "solana_rpc",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "feesInQuote": null,
+      "frozen": false,
+      "inTotals": true,
+      "notInTotalsReason": null,
+      "reasons": [
+        {
+          "code": "no_route",
+          "tone": "bad",
+          "text": "No route came back for a sale of this size right now.",
+          "source": "jupiter",
+          "at": "2026-12-07T10:49:50.315Z"
+        },
+        {
+          "code": "pool_size",
+          "tone": "neutral",
+          "text": "The biggest pool still holds $1,888.",
+          "source": "coingecko",
+          "at": "2026-12-07T10:49:50.315Z"
+        }
+      ],
+      "biggestPoolReserveUsd": {
+        "value": 2022.9176,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "liquidityUsd": {
+        "value": 1887.9856208631588,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "biggestPoolIdle": false,
+      "biggestPoolVolume24hUsd": {
+        "value": 187.2081399683,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      }
+    },
+    {
+      "snapshotId": "snap_messy_20261207T104950Z",
+      "token": {
+        "mint": "AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z",
+        "symbol": "TED",
+        "name": "Ted Crypto",
+        "logoUrl": "https://assets.geckoterminal.com/gnevxodptxiwnca1g34d6ub8ih5e",
+        "tokenProgram": "spl_token"
+      },
+      "amount": {
+        "raw": "700000000000",
+        "decimals": 6,
+        "source": "example",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "priceUsd": {
+        "value": 0.00014347957558423282,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "change24hPct": {
+        "value": 0,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "onScreenUsd": {
+        "value": 100.43570290896298,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko"
+        ]
+      },
+      "sellNowUsd": {
+        "value": 0,
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "lostUsd": {
+        "value": 100.43570290896298,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "pctReal": {
+        "value": 0,
+        "raw": 0,
+        "priceLag": false,
+        "source": "lowtide",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ],
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "quote": {
+        "kind": "no_route",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z",
+        "inMint": "AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z",
+        "inAmountRaw": "700000000000",
+        "noRouteReason": "no_route"
+      },
+      "crossCheck": {
+        "kind": "not_checked",
+        "reason": "not_applicable"
+      },
+      "screenAboveSmallSale": false,
+      "status": "dead",
+      "exitDoor": {
+        "kind": "none",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "lookalikeOf": null,
+      "transferFeeBps": {
+        "value": 0,
+        "source": "solana_rpc",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "feesInQuote": null,
+      "frozen": false,
+      "inTotals": true,
+      "notInTotalsReason": null,
+      "reasons": [
+        {
+          "code": "screen_above_pools",
+          "tone": "warn",
+          "text": "Your screen value is bigger than all the money in this token’s pools ($0.0000008).",
+          "source": "coingecko",
+          "at": "2026-12-07T10:49:50.315Z"
+        },
+        {
+          "code": "pool_empty",
+          "tone": "bad",
+          "text": "The biggest pool holds $0.00000037 and traded under $1.00 in 24 hours.",
+          "source": "coingecko",
+          "at": "2026-12-07T10:49:50.315Z"
+        }
+      ],
+      "biggestPoolReserveUsd": {
+        "value": 7.999568973e-7,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "liquidityUsd": {
+        "value": 3.6791506556737286e-7,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "biggestPoolIdle": false,
+      "biggestPoolVolume24hUsd": {
+        "value": 0,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      }
+    },
+    {
+      "snapshotId": "snap_messy_20261207T104950Z",
+      "token": {
+        "mint": "ABTZw146nJeRBbsxHqxtZasNnwMJBKaYrfxVk6zSJGip",
+        "symbol": "Rabbit",
+        "name": "The Survivalist Rabbit",
+        "logoUrl": "https://coin-images.coingecko.com/coins/images/102172217/large/2t0hgvtpvsf2xw5dh9o3uoduikn5.?1772282293",
+        "tokenProgram": "token_2022"
+      },
+      "amount": {
+        "raw": "170000000000000",
+        "decimals": 6,
+        "source": "example",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "priceUsd": {
+        "value": 0.0000027522712962924207,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "change24hPct": {
+        "value": -18.416936591501525,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "onScreenUsd": {
+        "value": 467.88612036971153,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko"
+        ]
+      },
+      "sellNowUsd": {
+        "value": 379.0824086041849,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "jupiter",
+          "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": 88.80371176552666,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "pctReal": {
+        "value": 81.02022951752528,
+        "raw": 81.02022951752528,
+        "priceLag": false,
+        "source": "lowtide",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ],
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "quote": {
+        "kind": "quoted",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z",
+        "inMint": "ABTZw146nJeRBbsxHqxtZasNnwMJBKaYrfxVk6zSJGip",
+        "inAmountRaw": "170000000000000",
+        "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "outAmountRaw": "379492829",
+        "outDecimals": 6,
+        "outUsd": 379.0824086041849,
+        "routeLegs": 2,
+        "jupiterPriceImpactPct": 0.18716690352344645,
+        "slippageBps": 50
+      },
+      "crossCheck": {
+        "kind": "agree",
+        "coingeckoUnitUsd": 0.0000027522712962924207,
+        "smallQuoteUnitUsd": 0.000002708016811882978,
+        "diffPct": -1.6079259507977264,
+        "at": "2026-12-07T10:49:50.315Z",
+        "probeUsd": 1.0000000000008278
+      },
+      "screenAboveSmallSale": false,
+      "status": "price_slips",
+      "exitDoor": {
+        "kind": "part_of_bag",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z",
+        "measured": null
+      },
+      "lookalikeOf": null,
+      "transferFeeBps": {
+        "value": 0,
+        "source": "solana_rpc",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": 0,
+          "source": "lowtide",
+          "at": "2026-12-07T10:49:50.315Z",
+          "from": [
+            "solana_rpc",
+            "coingecko"
+          ]
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_listed",
+          "source": "coingecko",
+          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 2
+        }
+      },
+      "frozen": false,
+      "inTotals": true,
+      "notInTotalsReason": null,
+      "reasons": [],
+      "biggestPoolReserveUsd": {
+        "value": 4329.3319,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "liquidityUsd": {
+        "value": 2376.149657756006,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "biggestPoolIdle": false,
+      "biggestPoolVolume24hUsd": {
+        "value": 20809.4809276028,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      }
+    },
+    {
+      "snapshotId": "snap_messy_20261207T104950Z",
+      "token": {
+        "mint": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
+        "symbol": "PEPE",
+        "name": "Pepe",
+        "logoUrl": "https://assets.geckoterminal.com/0jz62ismp8ydd087q737csqxiwtn",
+        "tokenProgram": "spl_token"
+      },
+      "amount": {
+        "raw": "700000000000",
+        "decimals": 4,
+        "source": "example",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "priceUsd": {
+        "value": 0.0000036942954238358347,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "change24hPct": {
+        "value": 15.7043169036,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "onScreenUsd": {
+        "value": 258.6006796685084,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko"
+        ]
+      },
+      "sellNowUsd": {
+        "value": 257.2661771407246,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "jupiter",
+          "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": 1.3345025277837976,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "pctReal": {
+        "value": 99.4839524283175,
+        "raw": 99.4839524283175,
+        "priceLag": false,
+        "source": "lowtide",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ],
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "quote": {
+        "kind": "quoted",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z",
+        "inMint": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
+        "inAmountRaw": "700000000000",
+        "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "outAmountRaw": "257544711",
+        "outDecimals": 6,
+        "outUsd": 257.2661771407246,
+        "routeLegs": 2,
+        "jupiterPriceImpactPct": 0,
+        "slippageBps": 50
+      },
+      "crossCheck": {
+        "kind": "agree",
+        "coingeckoUnitUsd": 0.0000036942954238358347,
+        "smallQuoteUnitUsd": 0.0000036794616426975194,
+        "diffPct": -0.40153207679620734,
+        "at": "2026-12-07T10:49:50.315Z",
+        "probeUsd": 1.0000000000203477
+      },
+      "screenAboveSmallSale": false,
+      "status": "lookalike",
+      "exitDoor": {
+        "kind": "whole_bag",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "lookalikeOf": {
+        "mint": null,
+        "symbol": "PEPE",
+        "name": "Pepe",
+        "coingeckoId": "pepe"
+      },
+      "transferFeeBps": {
+        "value": 0,
+        "source": "solana_rpc",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": 0,
+          "source": "lowtide",
+          "at": "2026-12-07T10:49:50.315Z",
+          "from": [
+            "solana_rpc",
+            "coingecko"
+          ]
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_listed",
+          "source": "coingecko",
+          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 2
+        }
+      },
+      "frozen": false,
+      "inTotals": true,
+      "notInTotalsReason": null,
+      "reasons": [
+        {
+          "code": "lookalike",
+          "tone": "bad",
+          "text": "Same symbol as Pepe (PEPE), a bigger coin that CoinGecko lists with no Solana address.",
+          "source": "coingecko",
+          "at": "2026-12-07T10:49:50.315Z"
+        }
+      ],
+      "biggestPoolReserveUsd": {
+        "value": 71264.3175,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "liquidityUsd": {
+        "value": 351066.902243816,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "biggestPoolIdle": false,
+      "biggestPoolVolume24hUsd": {
+        "value": 818263.892694612,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      }
+    },
+    {
+      "snapshotId": "snap_messy_20261207T104950Z",
+      "token": {
+        "mint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+        "symbol": "ZCAT",
+        "name": "Anonymous Cat",
+        "logoUrl": "https://coin-images.coingecko.com/coins/images/102176753/large/zcat.webp?1788637007",
+        "tokenProgram": "token_2022"
+      },
+      "amount": {
+        "raw": "18000000000000",
+        "decimals": 9,
+        "source": "example",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "priceUsd": {
+        "value": 0.0166859005890116,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "change24hPct": {
+        "value": -11.579052202001394,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "onScreenUsd": {
+        "value": 300.34621060220877,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko"
+        ]
+      },
+      "sellNowUsd": {
+        "value": 299.85939083094655,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "jupiter",
+          "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": 0.4868197712622191,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "pctReal": {
+        "value": 99.83791379612012,
+        "raw": 99.83791379612012,
+        "priceLag": false,
+        "source": "lowtide",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ],
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "quote": {
+        "kind": "quoted",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z",
+        "inMint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+        "inAmountRaw": "18000000000000",
+        "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "outAmountRaw": "300184039",
+        "outDecimals": 6,
+        "outUsd": 299.85939083094655,
+        "routeLegs": 2,
+        "jupiterPriceImpactPct": 0.0007212379490146764,
+        "slippageBps": 50
+      },
+      "crossCheck": {
+        "kind": "agree",
+        "coingeckoUnitUsd": 0.0166859005890116,
+        "smallQuoteUnitUsd": 0.016660454308372267,
+        "diffPct": -0.15250169149449805,
+        "at": "2026-12-07T10:49:50.315Z",
+        "probeUsd": 0.9999999999949591
+      },
+      "screenAboveSmallSale": false,
+      "status": "sells_in_full",
+      "exitDoor": {
+        "kind": "whole_bag",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "lookalikeOf": null,
+      "transferFeeBps": {
+        "value": 300,
+        "source": "solana_rpc",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": 9.010386318066264,
+          "source": "lowtide",
+          "at": "2026-12-07T10:49:50.315Z",
+          "from": [
+            "solana_rpc",
+            "coingecko"
+          ]
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_listed",
+          "source": "coingecko",
+          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 2
+        }
+      },
+      "frozen": false,
+      "inTotals": true,
+      "notInTotalsReason": null,
+      "reasons": [
+        {
+          "code": "transfer_fee",
+          "tone": "warn",
+          "text": "This token charges a 3% fee on every transfer. Sell quotes already include it.",
+          "source": "solana_rpc",
+          "at": "2026-12-07T10:49:50.315Z"
+        }
+      ],
+      "biggestPoolReserveUsd": {
+        "value": 526444.7995,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "liquidityUsd": {
+        "value": 418846.04700333375,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "biggestPoolIdle": false,
+      "biggestPoolVolume24hUsd": {
+        "value": 227195.030030546,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      }
+    },
+    {
+      "snapshotId": "snap_messy_20261207T104950Z",
+      "token": {
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "symbol": "JUP",
+        "name": "Jupiter",
+        "logoUrl": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489",
+        "tokenProgram": "spl_token"
+      },
+      "amount": {
+        "raw": "1500000000",
+        "decimals": 6,
+        "source": "example",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "priceUsd": {
+        "value": 0.21186267993100197,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "change24hPct": {
+        "value": 4.5569156867,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "onScreenUsd": {
+        "value": 317.79401989650296,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko"
+        ]
+      },
+      "sellNowUsd": {
+        "value": 319.05591137231056,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "jupiter",
+          "coingecko"
+        ]
+      },
+      "lostUsd": {
+        "value": -1.2618914758076016,
+        "source": "lowtide",
+        "at": "2026-12-07T10:49:50.315Z",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ]
+      },
+      "pctReal": {
+        "value": 100,
+        "raw": 100.39707842086474,
+        "priceLag": true,
+        "source": "lowtide",
+        "from": [
+          "example",
+          "coingecko",
+          "jupiter"
+        ],
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "quote": {
+        "kind": "quoted",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z",
+        "inMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "inAmountRaw": "1500000000",
+        "outMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "outAmountRaw": "319401343",
+        "outDecimals": 6,
+        "outUsd": 319.05591137231056,
+        "routeLegs": 2,
+        "jupiterPriceImpactPct": 0.0005429699116261428,
+        "slippageBps": 50
+      },
+      "crossCheck": {
+        "kind": "agree",
+        "coingeckoUnitUsd": 0.21186267993100197,
+        "smallQuoteUnitUsd": 0.21282909025693503,
+        "diffPct": 0.4561493917889613,
+        "at": "2026-12-07T10:49:50.315Z",
+        "probeUsd": 0.9999999000561666
+      },
+      "screenAboveSmallSale": false,
+      "status": "sells_in_full",
+      "exitDoor": {
+        "kind": "whole_bag",
+        "source": "jupiter",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "lookalikeOf": null,
+      "transferFeeBps": {
+        "value": 0,
+        "source": "solana_rpc",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "feesInQuote": {
+        "transferUsd": {
+          "value": 0,
+          "source": "lowtide",
+          "at": "2026-12-07T10:49:50.315Z",
+          "from": [
+            "solana_rpc",
+            "coingecko"
+          ]
+        },
+        "poolUsd": {
+          "value": null,
+          "reason": "not_listed",
+          "source": "coingecko",
+          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+        },
+        "poolLegs": {
+          "withFee": 0,
+          "total": 2
+        }
+      },
+      "frozen": false,
+      "inTotals": true,
+      "notInTotalsReason": null,
+      "reasons": [
+        {
+          "code": "price_lag",
+          "tone": "neutral",
+          "text": "The quote beat the screen price, so the price on screen is behind. Shown as about 100%.",
+          "source": "jupiter",
+          "at": "2026-12-07T10:49:50.315Z"
+        }
+      ],
+      "biggestPoolReserveUsd": {
+        "value": 1444103.703,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "liquidityUsd": {
+        "value": 3123704.7748012887,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      },
+      "biggestPoolIdle": false,
+      "biggestPoolVolume24hUsd": {
+        "value": 1714738.38292068,
+        "source": "coingecko",
+        "at": "2026-12-07T10:49:50.315Z"
+      }
+    }
+  ],
+  "cleanup": {
+    "value": null,
+    "reason": "not_applicable",
+    "note": "The example basket has no token accounts to close."
+  },
+  "unpricedAccounts": {
+    "value": null,
+    "reason": "not_applicable"
+  },
+  "attribution": {
+    "text": "Powered by CoinGecko API",
+    "url": "https://www.coingecko.com/en/api",
+    "quotes": "Jupiter"
+  },
+  "share": {
+    "kind": "share",
+    "schemaVersion": 1,
+    "pctReal": 76,
+    "priceLag": false,
+    "tokenCount": 6,
+    "snapshotAt": "2026-12-07T10:49:50.315Z",
+    "example": true,
+    "attribution": {
+      "text": "Powered by CoinGecko API",
+      "url": "https://www.coingecko.com/en/api",
+      "quotes": "Jupiter"
+    },
+    "leak": null
+  }
+}

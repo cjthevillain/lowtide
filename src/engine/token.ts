@@ -22,7 +22,7 @@ import {
   top10IsHigh,
 } from "@/contracts/rules";
 import { bestPool, idlePool, liquidityOf } from "./classify";
-import { EXAMPLE_LABEL } from "./example-basket";
+import { exampleInfoOf } from "./example-basket";
 import { holdingOf } from "./holding";
 import { feeEstimatesOf } from "./report-totals";
 import type { Row } from "./rows";
@@ -74,7 +74,7 @@ export async function tokenDetailOf(snap: WalletSnapshot, r: Row, deps: PageDeps
     snapshotId: snap.id,
     snapshotAt: iso(snap.holdingsAt || snap.createdAt),
     address: snap.address as TokenDetail["address"],
-    example: snap.example ? { label: EXAMPLE_LABEL, recordedAt: null } : null,
+    example: exampleInfoOf(snap.address),
     token: holding.token,
     holding,
     price: { usd: holding.priceUsd, change24hPct: holding.change24hPct },

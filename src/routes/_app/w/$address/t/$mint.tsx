@@ -7,7 +7,7 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
-  EXAMPLE_ADDRESS,
+  isExampleAddress,
   isSolanaAddress,
   type SourceHealth,
   type TokenDetail,
@@ -138,7 +138,7 @@ function TokenPage() {
         error={res.error}
         what="this token"
         onRetry={res.reload}
-        offerExample={address !== EXAMPLE_ADDRESS}
+        offerExample={!isExampleAddress(address)}
       />
       <Attribution className="mt-auto text-center" />
     </>
@@ -231,7 +231,7 @@ function TokenPage() {
       </header>
       <header className="hidden min-h-14 items-center justify-between gap-4 lg:flex">
         <div className="flex items-center gap-4">
-          <p className="text-title text-fg-1">{address === EXAMPLE_ADDRESS ? "Example basket" : "Wallet"}</p>
+          <p className="text-title text-fg-1">{isExampleAddress(address) ? "Example basket" : "Wallet"}</p>
           {report && !report.progress.complete ? (
             <ProgressLabel report={report} />
           ) : report ? (

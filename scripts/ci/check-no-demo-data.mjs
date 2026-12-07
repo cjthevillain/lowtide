@@ -14,8 +14,9 @@ const FORBIDDEN = [
   "Test token ", // synthetic unit-test token names
 ];
 FORBIDDEN.push("round-trip-check.json"); // the recorded round trip (tests only)
+FORBIDDEN.push("example-messy.json", "fixtures/messy"); // the recorded messy example and its raw responses
 // Also the recorded fixtures' own snapshot ids (unique per recording).
-for (const f of ["fixtures/example-basket.json", "fixtures/round-trip-check.json"]) {
+for (const f of ["fixtures/example-basket.json", "fixtures/example-messy.json", "fixtures/round-trip-check.json"]) {
   const fixture = path.join(root, f);
   if (!fs.existsSync(fixture)) continue;
   const id = JSON.parse(fs.readFileSync(fixture, "utf8")).snapshotId;

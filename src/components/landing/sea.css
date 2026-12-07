@@ -1000,6 +1000,53 @@ html:has(.sg) {
   flex-direction: column;
   gap: 6px;
 }
+/* Simple | Messy on the peek card: a 44 px pill track, 38 px options. */
+.sg-xswitch {
+  display: flex;
+  align-self: flex-start;
+  height: 44px;
+  padding: 3px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.sg-xswitch a {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--t2);
+  transition: color 160ms var(--glide);
+}
+.sg-xswitch a[aria-checked="true"] {
+  background: var(--btn-bg);
+  color: var(--btn-t);
+}
+@media (hover: hover) {
+  .sg-xswitch a[aria-checked="false"]:hover {
+    color: var(--t1);
+  }
+}
+/* S2: the way into the messy example, a block line at the end of the lead. */
+.sg-lead-more {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--acc);
+}
+.sg-lead-more svg {
+  display: inline;
+  vertical-align: -2px;
+  margin-left: 4px;
+  stroke-width: 1.6;
+}
 .sg-sum-top {
   display: flex;
   align-items: center;

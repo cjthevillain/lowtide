@@ -1,0 +1,94 @@
+{
+  "what": "Raw responses behind the messy example basket's report (example amounts, no wallet).",
+  "clockMs": 1796640590315,
+  "startedAt": "2026-12-07T10:49:50.315Z",
+  "finishedAt": "2026-12-07T10:49:52.159Z",
+  "calls": 24,
+  "filtered": [
+    "coins/list: kept 30 of 20972 coins (same mint, symbol or name as a recorded token)",
+    "coins/markets page: kept 0 of 250 coins (the ones kept from the coin list)",
+    "coins/markets page: kept 2 of 250 coins (the ones kept from the coin list)"
+  ],
+  "addressesRemoved": [
+    {
+      "key": "5bac26ad4b3554bab01077f4",
+      "path": "body.result.value.0.data.parsed.info.extensions.0.state.withdrawWithheldAuthority"
+    },
+    {
+      "key": "5bac26ad4b3554bab01077f4",
+      "path": "body.result.value.0.data.parsed.info.extensions.1.state.metadataAddress"
+    },
+    {
+      "key": "5bac26ad4b3554bab01077f4",
+      "path": "body.result.value.1.data.parsed.info.mintAuthority"
+    },
+    {
+      "key": "5bac26ad4b3554bab01077f4",
+      "path": "body.result.value.3.data.parsed.info.extensions.0.state.metadataAddress"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.0.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.1.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.2.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.8.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.9.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.13.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.14.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.15.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.16.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.18.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.19.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.20.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.21.platforms.solana"
+    },
+    {
+      "key": "53885739602ce0af602806b6",
+      "path": "body.29.platforms.solana"
+    },
+    {
+      "key": "7455c7a7711dba4be68b25d0",
+      "path": "body.error"
+    },
+    {
+      "key": "2f108ef01ec0fc6b36393d8d",
+      "path": "body.error"
+    }
+  ]
+}

@@ -11,5 +11,9 @@
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA": "program: SPL Token",
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "program: Token-2022",
   "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx": "generated test key: 32 bytes of 7, not a wallet",
-  "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi": "generated test key: 32 bytes of 1, not a wallet"
+  "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi": "generated test key: 32 bytes of 1, not a wallet",
+  "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR": "mint: Anonymous Cat (ZCAT), Token-2022 with a 3% transfer fee (messy example)",
+  "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m": "mint: Pepe (PEPE) on Solana, a lookalike of the bigger coin (messy example)",
+  "pf5rhURKgTpjSo3BGHJWJjne7eCLLKhCTx4scMoBAGS": "mint: Devcoin (DEV), still on its launch curve (messy example)",
+  "ABTZw146nJeRBbsxHqxtZasNnwMJBKaYrfxVk6zSJGip": "mint: The Survivalist Rabbit (Rabbit), thin pool (messy example)"
 }

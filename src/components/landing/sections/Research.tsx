@@ -1,10 +1,12 @@
 /**
  * The landing's S2 "What we found": the study's headline figures, from research.ts.
  */
+import { Link } from "@tanstack/react-router";
+import { EXAMPLE_MESSY_ADDRESS } from "@/contracts/client";
 import { formatUsdWhole } from "@/lib/format";
 import { Credit } from "../CreditLine";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "../research";
-import { Count } from "../SeaParts";
+import { ArrowIcon, Count } from "../SeaParts";
 
 function RingSmall() {
   // 33.5% filled, neutral track: the study's % real (not a status).
@@ -39,6 +41,12 @@ export function SeaResearch() {
           <p className="sg-lead" data-ri="1">
             Wallet apps multiply your tokens by the last price. We asked for a real sell quote on every token in 40
             wallets, then added it all up.
+            <Link to="/w/$address" params={{ address: EXAMPLE_MESSY_ADDRESS }} className="sg-lead-more">
+              <span>
+                Real wallets are messy. Open the messy example
+                <ArrowIcon />
+              </span>
+            </Link>
           </p>
         </div>
         <div className="sg-rcard" data-testid="research" data-reveal="self">

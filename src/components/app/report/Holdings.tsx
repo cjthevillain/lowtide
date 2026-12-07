@@ -39,6 +39,7 @@ import { setTableSort, useTableSort } from "../data/session";
 import { useIsWide } from "../ui/motion";
 import { Pill, StatusPill, TokenLogo, type PillSize } from "../ui/primitives";
 import { Wash } from "../ui/Vessel";
+import { TransferTax } from "./TransferTax";
 
 const tokenLink = (address: string, mint: string) => ({
   to: "/w/$address/t/$mint" as const,
@@ -95,8 +96,11 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
         <TokenLogo token={h.token} size={40} className={dim ? "opacity-60" : ""} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className={`truncate text-body font-regular ${dim ? "text-fg-2" : "text-fg-1"}`}>{h.token.name}</span>
-          <span className="truncate text-callout text-fg-2">
-            {formatTokenAmountShort(h.amount.raw, h.amount.decimals)} {h.token.symbol}
+          <span className="flex min-w-0 text-callout text-fg-2">
+            <span className="truncate">
+              {formatTokenAmountShort(h.amount.raw, h.amount.decimals)} {h.token.symbol}
+            </span>
+            <TransferTax h={h} phone />
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
@@ -412,6 +416,7 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                       </Link>
                       <span className="truncate text-footnote text-fg-3">
                         {formatTokenAmount(h.amount.raw, h.amount.decimals)} {h.token.symbol}
+                        <TransferTax h={h} />
                       </span>
                     </span>
                   </span>

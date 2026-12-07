@@ -20,6 +20,7 @@
     "test": "vitest run",
     "fixture:record": "node scripts/fixtures/record-example-basket.mjs",
     "fixture:build": "tsx scripts/fixtures/build-example-basket.ts",
+    "fixture:messy": "tsx scripts/fixtures/record-example-messy.ts",
     "smoke:live": "tsx scripts/smoke-live.ts",
     "lighthouse": "node scripts/ci/run-lighthouse.mjs",
     "budget:bundle": "node scripts/ci/bundle-budget.mjs",

@@ -3,7 +3,7 @@
  * Share), the footer credit with the quote window, and the hook that loads a report and keeps the tab's session in step.
  */
 import { useEffect, type ReactNode } from "react";
-import { EXAMPLE_ADDRESS, type SourceHealth, type WalletReport } from "@/contracts/client";
+import { isExampleAddress, type SourceHealth, type WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { usePublishSourceHealth } from "@/components/SourceHealthBanner";
@@ -15,6 +15,7 @@ import { buttonClass } from "../ui/primitives";
 import { sharePct } from "../data/share";
 import type { LoadError } from "../data/api";
 import { errorWords } from "../data/error-words";
+import { ExampleSwitch } from "./ExampleSwitch";
 import { SharePct } from "./SharePct";
 
 const NO_SOURCES: SourceHealth[] = [];
@@ -33,31 +34,42 @@ export function useWalletReport(address: string) {
   return res;
 }
 
-export const reportTitle = (address: string) => (address === EXAMPLE_ADDRESS ? "Example basket" : "Wallet");
+export const reportTitle = (address: string) => (isExampleAddress(address) ? "Example basket" : "Wallet");
 
-/** The page header. The h1 is visible from 1024 px; phones show the wallet chip in its place (the h1 stays for screen readers). */
+/**
+ * The page header. The h1 is visible from 1024 px; phones show the wallet chip in its place (the h1 stays for screen
+ * readers). On an example's report (`exampleSwitch`), the Simple | Messy switch follows the h1 from 1024 px, and is
+ * the first block under the header below that.
+ */
 export function ReportHeader({
   address,
   title,
   freshness,
   trailing,
+  exampleSwitch = false,
 }: {
   address: string;
   title: string;
   freshness?: ReactNode;
   trailing?: ReactNode;
+  exampleSwitch?: boolean;
 }) {
+  const example = exampleSwitch && isExampleAddress(address) ? address : null;
   return (
-    <header className="flex min-h-14 items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <span className="min-w-0 lg:hidden">
-          <WalletChipButton address={address} />
-        </span>
-        <h1 className="sr-only text-title text-fg-1 lg:not-sr-only">{title}</h1>
-        {freshness ? <span className="hidden lg:block">{freshness}</span> : null}
-      </div>
-      {trailing}
-    </header>
+    <>
+      <header className="flex min-h-14 items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="min-w-0 lg:hidden">
+            <WalletChipButton address={address} />
+          </span>
+          <h1 className="sr-only text-title text-fg-1 lg:not-sr-only">{title}</h1>
+          {example ? <ExampleSwitch address={example} className="hidden lg:flex" /> : null}
+          {freshness ? <span className="hidden lg:block">{freshness}</span> : null}
+        </div>
+        {trailing}
+      </header>
+      {example ? <ExampleSwitch address={example} className="flex w-full lg:hidden" /> : null}
+    </>
   );
 }
 

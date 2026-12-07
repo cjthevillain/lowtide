@@ -159,7 +159,7 @@ test.describe("start", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the example link and the protect sheet", async ({ page }) => {
+  test("the example cards and the protect sheet", async ({ page }) => {
     await page.goto("/w");
     await expect(page.getByText("Read-only, nothing to sign.")).toBeVisible();
     // The sample figure is dated research, labelled as such (not live data).
@@ -172,7 +172,7 @@ test.describe("start", () => {
     await expectNoSeriousA11y(page);
     await sheet.getByRole("button", { name: "Got it" }).click();
     await expect(sheet).toBeHidden();
-    await page.getByRole("link", { name: "Try an example basket" }).click();
+    await page.getByRole("link", { name: /^Simple example/ }).click();
     await expect(page).toHaveURL(/\/w\/example-basket$/);
   });
 });
