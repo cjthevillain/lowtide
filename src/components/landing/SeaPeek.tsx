@@ -29,7 +29,9 @@ function PeekLine({ row, delay }: { row: PeekRow; delay: number | null }) {
       <span className="sg-prow-main">
         <span className="sg-prow-name">{row.name}</span>
         <span className="sg-prow-vals">
-          {money(row.screen)} → {row.sold === 0 ? "$0" : money(row.sold)}
+          {money(row.screen)}
+          {"\u00a0→ "}
+          {row.sold === 0 ? "$0" : money(row.sold)}
         </span>
       </span>
       <SeaPill facts={row.pill} className="sg-prow-pill" />

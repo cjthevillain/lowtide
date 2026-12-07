@@ -4221,12 +4221,22 @@ html:has(.sg) {
   }
 }
 
-@media (max-width: 359.98px) {
+/* Peek rows on phones: the "$a → $b" line stays one line when it fits and otherwise breaks after the arrow, each
+   amount whole, so it never runs under the status pill. Two lines fit the 56 px row, so the card keeps its height. */
+@media (max-width: 767.98px) {
+  .sg-prow-vals {
+    white-space: normal;
+    line-height: 16px;
+  }
+}
+@media (max-width: 389.98px) {
   .sg-prow-vals {
     font-size: 12px;
     line-height: 15px;
-    white-space: normal;
   }
+}
+
+@media (max-width: 359.98px) {
   .sg-sum-meta {
     font-size: 11px;
   }

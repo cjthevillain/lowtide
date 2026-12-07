@@ -82,6 +82,42 @@ test.describe("small phones: the live parts keep their height", () => {
     });
   }
 
+  for (const width of [320, 360, 375, 390, 414]) {
+    test(`${width}: each peek row's amounts stay clear of its status pill`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const release = await holdExample(page);
+      await page.goto("/");
+      release();
+      const peek = page.getByTestId("peek");
+      await expect(peek.getByTestId("peek-value").locator(".sg-skel")).toHaveCount(0);
+      // The text's own boxes, not the span's: a nowrap line runs past its box and under the pill.
+      const rows = await peek.locator(".sg-prow").evaluateAll((els) =>
+        els.flatMap((row) => {
+          const vals = row.querySelector(".sg-prow-vals");
+          const pill = row.querySelector(".sg-prow-pill");
+          if (!vals || !pill || getComputedStyle(vals).display === "none") return [];
+          const range = document.createRange();
+          range.selectNodeContents(vals);
+          const rects = [...range.getClientRects()];
+          return [
+            {
+              text: vals.textContent,
+              right: Math.max(...rects.map((r) => r.right)),
+              pill: pill.getBoundingClientRect().left,
+              row: Math.round(row.getBoundingClientRect().height),
+              lines: new Set(rects.map((r) => Math.round(r.top))).size,
+            },
+          ];
+        }),
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      for (const r of rows) {
+        expect(r.right, `${r.text} at ${width}`).toBeLessThanOrEqual(r.pill - 4);
+        expect(r.lines, `${r.text} at ${width}`).toBeLessThanOrEqual(2);
+      }
+    });
+  }
+
   test("390: the loading words and the Share slot are as built", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const release = await holdExample(page);
