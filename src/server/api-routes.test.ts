@@ -84,6 +84,7 @@ describe("the Blink routes (/actions.json and /api/actions/**)", () => {
     expect(routeMethods("/api/actions/share/not-a-number")).toEqual(["GET", "HEAD", "OPTIONS"]);
     expect(routeMethods("/api/actions/check")).toEqual(["GET", "HEAD", "POST", "OPTIONS"]);
     expect(routeMethods("/api/actions/report")).toEqual(["POST", "OPTIONS"]);
+    expect(routeMethods("/api/actions/share-x/72")).toEqual(["POST", "OPTIONS"]);
     for (const p of ["/api/health", "/api/wallet/x", "/api/watch", "/api/og/site"])
       expect(routeMethods(p) as string[], p).not.toContain("OPTIONS");
     expect(apiRefusal("OPTIONS", "/api/actions/check", methodsOf)).toBeNull();

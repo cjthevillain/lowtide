@@ -33,6 +33,7 @@ import { Route as ApiWatchIndexRouteImport } from './routes/api/watch/index'
 import { Route as ApiWatchConfigRouteImport } from './routes/api/watch/config'
 import { Route as AppWAddressIndexRouteImport } from './routes/_app/w/$address/index'
 import { Route as AppWAddressHoldingsRouteImport } from './routes/_app/w/$address/holdings'
+import { Route as ApiActionsShareXPctRouteImport } from './routes/api/actions/share-x/$pct'
 import { Route as ApiActionsSharePctRouteImport } from './routes/api/actions/share/$pct'
 import { Route as ApiOgShareSquarePctRouteImport } from './routes/api/og/share-square/$pct'
 import { Route as ApiOgSharePctRouteImport } from './routes/api/og/share/$pct'
@@ -159,6 +160,11 @@ const AppWAddressHoldingsRoute = AppWAddressHoldingsRouteImport.update({
   path: '/holdings',
   getParentRoute: () => AppWAddressRouteRoute,
 } as any)
+const ApiActionsShareXPctRoute = ApiActionsShareXPctRouteImport.update({
+  id: '/api/actions/share-x/$pct',
+  path: '/api/actions/share-x/$pct',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiActionsSharePctRoute = ApiActionsSharePctRouteImport.update({
   id: '/api/actions/share/$pct',
   path: '/api/actions/share/$pct',
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/w/': typeof AppWIndexRoute
   '/api/watch/': typeof ApiWatchIndexRoute
   '/w/$address/holdings': typeof AppWAddressHoldingsRoute
+  '/api/actions/share-x/$pct': typeof ApiActionsShareXPctRoute
   '/api/actions/share/$pct': typeof ApiActionsSharePctRoute
   '/api/og/share-square/$pct': typeof ApiOgShareSquarePctRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/w': typeof AppWIndexRoute
   '/api/watch': typeof ApiWatchIndexRoute
   '/w/$address/holdings': typeof AppWAddressHoldingsRoute
+  '/api/actions/share-x/$pct': typeof ApiActionsShareXPctRoute
   '/api/actions/share/$pct': typeof ApiActionsSharePctRoute
   '/api/og/share-square/$pct': typeof ApiOgShareSquarePctRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/_app/w/': typeof AppWIndexRoute
   '/api/watch/': typeof ApiWatchIndexRoute
   '/_app/w/$address/holdings': typeof AppWAddressHoldingsRoute
+  '/api/actions/share-x/$pct': typeof ApiActionsShareXPctRoute
   '/api/actions/share/$pct': typeof ApiActionsSharePctRoute
   '/api/og/share-square/$pct': typeof ApiOgShareSquarePctRoute
   '/api/og/share/$pct': typeof ApiOgSharePctRoute
@@ -309,6 +318,7 @@ export interface FileRouteTypes {
     | '/w/'
     | '/api/watch/'
     | '/w/$address/holdings'
+    | '/api/actions/share-x/$pct'
     | '/api/actions/share/$pct'
     | '/api/og/share-square/$pct'
     | '/api/og/share/$pct'
@@ -339,6 +349,7 @@ export interface FileRouteTypes {
     | '/w'
     | '/api/watch'
     | '/w/$address/holdings'
+    | '/api/actions/share-x/$pct'
     | '/api/actions/share/$pct'
     | '/api/og/share-square/$pct'
     | '/api/og/share/$pct'
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/_app/w/'
     | '/api/watch/'
     | '/_app/w/$address/holdings'
+    | '/api/actions/share-x/$pct'
     | '/api/actions/share/$pct'
     | '/api/og/share-square/$pct'
     | '/api/og/share/$pct'
@@ -399,6 +411,7 @@ export interface RootRouteChildren {
   ApiWalletAddressRoute: typeof ApiWalletAddressRoute
   ApiWatchConfigRoute: typeof ApiWatchConfigRoute
   ApiWatchIndexRoute: typeof ApiWatchIndexRoute
+  ApiActionsShareXPctRoute: typeof ApiActionsShareXPctRoute
   ApiActionsSharePctRoute: typeof ApiActionsSharePctRoute
   ApiOgShareSquarePctRoute: typeof ApiOgShareSquarePctRoute
   ApiOgSharePctRoute: typeof ApiOgSharePctRoute
@@ -576,6 +589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWAddressHoldingsRouteImport
       parentRoute: typeof AppWAddressRouteRoute
     }
+    '/api/actions/share-x/$pct': {
+      id: '/api/actions/share-x/$pct'
+      path: '/api/actions/share-x/$pct'
+      fullPath: '/api/actions/share-x/$pct'
+      preLoaderRoute: typeof ApiActionsShareXPctRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/actions/share/$pct': {
       id: '/api/actions/share/$pct'
       path: '/api/actions/share/$pct'
@@ -671,6 +691,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWalletAddressRoute: ApiWalletAddressRoute,
   ApiWatchConfigRoute: ApiWatchConfigRoute,
   ApiWatchIndexRoute: ApiWatchIndexRoute,
+  ApiActionsShareXPctRoute: ApiActionsShareXPctRoute,
   ApiActionsSharePctRoute: ApiActionsSharePctRoute,
   ApiOgShareSquarePctRoute: ApiOgShareSquarePctRoute,
   ApiOgSharePctRoute: ApiOgSharePctRoute,

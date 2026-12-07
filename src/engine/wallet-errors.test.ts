@@ -144,7 +144,7 @@ describe("a token mint or a token account asked for as a wallet", () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error).toMatchObject({ code: "not_a_wallet", isMint: true });
-    expect(r.error.message).toBe("That's a token address, not a wallet. Paste a wallet address to see how real it is.");
+    expect(r.error.message).toBe("That’s a token address, not a wallet. Paste a wallet address to see how real it is.");
     expect(API_ERROR_STATUS[r.error.code]).toBe(422);
     expect(ApiErrorBody.safeParse({ error: r.error }).success).toBe(true);
     expect(calls.some((u) => u.startsWith("https://jup.test"))).toBe(false);
@@ -156,7 +156,7 @@ describe("a token mint or a token account asked for as a wallet", () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error).toMatchObject({ code: "not_a_wallet", isMint: false });
-    expect(r.error.message).toBe("That's not a wallet address. Check it and paste again.");
+    expect(r.error.message).toBe("That’s not a wallet address. Check it and paste again.");
     expect(ApiErrorBody.safeParse({ error: r.error }).success).toBe(true);
     expect(calls.some((u) => u.startsWith("https://jup.test"))).toBe(false);
   });

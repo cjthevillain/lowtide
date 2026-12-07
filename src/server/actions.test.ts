@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ActionErrorBody,
   ActionGetResponse,
   type LeakFacts,
   type SignedLeak,
@@ -11,12 +10,10 @@ import {
   type WalletReport,
 } from "@/contracts";
 import { TEST_WALLET, testHolding, testReport } from "@/contracts/test-factory";
-import { createEngine, type Engine } from "@/engine/engine";
+import { createEngine } from "@/engine/engine";
 import { sharePayloadOf } from "@/engine/report";
 import { formatUtc } from "@/contracts/format";
 import { signLeak } from "@/engine/share-sign";
-// @ts-expect-error plain .mjs helper without types
-import { COPY } from "../../scripts/ci/copy-rules.mjs";
 import { loadEngineRecording, newestEngineRecording, replayEngine } from "../../scripts/fixtures/engine-golden";
 import {
   ACTION_ALLOW,
@@ -25,80 +22,26 @@ import {
   getActionsJson,
   getCheckAction,
   getShareAction,
-  originOf,
-  postCheck,
-  postReport,
   shareAction,
-  type ActionDeps,
 } from "./actions";
-import { ACTION_HEADERS, actionOptions } from "./actions-http";
+import { postCheck, postReport } from "./actions-check";
+import { ACTION_HEADERS, actionOptions, originOf } from "./actions-http";
 import { routeMethods } from "./api-routes";
 import { IpRateLimiter } from "./rate-limit";
-
-const O = "http://lowtide.test";
-const OTHER = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"; // a token mint: any valid public key will do for the typed field
-const copyRules = COPY as [RegExp, string][];
-
-const get = (path: string, headers: Record<string, string> = {}) => new Request(`${O}${path}`, { headers });
-const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
-  new Request(`${O}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
-
-const roomy = () => new IpRateLimiter({ capacity: 1000, refillPerSec: 1 });
-/**
- * Deps with a stand-in engine (or a real one) and generous limits unless a test says otherwise. `startsWork`: whether
- * the engine says a check would start upstream calls (true: nothing cached).
- */
-function deps(
-  wallet: Pick<Engine, "wallet">["wallet"],
-  { startsWork = true, ...over }: Partial<ActionDeps> & { startsWork?: boolean } = {},
-): ActionDeps {
-  return {
-    engine: () => ({ wallet, startsWork: () => startsWork }),
-    requests: roomy(),
-    work: roomy(),
-    deadlineMs: 2_000,
-    settleMs: 1_500,
-    ...over,
-  };
-}
-const answers = (report: WalletReport) => deps(async () => ({ ok: true, value: report }));
-
-function expectActionHeaders(r: Response) {
-  for (const [k, v] of Object.entries(ACTION_HEADERS)) expect(r.headers.get(k), k).toBe(v);
-  expect(r.headers.get("cache-control")).toBe("no-store");
-}
-/** Every word a Blink shows: titles, descriptions, labels, field labels, messages. */
-function shownText(x: unknown, out: string[] = []): string[] {
-  if (Array.isArray(x)) x.forEach((v) => shownText(v, out));
-  else if (x && typeof x === "object")
-    for (const [k, v] of Object.entries(x)) {
-      if (typeof v === "string" && ["title", "description", "label", "message", "patternDescription"].includes(k))
-        out.push(v);
-      else shownText(v, out);
-    }
-  return out;
-}
-function expectPlainCopy(x: unknown) {
-  const text = shownText(x);
-  expect(text.length).toBeGreaterThan(0);
-  for (const s of text) for (const [re, why] of copyRules) expect(re.test(s), `${why}: ${s}`).toBe(false);
-}
-async function nextAction(r: Response) {
-  expect(r.status).toBe(200);
-  expectActionHeaders(r);
-  const body = ActionPostResponse.parse(await r.json());
-  if (body.type !== "post") throw new Error("expected a post answer");
-  return { body, action: body.links.next.action };
-}
-async function errorOf(r: Response, status: number) {
-  expect(r.status).toBe(status);
-  expectActionHeaders(r);
-  return ActionErrorBody.parse(await r.json());
-}
+import {
+  answers,
+  deps,
+  errorOf,
+  expectActionHeaders,
+  expectPlainCopy,
+  get,
+  nextAction,
+  O,
+  OTHER,
+  post,
+  roomy,
+  shownText,
+} from "./actions-test-kit";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -130,6 +73,7 @@ describe("CORS and OPTIONS", () => {
     expect(routeMethods("/api/actions/share/72")?.toString()).toBe(ACTION_ALLOW.share.split(", ").toString());
     expect(routeMethods("/api/actions/check")?.toString()).toBe(ACTION_ALLOW.check.split(", ").toString());
     expect(routeMethods("/api/actions/report")?.toString()).toBe(ACTION_ALLOW.report.split(", ").toString());
+    expect(routeMethods("/api/actions/share-x/72")?.toString()).toBe(ACTION_ALLOW.shareX.split(", ").toString());
   });
 });
 
@@ -273,15 +217,17 @@ describe("action GET and POST: the biggest leak", () => {
     expect(go(q({ ...l, sig: "0000000000000000" }))).toBe("/s/75?example=1");
   });
 
-  it("a check's result adds the wallet's own leak sentence after what % real means", async () => {
+  it("a check's result puts the wallet's own leak sentence right after what % real means", async () => {
     const report = testReport();
     const own = sharePayloadOf(report, null)!;
     const leak = { symbol: "TST1", gapSharePct: 64, status: "no_buyers" as const, tokenPctReal: 0 };
     report.share = { ...own, leak: { ...leak, sig: "0123456789abcdef" } };
     const d = deps(async () => ({ ok: true, value: report }));
     const { action } = await nextAction(await postCheck(post("/api/actions/check", { account: TEST_WALLET }), d));
-    expect(action.description).toContain(
-      `How much of its value on screen would really pay out if sold now. TST1 is 64% of the missing ${100 - own.pctReal}%.`,
+    expect(action.description).toMatch(
+      new RegExp(
+        `^${own.pctReal}% of its screen value would really pay out if sold now\\. TST1 is 64% of the missing ${100 - own.pctReal}%\\. \\d+\u00a0tokens, checked `,
+      ),
     );
     expect(action.icon).toBe(`${O}/api/og/share-square/${own.pctReal}?t=TST1&g=64&k=n&r=0&s=0123456789abcdef`);
   });
@@ -300,11 +246,14 @@ describe("action POST: check a wallet", () => {
     expect(seen).toEqual([TEST_WALLET]);
     expect(action.title).toBe(`This wallet is ${share.pctReal}% real`);
     expect(body.message).toBe(`This wallet is ${share.pctReal}% real.`);
-    expect(action.description).toContain(`${report.holdings.length} tokens, checked ${formatUtc(share.snapshotAt)}.`);
+    expect(action.description).toContain(
+      `${report.holdings.length}\u00a0tokens, checked ${formatUtc(share.snapshotAt)}.`,
+    );
     expect(action.description).toContain(COINGECKO_ATTRIBUTION_TEXT);
     expect(action.icon).toBe(`${O}/api/og/share-square/${share.pctReal}`);
     expect(action.links?.actions).toEqual([
-      { type: "external-link", href: `${O}/api/actions/report?address=${TEST_WALLET}`, label: "Open the full report" },
+      { type: "external-link", href: `${O}/api/actions/report?address=${TEST_WALLET}`, label: "Full report" },
+      { type: "external-link", href: `${O}/api/actions/share-x/${share.pctReal}`, label: "Share on X" },
       { type: "post", href: `${O}/api/actions/check?address={address}`, label: "Check", parameters: [ADDRESS_FIELD] },
     ]);
     // No address, no amounts in anything shown.
@@ -438,10 +387,10 @@ describe("action POST: check a wallet", () => {
       );
     };
     const mint = await ask(82);
-    expect(mint.message).toBe("That's a token address, not a wallet. Paste a wallet address to see how real it is.");
+    expect(mint.message).toBe("That’s a token address, not a wallet. Paste a wallet address to see how real it is.");
     expect(mint.error).toMatchObject({ code: "not_a_wallet", isMint: true });
     const account = await ask(165);
-    expect(account.message).toBe("That's not a wallet address. Check it and paste again.");
+    expect(account.message).toBe("That’s not a wallet address. Check it and paste again.");
     expect(account.error).toMatchObject({ code: "not_a_wallet", isMint: false });
     expectPlainCopy(mint);
   });
@@ -496,7 +445,7 @@ describe("action POST: check a wallet", () => {
     const share = again.ok ? again.value.share : null;
     expect(share).toBeTruthy();
     expect(action.title).toBe(`This example basket is ${share!.priceLag ? "≈" : ""}${share!.pctReal}% real`);
-    expect(action.description).toContain(`${share!.tokenCount} tokens, checked ${formatUtc(share!.snapshotAt)}.`);
+    expect(action.description).toContain(`${share!.tokenCount}\u00a0tokens, checked ${formatUtc(share!.snapshotAt)}.`);
     expect(action.description).toContain("Example basket");
     expect(action.icon).toBe(
       `${O}/api/og/share-square/${share!.pctReal}?example=1${share!.priceLag ? "&about=1" : ""}`,

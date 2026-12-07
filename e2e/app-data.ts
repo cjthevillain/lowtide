@@ -1027,7 +1027,7 @@ export const apiError = {
     body: {
       error: {
         code: "not_a_wallet",
-        message: "That's a token address, not a wallet. Paste a wallet address to see how real it is.",
+        message: "That’s a token address, not a wallet. Paste a wallet address to see how real it is.",
         isMint: true,
       },
     },
@@ -1035,7 +1035,7 @@ export const apiError = {
   notAWalletAccount: {
     status: 422,
     body: {
-      error: { code: "not_a_wallet", message: "That's not a wallet address. Check it and paste again.", isMint: false },
+      error: { code: "not_a_wallet", message: "That’s not a wallet address. Check it and paste again.", isMint: false },
     },
   },
   tooManyAccounts: {

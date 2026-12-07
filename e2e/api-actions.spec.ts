@@ -46,6 +46,7 @@ test.describe("The Blink", () => {
       ["/api/actions/share/72", "GET, HEAD, OPTIONS"],
       ["/api/actions/check", "GET, HEAD, POST, OPTIONS"],
       ["/api/actions/report", "POST, OPTIONS"],
+      ["/api/actions/share-x/72", "POST, OPTIONS"],
     ];
     for (const [path, allow] of routes) {
       const o = await request.fetch(path, {

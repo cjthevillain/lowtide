@@ -99,10 +99,10 @@ const TOKEN_INFO_TTL_MS = 60_000;
 const NOT_A_WALLET = {
   mint: {
     code: "not_a_wallet",
-    message: "That's a token address, not a wallet. Paste a wallet address to see how real it is.",
+    message: "That’s a token address, not a wallet. Paste a wallet address to see how real it is.",
     isMint: true,
   },
-  other: { code: "not_a_wallet", message: "That's not a wallet address. Check it and paste again.", isMint: false },
+  other: { code: "not_a_wallet", message: "That’s not a wallet address. Check it and paste again.", isMint: false },
 } as const satisfies Record<string, ApiError>;
 
 const SOURCE_DOWN: Record<"solana_rpc" | "coingecko" | "jupiter", string> = {
