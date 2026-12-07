@@ -162,7 +162,7 @@ export function ShareSheet({
           468, and 24 above and below), and its width follows from the card's shape. Phones keep the full width. */}
       <div
         ref={ref}
-        className="w-full lg:mx-auto lg:w-[min(100%,calc((100dvh_-_516px)_*_var(--card-ratio)))]"
+        className="w-full lg:mx-auto lg:w-[min(100%,max(calc(220px_*_var(--card-ratio)),calc((100dvh_-_516px)_*_var(--card-ratio))))]"
         style={{ "--card-ratio": size.width / size.height } as CSSProperties}
       >
         {/* The card stays dark in either theme: the preview shows what will be posted (the share page and link

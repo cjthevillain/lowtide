@@ -77,6 +77,30 @@ test.describe("the share sheet fits and holds still", () => {
     }
   });
 
+  test("on short laptop windows the card stays readable and the panel scrolls below it", async ({ page }) => {
+    test.skip(!!test.info().project.use.isMobile, "the centred panel is a desktop layout");
+    test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [width, height] of [
+      [1366, 657],
+      [1280, 610],
+      [1024, 600],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const sheet = await openSheet(page);
+      for (const shape of ["Square", "Wide"]) {
+        await sheet.getByRole("radio", { name: shape }).click();
+        const card = await sheet.getByTestId("share-preview").boundingBox();
+        expect(card!.height, `${width}x${height} ${shape}: the card is never a thumbnail`).toBeGreaterThanOrEqual(219);
+        const box = await panelBox(page);
+        expect(box.top, `${width}x${height} ${shape}: the panel starts on screen`).toBeGreaterThanOrEqual(0);
+        expect(box.bottom, `${width}x${height} ${shape}: the panel ends on screen`).toBeLessThanOrEqual(height);
+        await expect(sheet.getByRole("button", { name: "Share", exact: true })).toBeVisible();
+      }
+      await page.keyboard.press("Escape");
+    }
+  });
+
   test("on phones the switch moves neither the sheet's top nor the Copy button", async ({ page }) => {
     test.skip(!test.info().project.use.isMobile, "the bottom sheet is a phone layout");
     test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes");
