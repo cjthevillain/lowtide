@@ -10,14 +10,14 @@
  */
 import { Suspense, lazy, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ROUND_TRIP_MAX_USD, isSolanaAddress, roundTripNothingToCheck } from "@/contracts/client";
+import { ROUND_TRIP_MAX_USD, USDC_MINT, isSolanaAddress, roundTripNothingToCheck } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { formatUtc } from "@/lib/format";
 import { AmountStep } from "@/components/app/check/AmountStep";
 import { CheckVerdict, CheckVerdictSkeleton } from "@/components/app/check/CheckVerdict";
-import { RoundTripResult } from "@/components/app/check/RoundTripResult";
+import { RoundTripResult, SameAsBase } from "@/components/app/check/RoundTripResult";
 import { TokenInfoCard, TokenInfoSkeleton } from "@/components/app/check/TokenInfoCard";
 import { TokenCard, TokenPickerSheet } from "@/components/app/check/TokenPicker";
 import { CheckStart } from "@/components/app/check/CheckStart";
@@ -97,8 +97,10 @@ function CheckPage() {
     ) : null;
   };
 
-  // USDC's round trip asks Jupiter for nothing, so it has no quote time to give.
-  const quoted = check && !roundTripNothingToCheck(check) ? ` · Quoted ${formatUtc(check.snapshotAt)}` : "";
+  // A quote time only when a quote came back: USDC's round trip asks Jupiter for nothing, and a round trip whose
+  // quotes all failed has nothing quoted to date.
+  const anyQuoted = !!check && !roundTripNothingToCheck(check) && check.rows.some((r) => r.backOutUsd.value !== null);
+  const quoted = anyQuoted ? ` · Quoted ${formatUtc(check!.snapshotAt)}` : "";
   const note = `Buy and sell quotes: Jupiter${quoted}`;
   const credit = (
     <Attribution quotes={false} note={note} onSources={openSources} className="text-center lg:text-right" />
@@ -163,6 +165,8 @@ function CheckPage() {
   // Phones show the result as its own step, with a back button to the amount; from 1024 px the amount and the result
   // sit side by side. CSS picks one, so the server's page is already the right one.
   const resultStep = Boolean(mint && usd);
+  // USDC's round trip would trade USDC for USDC: there is nothing to check, whatever the amount.
+  const sameAsBase = mint === USDC_MINT;
   const loadingInfo = Boolean(mint) && !infoData && info.status !== "error";
   const loadingResult = resultStep && !check && flow.result.status !== "error";
 
@@ -226,7 +230,11 @@ function CheckPage() {
               {verdict("narrow")}
               {infoBody}
             </div>
-            {flow.known ? (
+            {flow.known && sameAsBase ? (
+              // Known from the mint alone, so it is said before Review and there is no amount to pick. From 1024 px
+              // the round-trip card on the right says it.
+              <SameAsBase className="lg:hidden" />
+            ) : flow.known ? (
               <AmountStep amount={flow.amount} setAmount={flow.setAmount} onReview={flow.review} busy={false} />
             ) : null}
           </section>
@@ -234,11 +242,14 @@ function CheckPage() {
             {verdict("tall")}
             {verdict("short")}
             <section aria-label="Round trip" className="lg:rounded-card lg:bg-surface-1 lg:p-6">
-              {resultBody ?? (
-                <p className="text-center text-callout text-fg-2">
-                  Pick an amount and press Review to see what comes back, if the price stays the same.
-                </p>
-              )}
+              {resultBody ??
+                (sameAsBase ? (
+                  <SameAsBase />
+                ) : (
+                  <p className="text-center text-callout text-fg-2">
+                    Pick an amount and press Review to see what comes back, if the price stays the same.
+                  </p>
+                ))}
             </section>
           </div>
         </div>

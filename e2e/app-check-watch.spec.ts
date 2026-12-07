@@ -266,6 +266,17 @@ test.describe("check before you buy", () => {
     expect(errors).toEqual([]);
   });
 
+  test("USDC before Review: the line shows at once, with no amount to pick (test data)", async ({ page, errors }) => {
+    await mockTokenInfo(page, USDC, tokenInfoUsdc());
+    await page.goto(`/check?mint=${USDC}`);
+    await expect(page.getByTestId("same-as-base").locator("visible=true")).toHaveCount(1);
+    await expect(page.getByTestId("same-as-base").locator("visible=true")).toHaveText(
+      "The round trip buys with USDC, so USDC has none to check.",
+    );
+    await expect(page.getByRole("button", { name: "Review" })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('a round trip whose quotes failed: Not available once, never "Not available comes back" (test data)', async ({
     page,
     errors,
@@ -279,6 +290,9 @@ test.describe("check before you buy", () => {
     await expect(result.getByTestId("comes-back")).toHaveCount(0);
     await expect(result).not.toContainText("Not available comes back");
     await expect(result).not.toContainText("comes back");
+    // No row has a figure, so no table of Not available and no quote time in the credit.
+    await expect(result.getByTestId("round-trip-table")).toHaveCount(0);
+    await expect(page.getByTestId("attribution").locator("visible=true").first()).not.toContainText("Quoted");
     expect(errors).toEqual([]);
   });
 

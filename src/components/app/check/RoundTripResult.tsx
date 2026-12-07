@@ -33,10 +33,7 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
   if (roundTripNothingToCheck(check))
     return (
       <div className="flex flex-col gap-6" data-testid="round-trip">
-        <p className="flex items-start gap-2 px-2 text-callout text-fg-2 lg:px-0" data-testid="same-as-base">
-          <Icon name="info" size={18} className="mt-px shrink-0" />
-          {SAME_AS_BASE_LINE}
-        </p>
+        <SameAsBase />
       </div>
     );
   return (
@@ -61,47 +58,53 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
         <p className="text-footnote text-fg-2">Buy, then sell straight back, {ROUND_TRIP_ASSUMPTION_TEXT}.</p>
         <RowNote row={row} />
       </section>
-      <table className="w-full rounded-card bg-surface-1 text-callout lg:bg-transparent" data-testid="round-trip-table">
-        <caption className="sr-only">Round trip by amount, {ROUND_TRIP_ASSUMPTION_TEXT}</caption>
-        <thead>
-          <tr className="h-14 text-left text-callout text-fg-2 lg:h-10 lg:border-b lg:border-hairline lg:text-footnote">
-            <th scope="col" className="pl-6 font-regular lg:pl-0">
-              Put in
-            </th>
-            <th scope="col" className="text-right font-regular">
-              Back out now
-            </th>
-            <th scope="col" className="pr-6 text-right font-regular lg:pr-0">
-              Comes back
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {check.rows.map((r) => {
-            const on = r === row;
-            return (
-              <tr
-                key={r.putInUsd}
-                className={`h-14 lg:h-11 lg:border-b lg:border-hairline lg:last:border-b-0 ${on ? "bg-surface-2" : ""}`}
-                aria-current={on ? "true" : undefined}
-              >
-                <th
-                  scope="row"
-                  className={`rounded-l-tile pl-6 text-left lg:pl-3 ${on ? "font-semibold text-fg-1" : "font-regular text-fg-2"}`}
+      {/* With no figure in any row the table would only repeat Not available; the headline and its note say it. */}
+      {check.rows.some((r) => r.backOutUsd.value !== null || r.comesBackPct.value !== null) ? (
+        <table
+          className="w-full rounded-card bg-surface-1 text-callout lg:bg-transparent"
+          data-testid="round-trip-table"
+        >
+          <caption className="sr-only">Round trip by amount, {ROUND_TRIP_ASSUMPTION_TEXT}</caption>
+          <thead>
+            <tr className="h-14 text-left text-callout text-fg-2 lg:h-10 lg:border-b lg:border-hairline lg:text-footnote">
+              <th scope="col" className="pl-6 font-regular lg:pl-0">
+                Put in
+              </th>
+              <th scope="col" className="text-right font-regular">
+                Back out now
+              </th>
+              <th scope="col" className="pr-6 text-right font-regular lg:pr-0">
+                Comes back
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {check.rows.map((r) => {
+              const on = r === row;
+              return (
+                <tr
+                  key={r.putInUsd}
+                  className={`h-14 lg:h-11 lg:border-b lg:border-hairline lg:last:border-b-0 ${on ? "bg-surface-2" : ""}`}
+                  aria-current={on ? "true" : undefined}
                 >
-                  {formatUsdWhole(r.putInUsd)}
-                </th>
-                <td className="text-right font-semibold text-fg-1">
-                  {r.backOutUsd.value === null ? NOT_AVAILABLE : formatUsd(r.backOutUsd.value)}
-                </td>
-                <td className={`rounded-r-tile pr-6 text-right lg:pr-3 ${backTone(r)} ${on ? "font-semibold" : ""}`}>
-                  {pctText(r.comesBackPct.value)}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  <th
+                    scope="row"
+                    className={`rounded-l-tile pl-6 text-left lg:pl-3 ${on ? "font-semibold text-fg-1" : "font-regular text-fg-2"}`}
+                  >
+                    {formatUsdWhole(r.putInUsd)}
+                  </th>
+                  <td className="text-right font-semibold text-fg-1">
+                    {r.backOutUsd.value === null ? NOT_AVAILABLE : formatUsd(r.backOutUsd.value)}
+                  </td>
+                  <td className={`rounded-r-tile pr-6 text-right lg:pr-3 ${backTone(r)} ${on ? "font-semibold" : ""}`}>
+                    {pctText(r.comesBackPct.value)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : null}
       <Reasons reasons={check.reasons} />
     </div>
   );
@@ -144,5 +147,15 @@ function Reasons({ reasons }: { reasons: Reason[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** USDC's one line, in place of a result: its round trip would trade USDC for USDC, so there is nothing to check. */
+export function SameAsBase({ className = "" }: { className?: string }) {
+  return (
+    <p className={`flex items-start gap-2 px-2 text-callout text-fg-2 lg:px-0 ${className}`} data-testid="same-as-base">
+      <Icon name="info" size={18} className="mt-px shrink-0" />
+      {SAME_AS_BASE_LINE}
+    </p>
   );
 }

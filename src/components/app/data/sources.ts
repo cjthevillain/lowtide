@@ -240,7 +240,8 @@ export function sourcePill(row: SourceRow, now: number, at?: string): SourcePill
     case "stale":
       return { text: "Out of date", tone: "warn" };
     default:
-      return { text: "Not used yet", tone: "neutral" };
+      // USDC's Check never quotes, so Jupiter is not used there at all, not "yet".
+      return { text: row.notUsed === SAME_AS_BASE_LINE ? "Not used" : "Not used yet", tone: "neutral" };
   }
 }
 

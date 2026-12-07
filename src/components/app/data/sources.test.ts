@@ -137,6 +137,8 @@ describe("Check", () => {
     expect(jup.readAt).toBeNull();
     expect(jup.usedFor).toEqual([]);
     expect(jup.notUsed).toBe(SAME_AS_BASE_LINE);
+    // Never used for USDC, so not "yet".
+    expect(sourcePill(jup, NOW).text).toBe("Not used");
   });
 });
 
