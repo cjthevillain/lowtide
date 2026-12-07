@@ -151,7 +151,7 @@ test.describe("landing light and dark", () => {
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test("from 320 to 1920 px the button sits 8 px left of Connect wallet, clear of the logo, with the links where the mock-up has them and no sideways scroll", async ({
+  test("from 320 to 1920 px the button sits 8 px left of Connect wallet, clear of the logo, with the links where the mock-ups have them and no sideways scroll", async ({
     page,
     isMobile,
   }) => {
@@ -179,9 +179,9 @@ test.describe("landing light and dark", () => {
         expect(n.button.left - n.logo.right, `${at}: clear of the logo`).toBeGreaterThanOrEqual(12);
         if (width >= 1024)
           expect(n.button.left - n.links.right, `${at}: clear of the links`).toBeGreaterThanOrEqual(48);
-        // The mock-up's spacing (the navs with the button, 4 Dec): the links sit midway between the logo and the button.
+        // The mock-ups' spacing (the navs with the button, 4 Dec): the links sit midway between the logo and the button.
         if (width >= 1024)
-          expect(n.links.left - n.logo.right, `${at}: the links where the mock-up has them`).toBeCloseTo(
+          expect(n.links.left - n.logo.right, `${at}: the links where the mock-ups have them`).toBeCloseTo(
             n.button.left - n.links.right,
             0,
           );
@@ -290,7 +290,7 @@ test.describe("landing light and dark", () => {
         await expect(page.getByTestId("nav-connect"), device).toBeVisible();
         if (info.project.name === "desktop") {
           const n = await nav(page);
-          expect(n.links.left - n.logo.right, `${device}: the links where the mock-up has them`).toBeCloseTo(
+          expect(n.links.left - n.logo.right, `${device}: the links where the mock-ups have them`).toBeCloseTo(
             n.connect.left - n.links.right,
             0,
           );

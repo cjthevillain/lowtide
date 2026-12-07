@@ -16,7 +16,7 @@ import {
   type ApiDeps,
   type ApiResult,
 } from "./api";
-import { GET as health } from "./health";
+import { healthResponse as health } from "./health";
 import { API_LIMITS, clientIp, IpRateLimiter } from "./rate-limit";
 
 const JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";

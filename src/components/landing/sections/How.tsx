@@ -82,7 +82,7 @@ function StepGauge({ report }: { report: Live<WalletReport> }) {
   const drawn = pct === null || phase === "rest" ? pct : shown;
   return (
     <div className="sg-art-card sg-stepg" ref={ref}>
-      {/* stroke 5 in the 56 viewBox, as in the mock-up */}
+      {/* stroke 5 in the 56 viewBox, as in the mock-ups */}
       <ArcGauge pct={drawn} about={about} size={72} stroke={(5 * 72) / 56} className="sg-gauge-72" />
       <span className="sg-stepg-t">
         <b>

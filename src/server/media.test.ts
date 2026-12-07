@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { MEDIA_VERSION, mediaUrl } from "@/lib/media";
+import { MEDIA_VERSION, mediaUrl } from "@/contracts/media";
 import { mediaResponse, parseRange } from "./media";
 
 // A temporary media folder with one allowlisted name holding 1000 known bytes (test data, not the real video).

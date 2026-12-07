@@ -17,7 +17,7 @@ const usd = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigi
 const IF_SOLD = usd(fixture.totals.ifSoldNowUsd.value!);
 const ON_SCREEN = usd(fixture.totals.onScreenUsd.value!);
 const PCT = Math.floor(fixture.totals.pctReal.value!);
-/** The page colour of each scheme (mock-up tokens). */
+/** The page colour of each scheme (design tokens). */
 const PAGE_BG = { light: "rgb(250, 250, 247)", dark: "rgb(12, 13, 16)" } as const;
 
 const bg = (page: Page, sel: string) => page.locator(sel).evaluate((el) => getComputedStyle(el).backgroundColor);

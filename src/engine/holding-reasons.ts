@@ -9,7 +9,7 @@ import { poolMoneyOf } from "./classify";
 import type { LookalikeHit } from "./lookalike";
 import type { Row } from "./rows";
 import { iso } from "./sourced";
-import { usdWords } from "@/lib/format";
+import { usdWords } from "@/contracts/format";
 import { cleanLabel, higherWords, moreWords, pctWords, saleSizeWords } from "./words";
 
 /** The most lines one wallet row carries (the contract's limit). */

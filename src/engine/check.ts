@@ -20,7 +20,7 @@ import { unitsOf, usdOf } from "./amounts";
 import { errorReason, iso } from "./sourced";
 import { noRouteReasonOf, type Jupiter, type QuoteOptions, type QuoteResult, type RouteQuote } from "./sources/jupiter";
 import { USDC_DECIMALS, newSnapshotId } from "./snapshot";
-import { formatComesBackPct, usdWords } from "@/lib/format";
+import { formatComesBackPct, usdWords } from "@/contracts/format";
 import { pctWords } from "./words";
 
 export const CHECK_PRIORITY = 1e14;

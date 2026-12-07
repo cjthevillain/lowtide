@@ -24,7 +24,7 @@ const probes = new IpRateLimiter(API_LIMITS.work);
  * key or any part of it.
  * GET /api/health?probe=1 first makes one light call to each source (cached, and limited per IP).
  */
-export async function GET(request?: Request): Promise<Response> {
+export async function healthResponse(request?: Request): Promise<Response> {
   let sources = currentSourceHealth();
   if (request && new URL(request.url).searchParams.get("probe") === "1" && probes.take(clientIp(request)) === 0) {
     sources = await getEngine().probe();

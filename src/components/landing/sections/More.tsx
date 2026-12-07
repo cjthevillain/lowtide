@@ -34,7 +34,7 @@ function ExitDoorArt() {
   );
 }
 
-/** The list icons on tablet and phone, drawn as in the mock-up (20 px, stroke 1.6). */
+/** The list icons on tablet and phone, drawn as in the mock-ups (20 px, stroke 1.6). */
 function Icon({ kind }: { kind: "door" | "look" | "trash" | "clock" | "home" | "desk" }) {
   const p = {
     width: 20,

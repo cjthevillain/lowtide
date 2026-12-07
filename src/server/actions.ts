@@ -48,8 +48,9 @@ import {
 } from "@/components/landing/share-pct";
 import type { Engine } from "@/engine/engine";
 import { sharePayloadOf } from "@/engine/report";
-import { formatUtc } from "@/lib/format";
+import { formatUtc } from "@/contracts/format";
 import { actionError, actionJson } from "./actions-http";
+import { readCappedText } from "./http";
 import { admit, apiDeps, NOT_A_SOLANA_ADDRESS, TOO_MANY } from "./api";
 import { clientIp, type IpRateLimiter } from "./rate-limit";
 
@@ -227,27 +228,14 @@ const INTERNAL: ApiError = {
 async function readBody(
   request: Request,
 ): Promise<{ ok: true; body: ActionPostRequest } | { ok: false; error: ApiError }> {
-  const tooBig = {
-    ok: false as const,
-    error: invalid("That request is too big.", "(body)", `at most ${ACTION_BODY_MAX_BYTES} bytes`),
-  };
-  if (Number(request.headers.get("content-length") ?? 0) > ACTION_BODY_MAX_BYTES) return tooBig;
-  const reader = request.body?.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  if (reader) {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > ACTION_BODY_MAX_BYTES) {
-        await reader.cancel().catch(() => {});
-        return tooBig;
-      }
-      chunks.push(value);
-    }
+  const capped = await readCappedText(request, ACTION_BODY_MAX_BYTES);
+  if (capped === null) {
+    return {
+      ok: false,
+      error: invalid("That request is too big.", "(body)", `at most ${ACTION_BODY_MAX_BYTES} bytes`),
+    };
   }
-  const text = Buffer.concat(chunks).toString("utf8").trim();
+  const text = capped.trim();
   if (!text) return { ok: true, body: {} };
   let raw: unknown;
   try {

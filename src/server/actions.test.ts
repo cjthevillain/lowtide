@@ -10,7 +10,7 @@ import {
 import { TEST_WALLET, testHolding, testReport } from "@/contracts/test-factory";
 import { createEngine, type Engine } from "@/engine/engine";
 import { sharePayloadOf } from "@/engine/report";
-import { formatUtc } from "@/lib/format";
+import { formatUtc } from "@/contracts/format";
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "../../scripts/ci/copy-rules.mjs";
 import { loadEngineRecording, newestEngineRecording, replayEngine } from "../../scripts/fixtures/engine-golden";

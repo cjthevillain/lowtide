@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 import { fixture, mockLanding } from "./landing-mock";
 
 /**
- * A few values taken from the mock-up artboards (Desktop 1440, Tablet 768, Phone 390, light and dark), so the landing
+ * A few values taken from the design boards (Desktop 1440, Tablet 768, Phone 390, light and dark), so the landing
  * keeps matching them. `npm run landing:pixel` compares the whole page with the mock-up exports; this keeps the key
  * numbers in CI.
  */
@@ -13,9 +13,9 @@ const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const
 
 type Width = {
   width: number;
-  /** The mock-up's section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed). */
+  /** The mock-ups' section heights, S1 to S9 (S4 with its tab row; S9 with its eight questions, one row each closed). */
   heights: number[];
-  /** Height of the mock-up's S4 tab row, which the build leaves out. */
+  /** Height of the mock-ups' S4 tab row, which the build leaves out. */
   tabRow: number;
   /** FAQ toggle: circle and icon size, icon stroke. */
   faq: [number, number, string];
@@ -60,7 +60,7 @@ const css = (page: Page, sel: string, prop: string) =>
     .first()
     .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 
-test.describe("landing matches the mock-up artboards", () => {
+test.describe("landing matches the design boards", () => {
   // One run is enough: the widths are set here, and the phone project's touch emulation does not change the layout.
   test.skip(({ isMobile }) => isMobile, "runs in the desktop project");
 
@@ -161,7 +161,7 @@ test.describe("landing matches the mock-up artboards", () => {
       const loaded = await boxes();
       expect(loading, `loading vs loaded at ${w.width}`).toEqual(loaded);
       const s4 = w.heights[3]! - w.tabRow;
-      expect([Math.round(loaded.s4), Math.round(loaded.s8)], `S4 and S8 at the mock-up's heights at ${w.width}`).toEqual([
+      expect([Math.round(loaded.s4), Math.round(loaded.s8)], `S4 and S8 at the mock-up heights at ${w.width}`).toEqual([
         s4,
         w.heights[7],
       ]);

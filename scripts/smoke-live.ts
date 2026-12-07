@@ -29,7 +29,7 @@ import {
   WalletReport,
 } from "../src/contracts";
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT, EXAMPLE_ADDRESS } from "../src/contracts/constants";
-import { mediaUrl } from "../src/lib/media";
+import { mediaUrl } from "../src/contracts/media";
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "./ci/copy-rules.mjs";
 // @ts-expect-error plain .mjs helper without types

@@ -255,11 +255,11 @@ test.describe("landing footer: F1 Waterline", () => {
           expect(g.now!.right, `${at}: live line on the right`).toBeCloseTo(width - s.side, 0);
           expect(g.nav!.top, `${at}: 56 above the links`).toBeCloseTo(1 + 56, 0);
         } else if (width >= 1024) {
-          // 1024 to 1279 (no mock-up board): the live line under the links, left-aligned, 16 between.
+          // 1024 to 1279 (no design board): the live line under the links, left-aligned, 16 between.
           expect(g.now!.left, `${at}: left-aligned`).toBeCloseTo(g.nav!.left, 0);
           expect(g.now!.top - g.nav!.bottom, `${at}: 16 between`).toBeCloseTo(16, 0);
         } else {
-          // Tablets and phones (mock-up T1 and M1): Product and Learn in two columns 24 apart (200 px wide on tablets),
+          // Tablets and phones (mock-ups T1 and M1): Product and Learn in two columns 24 apart (200 px wide on tablets),
           // each link a 44 px tap row with no gap between rows; the live line 28 under the last word.
           for (const l of g.links) expect(l.height, `${at}: tap row`).toBeGreaterThanOrEqual(44);
           for (let i = 1; i < PRODUCT.length; i++)
@@ -305,11 +305,11 @@ test.describe("landing footer: F1 Waterline", () => {
     expect(unexpected(errors)).toEqual([]);
   });
 
-  test("matches the mock-up's S11 frames (4 Dec) at 1440, 768 and 390: where each part starts, the gaps and the footer's height", async ({
+  test("matches the S11 mock-ups (4 Dec) at 1440, 768 and 390: where each part starts, the gaps and the footer's height", async ({
     page,
   }, testInfo) => {
     /**
-     * From the top of the footer (its 1 px top line included), as the mock-up's D1, T1 and M1 lay them out: the first link
+     * From the top of the footer (its 1 px top line included), as the D1, T1 and M1 mock-ups lay them out: the first link
      * box, the live line, the clip, the water (the 1.5 px line, then the strip), the credits, the whole footer.
      */
     const MOCKUP = {

@@ -1,5 +1,5 @@
 /** Small number formats for the plain-English "What we see" lines the engine writes. */
-import { formatHours, usdWords } from "@/lib/format";
+import { formatHours, usdWords } from "@/contracts/format";
 
 /** A sale size: whole dollars read as "$1" or "$50" (not "$1.00"); anything else as usdWords. */
 export function saleSizeWords(v: number): string {

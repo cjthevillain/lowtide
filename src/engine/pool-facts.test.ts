@@ -18,7 +18,7 @@ import {
   poolMoneyForSale,
   top10IsHigh,
 } from "@/contracts/rules";
-import { formatHours, usdWords } from "@/lib/format";
+import { formatHours, usdWords } from "@/contracts/format";
 import { bestPool, idlePool } from "./classify";
 import { poolMoneyOf } from "./classify";
 import { CgTokensMulti } from "./sources/schemas";

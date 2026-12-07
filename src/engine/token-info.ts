@@ -25,7 +25,7 @@ import type { CgPoolMeta, CgPrice, CgToken, Lookup } from "./sources/coingecko";
 import type { MintFacts } from "./sources/rpc";
 import type { CallResult } from "./upstream";
 import { poolIsNew, poolMoneyForSale } from "@/contracts/rules";
-import { usdWords } from "@/lib/format";
+import { usdWords } from "@/contracts/format";
 import { ageWords, cleanLabel, pctWords, poolAgeHours } from "./words";
 
 export type TokenInfoInput = {

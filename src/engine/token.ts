@@ -24,7 +24,7 @@ import { errorReason, freshnessOf, iso } from "./sourced";
 import type { CgInfo, CgPoolMeta, CoinGecko } from "./sources/coingecko";
 import type { Jupiter } from "./sources/jupiter";
 import { curveOf, type PoolLookups } from "./token-curve";
-import { usdWords } from "@/lib/format";
+import { usdWords } from "@/contracts/format";
 import { ageWords, cleanLabel, pctRealWords, pctWords, poolAgeHours } from "./words";
 
 /** The most lines the token page carries (the contract's limit). */

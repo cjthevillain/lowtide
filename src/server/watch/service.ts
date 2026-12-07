@@ -32,7 +32,7 @@ import {
 } from "@/contracts";
 import { createBudget, MEASURED_PER_10S, PUBLIC_RPC_URL } from "@/engine/context";
 import { getEngine, type Engine } from "@/engine/engine";
-import { apiError, json } from "../http";
+import { apiError, json, readCappedText } from "../http";
 import { clientIp, IpRateLimiter } from "../rate-limit";
 import {
   createPushSender,
@@ -384,27 +384,12 @@ export async function readJson(request: Request): Promise<{ ok: true; body: unkn
   const type = request.headers.get("content-type") ?? "";
   if (!/^application\/json\b/i.test(type.trim()))
     return invalid("Send the body as JSON.", [{ path: "(body)", message: "content-type must be application/json" }]);
-  const tooBig = invalid("That request is too big.", [
-    { path: "(body)", message: `at most ${WATCH_BODY_MAX_BYTES} bytes` },
-  ]);
-  if (Number(request.headers.get("content-length") ?? 0) > WATCH_BODY_MAX_BYTES) return tooBig;
-  const reader = request.body?.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  if (reader) {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > WATCH_BODY_MAX_BYTES) {
-        await reader.cancel().catch(() => {});
-        return tooBig;
-      }
-      chunks.push(value);
-    }
+  const text = await readCappedText(request, WATCH_BODY_MAX_BYTES);
+  if (text === null) {
+    return invalid("That request is too big.", [{ path: "(body)", message: `at most ${WATCH_BODY_MAX_BYTES} bytes` }]);
   }
   try {
-    return { ok: true, body: JSON.parse(Buffer.concat(chunks).toString("utf8")) };
+    return { ok: true, body: JSON.parse(text) };
   } catch {
     return invalid("Send the body as JSON.", [{ path: "(body)", message: "not valid JSON" }]);
   }

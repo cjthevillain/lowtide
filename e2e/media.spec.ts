@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { MEDIA_TYPES, MEDIA_VERSION, mediaUrl, type MediaName } from "../src/lib/media";
+import { MEDIA_TYPES, MEDIA_VERSION, mediaUrl, type MediaName } from "../src/contracts/media";
 
 /**
  * /media/ on the production server: the hero loop with byte ranges (Safari plays video only from a server that answers

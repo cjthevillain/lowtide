@@ -92,7 +92,7 @@ html:has(.sg) {
   --wl-credit: #0b5e57;
   --band: #101114;
   --band-bd: #101114;
-  /* the band has no edge in light, a 1 px one in dark, and white text in light (the mock-up) */
+  /* the band has no edge in light, a 1 px one in dark, and white text in light (the mock-ups) */
   --band-bw: 0px;
   --band-t: #ffffff;
   --band-in: #1a1c21;
@@ -130,7 +130,7 @@ html:has(.sg) {
   position: relative;
   background: var(--page);
   color: var(--t1);
-  /* Proportional figures in running text, as in the mock-up; the money and % figures set tabular ones themselves. */
+  /* Proportional figures in running text, as in the mock-ups; the money and % figures set tabular ones themselves. */
   font-variant-numeric: normal;
   font-family: "Geist", "Geist Sea", "Geist Fallback", system-ui, sans-serif;
   font-size: 16px;
@@ -159,7 +159,7 @@ html:has(.sg) {
   --btn-bg: #f3f4f1;
   --btn-t: #0c0d10;
   --btn-hover: #ffffff;
-  /* The mock-up's dark boards show the cents at full strength. */
+  /* The dark mock-ups show the cents at full strength. */
   --cents: #f3f4f1;
   --up-bg: #0f2722;
   --up-bd: #1e4a40;
@@ -238,7 +238,7 @@ html:has(.sg) {
     --btn-bg: #f3f4f1;
     --btn-t: #0c0d10;
     --btn-hover: #ffffff;
-    /* The mock-up's dark boards show the cents at full strength. */
+    /* The dark mock-ups show the cents at full strength. */
     --cents: #f3f4f1;
     --up-bg: #0f2722;
     --up-bd: #1e4a40;
@@ -517,7 +517,7 @@ html:has(.sg) {
   color: var(--acc);
   transition: color 160ms var(--glide);
 }
-/* Text-link arrows are 1.6 in the mock-up (button arrows stay 1.8). */
+/* Text-link arrows are 1.6 in the mock-ups (button arrows stay 1.8). */
 .sg-link svg {
   stroke-width: 1.6;
   transition: translate 200ms var(--settle);
@@ -719,8 +719,8 @@ html:has(.sg) {
   top: 0;
   height: 980px;
 }
-/* The hero's three blobs (b3 on top, as in the mock-up): each a radial gradient that fills its own box, centred at
-   (--bx, --by) with radii --brx and --bry, so each can drift on its own. The mock-up draws them as round-ended blobs under a
+/* The hero's three blobs (b3 on top, as in the mock-ups): each a radial gradient that fills its own box, centred at
+   (--bx, --by) with radii --brx and --bry, so each can drift on its own. The mock-ups draw them as round-ended blobs under a
    Gaussian blur (desktop 520 x 420, 520 x 420 and 520 x 340 with blur 110; tablet and phone 280 x 260, 280 x 260 and
    300 x 200 with blur 56). Each gradient follows that blurred blob along its axes: radii of half the blob plus three
    times the blur, and the blob's strength at every tenth of the way out (--bs, worked out from the blob and the blur). */
@@ -769,7 +769,7 @@ html:has(.sg) {
 .sg-aurora-app {
   top: 300px;
   height: 700px;
-  /* The mock-up: two blobs (520 x 420, blur 120, 70%) centred at (520, 570) and (940, 630); each gradient follows its
+  /* Mock-ups: two blobs (520 x 420, blur 120, 70%) centred at (520, 570) and (940, 630); each gradient follows its
      blurred blob along its axes, as the hero's do. */
   opacity: 0.7;
   background:
@@ -832,7 +832,7 @@ html:has(.sg) {
   color: var(--t2);
 }
 .sg-nav-cta {
-  /* The mock-up's nav button has a 1 px border in its own fill: 1 px more on each side */
+  /* The mock-ups' nav button has a 1 px border in its own fill: 1 px more on each side */
   padding: 0 21px;
 }
 .sg-nav-links a {
@@ -848,9 +848,9 @@ html:has(.sg) {
 }
 
 /* The theme switch (K1 A, ThemeButton.tsx): 8 px left of Connect wallet at every width. It hangs off Connect wallet's
-   box and takes no room in the nav, so the links stay where the mock-up's boards put them, with or without JavaScript. */
+   box and takes no room in the nav, so the links stay where the design boards put them, with or without JavaScript. */
 /* The theme button sits in the row, 8 left of Connect wallet, as on the mock-up navs: on desktop the links
-   between the logo and this group centre in the space left, as the mock-up's do. */
+   between the logo and this group centre in the space left, as the mock-ups' do. */
 .sg-nav-end {
   position: relative;
   display: flex;
@@ -1230,7 +1230,7 @@ html:has(.sg) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  /* The mock-up's right column is 500 wide where the padding leaves 498: it runs 2 px into the right padding. */
+  /* The mock-ups' right column is 500 wide where the padding leaves 498: it runs 2 px into the right padding. */
   margin-right: -2px;
 }
 .sg-prow {
@@ -1384,7 +1384,7 @@ html:has(.sg) {
   flex: 1 1 0;
   min-width: 0;
 }
-/* The 16 px indent sits inside each column, so the columns share the width as the bar's parts do (the mock-up: each
+/* The 16 px indent sits inside each column, so the columns share the width as the bar's parts do (mock-ups: each
    column is as wide as its part of the bar). */
 .sg-rlegend > div + div > * {
   margin-left: 16px;
@@ -1736,7 +1736,7 @@ html:has(.sg) {
   min-width: 0;
   padding: 24px 32px 28px;
 }
-/* Separate borders on the cells, so each row is 64 px and the head 36 px with their lines inside, as in the mock-up
+/* Separate borders on the cells, so each row is 64 px and the head 36 px with their lines inside, as in the mock-ups
    (collapsed borders add half a line to each row). */
 .sg-tbl {
   width: 100%;
@@ -2493,7 +2493,7 @@ html:has(.sg) {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* The mock-up's two blurred blobs (lilac 520x420, peach 420x360 on top, blur 110), drawn as fitted gradients */
+  /* The mock-ups' two blurred blobs (lilac 520x420, peach 420x360 on top, blur 110), drawn as fitted gradients */
   background:
     radial-gradient(
       540px 510px at 1030px 440px,
@@ -2588,7 +2588,7 @@ html:has(.sg) {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* The mock-up's blurred blobs (teal and peach 300x260, blur 70; lilac 200x180, blur 50 on the square card) */
+  /* The mock-ups' blurred blobs (teal and peach 300x260, blur 70; lilac 200x180, blur 50 on the square card) */
   background:
     radial-gradient(
       360px 340px at 510px 250px,
@@ -2792,7 +2792,7 @@ html:has(.sg) {
 .sg-band > .sg-only-m {
   display: flex;
 }
-/* 4 px above the 24 px line, as in the mock-up; the link keeps its 44 px target */
+/* 4 px above the 24 px line, as in the mock-ups; the link keeps its 44 px target */
 .sg-band .sg-link-band {
   margin: -6px 0 -10px;
 }
@@ -2981,7 +2981,7 @@ html:has(.sg) {
   width: 400px;
   flex: none;
 }
-/* The mock-up: 4 px above a 24 px row; the 44 px touch box reaches 10 px above and below the text. */
+/* Mock-ups: 4 px above a 24 px row; the 44 px touch box reaches 10 px above and below the text. */
 .sg-qs-head .sg-link {
   margin: -6px 0 0;
 }
@@ -3104,7 +3104,7 @@ html:has(.sg) {
   width: min(var(--maxw), calc(100% - 2 * var(--gut)));
   margin-inline: auto;
 }
-/* One row, links left and the live line right; when they don't fit, the live line drops under the links (the mock-up). */
+/* One row, links left and the live line right; when they don't fit, the live line drops under the links (the mock-ups). */
 .sg-foot-top {
   display: flex;
   flex-wrap: wrap;
@@ -3237,7 +3237,7 @@ html:has(.sg) {
     align-items: flex-start;
   }
 }
-/* 768 to 1023, as the mock-up's T1/T2: the page's side padding (32); 28 under the top line, Product and Learn in two 200 px
+/* 768 to 1023, as the T1/T2 mock-ups: the page's side padding (32); 28 under the top line, Product and Learn in two 200 px
    columns 24 apart, each link a 44 px tap row with its words in the middle; the live line 16 under them. */
 @media (max-width: 1023.98px) {
   .sg-foot {
@@ -3265,7 +3265,7 @@ html:has(.sg) {
     padding-block: 12px;
   }
 }
-/* Phones, as the mock-up's M1/M2: the same rows in two equal columns, the credits stacked. */
+/* Phones, as the M1/M2 mock-ups: the same rows in two equal columns, the credits stacked. */
 @media (max-width: 767.98px) {
   .sg-foot {
     --wl-f: 112px;
@@ -3346,7 +3346,7 @@ html:has(.sg) {
 }
 
 /* ---------------------------------------------------------------- tablet and phone: below 1024 */
-/* The mock-up tablet artboards (T1/T2, 768): the phone layout widened, with padding 32 and content up to 704,
+/* The tablet mock-ups (T1/T2, 768): the phone layout widened, with padding 32 and content up to 704,
    S2 stats in a row, S3 art on the left and S5 text on the left. The inner spacing and type are the same on
    the phone artboards (M1/M2), so the phone block below changes only what differs. */
 
@@ -3496,7 +3496,7 @@ html:has(.sg) {
       0 20px 48px #1011141a,
       0 1px 2px #1011140f;
   }
-  /* The mock-up's columns are 2 px wider than the card's padding leaves (516 in 514 on tablet, 322 in 320 on phone): they
+  /* The mock-ups' columns are 2 px wider than the card's padding leaves (516 in 514 on tablet, 322 in 320 on phone): they
      run 2 px into the right padding. */
   .sg-peek-l,
   .sg-prows {
@@ -3527,7 +3527,7 @@ html:has(.sg) {
     align-items: flex-start;
     gap: 1px;
   }
-  /* The grouped last row is the names only here (mock-up T1, M1) */
+  /* The grouped last row is the names only here (mock-ups T1, M1) */
   .sg-stack + .sg-prow-main .sg-prow-vals {
     display: none;
   }
@@ -3815,7 +3815,7 @@ html:has(.sg) {
     font-size: 12px;
     line-height: 18px;
   }
-  /* Mock-up T1 and M1: two blobs (300 x 300, blur 80, 70%) centred at (90, 370) and (310, 450) on the page */
+  /* Mock-ups T1 and M1: two blobs (300 x 300, blur 80, 70%) centred at (90, 370) and (310, 450) on the page */
   .sg-aurora-app {
     top: 0;
     height: 1000px;
@@ -4174,7 +4174,7 @@ html:has(.sg) {
     padding: 20px 18px;
     border-radius: 18px;
   }
-  /* The mock-up sets this Geist line about 3% narrower than a browser does (276 against 284 px): a hair of tracking keeps
+  /* The mock-ups set this Geist line about 3% narrower than a browser does (276 against 284 px): a hair of tracking keeps
      "Rounded to the cent. The parts add up to the total." on one line at 390, as on the M1 and M2 boards. */
   .sg-rc-note {
     letter-spacing: -0.01em;
@@ -4305,7 +4305,7 @@ html:has(.sg) {
   }
 }
 
-/* Tablet only (768 to 1023): the hero and app glows sit where the mock-up tablet artboards put them. */
+/* Tablet only (768 to 1023): the hero and app glows sit where the tablet mock-ups put them. */
 @media (min-width: 768px) and (max-width: 1023.98px) {
   .sg-b1 {
     --bx: 675px;
@@ -4322,7 +4322,7 @@ html:has(.sg) {
 }
 
 /* ---------------------------------------------------------------- phone: below 768 */
-/* The mock-up phone artboards (M1/M2, 390): padding 16, 24 between blocks where the tablet has 28,
+/* The phone mock-ups (M1/M2, 390): padding 16, 24 between blocks where the tablet has 28,
    the stats and the step art stacked, and each chapter's UI card under its text. */
 
 @media (max-width: 767.98px) {
@@ -4362,7 +4362,7 @@ html:has(.sg) {
     height: 1000px;
     padding-top: 92px;
   }
-  /* S4's glow sits at the same place from the left as on the tablet (mock-up M1, T1): 189 px further right in its box */
+  /* S4's glow sits at the same place from the left as on the tablet (mock-ups M1, T1): 189 px further right in its box */
   .sg-aurora-app {
     margin-left: -531px;
   }

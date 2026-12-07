@@ -227,7 +227,7 @@ function WatchCard({ alert }: { alert: string }) {
 export function SeaChapters() {
   const { report } = useLive();
   const alert = chapterAlert(report.state === "ready" ? report.data : null);
-  // The line already names 3 Dec 2026 for the other two quotes, so a snapshot from that day shows its time only (as in the mock-up).
+  // The line already names 3 Dec 2026 for the other two quotes, so a snapshot from that day shows its time only (as in the mock-ups).
   const alertAt =
     alert.live && utcDay(alert.at) !== "3 Dec 2026"
       ? `${utcDay(alert.at)}, ${utcTime(alert.at)} UTC`

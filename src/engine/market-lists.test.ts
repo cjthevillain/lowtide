@@ -31,7 +31,7 @@ import {
 import { SPL_TOKEN_PROGRAM, TOKEN_2022_PROGRAM } from "./sources/rpc";
 import { fullSaleWords, poolActivityOf } from "./token";
 import { pctRealWords } from "./words";
-import { pctRealWhole } from "@/lib/format";
+import { pctRealWhole } from "@/contracts/format";
 import { pctRealText } from "@/components/app/data/insights";
 import { testHolding } from "@/contracts/test-factory";
 

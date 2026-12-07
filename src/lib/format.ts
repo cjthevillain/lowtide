@@ -1,33 +1,28 @@
 /**
- * Number and address formatting shared by the app and the landing. Unknown values print "Not available", never 0.
- * Raw token amounts stay BigInt until the last step. Every minus sign is U+2212.
+ * Screen formatting for the app and the landing: money that adds up on screen, compact tiles, prices and signs.
+ * Unknown values print "Not available", never 0. The words the server writes too (dollars in sentences, token amounts,
+ * UTC times) live in "@/contracts/format" and are re-exported here, so UI code imports every format from one place.
  */
-import { NOT_AVAILABLE } from "@/contracts/client";
+import { MINUS, NOT_AVAILABLE, formatRawAmount, formatUsd, formatUsdWhole } from "@/contracts/client";
 
-/** The minus sign used everywhere numbers are shown (U+2212, not a hyphen). */
-export const MINUS = "−";
-
-const usd2 = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const usd0 = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
-const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-
-const minus = (s: string) => s.replace("-", MINUS);
-
-/** "$1,343.89". Tiny non-zero values print as "<$0.01" so they never read as zero. */
-export function formatUsd(n: number): string {
-  if (n > 0 && n < 0.005) return "<$0.01";
-  return minus(usd2.format(n));
-}
+export {
+  MINUS,
+  formatAgo,
+  formatClockUtc,
+  formatComesBackPct,
+  formatDateUtc,
+  formatDayMonthUtc,
+  formatHours,
+  formatRawAmount,
+  formatTokenAmount,
+  formatTokenAmountShort,
+  formatUsd,
+  formatUsdWhole,
+  formatUtc,
+  formatUtcRange,
+  pctRealWhole,
+  usdWords,
+} from "@/contracts/client";
 
 /**
  * A small sum in dollars, for fees and rent back: "under $0.01" below one cent, else "about $0.03" (two decimals).
@@ -35,7 +30,7 @@ export function formatUsd(n: number): string {
  */
 export function aboutUsd(n: number | null): string | null {
   if (n === null || !Number.isFinite(n) || n < 0) return null;
-  return n < 0.01 ? "under $0.01" : `about ${usd2.format(n)}`;
+  return n < 0.01 ? "under $0.01" : `about ${formatUsd(n)}`;
 }
 
 /** First letter up, for a phrase that starts a line or a table cell ("Under $0.01"). */
@@ -128,25 +123,6 @@ export function moneyShown(t: {
   };
 }
 
-/** "$945": whole dollars, for exit doors and axis labels. */
-export function formatUsdWhole(n: number): string {
-  if (n > 0 && n < 0.5) return "<$1";
-  return minus(usd0.format(n));
-}
-
-const usdSig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 2 });
-
-/**
- * A dollar amount inside a sentence: "$24,816", "$12.50", "$0.0000008". The engine's "What we see" lines, the Watch
- * alerts and the landing's example alert all write amounts this way.
- */
-export function usdWords(v: number): string {
-  if (!Number.isFinite(v)) return "an unknown amount";
-  const a = Math.abs(v);
-  const s = a >= 1000 ? usd0.format(a) : a >= 1 ? usd2.format(a) : a === 0 ? "$0" : usdSig.format(a);
-  return v < 0 ? `${MINUS}${s}` : s;
-}
-
 /** The hero value split for the dimmed decimals: { whole: "$8,605", decimals: ".58" }. */
 export function splitUsd(n: number): { whole: string; decimals: string } {
   const s = formatUsd(n);
@@ -208,23 +184,7 @@ export function formatPrice(n: number): string {
 
 /** "72%" (whole) or "92.8%" (one decimal). */
 export function formatPct(n: number, digits = 0): string {
-  return `${minus(n.toFixed(digits))}%`;
-}
-
-/**
- * A share of the screen price as a whole number, rounded DOWN so a token just under the 95% line never reads as 95%
- * (94.7 -> "94%"). The gauge and the share card use the same rule.
- */
-export function pctRealWhole(n: number): number {
-  return Math.max(0, Math.floor(n + 1e-9));
-}
-
-/**
- * How much of the money comes back on Check, to a tenth and rounded DOWN (99.86 -> "99.8%"), so it never reads more
- * than came back. The result table and the "What we see" sentence both use it.
- */
-export function formatComesBackPct(n: number): string {
-  return `${(Math.max(0, Math.floor(n * 10 + 1e-9)) / 10).toFixed(1)}%`;
+  return `${n.toFixed(digits).replace("-", MINUS)}%`;
 }
 
 /** A 24h change: "+611.8%", "−3.7%". */
@@ -237,55 +197,6 @@ export function formatPctChange(n: number): string {
 /** A measured value or "Not available". */
 export function formatMeasured(m: { value: number | null }, fmt: (n: number) => string): string {
   return m.value === null ? NOT_AVAILABLE : fmt(m.value);
-}
-
-/** A raw u64 amount with decimals, grouped: ("5706974123456", 6) -> "5,706,974.12" (max 2 decimals, trimmed). */
-export function formatRawAmount(raw: string, decimals: number, maxFraction = 2): string {
-  const v = BigInt(raw);
-  const base = 10n ** BigInt(decimals);
-  const whole = v / base;
-  const frac = v % base;
-  const wholeStr = whole.toLocaleString("en-US");
-  if (decimals === 0 || maxFraction === 0) return wholeStr;
-  const fracStr = frac.toString().padStart(decimals, "0").slice(0, maxFraction).replace(/0+$/, "");
-  return fracStr ? `${wholeStr}.${fracStr}` : wholeStr;
-}
-
-/** A raw amount as a JS number for display maths only (never for sums that need to be exact). */
-function approxAmount(raw: string, decimals: number): number {
-  return Number(BigInt(raw)) / 10 ** decimals;
-}
-
-/**
- * A balance for tables: whole numbers from 1,000 up ("5,706,974"), two decimals from 1 ("2.8"), and four significant
- * digits below 1 ("0.1532"). Exact digits come from BigInt.
- */
-export function formatTokenAmount(raw: string, decimals: number): string {
-  const n = approxAmount(raw, decimals);
-  if (n >= 1000) return formatRawAmount(raw, decimals, 0);
-  if (n >= 1) return formatRawAmount(raw, decimals, 2);
-  if (n === 0) return "0";
-  const digits = Math.min(decimals, Math.max(2, -Math.floor(Math.log10(n)) + 3));
-  return formatRawAmount(raw, decimals, digits);
-}
-
-/** A balance for phone rows: "138M", "3.0M", "28K", "2.8", "0.15". */
-export function formatTokenAmountShort(raw: string, decimals: number): string {
-  const n = approxAmount(raw, decimals);
-  if (n < 1000) return formatTokenAmount(raw, decimals);
-  const units: [number, string][] = [
-    [1e12, "T"],
-    [1e9, "B"],
-    [1e6, "M"],
-    [1e3, "K"],
-  ];
-  for (const [size, unit] of units) {
-    if (n >= size) {
-      const v = n / size;
-      return `${v < 9.95 ? v.toFixed(1) : int.format(Math.round(v))}${unit}`;
-    }
-  }
-  return int.format(n);
 }
 
 /** Lamports (decimal string or number) as SOL: "0.0045 SOL". Up to 9 decimals, trimmed, at least `minDigits`. */
@@ -302,60 +213,4 @@ export function minOutRaw(outAmountRaw: string, slippageBps: number): string {
 /** "7xKp…3fA2". */
 export function shortAddress(a: string): string {
   return a.length <= 10 ? a : `${a.slice(0, 4)}…${a.slice(-4)}`;
-}
-
-// ---------------------------------------------------------------- time (always UTC, always written out)
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** "14:02". */
-export function formatClockUtc(iso: string): string {
-  const d = new Date(iso);
-  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-}
-
-/** "2 Dec". */
-export function formatDayMonthUtc(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-}
-
-/** "2 Dec 2026". */
-export function formatDateUtc(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-}
-
-/** "2 Dec 2026, 14:02 UTC". */
-export function formatUtc(iso: string): string {
-  return `${formatDateUtc(iso)}, ${formatClockUtc(iso)} UTC`;
-}
-
-/** "2 Dec 2026, 14:01 to 14:04 UTC" (one day) or a full range across days. */
-export function formatUtcRange(from: string, to: string): string {
-  if (formatDateUtc(from) === formatDateUtc(to)) {
-    const a = formatClockUtc(from);
-    const b = formatClockUtc(to);
-    return a === b ? formatUtc(from) : `${formatDateUtc(from)}, ${a} to ${b} UTC`;
-  }
-  return `${formatUtc(from)} to ${formatUtc(to)}`;
-}
-
-/** "12s ago", "3 min ago", "2 h ago", "3 days ago". */
-export function formatAgo(iso: string, now: number): string {
-  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  if (s < 90) return `${s}s ago`;
-  const m = Math.round(s / 60);
-  if (m < 90) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 36) return `${h} h ago`;
-  return `${Math.round(h / 24)} days ago`;
-}
-
-/** Hours as words for a tile: "16 hours", "1 hour", "3 days". */
-export function formatHours(h: number): string {
-  if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
-  if (h < 48) return `${Math.round(h)} ${Math.round(h) === 1 ? "hour" : "hours"}`;
-  return `${Math.round(h / 24)} days`;
 }

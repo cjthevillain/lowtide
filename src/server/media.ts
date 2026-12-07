@@ -1,5 +1,5 @@
 /**
- * Serves the files in media/ (see src/lib/media.ts) at /media/<name>, with byte ranges, from the server entry.
+ * Serves the files in media/ (see src/contracts/media.ts) at /media/<name>, with byte ranges, from the server entry.
  *
  *  - Only the exact names in MEDIA_TYPES; nothing from the URL is joined into a path. Anything else under /media/ is a
  *    plain 404.
@@ -19,7 +19,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { MEDIA_TYPES, MEDIA_VERSION, type MediaName } from "@/lib/media";
+import { MEDIA_TYPES, MEDIA_VERSION, type MediaName } from "@/contracts/media";
 
 const PREFIX = "/media/";
 const YEAR = "public, max-age=31536000, immutable";
