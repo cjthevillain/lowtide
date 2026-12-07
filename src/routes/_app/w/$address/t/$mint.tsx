@@ -111,7 +111,10 @@ function TokenPage() {
     ) : null;
 
   const heading = (
-    <h1 className="flex min-w-0 items-baseline gap-2">
+    <h1
+      className="flex min-w-0 items-baseline gap-2"
+      aria-label={detail ? `${detail.token.name} ${detail.token.symbol}` : undefined}
+    >
       <span className="truncate text-body font-semibold text-fg-1">{detail ? detail.token.name : "Token"}</span>
       {detail ? <span className="shrink-0 text-callout text-fg-2">{detail.token.symbol}</span> : null}
     </h1>
@@ -155,7 +158,10 @@ function TokenPage() {
   const columnHeader = (
     <header className="flex min-w-0 items-center gap-3">
       {detail ? <TokenLogo token={detail.token} size={40} /> : null}
-      <h1 className="flex min-w-0 items-baseline gap-2">
+      <h1
+        className="flex min-w-0 items-baseline gap-2"
+        aria-label={detail ? `${detail.token.name} ${detail.token.symbol}` : undefined}
+      >
         <span className="truncate text-headline text-fg-1">{detail ? detail.token.name : "Token"}</span>
         {detail ? <span className="shrink-0 text-callout text-fg-2">{detail.token.symbol}</span> : null}
       </h1>

@@ -6,8 +6,8 @@
  */
 import type { Page } from "@playwright/test";
 import { expect, expectNoSeriousA11y, test } from "./fixtures";
-import { apiError, exampleReport, tokenInfo } from "./app-data";
-import { mockTokenInfo } from "./app-mock";
+import { apiError, exampleReport, roundTrip, tokenInfo } from "./app-data";
+import { mockCheck, mockTokenInfo } from "./app-mock";
 import { TOKEN_CHECK_RULES_TEXT } from "../src/contracts/rules";
 import type { TokenInfo } from "../src/contracts";
 
@@ -305,4 +305,42 @@ test.describe("Check: the verdict's skeleton holds its place", () => {
       expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBe(0);
     });
   }
+});
+
+test("a result has one What we see: the round trip's own line is not repeated, its other lines sit under the table", async ({
+  page,
+  errors,
+}) => {
+  await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
+  const rt = roundTrip(100);
+  const at = rt.snapshotAt;
+  // TEST DATA: the engine's round-trip line (it repeats the headline) and a transfer fee line.
+  rt.reasons = [
+    {
+      code: "round_trip",
+      tone: "good",
+      text: "$100 in comes back as $95.03 (95.0%), if the price stays the same.",
+      source: "jupiter",
+      at,
+    },
+    {
+      code: "transfer_fee",
+      tone: "warn",
+      text: "This token charges a 2% fee on every transfer.",
+      source: "solana_rpc",
+      at,
+    },
+  ];
+  await mockCheck(page, rt);
+  await page.goto(`/check?mint=${DELIA}&usd=100`);
+  const result = page.getByTestId("round-trip");
+  await expect(result).toBeVisible();
+  await expect(result).not.toContainText("comes back as");
+  await expect(result.getByRole("heading", { name: "What we see" })).toHaveCount(0);
+  await expect(result.getByTestId("round-trip-lines").locator("li")).toHaveText([
+    "This token charges a 2% fee on every transfer.",
+  ]);
+  await expect(page.getByRole("heading", { name: "What we see" }).locator("visible=true")).toHaveCount(1);
+  await expectNoSeriousA11y(page);
+  expect(errors).toEqual([]);
 });

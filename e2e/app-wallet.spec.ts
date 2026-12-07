@@ -294,6 +294,8 @@ test.describe("wallet report", () => {
     const panel = page.getByRole("complementary", { name: "Token" });
     await expect(panel.getByTestId("exit-chart")).toBeVisible();
     await expect(page.getByTestId("holdings-compact")).toBeVisible();
+    // The name and the symbol are read as two words, not run together.
+    await expect(panel.getByRole("heading", { level: 1 })).toHaveAccessibleName("Delia DELIA");
     await expectNoSeriousA11y(page);
     await panel.getByRole("link", { name: /Close/ }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));

@@ -128,25 +128,25 @@ function RowNote({ row }: { row: RoundTripRow }) {
   );
 }
 
+/**
+ * The selected size's other lines (no route, a transfer fee), under the table with no heading of their own: the verdict
+ * is the page's one "What we see". The round trip's own line is left out, because it repeats the headline word for word.
+ */
 function Reasons({ reasons }: { reasons: Reason[] }) {
-  if (!reasons.length) return null;
+  const lines = reasons.filter((r) => r.code !== "round_trip");
+  if (!lines.length) return null;
   return (
-    <section aria-labelledby="rt-wws" className="flex flex-col gap-2">
-      <h2 id="rt-wws" className="flex min-h-chip items-center px-2 text-headline text-fg-1 lg:px-0">
-        What we see
-      </h2>
-      <ul className="rounded-card bg-surface-1 px-4 lg:bg-transparent lg:px-0">
-        {reasons.map((r, i) => (
-          <li
-            key={`${r.code}-${i}`}
-            className={`flex min-h-14 items-center gap-4 py-3 text-callout text-fg-1 lg:min-h-11 ${i ? "border-t border-hairline" : ""}`}
-          >
-            <span aria-hidden className={`size-2 shrink-0 rounded-pill ${REASON_DOT[r.tone]}`} />
-            {r.text}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="rounded-card bg-surface-1 px-4 lg:bg-transparent lg:px-0" data-testid="round-trip-lines">
+      {lines.map((r, i) => (
+        <li
+          key={`${r.code}-${i}`}
+          className={`flex min-h-14 items-center gap-4 py-3 text-callout text-fg-1 lg:min-h-11 ${i ? "border-t border-hairline" : ""}`}
+        >
+          <span aria-hidden className={`size-2 shrink-0 rounded-pill ${REASON_DOT[r.tone]}`} />
+          {r.text}
+        </li>
+      ))}
+    </ul>
   );
 }
 
