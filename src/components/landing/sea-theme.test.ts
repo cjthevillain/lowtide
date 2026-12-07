@@ -89,6 +89,6 @@ describe("the landing theme in sea.css", () => {
         expect(contrast(accent, value(lines, ground)!), `${accent} on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
     // No teal left anywhere in the landing's styles.
-    expect(css).not.toMatch(/#(5fd3bd|0f766e|2bb79f|7ed0be)\b/i);
+    expect(css).not.toMatch(/#(5fd3bd|0f766e|2bb79f|7ed0be|7fe0c4|3bc4a0|0b5e57|12876f)\b/i);
   });
 });

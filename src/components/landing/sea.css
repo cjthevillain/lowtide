@@ -63,9 +63,9 @@ html:has(.sg) {
   --btn-hover: #2b2e35;
   --cents: #80858f;
   --up-bg: #e6f6f1;
-  --up-bd: #bfe6da;
-  --up-t: #0b5e57;
-  --up-r: #12876f;
+  --up-bd: #bcdbcd;
+  --up-t: #13713f;
+  --up-r: #13713f;
   --warn-bg: #fff4e0;
   --warn-bd: #f5d9a8;
   --warn-t: #8a4b00;
@@ -150,18 +150,18 @@ html:has(.sg) {
   --btn-hover: #ffffff;
   /* The dark mock-ups show the cents at full strength. */
   --cents: #f3f4f1;
-  --up-bg: #0f2722;
-  --up-bd: #1e4a40;
-  --up-t: #7fe0c4;
-  --up-r: #3bc4a0;
-  --warn-bg: #2b2111;
-  --warn-bd: #4e3a17;
-  --warn-t: #f4be5e;
-  --warn-r: #e0a23a;
-  --down-bg: #2e1614;
-  --down-bd: #5a2722;
-  --down-t: #ff9b8f;
-  --down-r: #f0705f;
+  --up-bg: color-mix(in srgb, #5be39a 10%, transparent);
+  --up-bd: color-mix(in srgb, #5be39a 24%, transparent);
+  --up-t: #5be39a;
+  --up-r: #5be39a;
+  --warn-bg: color-mix(in srgb, #ffc55c 10%, transparent);
+  --warn-bd: color-mix(in srgb, #ffc55c 24%, transparent);
+  --warn-t: #ffc55c;
+  --warn-r: #ffc55c;
+  --down-bg: color-mix(in srgb, #ff8585 10%, transparent);
+  --down-bd: color-mix(in srgb, #ff8585 24%, transparent);
+  --down-t: #ff8585;
+  --down-r: #ff8585;
   --n-bg: #1d2025;
   --n-bd: #33373f;
   --n-t: #c4c8d0;
@@ -217,18 +217,18 @@ html:has(.sg) {
     --btn-hover: #ffffff;
     /* The dark mock-ups show the cents at full strength. */
     --cents: #f3f4f1;
-    --up-bg: #0f2722;
-    --up-bd: #1e4a40;
-    --up-t: #7fe0c4;
-    --up-r: #3bc4a0;
-    --warn-bg: #2b2111;
-    --warn-bd: #4e3a17;
-    --warn-t: #f4be5e;
-    --warn-r: #e0a23a;
-    --down-bg: #2e1614;
-    --down-bd: #5a2722;
-    --down-t: #ff9b8f;
-    --down-r: #f0705f;
+    --up-bg: color-mix(in srgb, #5be39a 10%, transparent);
+    --up-bd: color-mix(in srgb, #5be39a 24%, transparent);
+    --up-t: #5be39a;
+    --up-r: #5be39a;
+    --warn-bg: color-mix(in srgb, #ffc55c 10%, transparent);
+    --warn-bd: color-mix(in srgb, #ffc55c 24%, transparent);
+    --warn-t: #ffc55c;
+    --warn-r: #ffc55c;
+    --down-bg: color-mix(in srgb, #ff8585 10%, transparent);
+    --down-bd: color-mix(in srgb, #ff8585 24%, transparent);
+    --down-t: #ff8585;
+    --down-r: #ff8585;
     --n-bg: #1d2025;
     --n-bd: #33373f;
     --n-t: #c4c8d0;
@@ -513,8 +513,11 @@ html:has(.sg) {
   transition: translate 160ms var(--settle);
 }
 @media (hover: hover) {
+  /* Green is for status only, so a link keeps its colour on hover and is underlined instead. */
   .sg-link:hover {
-    color: var(--up-t);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
   .sg-link:hover svg {
     translate: 2px 0;
@@ -2670,16 +2673,16 @@ html:has(.sg) {
   color: #c9cdd4;
 }
 .sg-band .sg-dot-s {
-  background: #e0a23a;
+  background: #ffc55c;
 }
 .sg-band .sg-dot-n {
-  background: #f0705f;
+  background: #ff8585;
 }
 .sg-rc-slip {
-  color: #f4be5e !important;
+  color: #ffc55c !important;
 }
 .sg-rc-none {
-  color: #ff9b8f !important;
+  color: #ff8585 !important;
 }
 .sg-rc-rule {
   padding-top: 16px;
@@ -2721,10 +2724,10 @@ html:has(.sg) {
   font-size: 16px;
   line-height: 20px;
   font-weight: 600;
-  color: #7fe0c4;
+  color: #5be39a;
 }
 .sg-dont h3 {
-  color: #ff9b8f;
+  color: #ff8585;
 }
 .sg-do ul,
 .sg-dont ul {
@@ -2743,11 +2746,11 @@ html:has(.sg) {
 }
 .sg-do svg {
   flex: none;
-  color: #7fe0c4;
+  color: #5be39a;
 }
 .sg-dont svg {
   flex: none;
-  color: #ff9b8f;
+  color: #ff8585;
 }
 .sg-src-band {
   font-size: 13px;
