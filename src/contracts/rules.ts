@@ -4,6 +4,12 @@
  */
 import { USDC_MINT, USDT_MINT, WSOL_MINT } from "./constants";
 
+/**
+ * A new request within this long of a wallet snapshot gets the same snapshot back (same id, same numbers). The app
+ * offers Refresh only after it, so a press always brings fresh quotes.
+ */
+export const REPORT_TTL_MS = 30_000;
+
 /** A full sale must keep at least this share of the screen price to count as "Sells in full" (the 95% line). */
 export const SELLS_IN_FULL_LINE = 95;
 

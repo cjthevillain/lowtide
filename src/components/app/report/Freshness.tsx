@@ -1,12 +1,13 @@
 /**
  * "Live · updated 12s ago": how fresh the numbers on screen are, judged against each source's refresh target as time
- * passes. Recent turns the dot amber; stale adds a Refresh button. A recorded example says when it was recorded.
+ * passes. Recent turns the dot amber; stale adds a Refresh button, but only once the server's snapshot has expired
+ * (REPORT_TTL_MS), so a press always brings newer quotes. A recorded example says when it was recorded.
  * When a refresh brings a newer snapshot, the live dot sends out one ring (ripple.ts).
  * With `onSources`, the label (not Refresh) is a button that opens "Where this data came from"; its padding is taken
  * back by a negative margin, so the text stays where it was.
  */
 import type { ReactNode } from "react";
-import type { FreshnessBySource, ExampleInfo } from "@/contracts/client";
+import { REPORT_TTL_MS, type FreshnessBySource, type ExampleInfo } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatAgo, formatUtc } from "@/lib/format";
 import { worstFreshness } from "../data/report";
@@ -75,7 +76,7 @@ export function FreshnessLabel({
         )}
         {text}
       </SourcesButton>
-      {(state === "stale" || state === "recent") && onRefresh ? (
+      {(state === "stale" || state === "recent") && onRefresh && now - Date.parse(at) >= REPORT_TTL_MS ? (
         <button
           type="button"
           onClick={onRefresh}

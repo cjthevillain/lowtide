@@ -29,6 +29,7 @@ import {
   type SourceHealth,
 } from "@/contracts";
 import { USDC_MINT, WSOL_MINT } from "@/contracts/constants";
+import { REPORT_TTL_MS } from "@/contracts/rules";
 import { TtlCache } from "./cache";
 import { roundTripOf } from "./check";
 import { bestPool, noRouteStatus } from "./classify";
@@ -73,8 +74,6 @@ export type WatchView = {
 /** The watcher waits this long at most for a report to finish (its quotes start within WATCH_QUOTE_DEADLINE_MS). */
 export const WATCH_SETTLE_MS = WATCH_QUOTE_DEADLINE_MS + 30_000;
 
-/** A new request within this long of a snapshot gets the same snapshot (same id, same numbers). */
-export const REPORT_TTL_MS = 30_000;
 /** Snapshots stay available for polls this long. */
 const SNAPSHOT_KEEP_MS = 10 * 60_000;
 const SNAPSHOT_MAX = 300;
