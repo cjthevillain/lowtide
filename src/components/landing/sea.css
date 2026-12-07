@@ -54,8 +54,10 @@ html:has(.sg) {
   --t2: #3b3f49;
   --t3: #5b606c;
   --nl: #4a4f5a;
-  --acc: #0f766e;
-  --water: #2bb79f;
+  /* The one accent: the app's ice-blue (styles.css --color-accent). The water is a lighter ice-blue on light, as in the
+     brand files (lockup-ink, mark-ink): 3.6:1 on the page. */
+  --acc: #086a86;
+  --water: #0e8fb3;
   --btn-bg: #101114;
   --btn-t: #ffffff;
   --btn-hover: #2b2e35;
@@ -80,16 +82,13 @@ html:has(.sg) {
   --bar-k: #101114;
   --bar-s: #b86e00;
   --bar-n: #d92d20;
-  --a1: 168, 235, 221;
-  --a2: 185, 198, 255;
-  --a3: 255, 217, 176;
   --g-track: #edede8;
   --g-value: #101114;
   --s6: #f6f6f2;
-  --wl-band: #ddf3ec;
-  --wl-line: #0f766e;
-  --wl-glass: #0f766e;
-  --wl-credit: #0b5e57;
+  --wl-band: #e1f1f6;
+  --wl-line: #086a86;
+  --wl-glass: #086a86;
+  --wl-credit: #086a86;
   --band: #101114;
   --band-bd: #101114;
   /* the band has no edge in light, a 1 px one in dark, and white text in light (the mock-ups) */
@@ -106,7 +105,7 @@ html:has(.sg) {
   --knob-off: #ffffff;
   --pic-bg: #101114;
   --pic-ring: #ffffff;
-  --pic-water: #5fd3bd;
+  --pic-water: #62e0ff;
   --sh-ask: 0 16px 40px #10111414, 0 1px 2px #1011140f;
   --sh-peek: 0 24px 60px #1011141a, 0 1px 2px #1011140f;
   --sh-card: 0 12px 32px #1011140d;
@@ -144,8 +143,8 @@ html:has(.sg) {
   --t2: #c9cdd4;
   --t3: #a4aab5;
   --nl: #c4c8d0;
-  --acc: #5fd3bd;
-  --water: #5fd3bd;
+  --acc: #62e0ff;
+  --water: #62e0ff;
   --btn-bg: #f3f4f1;
   --btn-t: #0c0d10;
   --btn-hover: #ffffff;
@@ -171,16 +170,14 @@ html:has(.sg) {
   --bar-k: #f3f4f1;
   --bar-s: #e0a23a;
   --bar-n: #f0705f;
-  --a1: 30, 107, 95;
-  --a2: 54, 67, 143;
-  --a3: 122, 78, 42;
   --g-track: #2a2e35;
   --g-value: #f3f4f1;
   --s6: #1d2025;
-  --wl-band: #0f2722;
-  --wl-line: #3bc4a0;
-  --wl-glass: #5fd3bd;
-  --wl-credit: #7fe0c4;
+  /* The accent at 10% over the page, as the app's tint. */
+  --wl-band: #152228;
+  --wl-line: #62e0ff;
+  --wl-glass: #62e0ff;
+  --wl-credit: #62e0ff;
   --band: #15171b;
   --band-bd: #2a2e35;
   --band-bw: 1px;
@@ -196,7 +193,7 @@ html:has(.sg) {
   --knob-off: #c5c8cf;
   --pic-bg: #f3f4f1;
   --pic-ring: #0c0d10;
-  --pic-water: #7ed0be;
+  --pic-water: #62e0ff;
   color-scheme: dark;
 }
 /* Without JavaScript nothing sets data-theme: the device decides. The same values as the block above. */
@@ -213,8 +210,8 @@ html:has(.sg) {
     --t2: #c9cdd4;
     --t3: #a4aab5;
     --nl: #c4c8d0;
-    --acc: #5fd3bd;
-    --water: #5fd3bd;
+    --acc: #62e0ff;
+    --water: #62e0ff;
     --btn-bg: #f3f4f1;
     --btn-t: #0c0d10;
     --btn-hover: #ffffff;
@@ -240,16 +237,14 @@ html:has(.sg) {
     --bar-k: #f3f4f1;
     --bar-s: #e0a23a;
     --bar-n: #f0705f;
-    --a1: 30, 107, 95;
-    --a2: 54, 67, 143;
-    --a3: 122, 78, 42;
     --g-track: #2a2e35;
     --g-value: #f3f4f1;
     --s6: #1d2025;
-    --wl-band: #0f2722;
-    --wl-line: #3bc4a0;
-    --wl-glass: #5fd3bd;
-    --wl-credit: #7fe0c4;
+    /* The accent at 10% over the page, as the app's tint. */
+    --wl-band: #152228;
+    --wl-line: #62e0ff;
+    --wl-glass: #62e0ff;
+    --wl-credit: #62e0ff;
     --band: #15171b;
     --band-bd: #2a2e35;
     --band-bw: 1px;
@@ -265,7 +260,7 @@ html:has(.sg) {
     --knob-off: #c5c8cf;
     --pic-bg: #f3f4f1;
     --pic-ring: #0c0d10;
-    --pic-water: #7ed0be;
+    --pic-water: #62e0ff;
     color-scheme: dark;
   }
 }
@@ -1650,14 +1645,12 @@ html:has(.sg) {
   text-align: left;
   font-weight: inherit;
 }
+/* The app's table head: sentence case in Geist at 400, the tertiary colour. */
 .sg-tbl thead th {
   height: 36px;
   border-bottom: 1px solid var(--div);
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  line-height: 16px;
   color: var(--t3);
 }
 .sg-tbl thead th:nth-child(2),
@@ -2236,10 +2229,8 @@ html:has(.sg) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 16px;
-  text-transform: uppercase;
   color: var(--t3);
 }
 .sg-timed-t i {
@@ -2433,57 +2424,6 @@ html:has(.sg) {
   padding: 18px;
   box-shadow: 0 24px 56px #10111426;
 }
-.sg-card-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* The mock-ups' blurred blobs (teal and peach 300x260, blur 70; lilac 200x180, blur 50 on the square card) */
-  background:
-    radial-gradient(
-      360px 340px at 510px 250px,
-      rgba(var(--a3), 0.7),
-      rgba(var(--a3), 0.674) 10%,
-      rgba(var(--a3), 0.596) 20%,
-      rgba(var(--a3), 0.473) 30%,
-      rgba(var(--a3), 0.328) 40%,
-      rgba(var(--a3), 0.194) 50%,
-      rgba(var(--a3), 0.094) 60%,
-      rgba(var(--a3), 0.038) 70%,
-      rgba(var(--a3), 0.012) 80%,
-      rgba(var(--a3), 0.002) 90%,
-      rgba(var(--a3), 0) 100%
-    ),
-    radial-gradient(
-      360px 340px at 90px 40px,
-      rgba(var(--a1), 0.787),
-      rgba(var(--a1), 0.759) 10%,
-      rgba(var(--a1), 0.67) 20%,
-      rgba(var(--a1), 0.532) 30%,
-      rgba(var(--a1), 0.369) 40%,
-      rgba(var(--a1), 0.218) 50%,
-      rgba(var(--a1), 0.106) 60%,
-      rgba(var(--a1), 0.042) 70%,
-      rgba(var(--a1), 0.013) 80%,
-      rgba(var(--a1), 0.003) 90%,
-      rgba(var(--a1), 0) 100%
-    );
-}
-.sg-card-square .sg-card-glow {
-  background: radial-gradient(
-    250px 240px at 50px 30px,
-    rgba(var(--a2), 0.677),
-    rgba(var(--a2), 0.648) 10%,
-    rgba(var(--a2), 0.568) 20%,
-    rgba(var(--a2), 0.442) 30%,
-    rgba(var(--a2), 0.304) 40%,
-    rgba(var(--a2), 0.174) 50%,
-    rgba(var(--a2), 0.086) 60%,
-    rgba(var(--a2), 0.034) 70%,
-    rgba(var(--a2), 0.01) 80%,
-    rgba(var(--a2), 0.002) 90%,
-    rgba(var(--a2), 0) 100%
-  );
-}
 .sg-card-brand {
   position: relative;
   display: flex;
@@ -2641,7 +2581,7 @@ html:has(.sg) {
   color: #c9cdd4;
 }
 .sg-link-band {
-  color: #5fd3bd;
+  color: #62e0ff;
 }
 .sg-band-text > .sg-only-d,
 .sg-band > .sg-only-m {
@@ -2666,16 +2606,12 @@ html:has(.sg) {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: #a4aab5;
 }
 .sg-rc-head > span + span {
   min-width: 0;
-  letter-spacing: 0;
 }
 /* The head stays one line while the example loads, so the receipt keeps its loaded height: "Example basket" never
    wraps, and where the waiting words do not fit (phones, 1024) they end in an ellipsis. */
@@ -2755,7 +2691,7 @@ html:has(.sg) {
   letter-spacing: -0.03em;
 }
 .sg-rc .sg-rc-pct {
-  color: #5fd3bd;
+  color: #62e0ff;
 }
 .sg-rc-sk {
   width: 80px;
@@ -2939,8 +2875,8 @@ html:has(.sg) {
 }
 
 /* ---------------------------------------------------------------- S11 footer: F1 "Waterline" 
-   One big "lowtide" cut by a teal waterline: above the line the word in text-1, below it the same letters in teal at
-   22% inside the water band, where the credits sit. The two copies share one font size, line height and top, so their
+   One big "lowtide" cut by the accent waterline: above the line the word in text-1, below it the same letters in the
+   accent at 22% inside the water band, where the credits sit. The two copies share one font size, line height and top, so their
    baselines meet at the line; the copy in the water sits a little to the right, like light bending in water.
    Sizes by width (font / clip above the line / water strip / text top / shift): 280/200/64/24/5 from 1280,
    200/143/46/17/4 from 1024, 160/114/37/14/3 from 768, 112/96/28/26/2 below (28.7vw below 390, the rest in step). */
@@ -3824,38 +3760,6 @@ html:has(.sg) {
     width: 14px;
     height: 14px;
   }
-  .sg-card-wide .sg-card-glow {
-    /* teal and peach 180x160, blur 45 */
-    background:
-      radial-gradient(
-        225px 215px at 270px 150px,
-        rgba(var(--a3), 0.674),
-        rgba(var(--a3), 0.643) 10%,
-        rgba(var(--a3), 0.555) 20%,
-        rgba(var(--a3), 0.435) 30%,
-        rgba(var(--a3), 0.295) 40%,
-        rgba(var(--a3), 0.17) 50%,
-        rgba(var(--a3), 0.079) 60%,
-        rgba(var(--a3), 0.033) 70%,
-        rgba(var(--a3), 0.01) 80%,
-        rgba(var(--a3), 0.002) 90%,
-        rgba(var(--a3), 0) 100%
-      ),
-      radial-gradient(
-        225px 215px at 50px 20px,
-        rgba(var(--a1), 0.758),
-        rgba(var(--a1), 0.724) 10%,
-        rgba(var(--a1), 0.625) 20%,
-        rgba(var(--a1), 0.49) 30%,
-        rgba(var(--a1), 0.332) 40%,
-        rgba(var(--a1), 0.192) 50%,
-        rgba(var(--a1), 0.089) 60%,
-        rgba(var(--a1), 0.037) 70%,
-        rgba(var(--a1), 0.012) 80%,
-        rgba(var(--a1), 0.003) 90%,
-        rgba(var(--a1), 0) 100%
-      );
-  }
   .sg-card-wide .sg-card-mid {
     gap: 14px;
   }
@@ -3940,7 +3844,6 @@ html:has(.sg) {
   .sg-rc-head {
     font-size: 11px;
     line-height: 14px;
-    letter-spacing: 0;
   }
   .sg-rc {
     gap: 14px;

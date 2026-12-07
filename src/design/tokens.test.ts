@@ -1,16 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { colors, contrast, contrastRules, lightColors, radii, type } from "./tokens";
+import { colors, contrast, contrastRules, lightColors, radii, solid, type } from "./tokens";
 
 const css = fs.readFileSync(path.join(import.meta.dirname, "../styles.css"), "utf8");
 
 describe("design tokens", () => {
   it("styles.css and tokens.ts carry the same colours", () => {
-    for (const [name, hex] of Object.entries(colors)) {
-      const m = css.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`));
-      expect(m?.[1]?.toUpperCase(), `--color-${name}`).toBe(hex.toUpperCase());
-    }
+    for (const [name, value] of Object.entries(colors))
+      expect(valueIn(css, name), `--color-${name}`).toBe(value.toUpperCase());
   });
 
   it("styles.css and tokens.ts carry the same type scale and radii", () => {
@@ -36,11 +34,12 @@ describe("design tokens", () => {
     }
   });
 
-  it("pills reach 4.5:1 on their own tint, and text on light fills reaches 4.5:1", () => {
-    expect(contrast(colors.up, colors["up-tint"])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.warn, colors["warn-tint"])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.down, colors["down-tint"])).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.accent, colors["accent-tint"])).toBeGreaterThanOrEqual(4.5);
+  it("pills reach 4.5:1 on their own tint over the page and every surface, and text on light fills reaches 4.5:1", () => {
+    for (const k of ["up", "warn", "down", "accent"] as const)
+      for (const ground of [colors.bg, colors["surface-1"], colors["surface-2"], colors["surface-3"]])
+        expect(contrast(colors[k], solid(colors[`${k}-tint`], ground)), `${k} on ${ground}`).toBeGreaterThanOrEqual(
+          4.5,
+        );
     expect(contrast(colors["fg-2"], colors["surface-3"])).toBeGreaterThanOrEqual(4.5);
     for (const fill of [colors["fg-1"], colors.pressed, colors.accent])
       expect(contrast(colors["on-light"], fill)).toBeGreaterThanOrEqual(4.5);
@@ -52,6 +51,24 @@ describe("design tokens", () => {
     }
     expect(contrast(colors.control, colors.bg)).toBeGreaterThanOrEqual(contrastRules.controlEdge);
     expect(contrast(colors.control, colors["surface-1"])).toBeGreaterThanOrEqual(contrastRules.controlEdge);
+  });
+
+  it("status colours on bare #000 reach 4.5:1: the freshness dot, the gap figure and the 24h change at 390", () => {
+    expect(colors.bg).toBe("#000000");
+    for (const k of ["up", "warn", "down", "accent"] as const)
+      expect(contrast(colors[k], "#000000"), k).toBeGreaterThanOrEqual(contrastRules.text);
+  });
+
+  it("the tints are 10% of their colour: the ratios measured on #000 and on a card", () => {
+    const measured = { up: [11.3, 10.0], warn: [11.7, 10.3], down: [8.1, 7.2], accent: [11.9, 10.4] } as const;
+    for (const [k, [onPage, onCard]] of Object.entries(measured) as [keyof typeof measured, readonly number[]][]) {
+      expect(contrast(colors[k], solid(colors[`${k}-tint`], colors.bg)), `${k} on #000`).toBeCloseTo(onPage!, 1);
+      expect(contrast(colors[k], solid(colors[`${k}-tint`], colors["surface-1"])), `${k} on a card`).toBeCloseTo(
+        onCard!,
+        1,
+      );
+    }
+    expect(solid(colors["up-tint"])).toBe("#09170F");
   });
 
   it("matches the ratios measured on the design system sheet", () => {
@@ -69,6 +86,13 @@ function block(selector: string): string {
 }
 const hexIn = (body: string, name: string) =>
   body.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1]?.toUpperCase();
+/** A colour token's whole value (a hex or a tint's color-mix), upper-cased. */
+function valueIn(body: string, name: string) {
+  return body
+    .match(new RegExp(`--color-${name}:\\s*([^;]+);`))?.[1]
+    ?.trim()
+    .toUpperCase();
+}
 
 describe("light and dark themes", () => {
   const light = block(':root[data-theme="light"],');
@@ -81,17 +105,12 @@ describe("light and dark themes", () => {
   });
 
   it("block c (a nested dark scope) re-declares every Midnight colour and the new tokens", () => {
-    for (const [name, hex] of Object.entries(colors))
-      expect(hexIn(dark, name), `--color-${name}`).toBe(hex.toUpperCase());
+    for (const [name, value] of Object.entries(colors))
+      expect(valueIn(dark, name), `--color-${name}`).toBe(value.toUpperCase());
     for (const name of ["scrim", "accent-line", "accent-glow", "scrub", "logo-ring"]) {
       const inTheme = css.match(new RegExp(`--color-${name}:\\s*([^;]+);`))?.[1];
       expect(dark, name).toContain(`--color-${name}: ${inTheme};`);
       expect(light, name).toMatch(new RegExp(`--color-${name}:`));
-    }
-    for (const name of ["--lt-dot-glow", "--lt-live-glow"]) {
-      const inRoot = block(":root {").match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
-      expect(dark).toContain(`${name}: ${inRoot};`);
-      expect(light).toMatch(new RegExp(`${name}:`));
     }
     expect(dark).toContain("color-scheme: dark;");
   });

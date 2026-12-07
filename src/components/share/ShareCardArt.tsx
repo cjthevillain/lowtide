@@ -3,16 +3,16 @@
  * (/api/og/share*, also the Blink's icon) draw it on the server and the Share sheet shows it in the page, so the sheet
  * shows exactly what gets posted.
  *
- * The landing's dark card: the glows, the lockup, the Vessel filled to the % real (no number: the headline says it),
+ * The landing's dark card, flat: the lockup, the Vessel filled to the % real (no number: the headline says it),
  * the headline, the biggest leak when the link carries one ("TED is 90% of the missing 25%." and its pill), the
  * question and the credit. Plain inline styles and SVG only, no hooks or classes, because the server's SVG renderer
  * (satori) draws it too. Percentages and at most one public token symbol: no amounts, no address.
  */
 import { CREDIT_TEXT } from "@/components/Attribution";
 import { leakPill, leakWords, type ShareFacts, shareHeadlineLines } from "@/contracts/client";
-import { CARD_GLOWS, CardPill, CardVessel, Glows, SEA_DARK } from "./CardParts";
+import { CardPill, CardVessel, SEA_DARK } from "./CardParts";
 
-export { Glows, SEA_DARK, type Glow } from "./CardParts";
+export { SEA_DARK } from "./CardParts";
 
 export type CardShape = "wide" | "square";
 export const CARD_SIZE: Record<CardShape, { width: number; height: number }> = {
@@ -153,7 +153,6 @@ export function ShareCardArt({
         overflow: "hidden",
       }}
     >
-      <Glows id={`sc-${id}`} width={width} height={height} glows={CARD_GLOWS[shape]} />
       {/* The content box is placed and sized exactly: the server's renderer adds padding to a set size. */}
       <div
         style={{

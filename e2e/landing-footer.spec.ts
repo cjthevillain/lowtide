@@ -6,8 +6,8 @@ import { PENDING_ROWS, fixture, mockLanding, unexpected } from "./landing-mock";
 
 /**
  * The landing footer, F1 "Waterline" (chosen 4 Dec 2026): the links and the live "Low tide now" line, then one big
- * "lowtide" cut by a teal waterline. Above the line the word is in text-1; below it the same letters carry on in teal
- * at 22% inside the water band, shifted a little to the right, and the credits sit in the water.
+ * "lowtide" cut by the accent waterline. Above the line the word is in text-1; below it the same letters carry on in the
+ * accent at 22% inside the water band, shifted a little to the right, and the credits sit in the water.
  */
 
 /** The spec's size table: font size, the clip above the line, the water strip, the word's top in the clip, the shift. */
@@ -25,22 +25,22 @@ const COLOURS = {
   light: {
     ink: "rgb(16, 17, 20)",
     learn: "rgb(91, 96, 108)",
-    live: "rgb(15, 118, 110)",
+    live: "rgb(8, 106, 134)",
     top: "rgb(228, 228, 224)",
-    band: "rgb(221, 243, 236)",
-    line: "rgb(15, 118, 110)",
-    glass: "rgb(15, 118, 110)",
-    credit: "rgb(11, 94, 87)",
+    band: "rgb(225, 241, 246)",
+    line: "rgb(8, 106, 134)",
+    glass: "rgb(8, 106, 134)",
+    credit: "rgb(8, 106, 134)",
   },
   dark: {
     ink: "rgb(243, 244, 241)",
     learn: "rgb(164, 170, 181)",
-    live: "rgb(95, 211, 189)",
+    live: "rgb(98, 224, 255)",
     top: "rgb(42, 46, 53)",
-    band: "rgb(15, 39, 34)",
-    line: "rgb(59, 196, 160)",
-    glass: "rgb(95, 211, 189)",
-    credit: "rgb(127, 224, 196)",
+    band: "rgb(21, 34, 40)",
+    line: "rgb(98, 224, 255)",
+    glass: "rgb(98, 224, 255)",
+    credit: "rgb(98, 224, 255)",
   },
 } as const;
 
@@ -202,7 +202,7 @@ test.describe("landing footer: F1 Waterline", () => {
         await foot.scrollIntoViewIfNeeded();
         const g = await expectWaterline(page, width, at);
 
-        // Colours: the top line, the word in text-1, the water, the waterline, the teal at 22%, the credits.
+        // Colours: the top line, the word in text-1, the water, the waterline, the accent at 22%, the credits.
         await expect(foot, at).toHaveCSS("border-top-color", c.top);
         await expect(page.locator(".sg-wl-ink"), at).toHaveCSS("color", c.ink);
         await expect(page.locator(".sg-wl-glass"), at).toHaveCSS("color", c.glass);

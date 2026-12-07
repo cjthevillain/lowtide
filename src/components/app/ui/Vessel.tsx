@@ -1,6 +1,7 @@
 /**
- * The % real gauge as the logo's Vessel: a ring, and the water's surface inside it at the % real, one solid line in the
- * accent with no wash under it (colour stays on the data, not on a glow). The level is linear in height
+ * The % real gauge as the logo's Vessel: a ring, and the water inside it at the % real: one solid line in the accent
+ * for the surface over a flat body of the same colour at WATER_OPACITY, so the level reads at a glance (no gradient, no
+ * blur: the body is the data, not a glow). The level is linear in height
  * (75% sits at three quarters), and the surface is a sine with two waves across. At rest the wave is small (0.6 units)
  * and still; the wallet summary moves it while the tide goes out or quotes come in, by passing `amp` and `phase`.
  * The number sits on top, in tabular figures. Never a currency symbol.
@@ -9,6 +10,9 @@
  * its way, and the Checking chip.
  */
 import { useId } from "react";
+
+/** The water body's strength under the surface line, the same in light and dark (the number on it stays over 13:1). */
+export const WATER_OPACITY = 0.12;
 
 /** The wave at rest, in viewBox units. */
 export const REST_AMP = 0.6;
@@ -89,6 +93,7 @@ export function Vessel({
         <circle cx="32" cy="32" r={g.r} fill="none" stroke="var(--color-surface-3)" strokeWidth={g.stroke} />
         {water ? (
           <g clipPath={`url(#${clip})`}>
+            <path d={water.body} fill="var(--color-accent)" fillOpacity={WATER_OPACITY} />
             <path
               d={water.line}
               fill="none"
@@ -134,6 +139,7 @@ export function MiniVessel({ className = "" }: { className?: string }) {
       <circle cx="8" cy="8" r="6.75" fill="none" stroke="var(--color-surface-3)" strokeWidth="1.5" />
       <g clipPath={`url(#${clip})`}>
         <g className="lt-mini-wave">
+          <path d={`${MINI_LINE}L13 16L-7 16Z`} fill="var(--color-accent)" fillOpacity={WATER_OPACITY} />
           <path d={MINI_LINE} fill="none" stroke="var(--color-accent)" strokeWidth="1.25" strokeLinecap="round" />
         </g>
       </g>

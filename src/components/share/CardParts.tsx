@@ -1,9 +1,9 @@
 /**
  * The share card's parts, drawn with plain inline styles and SVG so the server's SVG renderer (satori) and the page
- * draw them the same: the glows, the Vessel filled to the % real (no number: the headline says it) and the status
- * pill. No hooks, no classes.
+ * draw them the same: the Vessel filled to the % real (no number: the headline says it) and the status pill, on the
+ * flat card. No hooks, no classes.
  */
-import { levelY, vesselGeometry } from "@/components/app/ui/Vessel";
+import { WATER_OPACITY, levelY, vesselGeometry } from "@/components/app/ui/Vessel";
 
 /** The landing's dark tokens (sea.css, :root[data-theme="dark"] .sg). */
 export const SEA_DARK = {
@@ -12,65 +12,9 @@ export const SEA_DARK = {
   t2: "#C9CDD4",
   t3: "#A4AAB5",
   track: "#33373F",
-  water: "#5FD3BD",
-  a1: "30, 107, 95",
-  a2: "54, 67, 143",
-  a3: "122, 78, 42",
+  /** The app's dark accent: the one accent, also the water. */
+  water: "#62E0FF",
 } as const;
-
-/** One blurred blob as a radial gradient: an ellipse at (x, y) with radii rx, ry, its strength every tenth of the way out. */
-export type Glow = { x: number; y: number; rx: number; ry: number; rgb: string; stops: readonly number[] };
-
-/** Glows in one SVG, in card pixels (first drawn first). `id` keeps gradient ids apart when two sit in one page. */
-export function Glows({ id, width, height, glows }: { id: string; width: number; height: number; glows: Glow[] }) {
-  return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      style={{ position: "absolute", left: 0, top: 0 }}
-      aria-hidden="true"
-    >
-      <defs>
-        {glows.map((g, i) => (
-          <radialGradient
-            key={i}
-            id={`${id}-${i}`}
-            gradientUnits="userSpaceOnUse"
-            cx={g.x}
-            cy={g.y}
-            r={g.rx}
-            gradientTransform={`translate(${g.x} ${g.y}) scale(1 ${g.ry / g.rx}) translate(${-g.x} ${-g.y})`}
-          >
-            {g.stops.map((a, s) => (
-              <stop key={s} offset={s / (g.stops.length - 1)} stopColor={`rgb(${g.rgb})`} stopOpacity={a} />
-            ))}
-          </radialGradient>
-        ))}
-      </defs>
-      {glows.map((_, i) => (
-        <rect key={i} x={0} y={0} width={width} height={height} fill={`url(#${id}-${i})`} />
-      ))}
-    </svg>
-  );
-}
-
-/** The card glows' falloff, every tenth of the way out, times each glow's strength. */
-const FALLOFF = [1, 0.963, 0.851, 0.676, 0.469, 0.277, 0.135, 0.054, 0.017, 0.003, 0];
-const glow = (x: number, y: number, rx: number, ry: number, rgb: string, a: number): Glow => ({
-  x,
-  y,
-  rx,
-  ry,
-  rgb,
-  stops: FALLOFF.map((k) => Math.round(a * k * 1000) / 1000),
-});
-
-/** Wide: teal top left under amber bottom right. Square: teal bottom right under lilac top left. */
-export const CARD_GLOWS = {
-  wide: [glow(193, 86, 770, 730, SEA_DARK.a1, 0.787), glow(1093, 535, 770, 730, SEA_DARK.a3, 0.7)],
-  square: [glow(1000, 1040, 900, 860, SEA_DARK.a1, 0.55), glow(240, 150, 1230, 1180, SEA_DARK.a2, 0.677)],
-};
 
 const f2 = (n: number) => (Math.round(n * 100) / 100).toString();
 
@@ -85,13 +29,16 @@ function wave(level: number, amp: number, phase: number, rIn: number): string {
 }
 
 /**
- * The Vessel on a card: the ring and the water's surface at the % real, one solid line with no wash or glow under it,
- * and no number. `line` is the line's width in card pixels. `id` keeps its clip apart from another card's in the page.
+ * The Vessel on a card: the ring and the water at the % real, one solid line for the surface over the app's flat water
+ * body (no gradient, no glow), and no number. `line` is the line's width in card pixels. `id` keeps its clip apart from
+ * another card's in the page.
  */
 export function CardVessel({ id, size, pct, line }: { id: string; size: number; pct: number; line: number }) {
   const { stroke, r, rIn } = vesselGeometry(size);
   const level = levelY(pct, rIn);
   const front = wave(level, 0.6, 0, rIn);
+  // The surface closed down to the clip's bottom: the water body under the line.
+  const body = `${front}L${f2(32 + rIn + 1)} 64L${f2(32 - rIn - 1)} 64Z`;
   const lw = (line * 64) / size;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" style={{ flexShrink: 0 }} aria-hidden="true">
@@ -102,6 +49,7 @@ export function CardVessel({ id, size, pct, line }: { id: string; size: number; 
       </defs>
       <circle cx="32" cy="32" r={r} fill="none" stroke="#2f343c" strokeWidth={stroke} />
       <g clipPath={`url(#${id}-c)`}>
+        <path d={body} fill={SEA_DARK.water} fillOpacity={WATER_OPACITY} />
         <path d={front} fill="none" stroke={SEA_DARK.water} strokeWidth={f2(lw)} strokeLinecap="round" />
       </g>
     </svg>
@@ -113,7 +61,7 @@ const PILL_TONE = {
   warn: { bg: "#2b2111", border: "#4e3a17", text: "#f4be5e", dot: "#e0a23a" },
 } as const;
 
-/** The app's status pill on the card's dark: "0% · Dead". */
+/** The status pill on the card's dark: "0% · Dead", at 600 like the share page's pill under the same sentence. */
 export function CardPill({ text, tone, size }: { text: string; tone: "down" | "warn"; size: "wide" | "square" }) {
   const c = PILL_TONE[tone];
   const wide = size === "wide";
@@ -135,7 +83,7 @@ export function CardPill({ text, tone, size }: { text: string; tone: "down" | "w
         color: c.text,
         fontSize: fs,
         lineHeight: `${fs}px`,
-        fontWeight: 500,
+        fontWeight: 600,
         whiteSpace: "nowrap",
       }}
     >

@@ -21,6 +21,17 @@ describe("the one share card", () => {
     expect(draw("square")).toMatch(/<div data-testid="share-card"[^>]*style="width:1080px;height:1080px/);
   });
 
+  it("is flat dark: no glows behind it, and the water in the one accent is its only colour", () => {
+    for (const shape of ["wide", "square"] as const) {
+      const html = draw(shape, 72, true, false, TED);
+      expect(html).not.toMatch(/radialGradient|linearGradient|filter/);
+      expect(html).toMatch(/background:#0C0D10/);
+      // The Vessel's line and its 12% body, both in the app's dark accent.
+      expect(html.match(/#62E0FF/g)).toHaveLength(2);
+      expect(html).not.toMatch(/#5FD3BD/i);
+    }
+  });
+
   it("carries the CoinGecko credit and the Jupiter line on both shapes", () => {
     for (const shape of ["wide", "square"] as const)
       expect(text(draw(shape))).toContain("Powered by CoinGecko API · Sell quotes: Jupiter");
@@ -72,8 +83,26 @@ describe("the site cards", () => {
     }
   });
 
-  it("set the sub's lead in the primary colour at 500, as the hero does", () => {
+  it("set the sub's lead in the primary colour at 600, as the hero does", () => {
     const html = renderToStaticMarkup(createElement(SiteCard));
-    expect(html).toMatch(/<span style="color:#F3F4F1;font-weight:500[^"]*">A price isn’t a payout\. <\/span>/);
+    expect(html).toMatch(/<span style="color:#F3F4F1;font-weight:600[^"]*">A price isn’t a payout\. <\/span>/);
+  });
+
+  it("are flat like the landing: the page colour and no glows, in weights 400 and 600 only", () => {
+    for (const card of [SiteCard, SquareSiteCard]) {
+      const html = renderToStaticMarkup(createElement(card));
+      expect(html).toMatch(/^<div style="width:\d+px;height:\d+px;display:flex;position:relative;background:#0C0D10/);
+      expect(html).not.toMatch(/radialGradient|<svg/);
+      expect([...html.matchAll(/font-weight:(\d+)/g)].map((m) => m[1]).every((w) => w === "400" || w === "600")).toBe(
+        true,
+      );
+    }
+  });
+});
+
+describe("the share card's pill", () => {
+  it("is set at 600, like the share page's pill under the same sentence", () => {
+    for (const shape of ["wide", "square"] as const)
+      expect(draw(shape, 75, true, false, TED)).toMatch(/data-testid="share-card-pill"[^>]*font-weight:600/);
   });
 });

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { colors, contrast, lightColors } from "@/design/tokens";
 
 /**
  * sea.css keeps two copies of the landing's dark values: one for the theme the head script sets (data-theme="dark")
@@ -63,5 +64,31 @@ describe("the landing theme in sea.css", () => {
   it("follows the device only where no theme is set", () => {
     const media = [...css.matchAll(/@media \(prefers-color-scheme: dark\) \{\s*([^{]+)\{/g)].map((m) => m[1]!.trim());
     expect(media).toEqual([":root:not([data-theme]):has(.sg)", ":root:not([data-theme]) .sg"]);
+  });
+
+  it("has one accent, the app's ice-blue, for the accent, the water and the waterline; text in it reads 4.5:1", () => {
+    const value = (lines: string[], name: string) =>
+      lines
+        .find((l) => l.startsWith(`${name}:`))
+        ?.slice(name.length + 1, -1)
+        .trim()
+        .toUpperCase();
+    // The water matches the brand files: #0E8FB3 on light (lockup-ink, mark-ink), the dark accent on dark.
+    for (const [lines, accent, water] of [
+      [block(".sg"), lightColors.accent, "#0E8FB3"],
+      [block(':root[data-theme="dark"] .sg'), colors.accent, colors.accent],
+    ] as const) {
+      for (const name of ["--acc", "--wl-line", "--wl-glass", "--wl-credit"])
+        expect(value(lines, name), name).toBe(accent);
+      expect(value(lines, "--water")).toBe(water);
+      expect(value(lines, "--pic-water")).toBe(colors.accent);
+      // The water is a shape, not text: 3:1 on the page.
+      expect(contrast(water, value(lines, "--page")!), `${water} on the page`).toBeGreaterThanOrEqual(3);
+      // Accent text: on the page, a card, a chip, and the credits on the water band.
+      for (const ground of ["--page", "--card", "--chip", "--wl-band"])
+        expect(contrast(accent, value(lines, ground)!), `${accent} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // No teal left anywhere in the landing's styles.
+    expect(css).not.toMatch(/#(5fd3bd|0f766e|2bb79f|7ed0be)\b/i);
   });
 });

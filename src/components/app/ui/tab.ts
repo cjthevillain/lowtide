@@ -16,7 +16,7 @@ import {
 } from "@/contracts/client";
 import { shortAddress } from "@/lib/format";
 
-export const FAVICON_HREF = "/brand/favicon.svg?v=2";
+export const FAVICON_HREF = "/brand/favicon.svg?v=3";
 const ICON = 'link[rel="icon"][type="image/svg+xml"]';
 
 /** The route's own titles (as the route heads write them). */

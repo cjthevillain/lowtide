@@ -138,10 +138,10 @@ test.describe("landing light and dark", () => {
     await expect(a).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(a).toHaveAttribute("aria-pressed", "true");
-    await expect(a).toHaveCSS("box-shadow", "rgb(12, 13, 16) 0px 0px 0px 2px, rgb(95, 211, 189) 0px 0px 0px 4px");
+    await expect(a).toHaveCSS("box-shadow", "rgb(12, 13, 16) 0px 0px 0px 2px, rgb(98, 224, 255) 0px 0px 0px 4px");
     await page.keyboard.press("Space");
     await expect(a).toHaveAttribute("aria-pressed", "false");
-    await expect(a).toHaveCSS("box-shadow", "rgb(250, 250, 247) 0px 0px 0px 2px, rgb(15, 118, 110) 0px 0px 0px 4px");
+    await expect(a).toHaveCSS("box-shadow", "rgb(250, 250, 247) 0px 0px 0px 2px, rgb(8, 106, 134) 0px 0px 0px 4px");
 
     // The pick beats the device, also after a reload.
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });

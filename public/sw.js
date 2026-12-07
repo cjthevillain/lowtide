@@ -6,7 +6,7 @@
  * Watch alerts arrive as web pushes ({ title, body, url, tag }, see src/contracts/watch.ts, WatchPushPayload): the
  * worker shows them, and a click focuses an open Lowtide tab on the alert's page or opens it.
  */
-const VERSION = "lowtide-static-v4";
+const VERSION = "lowtide-static-v5";
 // The offline page and what it loads: its theme script and both lockups (it follows the saved theme).
 const PRECACHE = [
   "/offline.html",

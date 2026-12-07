@@ -114,7 +114,7 @@ export function IosInstallHint() {
         aria-hidden={mode === "waiting" ? true : undefined}
         inert={mode === "waiting" ? true : undefined}
       >
-        <img src="/brand/icon-192.png" alt="" width={40} height={40} loading="lazy" decoding="async" />
+        <img src="/brand/icon-192.png?v=3" alt="" width={40} height={40} loading="lazy" decoding="async" />
         <p>
           <b>Add Lowtide to your Home Screen.</b> Tap{" "}
           <Icon name="share" size={16} style={{ display: "inline", verticalAlign: "-3px" }} title="Share" /> Share, then

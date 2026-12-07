@@ -5,7 +5,7 @@
  */
 import { useId } from "react";
 import { NOT_AVAILABLE, shareHeadline, type WalletReport } from "@/contracts/client";
-import { surfacePaths } from "@/components/app/ui/Vessel";
+import { WATER_OPACITY, surfacePaths } from "@/components/app/ui/Vessel";
 import { Credit } from "./CreditLine";
 import { NoScriptLine } from "./NoScript";
 import { SeaMark } from "./SeaParts";
@@ -17,8 +17,8 @@ export type SharePct = { pct: number; about: boolean };
 const RING = { stroke: 4, r: 30, rIn: 25 };
 
 /**
- * The Vessel in the landing's colours: the ring in the gauge track and the water's surface, one solid line in the water
- * colour at 2 px whatever the card's scale, with no wash under it. An unknown % draws the empty ring.
+ * The Vessel in the landing's colours: the ring in the gauge track and the water, one solid line in the water colour at
+ * 2 px whatever the card's scale over the app's flat water body. An unknown % draws the empty ring.
  */
 function SeaVessel({ pct, size }: { pct: number | null; size: number }) {
   const clip = `sg-vessel-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -34,6 +34,7 @@ function SeaVessel({ pct, size }: { pct: number | null; size: number }) {
         <circle cx="32" cy="32" r={RING.r} fill="none" stroke="var(--g-track)" strokeWidth={RING.stroke} />
         {water ? (
           <g clipPath={`url(#${clip})`}>
+            <path d={water.body} fill="var(--water)" fillOpacity={WATER_OPACITY} />
             <path
               d={water.line}
               fill="none"
@@ -80,7 +81,6 @@ export function ShareCard({
   const wide = variant === "wide";
   return (
     <div className={`sg-card-share sg-card-${variant}`} data-testid={`share-card-${variant}`} data-ri={ri}>
-      <span className="sg-card-glow" aria-hidden="true" />
       <span className="sg-card-brand">
         <SeaMark size={wide ? 22 : 16} />
         lowtide

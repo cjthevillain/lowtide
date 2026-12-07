@@ -48,10 +48,11 @@
   --color-up: #5be39a;
   --color-down: #ff8585;
   --color-warn: #ffc55c;
-  --color-up-tint: #0f2118; /* pill fill under up text */
-  --color-warn-tint: #241c0c;
-  --color-down-tint: #2a1213;
-  --color-accent-tint: #0b2129; /* pill fill under accent text: tokens leaving the wallet */
+  /* Pill fills: 10% of each colour over whatever is behind, so a pill reads the same on the page and on a card. */
+  --color-up-tint: color-mix(in srgb, #5be39a 10%, transparent);
+  --color-warn-tint: color-mix(in srgb, #ffc55c 10%, transparent);
+  --color-down-tint: color-mix(in srgb, #ff8585 10%, transparent);
+  --color-accent-tint: color-mix(in srgb, #62e0ff 10%, transparent); /* accent pills: tokens leaving the wallet */
   --color-pressed: #c9c9ce; /* primary button, pressed */
   --color-on-light: #000000; /* text on primary button, accent chip, toast */
   --color-transparent: transparent;
@@ -132,8 +133,6 @@
  * every Midnight value (c), and the --lt-* aliases sit on every theme root so a nested one re-resolves them (d).
  */
 :root {
-  --lt-dot-glow: drop-shadow(0 0 6px rgb(98 224 255 / 0.6));
-  --lt-live-glow: 0 0 6px rgb(91 227 154 / 0.6);
   color-scheme: dark;
 }
 
@@ -185,8 +184,6 @@
   --color-accent-glow: rgb(8 106 134 / 0.12);
   --color-scrub: rgb(16 17 20 / 0.55);
   --color-logo-ring: rgb(16 17 20 / 0.08);
-  --lt-dot-glow: none;
-  --lt-live-glow: 0 0 6px rgb(19 113 63 / 0.35);
   color-scheme: light;
 }
 [data-theme="light"] .lt-live-dot {
@@ -210,10 +207,10 @@
   --color-up: #5be39a;
   --color-down: #ff8585;
   --color-warn: #ffc55c;
-  --color-up-tint: #0f2118;
-  --color-warn-tint: #241c0c;
-  --color-down-tint: #2a1213;
-  --color-accent-tint: #0b2129;
+  --color-up-tint: color-mix(in srgb, #5be39a 10%, transparent);
+  --color-warn-tint: color-mix(in srgb, #ffc55c 10%, transparent);
+  --color-down-tint: color-mix(in srgb, #ff8585 10%, transparent);
+  --color-accent-tint: color-mix(in srgb, #62e0ff 10%, transparent);
   --color-pressed: #c9c9ce;
   --color-on-light: #000000;
   --color-scrim: rgb(0 0 0 / 0.72);
@@ -221,8 +218,6 @@
   --color-accent-glow: rgb(98 224 255 / 0.16);
   --color-scrub: rgb(244 244 246 / 0.7);
   --color-logo-ring: transparent;
-  --lt-dot-glow: drop-shadow(0 0 6px rgb(98 224 255 / 0.6));
-  --lt-live-glow: 0 0 6px rgb(91 227 154 / 0.6);
   color-scheme: dark;
 }
 
@@ -396,11 +391,9 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
     transform: rotate(360deg);
   }
 }
-@keyframes lt-glow {
+@keyframes lt-breathe {
   50% {
-    box-shadow:
-      0 0 0 4px rgb(91 227 154 / 0.12),
-      var(--lt-live-glow);
+    box-shadow: 0 0 0 4px rgb(91 227 154 / 0.12);
   }
 }
 
@@ -428,10 +421,9 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
 .lt-spinner {
   animation: lt-spin 0.9s linear infinite;
 }
-/* The live dot breathes gently. */
+/* The live dot breathes gently: a flat ring, no glow. */
 .lt-live-dot {
-  box-shadow: var(--lt-live-glow);
-  animation: lt-glow 2.4s ease-in-out infinite;
+  animation: lt-breathe 2.4s ease-in-out infinite;
 }
 
 /* The history spark's lines draw in once, over 600 ms, when the strip appears (a path with pathLength 1). With

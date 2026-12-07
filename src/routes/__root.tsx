@@ -42,9 +42,9 @@ export const Route = createRootRoute({
     links: [
       { rel: "preload", href: geist, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico?v=2", sizes: "32x32" },
-      { rel: "icon", href: "/brand/favicon.svg?v=2", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png?v=2" },
+      { rel: "icon", href: "/favicon.ico?v=3", sizes: "32x32" },
+      { rel: "icon", href: "/brand/favicon.svg?v=3", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png?v=3" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),

@@ -221,6 +221,6 @@ test.describe("the offline page", () => {
       expect(sw, path).toContain(`"${path}"`);
       expect((await request.get(path)).status(), path).toBe(200);
     }
-    expect(sw).not.toContain("lowtide-static-v3");
+    expect(sw).toContain(`const VERSION = "lowtide-static-v5";`);
   });
 });

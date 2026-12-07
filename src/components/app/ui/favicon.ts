@@ -17,7 +17,7 @@ export function faviconSvg(p: number): string {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">' +
     '<rect width="32" height="32" rx="7" fill="#101114"/>' +
     '<path fill="#FFFFFF" fill-rule="evenodd" d="M4.5 16a11.5 11.5 0 1 0 23 0a11.5 11.5 0 1 0 -23 0ZM7.1 16a8.9 8.9 0 1 1 17.8 0a8.9 8.9 0 1 1 -17.8 0Z"/>' +
-    (water ? `<path fill="#5FD3BD" d="${water}"/>` : "") +
+    (water ? `<path fill="#62E0FF" d="${water}"/>` : "") +
     "</svg>"
   );
 }

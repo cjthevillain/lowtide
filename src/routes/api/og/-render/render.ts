@@ -8,11 +8,11 @@ import type { ReactElement } from "react";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import geistRegular from "@/assets/fonts/Geist-Regular.ttf?inline";
-import geistMedium from "@/assets/fonts/Geist-Medium.ttf?inline";
 import geistSemiBold from "@/assets/fonts/Geist-SemiBold.ttf?inline";
 import { CARD, type CardSize } from "./cards";
 
-type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600; style: "normal" };
+/** The page's two weights only, so a card cannot draw a third one. */
+type Font = { name: string; data: ArrayBuffer; weight: 400 | 600; style: "normal" };
 let fonts: Font[] | null = null;
 
 function decode(uri: string): ArrayBuffer {
@@ -23,7 +23,6 @@ function decode(uri: string): ArrayBuffer {
 function loadFonts(): Font[] {
   fonts ??= [
     { name: "Geist", data: decode(geistRegular), weight: 400, style: "normal" },
-    { name: "Geist", data: decode(geistMedium), weight: 500, style: "normal" },
     { name: "Geist", data: decode(geistSemiBold), weight: 600, style: "normal" },
   ];
   return fonts;

@@ -4,7 +4,6 @@
  * the whole holding pays per token when the engine sends one. No axis, no grid, no animation. Every number is the
  * engine's; this file only places them.
  */
-import { useId } from "react";
 import type { PricePath } from "@/contracts/client";
 import { formatPrice } from "@/lib/format";
 
@@ -13,9 +12,9 @@ const CANDLE_MS = 15 * 60_000;
 /** The plot's own coordinates: x 0-1000 across 24 hours, y 0-100 from the top (stretched to the box). */
 const W = 1000;
 
-type Plot = { line: string; area: string; nowY: number; saleY: number | null };
+type Plot = { line: string; nowY: number; saleY: number | null };
 
-/** The line and area paths, and where the screen price and the sale price sit (y in percent from the top). */
+/** The line's path, and where the screen price and the sale price sit (y in percent from the top). */
 export function pricePathPlot(p: PricePath): Plot {
   const end = Date.parse(p.at);
   // Each close at its candle's end, never past now; then the screen price now.
@@ -33,8 +32,7 @@ export function pricePathPlot(p: PricePath): Plot {
   const x = (t: number) => Math.max(0, Math.min(W, ((t - (end - DAY_MS)) / DAY_MS) * W));
   const coords = pts.map((q) => `${x(q.t).toFixed(1)},${y(q.v).toFixed(2)}`);
   const line = `M${coords.join("L")}`;
-  const area = `${line}L${W},100L${x(pts[0]!.t).toFixed(1)},100Z`;
-  return { line, area, nowY: y(p.nowUsd), saleY: p.fullSaleUsd !== null ? y(p.fullSaleUsd) : null };
+  return { line, nowY: y(p.nowUsd), saleY: p.fullSaleUsd !== null ? y(p.fullSaleUsd) : null };
 }
 
 export function pricePathLabel(p: PricePath): string {
@@ -45,7 +43,6 @@ export function pricePathLabel(p: PricePath): string {
 }
 
 export function PricePathBlock({ path }: { path: PricePath }) {
-  const fade = `pp-fade-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const plot = pricePathPlot(path);
   return (
     <div className="flex flex-col gap-2" data-testid="price-path">
@@ -55,14 +52,7 @@ export function PricePathBlock({ path }: { path: PricePath }) {
         aria-label={pricePathLabel(path)}
         className="block h-20 w-full overflow-visible text-fg-2 sm:h-24"
       >
-        <defs>
-          <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.16" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-          </linearGradient>
-        </defs>
         <svg viewBox={`0 0 ${W} 100`} preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">
-          <path d={plot.area} fill={`url(#${fade})`} />
           <path
             d={plot.line}
             fill="none"

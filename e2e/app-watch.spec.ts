@@ -412,11 +412,12 @@ test.describe("watch", () => {
         "DELIA left this wallet. The last check that saw it found 13M DELIA, about $1,520 on screen; now there is none.",
       );
       await expect(rows.nth(1)).toContainText("2 Dec, 18:22 UTC");
-      // Their own pill colour: accent text on the accent tint (design tokens), not the market alerts' up, down or warn.
+      // Their own pill colour: accent text on the accent tint (design tokens, 10% of the accent over whatever is
+      // behind), not the market alerts' up, down or warn.
       for (const r of [rows.nth(0), rows.nth(1)]) {
         const pill = r.locator("span.rounded-pill").filter({ hasText: /Left wallet|Wallet empty/ });
         await expect(pill).toHaveCSS("color", "rgb(98, 224, 255)");
-        await expect(pill).toHaveCSS("background-color", "rgb(11, 33, 41)");
+        await expect(pill).toHaveCSS("background-color", "rgba(98, 224, 255, 0.1)");
       }
       await expect(page.getByTestId("example-alert")).toHaveCount(0);
       await expectNoSeriousA11y(page);

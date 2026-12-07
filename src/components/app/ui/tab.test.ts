@@ -17,7 +17,7 @@ describe("the favicon's water", () => {
     expect(faviconWater(1)).toBe("M6.9 16a9.1 9.1 0 1 0 18.2 0a9.1 9.1 0 1 0 -18.2 0Z");
     expect(faviconWater(0.995)).toBe(faviconWater(1));
     expect(faviconWater(0.005)).toBeNull();
-    expect(faviconSvg(0)).not.toContain("#5FD3BD");
+    expect(faviconSvg(0)).not.toContain("#62E0FF");
   });
 });
 

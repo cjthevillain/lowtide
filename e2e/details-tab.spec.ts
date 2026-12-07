@@ -12,7 +12,7 @@ import { slider } from "./sell-slider-data";
 import { sharePctLabel, sharePctOf, shareSymbol, type PctRealOrUnknown } from "../src/contracts/client";
 import { shortAddress } from "../src/lib/format";
 
-const PLAIN = "/brand/favicon.svg?v=2";
+const PLAIN = "/brand/favicon.svg?v=3";
 const WALLET = `Wallet ${shortAddress(TEST_WALLET)} · Lowtide`;
 const icon = (page: Page) => page.locator('link[rel="icon"][type="image/svg+xml"]');
 const label = (p: PctRealOrUnknown) =>
@@ -45,7 +45,7 @@ test.describe("the tab says the answer", () => {
     expect(await titles()).toEqual([WALLET, `Checking… · ${WALLET}`, answer]);
     await expect(icon(page)).toHaveAttribute("href", /^data:image\/svg\+xml,/);
     const svg = decodeURIComponent((await icon(page).getAttribute("href"))!.slice("data:image/svg+xml,".length));
-    expect(svg).toContain('fill="#5FD3BD"');
+    expect(svg).toContain('fill="#62E0FF"');
     // Leaving the page puts the route's title and the plain favicon back.
     await page.getByRole("link", { name: "Check" }).locator("visible=true").first().click();
     await expect(page).toHaveURL(/\/check/);

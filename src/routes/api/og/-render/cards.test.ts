@@ -21,17 +21,13 @@ describe("the square site card", () => {
     expect(lines).toEqual(["What’s your", "wallet really", "worth?"]);
   });
 
-  it("sets the sub at 36/50 in the secondary colour, 760 wide at most, 44 under, with the lead at 500", () => {
+  it("sets the sub at 36/50 in the secondary colour, 760 wide at most, 44 under, with the lead at 600", () => {
     expect(html).toMatch(/max-width:760px;margin-top:44px;font-size:36px;line-height:50px;color:#C9CDD4/);
-    expect(html).toMatch(/<span style="color:#F3F4F1;font-weight:500">A price isn’t a payout\.<\/span> See what each/);
+    expect(html).toMatch(/<span style="color:#F3F4F1;font-weight:600">A price isn’t a payout\.<\/span> See what each/);
   });
 
-  it("lights it with the three glows on the B1 falloff", () => {
-    expect(html.match(/<radialGradient /g)).toHaveLength(3);
-    expect(html).toMatch(/cx="290" cy="760" r="620"/);
-    expect(html).toMatch(/cx="830" cy="560" r="700"/);
-    expect(html).toMatch(/cx="560" cy="1060" r="560"/);
-    expect(html).toMatch(/stop-color="rgb\(30, 107, 95\)" stop-opacity="0.78"/);
-    expect(html).toMatch(/stop-color="rgb\(122, 78, 42\)" stop-opacity="0.039"/);
+  it("sits on the flat page colour, with no glows, like the landing", () => {
+    expect(html).toMatch(/^<div style="width:1080px;height:1080px;display:flex;position:relative;background:#0C0D10/);
+    expect(html).not.toMatch(/radialGradient/);
   });
 });

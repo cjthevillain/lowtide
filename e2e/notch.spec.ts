@@ -110,7 +110,7 @@ test.describe("notch, from 768", () => {
     await page.keyboard.press("Tab");
     const focused = page.locator(":focus");
     await expect(focused).toHaveText("How it works");
-    await expect(focused).toHaveCSS("box-shadow", /rgb\(15, 118, 110\) 0px 0px 0px 4px/);
+    await expect(focused).toHaveCSS("box-shadow", /rgb\(8, 106, 134\) 0px 0px 0px 4px/);
   });
 
   test("reduced motion: a jump, not a smooth scroll; fades only", async ({ page }) => {

@@ -296,12 +296,6 @@ export function ExitDoorChart({
             if (e.pointerType === "mouse" && !dragging.current) onPreview(null);
           }}
         >
-          <defs>
-            <linearGradient id="door-shade" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.16" />
-              <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0.04" />
-            </linearGradient>
-          </defs>
           {yLabels.map((v, k) => (
             <g key={k}>
               <line x1={padL} x2={right} y1={y(v)} y2={y(v)} stroke="var(--color-hairline)" />
@@ -312,7 +306,15 @@ export function ExitDoorChart({
           ))}
           {doorX !== null ? (
             <>
-              <rect x={padL} y={TOP} width={Math.max(0, doorX - padL)} height={BOTTOM - TOP} fill="url(#door-shade)" />
+              {/* The sizes inside the door, as one flat tint with no fade. */}
+              <rect
+                x={padL}
+                y={TOP}
+                width={Math.max(0, doorX - padL)}
+                height={BOTTOM - TOP}
+                fill="var(--color-accent)"
+                fillOpacity={0.08}
+              />
               {door.kind === "part_of_bag" ? (
                 <line x1={doorX} x2={doorX} y1={TOP} y2={BOTTOM} stroke="var(--color-accent-line)" />
               ) : null}
@@ -376,7 +378,6 @@ export function ExitDoorChart({
                 fill="var(--color-fg-1)"
                 stroke="var(--color-accent)"
                 strokeWidth={selected === sorted.length - 1 ? 0 : 3}
-                style={{ filter: "var(--lt-dot-glow)" }}
               />
             </g>
           ) : null}
