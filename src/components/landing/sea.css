@@ -4360,6 +4360,13 @@ html:has(.sg) {
     line-height: 15px;
   }
 }
+/* From 360 to 374 the heading at 42 leaves "worth?" alone on a third line; at 38 it keeps its two. */
+@media (min-width: 360px) and (max-width: 374.98px) {
+  .sg-h1 {
+    font-size: 38px;
+    line-height: 42px;
+  }
+}
 
 @media (max-width: 359.98px) {
   .sg-sum-meta {
