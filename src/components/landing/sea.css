@@ -2341,6 +2341,7 @@ html:has(.sg) {
   height: 36px;
   padding: 0 14px;
   border-radius: 999px;
+  white-space: nowrap; /* "Add to Home Screen" stays one pill line (1024) */
   border: 1px solid var(--ctl);
   background: var(--card);
   font-size: 13px;
@@ -2618,7 +2619,6 @@ html:has(.sg) {
   line-height: 30px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  white-space: nowrap; /* "Add to Home Screen" stays one pill line (1024) */
 }
 .sg-card-square .sg-card-text b {
   max-width: 110px;
