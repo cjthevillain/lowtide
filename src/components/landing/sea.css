@@ -832,9 +832,10 @@ html:has(.sg) {
   }
 }
 
+/* The hero ends 16 px under the peek card (958 = the mock-up's 980 less the peek's tide bar and its gap). */
 .sg-hero {
   position: relative;
-  height: 980px;
+  height: 958px;
   overflow: clip;
   padding-top: 128px;
 }
@@ -2815,6 +2816,15 @@ html:has(.sg) {
 .sg-qa h3 {
   font: inherit;
 }
+/* The questions balance their lines and the answers avoid a lone last word. The button has no fill or border, so its
+   radius only shapes the focus ring, rounded like every other corner on the page. */
+.sg-qa button {
+  text-wrap: balance;
+  border-radius: 12px;
+}
+.sg-qa-in > p {
+  text-wrap: pretty;
+}
 .sg-qa button {
   display: flex;
   align-items: center;
@@ -3221,7 +3231,7 @@ html:has(.sg) {
 
   /* S1: the copy (600 wide) at 128 with 22 gaps, the peek card (560 wide) 44 below it */
   .sg-hero {
-    height: 1220px;
+    height: 1198px;
     padding-top: 128px;
   }
   .sg-hero-copy {
