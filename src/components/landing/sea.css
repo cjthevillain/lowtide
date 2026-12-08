@@ -2658,6 +2658,7 @@ html:has(.sg) {
   font-size: 12px;
   line-height: 16px;
   color: #a4aab5;
+  text-wrap: pretty;
 }
 .sg-dodont {
   display: flex;
