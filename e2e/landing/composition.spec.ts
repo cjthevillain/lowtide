@@ -90,7 +90,7 @@ test.describe("the landing's composition", () => {
       // arrows sit in the desktop gaps only.
       const shadows = await style(page, ".sg-step", "box-shadow");
       expect(shadows.slice(0, 2)).toEqual(["none", "none"]);
-      expect(shadows[2]).toContain("-32px");
+      expect(shadows[2]).toContain("-40px");
       expect((await style(page, ".sg-step", "background-color")).slice(0, 2)).toEqual([
         "rgba(0, 0, 0, 0)",
         "rgba(0, 0, 0, 0)",
@@ -101,7 +101,7 @@ test.describe("the landing's composition", () => {
 
       // The raised surface marks the product: the peek, the feature cards, the share card and the receipt.
       for (const sel of [".sg-peek", ".sg-uicard", ".sg-card-wide", ".sg-receipt"])
-        for (const sh of await style(page, sel, "box-shadow")) expect(sh, sel).toContain("-32px");
+        for (const sh of await style(page, sel, "box-shadow")) expect(sh, sel).toContain("-40px");
 
       // S6: on desktop Clean-up spans two columns and two rows, 1,251 at 152 px; below 1024 the list keeps its order.
       const kinds = await page

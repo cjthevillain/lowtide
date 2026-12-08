@@ -86,6 +86,21 @@ html:has(.sg) {
   --raise-bg: initial;
   --raise-bd: initial;
   --raise-sh: initial;
+  /* Dark's light (lit edges, wells, lit controls, the water's depth, fading lines): dark only, so none here. */
+  --edge: initial;
+  --edge-soft: initial;
+  --edge-acc: initial;
+  --lit: initial;
+  --sh-low: initial;
+  --well-bg: initial;
+  --well-bd: initial;
+  --btn-lit: initial;
+  --btn-lit-sh: initial;
+  --water-hi: initial;
+  --water-mid: initial;
+  --water-deep: initial;
+  --glow: initial;
+  --rule: initial;
   --wl-band: #e1f1f6;
   --wl-line: #086a86;
   --wl-glass: #086a86;
@@ -171,12 +186,43 @@ html:has(.sg) {
   --wl-line: #62e0ff;
   --wl-glass: #62e0ff;
   --wl-credit: #62e0ff;
-  /* The one raised surface, for real product UI only: the peek, the app window, the feature cards, the share
-     cards, the receipt, S3's answer and S6's lead tile. A top light and a deep soft shadow give it depth on the dark
-     page; its top is halfway from the card to the chip. */
-  --raise-bg: linear-gradient(180deg, color-mix(in oklab, var(--card), var(--chip)), var(--card));
-  --raise-bd: rgb(255 255 255 / 0.09);
-  --raise-sh: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.5), 0 40px 80px -32px rgb(0 0 0 / 0.85);
+  /* Lit from above. A 1 px edge that catches the light at the top and fades down the sides (drawn as the
+     border-box layer under a transparent border, so only the border's colour changes and nothing moves), a soft
+     top light inside, and a shadow dark enough to read on black. The ice edge is the ask box's alone. */
+  --edge: linear-gradient(
+    180deg,
+    rgb(214 246 255 / 0.22),
+    rgb(214 246 255 / 0.085) 22%,
+    rgb(255 255 255 / 0.045) 60%,
+    rgb(255 255 255 / 0.035)
+  );
+  --edge-soft: linear-gradient(180deg, rgb(214 246 255 / 0.14), rgb(255 255 255 / 0.055) 30%, rgb(255 255 255 / 0.035));
+  --edge-acc: linear-gradient(180deg, rgb(98 224 255 / 0.55), rgb(98 224 255 / 0.2) 34%, rgb(255 255 255 / 0.07));
+  --lit: linear-gradient(180deg, rgb(190 240 255 / 0.045), rgb(190 240 255 / 0) 200px);
+  --sh-low: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.55), 0 16px 32px -20px rgb(0 0 0 / 0.8);
+  /* The one raised surface, for real product UI only: the peek, S2's panel, the app window, the feature cards, the
+     share cards, the receipt, S3's answer and S6's lead tile. Its top is halfway from the card to the chip. */
+  --raise-bg:
+    var(--lit) padding-box,
+    linear-gradient(180deg, color-mix(in oklab, var(--card), var(--chip)), var(--card) 240px) padding-box,
+    var(--edge) border-box;
+  --raise-bd: transparent;
+  --raise-sh:
+    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.6), 0 4px 12px -4px rgb(0 0 0 / 0.5),
+    0 48px 96px -40px rgb(0 0 0 / 0.95);
+  /* A card inside a raised surface is a quiet well, not a second box. */
+  --well-bg: rgb(255 255 255 / 0.025);
+  --well-bd: rgb(255 255 255 / 0.07);
+  /* The white controls, lit from above with a shade along the bottom. */
+  --btn-lit: linear-gradient(180deg, #ffffff, var(--t1) 55%, #e3e5e0);
+  --btn-lit-sh: inset 0 -1px 0 rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.6), 0 6px 16px -6px rgb(0 0 0 / 0.7);
+  /* The water: a lit surface line over ice that deepens to the bottom, and the light it gives off. */
+  --water-hi: #c8f7ff;
+  --water-mid: #53d6f8;
+  --water-deep: #2fb7e2;
+  --glow: rgb(98 224 255 / 0.26);
+  /* Hairlines lit where they start, fading out. */
+  --rule: linear-gradient(90deg, #3a3f48, var(--div) 40%, rgb(42 46 53 / 0));
   --push-bg: #1d2025e6;
   --push-bd: #4e3a17;
   --tog-off: #3b3f46;
@@ -1205,18 +1251,15 @@ html:has(.sg) {
 .sg-research .sg-src {
   text-wrap: pretty;
 }
-/* The panel: the answer on the left, the tide tank on the right. One step up from the page, with a 1 px top light
-   instead of a drop shadow, which goes muddy on the dark page. */
+/* The panel: the answer on the left, the tide tank on the right, on the raised surface. */
 .sg-rcard {
   display: flex;
   gap: 64px;
   padding: 56px;
   border-radius: 28px;
-  border: 1px solid var(--div2);
-  background: var(--card);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.05),
-    var(--sh-card);
+  border: 1px solid var(--raise-bd, var(--div2));
+  background: var(--raise-bg, var(--card));
+  box-shadow: var(--raise-sh, inset 0 1px 0 rgb(255 255 255 / 0.05), var(--sh-card));
 }
 /* The answer reads as one sentence: $1.00 on screen (struck), 34¢ is what selling would really pay. Its height is the
    tank's, so 34¢ and its line sit on the tank's floor. */
@@ -3445,7 +3488,7 @@ html:has(.sg) {
     gap: 32px;
     padding: 32px;
     border-radius: 20px;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    box-shadow: var(--raise-sh, inset 0 1px 0 rgb(255 255 255 / 0.05));
   }
   .sg-ranswer {
     flex: 1 1 0;
@@ -4921,4 +4964,138 @@ html.lt-motion .sg-foot[data-rw="in"] .sg-wl-word {
 }
 .sg-count-end .sg-count-v {
   justify-self: end;
+}
+
+/* ---------------------------------------------------------------- dark: lit, not boxed
+
+   Dark only; the light theme keeps its own cards, edges and shadows. The raised product UI reads the --raise-…
+   tokens; the rest is here. Every rule changes colour, light or shadow and never a size, so nothing moves. */
+
+/* Surfaces with their own fill take the lit edge under it. Below 1024 the app window has no frame. */
+:where(:root[data-theme="dark"], :root:not([data-theme]), .sg-dark) .sg-card-share {
+  background:
+    linear-gradient(var(--page), var(--page)) padding-box,
+    var(--edge) border-box;
+}
+@media (min-width: 1024px) {
+  :where(:root[data-theme="dark"], :root:not([data-theme])) .sg-win {
+    background:
+      linear-gradient(var(--card), var(--card)) padding-box,
+      var(--edge) border-box;
+  }
+  /* S6's supporting tiles: one surface, no two-tone split, on the soft edge. */
+  :where(:root[data-theme="dark"], :root:not([data-theme])) .sg-more-card:not([data-kind="trash"]) {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--card), var(--card)) padding-box,
+      var(--edge-soft) border-box;
+    box-shadow: var(--sh-low);
+  }
+  :where(:root[data-theme="dark"], :root:not([data-theme])) .sg-more-card:not([data-kind="trash"]) .sg-more-art {
+    background: var(--lit);
+  }
+}
+/* Below 1024 the features are one list: one surface on the soft edge. */
+@media (max-width: 1023.98px) {
+  :where(:root[data-theme="dark"], :root:not([data-theme])) .sg-more-grid {
+    border-color: transparent;
+    background:
+      var(--lit) padding-box,
+      linear-gradient(var(--card), var(--card)) padding-box,
+      var(--edge-soft) border-box;
+    box-shadow: var(--sh-low);
+  }
+  :where(:root[data-theme="dark"], :root:not([data-theme])) .sg-more-card + .sg-more-card {
+    border-top-color: var(--well-bd);
+  }
+}
+/* Cards inside a raised surface are quiet wells (and a card inside a well is just its content). */
+:where(:root[data-theme="dark"], :root:not([data-theme])) :is(.sg-gcard, .sg-art-card, .sg-mini-ask, .sg-wv-card) {
+  border-color: var(--well-bd);
+  background: var(--well-bg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-wv-card .sg-gcard {
+  background: none;
+  box-shadow: none;
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-prow {
+  border-bottom-color: var(--well-bd);
+}
+
+/* The ask box, the one place to act: the ice edge, and a faint ice light under it. Focus brightens the edge; an error
+   keeps its red border, which paints over it. */
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-ask {
+  border-color: transparent;
+  background:
+    var(--lit) padding-box,
+    linear-gradient(var(--card), var(--card)) padding-box,
+    var(--edge-acc) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 1px 2px rgb(0 0 0 / 0.6),
+    0 28px 64px -32px var(--glow);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-ask:focus-within:not([data-error]) {
+  border-color: transparent;
+  background:
+    var(--lit) padding-box,
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(180deg, rgb(98 224 255 / 0.8), rgb(98 224 255 / 0.35)) border-box;
+}
+
+/* Controls lit from above; hover still turns them flat white. Chips sit raised, the tracks recessed. */
+:where(:root[data-theme="dark"], :root:not([data-theme]), .sg-dark) :is(.sg-btn-ink, .sg-go) {
+  background: var(--btn-lit) var(--btn-bg);
+  box-shadow: var(--btn-lit-sh);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) :is(.sg-seg .is-on, .sg-xswitch a[aria-checked="true"]) {
+  background: var(--btn-lit) var(--btn-bg);
+  box-shadow: var(--btn-lit-sh);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-chip {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px rgb(255 255 255 / 0.035);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) :is(.sg-seg, .sg-xswitch) {
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.03);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme]), .sg-dark) .sg-theme {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--page), var(--page)) padding-box,
+    var(--edge) border-box;
+}
+
+/* The tide: water with a lit surface line that deepens to the bottom, in a glass with the lit edge. The Clean-up bar
+   gives off a little of its own light. The arcs stay flat. */
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-tank {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--page), var(--page)) padding-box,
+    var(--edge) border-box;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-tank-k {
+  background: linear-gradient(180deg, var(--water-hi) 0 2px, var(--water) 3px, var(--water-mid) 45%, var(--water-deep));
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-clean-bar {
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme])) .sg-clean-bar i {
+  background: linear-gradient(90deg, var(--water-deep), var(--water));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 0 14px var(--glow);
+}
+:where(:root[data-theme="dark"], :root:not([data-theme]), .sg-dark) .sg-bar-k {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+/* Hairlines lit where they start, fading out, instead of flat grey across. */
+:where(:root[data-theme="dark"], :root:not([data-theme])) :is(.sg-do, .sg-dont, .sg-faq, .sg-qa) {
+  border-image: var(--rule) 1;
 }
