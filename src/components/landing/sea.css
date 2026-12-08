@@ -1165,6 +1165,16 @@ html:has(.sg) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Where a row's names wrap (phones), the lines balance: no last name alone. */
+.sg-prow-name {
+  text-wrap: balance;
+}
+/* The S5 head breaks between its two clauses from 768 px, never before "moves." alone. */
+@media (min-width: 768px) {
+  .sg-feat .sg-head .sg-h2 .sg-nw {
+    white-space: nowrap;
+  }
+}
 .sg-prow-vals {
   font-size: 14px;
   line-height: 18px;
@@ -2096,6 +2106,7 @@ html:has(.sg) {
 .sg-push-msg {
   font-size: 14px;
   line-height: 20px;
+  text-wrap: pretty; /* no price alone on the last line (768) */
 }
 .sg-tellcard {
   gap: 4px;
@@ -2607,9 +2618,11 @@ html:has(.sg) {
   line-height: 30px;
   font-weight: 600;
   letter-spacing: -0.03em;
+  white-space: nowrap; /* "Add to Home Screen" stays one pill line (1024) */
 }
 .sg-card-square .sg-card-text b {
   max-width: 110px;
+  text-wrap: balance; /* no "real." alone on the last line */
 }
 .sg-card-square .sg-card-text b {
   font-size: 15px;

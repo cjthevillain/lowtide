@@ -95,7 +95,7 @@ export function SeaChapters() {
         <div className="sg-head sg-head-split" data-reveal="group">
           <div>
             <h2 id="sg-feat-title" className="sg-h2" data-ri="0">
-              Know where the water is, before it moves.
+              Know where <span className="sg-nw">the water is,</span> <span className="sg-nw">before it moves.</span>
             </h2>
           </div>
           <p className="sg-lead sg-only-d" data-ri="1">
