@@ -406,6 +406,8 @@ html:has(.sg) {
   line-height: 28px;
   color: var(--t3);
   text-align: center;
+  /* Two even lines where it wraps (320 to 900), never a lone "for." */
+  text-wrap: balance;
 }
 .sg-sub-lead {
   color: var(--t1);
