@@ -130,7 +130,9 @@ test.describe("layout chrome", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Watch");
   });
 
-  test("desktop: sidebar from 1024 px with all four destinations; no tab bar", async ({ page }, info) => {
+  test("desktop: sidebar from 1024 px with the three destinations, How we calculate as the corner ?; no tab bar", async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== "desktop", "desktop layout");
     await page.goto(`/w/${TEST_WALLET}`);
     const side = page.getByRole("complementary", { name: "Sidebar" });
@@ -139,11 +141,11 @@ test.describe("layout chrome", () => {
       "Wallet",
       "Check",
       "Watch",
-      "How we calculate",
     ]);
     await expect(side.getByRole("link", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("navigation", { name: "Tabs" })).toBeHidden();
-    await side.getByRole("link", { name: "How we calculate" }).click();
+    await expect(side.getByRole("link", { name: "How we calculate" })).toHaveCount(0);
+    await page.getByRole("link", { name: "How we calculate" }).locator("visible=true").click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
   });
 

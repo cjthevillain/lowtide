@@ -1,7 +1,7 @@
 /**
  * The "How we calculate" link on every app page: at the foot below 1024 px, above the Appearance row in its lane, a
- * 44 px target that opens /how; from 1024 px the sidebar has it instead. Every /api answer is a route mock with TEST
- * DATA from app-data.ts.
+ * 44 px target that opens /how; from 1024 px a "?" in the bottom-right corner has it instead. Every /api answer is a
+ * route mock with TEST DATA from app-data.ts.
  */
 import { TEST_WALLET, expect, sideways, test } from "../fixtures";
 import { exampleReport, marketLists, tokenDetail, walletReport, watchConfig } from "../support/app-data";
@@ -60,7 +60,10 @@ test.describe("How we calculate at the foot of every app page", () => {
     expect(errors).toEqual([]);
   });
 
-  test("from 1024 px: not at the foot (the sidebar has it)", async ({ page }, info) => {
+  test("from 1024 px: a 44 px ? in the bottom-right corner instead, named on hover; not at the foot or in the sidebar", async ({
+    page,
+    errors,
+  }, info) => {
     test.skip(info.project.name !== "desktop", "from 1024 px");
     await mockWallet(page, TEST_WALLET, walletReport());
     for (const width of [1024, 1440]) {
@@ -70,7 +73,23 @@ test.describe("How we calculate at the foot of every app page", () => {
       await expect(page.getByTestId("foot-how")).toBeHidden();
       await expect(
         page.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name: "How we calculate" }),
-      ).toBeVisible();
+      ).toHaveCount(0);
+      const help = page.getByTestId("help-how");
+      await expect(help).toBeVisible();
+      await expect(help).toHaveAccessibleName("How we calculate");
+      await expect(help).toHaveAttribute("href", "/how");
+      const b = (await help.boundingBox())!;
+      expect([Math.round(b.width), Math.round(b.height)]).toEqual([44, 44]);
+      expect(Math.round(width - (b.x + b.width)), "24 px from the right").toBe(24);
+      expect(Math.round(900 - (b.y + b.height)), "24 px from the bottom").toBe(24);
+      const name = help.getByText("How we calculate");
+      await expect(name).toHaveCSS("opacity", "0");
+      await help.hover();
+      await expect(name).toHaveCSS("opacity", "1");
     }
+    await page.getByTestId("help-how").click();
+    await expect(page).toHaveURL(/\/how$/);
+    await expect(page.getByTestId("help-how")).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 });

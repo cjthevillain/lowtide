@@ -391,16 +391,25 @@ test.describe("landing", () => {
     expect(unexpected([...errors, ...offline])).toEqual([]);
   });
 
-  test("research figures carry their source and date", async ({ page }) => {
+  test("research figures: general claims up top, the sample and month only in the source line", async ({ page }) => {
     await mockLanding(page);
     await page.goto("/");
     const research = page.locator("#research");
     await expect(research.getByRole("heading", { level: 2 })).toHaveText(
-      "In 40 real wallets, two thirds of the value wasn’t there.",
+      "Two thirds of what memecoin wallets show isn’t really there.",
     );
-    await expect(research).toContainText("Research, 2 Dec 2026, 40 real wallets");
-    await expect(research.getByTestId("research")).toContainText("$9,901");
-    await expect(research.getByTestId("research")).toContainText("$3,321");
+    await expect(research.locator(".sg-src")).toContainText(
+      "Research on real wallets of recent memecoin buyers, Dec 2026",
+    );
+    await expect(research.getByTestId("research")).toContainText("$1.00");
+    await expect(research.getByTestId("research")).toContainText("34¢");
+    // No sample size or day in the headline, the card or the stats.
+    for (const part of [
+      research.getByRole("heading", { level: 2 }),
+      research.getByTestId("research"),
+      research.locator(".sg-stats"),
+    ])
+      await expect(part).not.toContainText(/\b40\b|2 Dec/);
   });
 
   test("tablet (768 to 1023): the phone layout widened, stats in a row, art and text side by side", async ({

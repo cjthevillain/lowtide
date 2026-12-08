@@ -518,15 +518,14 @@ test.describe("How we calculate: the ways in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("What’s your wallet really worth?");
   });
 
-  test("from the app: the sidebar (from 1024) or the page foot (below) opens it full page, and Back returns to the app", async ({
+  test("from the app: the corner ? (from 1024) or the page foot (below) opens it full page, and Back returns to the app", async ({
     page,
   }, info) => {
     await mockLanding(page);
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(page.getByTestId("hero-value").locator("visible=true").first()).toBeVisible();
-    if (info.project.name === "desktop")
-      await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How we calculate" }).click();
+    if (info.project.name === "desktop") await page.getByTestId("help-how").click();
     else await page.getByTestId("foot-how").click();
     await expect(page).toHaveURL(/\/how$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");

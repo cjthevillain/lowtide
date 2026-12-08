@@ -7,13 +7,9 @@
  * kept next to them.
  */
 export const RESEARCH = {
-  /** How the page cites the study wherever one of its figures appears. */
-  citation: "Research, 2 Dec 2026, 40 real wallets",
-  /** For figures that cover every sampled wallet (the token-account counts). */
-  citationSample: "Research, 2 Dec 2026, 48 real wallets sampled",
-  measured: "2 Dec 2026",
-  /** The study by its day, where a line names it without a wallet count ("our 2 Dec study"). */
-  studyDay: "2 Dec",
+  /** The study in the source line under its figures: the size of the sample and the month, never the headline. */
+  citation: "Research on real wallets of recent memecoin buyers, Dec 2026",
+  measured: "Dec 2026",
   walletsSampled: "48",
   walletsPriced: "40",
   /** Median % real per wallet (the 40 wallets with priced tokens). */
@@ -27,6 +23,15 @@ export const RESEARCH = {
   priceImpactShare: "72%",
   noRoute: "$1,837",
   noRouteShare: "28%",
+  /** On screen against if sold now ($9,901 / $3,321 = 2.98). */
+  screenRatio: "3×",
+  /**
+   * Every $1 on screen, in cents: if sold now 33.5, price slips 47.9, no buyers 18.6. Whole cents that add up to
+   * $1.00 (the gap, 66.5, shows as 66).
+   */
+  centsIfSold: "34¢",
+  centsPriceImpact: "48¢",
+  centsNoRoute: "18¢",
   /** Token accounts across all 48 sampled wallets. */
   emptyAccounts: "1,251",
   tokenAccounts: "1,652",
@@ -36,7 +41,7 @@ export const RESEARCH = {
 export const RESEARCH_USD = { onScreen: 9901, priceImpact: 4743, noRoute: 1837, ifSoldNow: 3321 } as const;
 
 /** The figures that count up as they come into view (S2 stats, the S6 clean-up card), as numbers. */
-export const RESEARCH_COUNT = { walletsPriced: 40, medianPctReal: 26.5, gapUsd: 6580, emptyAccounts: 1251 } as const;
+export const RESEARCH_COUNT = { screenRatio: 3, medianPctReal: 26.5, emptyAccounts: 1251 } as const;
 
 /** Share of token accounts that were empty, for the clean-up bar (1,251 of 1,652). */
 export const EMPTY_ACCOUNT_SHARE = 1251 / 1652;

@@ -164,7 +164,7 @@ test.describe("landing motion", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("What’s your wallet really worth?");
       for (const id of SECTIONS) await expect(page.getByTestId(id), id).toBeVisible();
       await expect(page.locator(ARMED)).toHaveCount(0);
-      await expect(page.getByTestId("s2")).toContainText("$6,580");
+      await expect(page.getByTestId("s2")).toContainText("26.5%");
       await expect(page.getByTestId("s5")).toContainText("$95.84");
       await expect(page.getByTestId("s6")).toContainText("1,251");
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -427,7 +427,7 @@ test.describe("landing motion", () => {
     await revealAll(page);
     await settled(page);
     expect(await page.locator('[data-rv="in"],[data-rvg="in"]').count()).toBeGreaterThan(10);
-    await expect(page.getByTestId("s2")).toContainText("$6,580");
+    await expect(page.getByTestId("s2")).toContainText("26.5%");
     await expect(page.getByTestId("s5")).toContainText("$95.84");
     await expect(page.getByTestId("s6")).toContainText("1,251");
     await expect(page.locator(".sg-count")).toHaveCount(0);

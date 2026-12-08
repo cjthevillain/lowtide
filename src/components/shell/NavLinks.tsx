@@ -66,7 +66,7 @@ export function TabLinks() {
   const active = useActiveKey();
   return (
     <ul className="flex h-tabbar items-stretch rounded-pill bg-surface-2 px-2">
-      {NAV_ITEMS.filter((i) => i.mobile).map((item) => (
+      {NAV_ITEMS.map((item) => (
         <li key={item.key} className="flex flex-1">
           <NavLink
             item={item}

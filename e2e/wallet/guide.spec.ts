@@ -512,21 +512,21 @@ test.describe("first-visit guide", () => {
   test('How’s "Show me on a wallet" opens the wallet last in view in this tab', async ({ page }, info) => {
     test.skip(
       info.project.name.startsWith("mobile"),
-      "How is in the sidebar from 1024 px; phones reach it from the landing (a new tab session)",
+      "How is the corner ? from 1024 px; phones reach it from the landing (a new tab session)",
     );
     await seenBefore(page);
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(visible(page, "hero-value")).toBeVisible();
-    const nav = page.getByRole("navigation", { name: "Main" });
-    await nav.getByRole("link", { name: "How we calculate" }).click();
+    const help = page.getByTestId("help-how");
+    await help.click();
     await expect(page).toHaveURL(/\/how$/);
     await page.getByRole("link", { name: "Show me on a wallet" }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
     await expect(atStep(page, 1)).toBeVisible();
     // A later visit to the same wallet does not bring it back: the ask was used.
     await page.keyboard.press("Escape");
-    await nav.getByRole("link", { name: "How we calculate" }).click();
+    await help.click();
     await expect(page).toHaveURL(/\/how$/);
     await page.goBack();
     await expect(visible(page, "hero-value")).toBeVisible();

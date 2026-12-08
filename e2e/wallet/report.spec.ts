@@ -182,8 +182,10 @@ test.describe("start", () => {
     await page.goto("/w");
     await expect(page.getByText("Read-only, nothing to sign.")).toBeVisible();
     // The sample figure is dated research, labelled as such (not live data).
-    await expect(page.getByTestId("research-stat")).toContainText("Research, 2 Dec 2026 · 40 real wallets");
-    await expect(page.getByTestId("research-stat")).toContainText("the middle wallet was 26.5% real");
+    await expect(page.getByTestId("research-stat")).toContainText("From our research, Dec 2026");
+    await expect(page.getByTestId("research-stat")).toContainText(
+      "A typical memecoin buyer’s wallet is only 26.5% real",
+    );
     await page.getByRole("button", { name: "How we protect you" }).click();
     const sheet = page.getByRole("dialog", { name: "How we protect you" });
     await expect(sheet).toContainText("Ask you to sign anything");

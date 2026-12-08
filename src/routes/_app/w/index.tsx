@@ -63,10 +63,10 @@ function StartPage() {
         {/* Dated research, not live data: the wallet sweep's median % real, over the wallets with priced tokens. */}
         <figure className="flex flex-col items-center gap-2" data-testid="research-stat">
           <figcaption className="rounded-pill bg-surface-2 px-3 py-1 text-footnote font-regular text-fg-2">
-            {`Research, ${RESEARCH.measured} · ${RESEARCH.walletsPriced} real wallets`}
+            {`From our research, ${RESEARCH.measured}`}
           </figcaption>
           <p className="text-footnote text-fg-2">
-            {`In a sample of ${RESEARCH.walletsPriced} recent memecoin buyers’ wallets, the middle wallet was ${RESEARCH.medianPctReal} real.`}
+            {`A typical memecoin buyer’s wallet is only ${RESEARCH.medianPctReal} real: the rest would not come back if sold.`}
           </p>
         </figure>
         <Attribution className="text-center" />

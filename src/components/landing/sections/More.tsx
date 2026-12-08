@@ -113,7 +113,7 @@ const MORE: {
     kind: "trash",
     title: "Clean-up",
     body: "Find empty token accounts and the SOL rent each one holds.",
-    bodyM: `Find empty token accounts and the SOL rent each one holds. ${RESEARCH.emptyAccounts} of ${RESEARCH.tokenAccounts} were empty in our ${RESEARCH.studyDay} study.`,
+    bodyM: `Find empty token accounts and the SOL rent each one holds. ${RESEARCH.emptyAccounts} of ${RESEARCH.tokenAccounts} were empty in the wallets we checked.`,
     art: () => (
       <div className="sg-clean">
         <p>
@@ -125,7 +125,7 @@ const MORE: {
         <span className="sg-clean-bar" aria-hidden="true">
           <i style={{ width: `${(EMPTY_ACCOUNT_SHARE * 100).toFixed(1)}%` }} />
         </span>
-        <small>token accounts in our {RESEARCH.studyDay} study were empty</small>
+        <small>token accounts in the wallets we checked were empty</small>
       </div>
     ),
   },

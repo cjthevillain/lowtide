@@ -111,16 +111,16 @@ test.describe("landing copy", () => {
     expect(asked, "no token or Check request from the landing").toEqual([]);
   });
 
-  test("the clean-up card names the study by its day, not a second wallet count", async ({ page }) => {
+  test("the clean-up card names the wallets we checked, with no day or second wallet count", async ({ page }) => {
     await mockLanding(page);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
       const more = page.getByTestId("s6");
-      await expect(more.locator(".sg-clean small")).toHaveText("token accounts in our 2 Dec study were empty");
+      await expect(more.locator(".sg-clean small")).toHaveText("token accounts in the wallets we checked were empty");
       if (width === 390)
         await expect(more.locator(".sg-only-m").filter({ hasText: "Find empty token accounts" })).toHaveText(
-          "Find empty token accounts and the SOL rent each one holds. 1,251 of 1,652 were empty in our 2 Dec study.",
+          "Find empty token accounts and the SOL rent each one holds. 1,251 of 1,652 were empty in the wallets we checked.",
         );
       await expect(more).not.toContainText("-wallet sample");
     }

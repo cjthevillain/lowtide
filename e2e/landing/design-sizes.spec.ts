@@ -23,7 +23,8 @@ type Width = {
    * S1 ends 16 px under the peek card, which has no tide bar (its rows say it in words), and on phones grows with it
    * so no token row is cut: 958 at 1440, 1198 at 768 and 1054 at 390, not the design's 980, 1220 and 1000. S9's
    * questions are one list split by hairlines, not eight cards, so it is shorter than the design: 771 at 1440, 661
-   * at 768 and 653 at 390.
+   * at 768 and 653 at 390. S2 says its claims in general terms (per $1 on screen, no sample size in the copy): 896 at
+   * 768 and 1066 at 390.
    */
   heights: number[];
   /** Height of the S4 tab row in the design, which the build leaves out. */
@@ -47,7 +48,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 768,
-    heights: [1198, 934, 932, 802, 1644, 633, 558, 834, 661],
+    heights: [1198, 896, 932, 802, 1644, 633, 558, 834, 661],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
@@ -55,7 +56,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 390,
-    heights: [1054, 1060, 1194, 822, 2106, 719, 584, 902, 653],
+    heights: [1054, 1066, 1194, 822, 2106, 719, 584, 902, 653],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

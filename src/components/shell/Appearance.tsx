@@ -43,8 +43,8 @@ export function AppearanceControl({ className = "", testId }: { className?: stri
 }
 
 /**
- * Below 1024 px: the foot of every app page, after <main> and over the tab bar's clearance: "How we calculate" (in the
- * sidebar from 1024 px), then 4 px, then the Appearance row. On a short page it sits at the
+ * Below 1024 px: the foot of every app page, after <main> and over the tab bar's clearance: "How we calculate" (the "?"
+ * in the corner from 1024 px), then 4 px, then the Appearance row. On a short page it sits at the
  * foot of the screen, 16 px under the credit; while the page loads it waits out of sight, so a page settling after it
  * loads never moves it on screen (see .app-page in styles.css). A footer landmark, so nothing on the page sits outside
  * one.
