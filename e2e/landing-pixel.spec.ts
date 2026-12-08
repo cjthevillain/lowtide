@@ -20,7 +20,9 @@ type Width = {
    * S5's footnote names the cards' data in one short phrase ("Example data from 3 Dec 2026"), a line shorter than the
    * mock-ups' two quote times at 1440 and 390. S2's lead ends with a line into the messy example (8 px above it, 44
    * px tall, one line from 390 px up): 24 more at 1440, where the lead sits beside the heading, 52 at 768 and 390.
-   * On phones S1 grows with the peek card so no token row is cut: 1076 at 390, not the mock-up's 1000.
+   * On phones S1 grows with the peek card so no token row is cut, and the peek has no tide bar (its rows say it in
+   * words): 1054 at 390, not the mock-up's 1000. S9's questions are one list split by hairlines, not eight cards, so
+   * it is shorter than the mock-ups: 771 at 1440, 661 at 768 and 653 at 390.
    */
   heights: number[];
   /** Height of the mock-ups' S4 tab row, which the build leaves out. */
@@ -36,7 +38,7 @@ type Width = {
 const WIDTHS: Width[] = [
   {
     width: 1440,
-    heights: [980, 1008, 838, 1144, 2156, 848, 680, 845, 886],
+    heights: [980, 1008, 838, 1144, 2156, 848, 680, 845, 771],
     tabRow: 98,
     faq: [32, 14, "1.8px"],
     shareCard: "rgba(16, 17, 20, 0.12) 0px 24px 56px 0px",
@@ -44,7 +46,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 768,
-    heights: [1220, 934, 932, 802, 1644, 633, 558, 834, 738],
+    heights: [1220, 934, 932, 802, 1644, 633, 558, 834, 661],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
@@ -52,7 +54,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 390,
-    heights: [1076, 1060, 1194, 822, 2106, 719, 584, 902, 730],
+    heights: [1054, 1060, 1194, 822, 2106, 719, 584, 902, 653],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

@@ -200,7 +200,7 @@ function Draining({
   return (
     <>
       <SummaryHead report={report} idPrefix="peek" drain={shown} />
-      <GaugeCard report={report} drain={{ pct: 100 - (100 - pct) * p, p }} />
+      <GaugeCard report={report} drain={{ pct: 100 - (100 - pct) * p, p }} bar={false} />
     </>
   );
 }
@@ -224,7 +224,7 @@ function PeekNumbers({
   ) : (
     <>
       <SummaryHead report={report} idPrefix="peek" />
-      <GaugeCard report={report} />
+      <GaugeCard report={report} bar={false} />
     </>
   );
 }

@@ -99,17 +99,20 @@ export function SummaryHead({
  * The inner card: gauge, "81% real", "of the screen price" (and the Share button in the app window), and the bar.
  * While the peek drains, `drain` holds the % real to draw (100 down to the real one) and how far along it is (0 to 1).
  * The app window (`vessel`) shows the app's own % real Vessel, at rest; the hero's peek keeps the arc.
+ * The hero's peek has no bar (`bar={false}`): its rows say the same in words, and the bar's key lives in the app window.
  */
 export function GaugeCard({
   report,
   share,
   drain,
   vessel = false,
+  bar = true,
 }: {
   report: Live<WalletReport>;
   share?: ReactNode;
   drain?: { pct: number; p: number };
   vessel?: boolean;
+  bar?: boolean;
 }) {
   const r = report.state === "ready" ? report.data : null;
   const p = r?.totals.pctReal;
@@ -140,7 +143,7 @@ export function GaugeCard({
         </div>
         {share}
       </div>
-      <GapBar weights={r ? barWeights(r) : null} drain={drain?.p} />
+      {bar && <GapBar weights={r ? barWeights(r) : null} drain={drain?.p} />}
     </div>
   );
 }

@@ -2800,17 +2800,17 @@ html:has(.sg) {
 .sg-qs-head .sg-link {
   margin: -6px 0 0;
 }
+/* One list split by hairlines, not a stack of cards. */
 .sg-faq {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
   flex: 1 1 0;
   min-width: 0;
+  border-top: 1px solid var(--div2);
 }
 .sg-qa {
-  border-radius: 20px;
-  border: 1px solid var(--div2);
-  background: var(--card);
+  border-bottom: 1px solid var(--div2);
 }
 .sg-qa h3 {
   font: inherit;
@@ -2822,12 +2822,11 @@ html:has(.sg) {
   gap: 16px;
   width: 100%;
   min-height: 76px;
-  padding: 22px 24px;
+  padding: 22px 0;
   text-align: left;
   font-size: 18px;
   line-height: 24px;
   font-weight: 600;
-  border-radius: 20px;
 }
 .sg-qa.is-open button {
   min-height: 0;
@@ -2889,7 +2888,7 @@ html:has(.sg) {
   overflow: hidden;
 }
 .sg-qa-in > p {
-  padding: 0 72px 22px 24px;
+  padding: 0 72px 22px 0;
   opacity: 0;
   transition: opacity 120ms var(--glide);
 }
@@ -3952,13 +3951,6 @@ html:has(.sg) {
     width: auto;
     gap: 10px;
   }
-  .sg-faq {
-    gap: 10px;
-  }
-  .sg-qa,
-  .sg-qa button {
-    border-radius: 20px;
-  }
   .sg-qa-ic {
     width: 28px;
     height: 28px;
@@ -3971,20 +3963,20 @@ html:has(.sg) {
   .sg-qa button {
     gap: 12px;
     min-height: 58px;
-    padding: 0 18px;
+    padding: 0;
     font-size: 16px;
     line-height: 22px;
   }
   .sg-qa.is-open button {
     min-height: 0;
-    padding: 18px 18px 0;
+    padding: 18px 0 0;
   }
   .sg-qa-a {
     font-size: 15px;
     line-height: 22px;
   }
   .sg-qa-in > p {
-    padding: 8px 18px 20px;
+    padding: 8px 40px 20px 0;
   }
 }
 
@@ -4024,7 +4016,7 @@ html:has(.sg) {
     height: 68px;
   }
 
-  /* S1: the copy at 92 with 18 gaps, the peek card 42 below it. The hero grows with the card (a fixed 566 px in every
+  /* S1: the copy at 92 with 18 gaps, the peek card 42 below it. The hero grows with the card (one height in every
      state) so no token row is cut, with the same 16 px under it as at 1440. */
   .sg-hero {
     height: auto;
@@ -4221,6 +4213,13 @@ html:has(.sg) {
   }
 }
 
+/* The grouped last row on phones: its names wrap to a second line rather than clip when the pill is wide. */
+@media (max-width: 767.98px) {
+  .sg-stack + .sg-prow-main .sg-prow-name {
+    white-space: normal;
+    overflow: visible;
+  }
+}
 /* Peek rows on phones: the "$a → $b" line stays one line when it fits and otherwise breaks after the arrow, each
    amount whole, so it never runs under the status pill. Two lines fit the 56 px row, so the card keeps its height. */
 @media (max-width: 767.98px) {
