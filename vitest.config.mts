@@ -13,7 +13,7 @@ export default defineConfig({
     environment: "node",
     // No signing secret from the shell: a test that signs a share link passes its own.
     env: { SHARE_SECRET: "" },
-    // e2e/*.test.ts check the screen tests' own data (its contracts, its alerts); the Playwright specs are *.spec.ts.
+    // e2e/support/*.test.ts check the screen tests' own data (its contracts, its alerts); the Playwright specs are *.spec.ts.
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "fixtures/**/*.test.ts", "e2e/**/*.test.ts"],
   },
 });

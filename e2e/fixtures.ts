@@ -17,11 +17,15 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
   // eslint-disable-next-line no-empty-pattern
   errors: async ({}, provide) => provide([]),
   page: async ({ page, errors }, provide) => {
-    await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) =>
-      route.request().resourceType() === "image"
-        ? route.fulfill({ status: 200, contentType: "image/png", body: PNG })
-        : route.abort(),
-    );
+    // On the context, not the page: a test that clears its own mocks with page.unrouteAll() keeps this block, so a
+    // token logo never goes out to the real network (where a network blip once failed a test).
+    await page
+      .context()
+      .route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) =>
+        route.request().resourceType() === "image"
+          ? route.fulfill({ status: 200, contentType: "image/png", body: PNG })
+          : route.abort(),
+      );
     page.on("console", (m) => {
       if (m.type() !== "error") return;
       // The browser logs every non-2xx fetch. An /api/ answer with an error envelope (501 not built yet, 429, 503...)
@@ -41,12 +45,15 @@ export { expect };
 
 /**
  * Wait until every animation that ends has ended (the landing's load sequence, the wallet report's tide going out), so
- * checks see the page at rest. The page must stay at rest for 250 ms: right after the data lands, the next fade or
- * the tide may not have started yet.
+ * checks see the page at rest. The page must stay at rest for `restMs` (250 ms by default): right after the data
+ * lands, the next fade or the tide may not have started yet. A test that proves something does not happen once the
+ * page is at rest passes the product's own delay for it, held with room to spare.
+ * The rest is counted from this call: a rest that began before it may have been before the last action.
  */
-export async function settled(page: Page) {
+export async function settled(page: Page, restMs = 250) {
+  await page.evaluate(() => delete (window as unknown as { __restSince?: number }).__restSince);
   await page.waitForFunction(
-    () => {
+    (restMs) => {
       const w = window as unknown as { __restSince?: number };
       const atRest =
         !document.querySelector('[data-tide="moving"]') &&
@@ -58,10 +65,10 @@ export async function settled(page: Page) {
         return false;
       }
       w.__restSince ??= performance.now();
-      return performance.now() - w.__restSince >= 250;
+      return performance.now() - w.__restSince >= restMs;
     },
-    null,
-    { timeout: 10_000 },
+    restMs,
+    { timeout: 10_000 + restMs },
   );
 }
 
@@ -73,13 +80,22 @@ export async function revealAll(page: Page) {
   const armed = '[data-rv="wait"],[data-rvg="wait"],[data-rw="wait"],[data-play="wait"]';
   if (!(await page.locator(armed).count())) return;
   await page.evaluate(async (armed) => {
-    const frame = () => new Promise((r) => setTimeout(r, 60));
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const waitingOnScreen = () =>
+      [...document.querySelectorAll(armed)].some((el) => {
+        const r = el.getBoundingClientRect();
+        return el.getClientRects().length > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      });
     for (let y = 0; y <= document.documentElement.scrollHeight; y += window.innerHeight / 2) {
       window.scrollTo(0, y);
       await frame();
+      await frame();
+      // Move on once what is on screen has come in, not after a set time: on a busy machine a timed step can scroll
+      // past a reveal before it has seen it, and it then waits off screen for good. The safety net brings in the
+      // last ones within 400 ms on screen (1 s for the S3 mini UIs), so 3 s is ample.
+      const until = performance.now() + 3000;
+      while (waitingOnScreen() && performance.now() < until) await frame();
     }
-    // The last ones in reveal by the safety net (on screen for 400 ms, 1 s for the S3 mini UIs).
-    for (let i = 0; i < 40 && document.querySelector(armed); i++) await frame();
     window.scrollTo(0, 0);
   }, armed);
   await expect(page.locator(armed)).toHaveCount(0);
@@ -146,3 +162,4 @@ export async function readOut(page: Page, selector: string, name: string): Promi
     await cdp.detach();
   }
 }
+export * from "./support/probes";

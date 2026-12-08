@@ -25,7 +25,7 @@ import {
 import { emptyChecksToEnd, WATCH_LEASE_DAYS, WATCH_MAX_PER_NETWORK } from "./lease";
 import { WatchStore } from "./store";
 import { Watcher } from "./watcher";
-import { decryptPush, vapidClaims } from "../../../e2e/push-kit";
+import { decryptPush, vapidClaims } from "../../../e2e/support/push-kit";
 
 const MIN = 60_000;
 const START = Date.parse("2026-12-03T12:00:00.000Z");

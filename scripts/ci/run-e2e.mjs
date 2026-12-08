@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Runs Playwright against the production server (`.output/server/index.mjs`, offline, no keys) on a port from the
-// project range. The servers are started and stopped by their PIDs here. Run `npm run build` first.
+// project range. The servers are started and stopped by their PIDs here. Run `npm run build` first. Arguments go
+// straight to `playwright test`: `npm run e2e -- e2e/wallet --project=mobile`, `npm run e2e -- --repeat-each=3`.
 //
-// A second instance of the same build serves the real-API Watch test (e2e/watch-real.spec.ts): still offline, with
+// A second instance of the same build serves the real-API Watch test (e2e/watch/real-api.spec.ts): still offline, with
 // a VAPID pair made here in memory (passed to that server through its environment only: never written, never
 // printed), a temporary data folder that is deleted afterwards, and the push test hook pointing at a local mock push
 // service (push-sink.mjs), so no push ever reaches a real push service.

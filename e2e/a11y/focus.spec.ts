@@ -1,0 +1,148 @@
+/**
+ * Keyboard and landmarks across the app pages: the focus lands on the new page's heading (or the token panel's) after
+ * a move, so the next Tab reaches the page's first control in a few presses; Esc closes the token side panel and the
+ * focus goes back to the row that opened it; on phones nothing sits outside a landmark. Every /api answer is a route
+ * mock with TEST DATA from app-data.ts.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, settled, test } from "../fixtures";
+import { exampleReport, marketLists, tokenDetail, walletReport } from "../support/app-data";
+import { mockMarketLists, mockToken, mockWallet } from "../support/app-mock";
+
+const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
+
+/** What has the focus: its tag, its text, and whether it is a slider or sits in the token panel. */
+const focused = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    return {
+      tag: el?.tagName ?? "",
+      text: (el?.textContent ?? "").trim(),
+      href: el?.getAttribute("href") ?? "",
+      role: el?.getAttribute("role") ?? "",
+      inPanel: !!el?.closest('[data-testid="token-panel"]'),
+    };
+  });
+
+/** Tab until `done` says the focus is there; the number of presses (fails past `max`). */
+async function tabsTo(page: Page, done: (f: Awaited<ReturnType<typeof focused>>) => boolean, max: number) {
+  for (let n = 1; n <= max; n++) {
+    await page.keyboard.press("Tab");
+    if (done(await focused(page))) return n;
+  }
+  throw new Error(`not reached in ${max} Tabs (focus on ${JSON.stringify(await focused(page))})`);
+}
+
+async function openWallet(page: Page) {
+  const r = walletReport();
+  await mockWallet(page, r.address, r);
+  await mockToken(page, mintOf("DELIA"), tokenDetail(r, "DELIA"));
+  await page.goto(`/w/${r.address}`);
+  await expect(page.getByTestId("holding-row").first()).toBeVisible();
+  await settled(page);
+  return r;
+}
+
+test.describe("focus after a move to another page", () => {
+  test("wallet to token and back: the token's heading, a few Tabs to the sell slider, and Esc back to the row (desktop)", async ({
+    page,
+    errors,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "the side panel is from 1280 px");
+    const r = await openWallet(page);
+    const delia = mintOf("DELIA");
+    const row = page.locator(`[data-testid="token-name"][href$="/t/${delia}"]`);
+    await row.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/t/${delia}$`));
+    await expect.poll(async () => (await focused(page)).tag).toBe("H1");
+    expect(await focused(page)).toMatchObject({ inPanel: true, text: expect.stringContaining("Delia") });
+    const toSlider = await tabsTo(page, (f) => f.role === "slider", 12);
+    expect(toSlider).toBeLessThanOrEqual(6);
+    // Esc closes the panel; the focus is back on the row it was opened from.
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(new RegExp(`/w/${r.address}$`));
+    await expect.poll(async () => (await focused(page)).href).toMatch(new RegExp(`/t/${delia}$`));
+    // So is the panel's Close button.
+    await row.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await focused(page)).tag).toBe("H1");
+    await page.getByRole("link", { name: "Close the token panel" }).click();
+    await expect.poll(async () => (await focused(page)).href).toMatch(new RegExp(`/t/${delia}$`));
+    expect(errors).toEqual([]);
+  });
+
+  test("wallet to token on a phone: the token's heading, then a few Tabs to the sell slider", async ({
+    page,
+    errors,
+  }, info) => {
+    test.skip(info.project.name !== "mobile", "phone layout");
+    await openWallet(page);
+    const delia = mintOf("DELIA");
+    await page.locator(`a[data-testid="holding-row"][href$="/t/${delia}"]`).focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await focused(page)).tag).toBe("H1");
+    expect((await focused(page)).text).toContain("Delia");
+    expect(await tabsTo(page, (f) => f.role === "slider", 14)).toBeLessThanOrEqual(8);
+    expect(errors).toEqual([]);
+  });
+
+  test("Check, Watch and How from the navigation: each page's heading, then its first control", async ({
+    page,
+  }, info) => {
+    await mockMarketLists(page, marketLists());
+    await openWallet(page);
+    const nav = page.getByRole("navigation", { name: info.project.name === "desktop" ? "Main" : "Tabs" });
+    await nav.getByRole("link", { name: "Check" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/check$/);
+    await expect.poll(async () => focused(page)).toMatchObject({ tag: "H1", text: "Check before you buy" });
+    expect(await tabsTo(page, (f) => f.tag === "INPUT", 6)).toBeLessThanOrEqual(3);
+
+    await nav.getByRole("link", { name: "Watch" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/watch$/);
+    await expect.poll(async () => focused(page)).toMatchObject({ tag: "H1", text: "Watch" });
+
+    if (info.project.name === "desktop") {
+      await page
+        .getByRole("complementary", { name: "Sidebar" })
+        .getByRole("link", { name: "How we calculate" })
+        .focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/how$/);
+      await expect.poll(async () => focused(page)).toMatchObject({ tag: "H1", text: "How we calculate" });
+    }
+  });
+
+  test("into the wallet: its heading, then the first token in a few Tabs", async ({ page }) => {
+    await mockMarketLists(page, marketLists());
+    const r = await openWallet(page);
+    await page.getByRole("link", { name: "Check", exact: true }).locator("visible=true").first().click();
+    await expect(page).toHaveURL(/\/check$/);
+    await page.getByRole("link", { name: "Wallet", exact: true }).locator("visible=true").first().click();
+    await expect(page).toHaveURL(new RegExp(`/w/${r.address}$`));
+    await expect.poll(async () => (await focused(page)).tag).toBe("H1");
+    await settled(page);
+    expect(await tabsTo(page, (f) => /\/t\//.test(f.href), 20)).toBeLessThanOrEqual(10);
+  });
+});
+
+test.describe("landmarks on phones", () => {
+  test("wallet, token, Check and Watch: nothing outside a landmark (axe region rule)", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "the phone foot row");
+    const r = await openWallet(page);
+    await mockMarketLists(page, marketLists());
+    for (const path of [`/w/${r.address}`, `/w/${r.address}/t/${mintOf("DELIA")}`, "/check", "/watch"]) {
+      await page.goto(path);
+      await expect(page.locator("#main h1").first()).toBeAttached();
+      await settled(page);
+      const { violations } = await new AxeBuilder({ page: page as never }).withRules(["region"]).analyze();
+      expect(
+        violations.flatMap((v) => v.nodes.map((n) => n.target.join(" "))),
+        path,
+      ).toEqual([]);
+    }
+  });
+});

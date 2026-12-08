@@ -13,7 +13,7 @@ const baseURL = process.env.E2E_BASE_URL || `http://127.0.0.1:${ownPort}`;
 /**
  * Every browser starts as a visitor who has already seen the wallet page's first-visit guide
  * (localStorage["lowtide:guide"] = "done"), so it never covers a page another test is checking. This holds for the
- * fixtures' pages and for contexts a test opens itself. e2e/guide.spec.ts starts without it.
+ * fixtures' pages and for contexts a test opens itself. e2e/wallet/guide.spec.ts starts without it.
  */
 const guideSeen = {
   cookies: [],
@@ -28,14 +28,16 @@ const guideSeen = {
  * E2E_BASE_URL and stops the server by PID. Two projects: phone (390x844) and desktop (1440x900).
  */
 export default defineConfig({
+  // The specs live in one folder per part of the product (e2e/wallet, e2e/token, ...).
   testDir: "./e2e",
-  // Only the browser specs: e2e/*.test.ts check the test data and run in Vitest.
+  // Only the browser specs: e2e/support/*.test.ts check the test data and run in Vitest.
   testMatch: "**/*.spec.ts",
   timeout: 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // No retries anywhere: a test that passes only on a second try is a flaky test, and a retry would hide it.
+  retries: 0,
   workers: process.env.CI ? 2 : 3,
   outputDir: "test-results",
   reporter: [["list"], ["html", { open: "never" }]],

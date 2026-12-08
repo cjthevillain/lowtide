@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FEATURE_SNAPSHOT } from "@/contracts/feature-facts";
 import type { Engine } from "@/engine/engine";
-import { roundTrip, tokenDetail, walletReport } from "../../e2e/app-data";
+import { roundTrip, tokenDetail, walletReport } from "../../e2e/support/app-data";
 import { KEEP_MS, REFRESH_MS, createLandingFeatures, featureFactsOf } from "./landing-features";
 
 /** TEST DATA: the Delia page from the screen tests' wallet, marked as the example basket, and a $100 check. */
