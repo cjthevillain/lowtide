@@ -77,7 +77,7 @@ test.describe("focus after a move to another page", () => {
     page,
     errors,
   }, info) => {
-    test.skip(info.project.name !== "mobile", "phone layout");
+    test.skip(!info.project.name.startsWith("mobile"), "phone layout");
     await openWallet(page);
     const delia = mintOf("DELIA");
     await page.locator(`a[data-testid="holding-row"][href$="/t/${delia}"]`).focus();
@@ -131,7 +131,7 @@ test.describe("focus after a move to another page", () => {
 
 test.describe("landmarks on phones", () => {
   test("wallet, token, Check and Watch: nothing outside a landmark (axe region rule)", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "the phone foot row");
+    test.skip(!info.project.name.startsWith("mobile"), "the phone foot row");
     const r = await openWallet(page);
     await mockMarketLists(page, marketLists());
     for (const path of [`/w/${r.address}`, `/w/${r.address}/t/${mintOf("DELIA")}`, "/check", "/watch"]) {

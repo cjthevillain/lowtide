@@ -5,7 +5,17 @@
  * app-data.ts, landing-mock.ts).
  */
 import type { Page } from "@playwright/test";
-import { expect, expectNear, expectNoSeriousA11y, settled, sideways, startWithPick, test } from "../fixtures";
+import {
+  catchCopies,
+  copiedText,
+  expect,
+  expectNear,
+  expectNoSeriousA11y,
+  settled,
+  sideways,
+  startWithPick,
+  test,
+} from "../fixtures";
 import { apiError, exampleReport } from "../support/app-data";
 import { mockWallet } from "../support/app-mock";
 import { mockLanding, unexpected } from "../support/landing-mock";
@@ -176,9 +186,9 @@ test.describe("the messy report, from the recorded fixture", () => {
       .click();
     const sheet = page.getByRole("dialog", { name: `Share ${pct}%` });
     await expect(sheet.getByTestId("share-text")).toContainText(`This example basket is ${pct}% real.`);
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await catchCopies(page);
     await sheet.getByRole("button", { name: "Copy text" }).click();
-    const text = await page.evaluate(() => navigator.clipboard.readText());
+    const text = await copiedText(page);
     expect(text).toMatch(new RegExp(`/s/${pct}\\?example=1(&|$)`));
     const page2 = await context.newPage();
     await page2.goto(`/s/${pct}?example=1`);

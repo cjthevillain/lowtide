@@ -147,7 +147,7 @@ test.describe("where the gap comes from, what we see, the count pills and the 24
   test("What we see on desktop: the title inside its card, inset like the lines, the dividers under it", async ({
     page,
   }, info) => {
-    test.skip(info.project.name === "mobile", "desktop widths");
+    test.skip(info.project.name.startsWith("mobile"), "desktop widths");
     await mockWallet(page, TEST_WALLET, walletReport());
     for (const width of [1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });

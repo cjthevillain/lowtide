@@ -119,7 +119,7 @@ test.describe("shell routes", () => {
 
 test.describe("layout chrome", () => {
   test("phone: bottom tab bar with Wallet, Check, Watch; no sidebar", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "phone layout");
+    test.skip(!info.project.name.startsWith("mobile"), "phone layout");
     await page.goto("/check");
     const tabs = page.getByRole("navigation", { name: "Tabs" });
     await expect(tabs).toBeVisible();
@@ -155,7 +155,10 @@ test.describe("layout chrome", () => {
 
   test("tabular figures are on and Geist is the font", async ({ page }) => {
     await page.goto("/w");
-    const body = await page.evaluate(() => getComputedStyle(document.body));
+    const body = await page.evaluate(() => {
+      const { fontVariantNumeric, fontFamily } = getComputedStyle(document.body);
+      return { fontVariantNumeric, fontFamily };
+    });
     expect(body.fontVariantNumeric).toContain("tabular-nums");
     expect(body.fontFamily).toMatch(/^"?Geist"?/);
   });

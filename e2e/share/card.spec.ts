@@ -12,7 +12,7 @@ import { signLeak } from "../../src/engine/share-sign";
 import { mockWallet } from "../support/app-mock";
 import { mockLanding } from "../support/landing-mock";
 import { E2E_SHARE_SECRET, walletReport } from "../support/app-data";
-import { TEST_WALLET, expect, sideways, test } from "../fixtures";
+import { TEST_WALLET, catchCopies, copiedText, expect, sideways, test } from "../fixtures";
 
 test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes");
 
@@ -103,9 +103,9 @@ test.describe("the share card's biggest leak", () => {
     await expect(preview.locator("[data-active] [data-testid=share-card-credit]")).toHaveText(
       "Powered by CoinGecko API · Sell quotes: Jupiter",
     );
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await catchCopies(page);
     await sheet.getByRole("button", { name: "Copy text" }).click();
-    const named = await page.evaluate(() => navigator.clipboard.readText());
+    const named = await copiedText(page);
     expect(named).toMatch(new RegExp(`/s/${pct}\\?t=TED&g=${leak.gapSharePct}&k=n&r=0&s=${leak.sig}$`));
 
     // Off: the plain card, today's words and link, and it stays off on this device.
@@ -116,10 +116,10 @@ test.describe("the share card's biggest leak", () => {
     await expect(sheet.getByTestId("share-text")).toHaveText(`My wallet is ${pct}% real. Check yours on Lowtide.`);
     await expect(preview.locator("[data-active] [data-testid=share-card-leak]")).toHaveCount(0);
     await sheet.getByRole("button", { name: "Copy text" }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/s/${pct}$`));
+    expect(await copiedText(page)).toMatch(new RegExp(`/s/${pct}$`));
     expect(await page.evaluate(() => localStorage.getItem("lowtide:share-leak"))).toBe("off");
     await page.keyboard.press("Escape");
-    await page.reload();
+    // A new page load (openSheet opens the wallet page afresh) reads the choice back from the device.
     const again = await openSheet(page, r);
     await expect(again.getByRole("switch", { name: "Name the biggest leak" })).toHaveAttribute("aria-checked", "false");
     await again.getByRole("switch", { name: "Name the biggest leak" }).click();

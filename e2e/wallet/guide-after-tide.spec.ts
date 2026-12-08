@@ -42,6 +42,12 @@ const watchGuide = (page: Page) =>
     requestAnimationFrame(tick);
   });
 
+/** What the page looked like when the guide's card first showed: read once the frame watcher has seen it. */
+const guideOpen = async (page: Page) =>
+  (
+    await page.waitForFunction(() => (window as unknown as { __open?: GuideOpen }).__open)
+  ).jsonValue() as Promise<GuideOpen>;
+
 test.describe("the first-visit guide waits for the tide", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -54,7 +60,7 @@ test.describe("the first-visit guide waits for the tide", () => {
       await mockWallet(page, r.address, r);
       await page.goto(`/w/${r.address}`);
       await expect(page.getByRole("dialog", { name: /^Guide, 1 of 3/ })).toBeVisible({ timeout: 10_000 });
-      const open = (await page.evaluate(() => (window as unknown as { __open: GuideOpen }).__open))!;
+      const open = await guideOpen(page);
       expect(open.tide).toBe("rest");
       expect(open.sinceMoving, "the reveal played, then the page rested about 300 ms").not.toBeNull();
       expect(open.sinceMoving!).toBeGreaterThanOrEqual(250);
@@ -72,7 +78,7 @@ test.describe("the first-visit guide waits for the tide", () => {
     await mockWallet(page, r.address, r);
     await page.goto(`/w/${r.address}`);
     await expect(page.getByRole("dialog", { name: /^Guide, 1 of 3/ })).toBeVisible();
-    const open = (await page.evaluate(() => (window as unknown as { __open: GuideOpen }).__open))!;
+    const open = await guideOpen(page);
     expect(open.ring.w).toBeGreaterThan(0);
     expect(open.line).toEqual({ visibility: "visible", opacity: "1" });
   });

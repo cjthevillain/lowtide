@@ -129,7 +129,7 @@ test("the example note is dated as the header is, and never breaks inside the da
   const r = exampleReport();
   await mockWallet(page, "example-basket", r);
   const date = formatUtc(r.example!.recordedAt!); // "2 Dec 2026, 18:12 UTC"
-  const widths = info.project.name === "mobile" ? [320, 360, 390] : [1024, 1440];
+  const widths = info.project.name.startsWith("mobile") ? [320, 360, 390] : [1024, 1440];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/w/example-basket");

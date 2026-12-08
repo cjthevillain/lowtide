@@ -36,6 +36,7 @@
     "ci:cleanup": "node scripts/ci/cleanup.mjs",
     "e2e": "node scripts/ci/run-e2e.mjs",
     "e2e:install": "playwright install chromium",
+    "e2e:webkit": "E2E_WEBKIT=1 node scripts/ci/run-e2e.mjs --project=mobile-webkit",
     "shots": "node scripts/ci/shots.mjs",
     "motion:fps": "node scripts/motion-fps.mjs"
   },

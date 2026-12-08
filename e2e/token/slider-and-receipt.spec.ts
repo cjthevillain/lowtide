@@ -183,6 +183,7 @@ test.describe("sell slider details", () => {
       const foot = sheet.getByTestId("receipt-foot");
       await expect(foot).toHaveText(FOOT);
       await expect(foot.getByRole("link", { name: "CoinGecko API" })).toHaveAttribute("href", COINGECKO_API_URL);
+      await settled(page);
       const below = await sheet.evaluate((s) => {
         const route = s.querySelector("[data-testid=receipt-route]")!.getBoundingClientRect();
         const foot = s.querySelector("[data-testid=receipt-foot]")!.getBoundingClientRect();

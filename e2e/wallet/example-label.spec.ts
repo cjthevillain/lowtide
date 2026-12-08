@@ -23,7 +23,7 @@ test.describe("example label", () => {
     await expect(pill).toHaveText("Example");
     await expect(pill).toHaveCSS("white-space", "nowrap");
     await expect(pill).toHaveCSS("flex-shrink", "0");
-    if (info.project.name === "mobile") {
+    if (info.project.name.startsWith("mobile")) {
       await page.setViewportSize({ width: 320, height: 700 });
       expect((await pill.boundingBox())!.height).toBeLessThanOrEqual(26);
       expect(await sideways(page)).toBe(0);

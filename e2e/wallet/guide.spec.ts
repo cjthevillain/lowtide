@@ -479,7 +479,7 @@ test.describe("first-visit guide", () => {
 
   test('from a token page, "Show the 3-step guide" goes to the wallet first', async ({ page }, info) => {
     test.skip(
-      info.project.name === "mobile",
+      info.project.name.startsWith("mobile"),
       "the phone token page has no wallet menu (back and bell); the sidebar has it from 1024 px",
     );
     await seenBefore(page);
@@ -511,7 +511,7 @@ test.describe("first-visit guide", () => {
 
   test('How’s "Show me on a wallet" opens the wallet last in view in this tab', async ({ page }, info) => {
     test.skip(
-      info.project.name === "mobile",
+      info.project.name.startsWith("mobile"),
       "How is in the sidebar from 1024 px; phones reach it from the landing (a new tab session)",
     );
     await seenBefore(page);

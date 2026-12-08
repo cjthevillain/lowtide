@@ -3,7 +3,7 @@
  * Check's token field): checked in the browser (base58, 32 bytes) before anything is asked of the server. A pasted
  * explorer link works too: the first valid address inside it is used. A wallet field also takes the example basket.
  */
-import { useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { isExampleAddress, isSolanaAddress } from "@/contracts/client";
 
 export const ADDRESS_EMPTY = "Paste a Solana address first.";
@@ -24,11 +24,19 @@ export function addressFrom(text: string, kind: AddressKind): string | null {
 /**
  * One wallet field's state. The error shows once the person is done with the text (a submit, leaving the field, or a
  * full-length paste) and goes as soon as the text holds an address; a submit with nothing in the field asks for one.
+ * Pass the field's `inputRef` when the server draws it: text typed or pasted before the page's script has loaded (a slow
+ * phone) is then taken up when the page comes alive, instead of being wiped.
  */
-export function useAddressField(kind: AddressKind = "wallet") {
+export function useAddressField(kind: AddressKind = "wallet", inputRef?: RefObject<HTMLInputElement | null>) {
   const [value, setValue] = useState("");
   const [touched, setTouched] = useState(false);
   const [askedEmpty, setAskedEmpty] = useState(false);
+  useEffect(() => {
+    const early = inputRef?.current?.value ?? "";
+    if (!early) return;
+    setValue(early);
+    if (early.trim().length >= 32) setTouched(true);
+  }, [inputRef]);
   const text = value.trim();
   const address = addressFrom(value, kind);
   const error = !text ? (askedEmpty ? ADDRESS_EMPTY : null) : touched && !address ? ADDRESS_INVALID : null;

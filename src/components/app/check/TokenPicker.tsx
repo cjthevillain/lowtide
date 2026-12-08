@@ -1,7 +1,7 @@
 /**
  * Check before you buy: the token card, the address field with Check, and the picker sheet.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NOT_AVAILABLE } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatPctChange, formatPrice, shortAddress } from "@/lib/format";
@@ -99,6 +99,16 @@ export function MintForm({
   const [fromLink, setFromLink] = useState(Boolean(invalid));
   const field = useRef<HTMLInputElement>(null);
   useSlashFocus(field);
+  // Text typed or pasted before the page's script has loaded (a slow phone) is taken up when the page comes alive,
+  // instead of being wiped. Like any edit, it drops the link's error.
+  const drawn = useRef(invalid ?? "");
+  useEffect(() => {
+    const early = field.current?.value ?? "";
+    if (!early || early === drawn.current) return;
+    setValue(early);
+    setTouched(false);
+    setFromLink(false);
+  }, []);
   const text = value.trim();
   const picked = addressFrom(value, "token");
   const ok = picked !== null;

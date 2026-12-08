@@ -163,7 +163,7 @@ test.describe("the tide goes out", () => {
     const dd = summary.locator("dd");
     await expect(dd.nth(0)).toHaveText(formatLoss(shown.priceSlips!));
     await expect(dd.nth(1)).toHaveText(formatLoss(shown.noBuyers!));
-    if (info.project.name === "mobile")
+    if (info.project.name.startsWith("mobile"))
       await expect(visible(page, "score-row")).toContainText(`${pctOf(r)}% realof the screen price`);
     const rows = gapRows(r).rows;
     const amounts = visible(page, "gap-card").getByTestId("gap-amount");
@@ -214,7 +214,7 @@ test.describe("the tide goes out", () => {
     await expect(summary.getByTestId("on-screen-line")).toContainText(`On screen ${screen} · `);
     await expect(summary.getByTestId("on-screen-line")).toContainText(" so far");
     await expect(summary.getByRole("img", { name: /^\d+% real so far$/ }).locator("visible=true")).toBeVisible();
-    if (info.project.name === "mobile") {
+    if (info.project.name.startsWith("mobile")) {
       const row = visible(page, "score-row");
       await expect(row).toContainText(/\d+% real so farof the screen price/);
       // The first line fits beside Share without spilling.

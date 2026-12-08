@@ -28,8 +28,12 @@ test.describe("the / key", () => {
       await open(page, path);
       const input = field(page);
       await expect(input).toHaveAttribute("aria-keyshortcuts", "/");
-      await page.keyboard.press("/");
-      await expect(input).toBeFocused();
+      // The server draws the field before the app's code has taken the key over (later in WebKit than the network going
+      // quiet): press until it does. A "/" pressed before then goes nowhere, as nothing has focus.
+      await expect(async () => {
+        await page.keyboard.press("/");
+        await expect(input).toBeFocused({ timeout: 500 });
+      }).toPass();
       await expect(input).toHaveValue("");
       await input.fill("not an address");
       await input.blur();

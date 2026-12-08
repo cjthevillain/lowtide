@@ -4,11 +4,13 @@ import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT } from "../../src/contrac
 import {
   expect,
   expectNoSeriousA11yWithoutScripts,
+  hasAxTree,
   readOut,
   revealAll,
   settled,
   startWithPick,
   test,
+  wheel,
 } from "../fixtures";
 import { fixture, mockLanding, unexpected } from "../support/landing-mock";
 
@@ -195,13 +197,12 @@ test.describe("landing motion", () => {
       await mockLanding(loaded);
       // Without JavaScript the landing is dark on every device; the loaded page shows the same look.
       await startWithPick(loaded, "dark");
-      const sizes: [number, number][] =
-        testInfo.project.name === "mobile"
-          ? [[390, 844]]
-          : [
-              [1440, 900],
-              [768, 1024],
-            ];
+      const sizes: [number, number][] = testInfo.project.name.startsWith("mobile")
+        ? [[390, 844]]
+        : [
+            [1440, 900],
+            [768, 1024],
+          ];
       for (const [width, height] of sizes) {
         for (const device of ["light", "dark"] as const) {
           const at = `${width}, ${device} device`;
@@ -258,18 +259,20 @@ test.describe("landing motion", () => {
           expect(await receipt.innerText(), at).toBe(NO_SCRIPT_LINE);
           // Read out: every shown slot's line is in the browser's accessibility tree (the hero peek's first), and
           // nothing in the page is marked busy.
-          const shown = await page.locator(".sg-live").evaluateAll((els) => els.map((el) => el.checkVisibility()));
-          const read = await readOut(page, ".sg-live", NO_SCRIPT_LINE);
-          expect(read.length, at).toBe(shown.length);
-          expect(
-            (await readOut(page, '[data-testid="peek"]', NO_SCRIPT_LINE))[0],
-            `${at}: hero peek read out`,
-          ).toBeGreaterThan(0);
-          shown.forEach((on, i) =>
-            on
-              ? expect(read[i], `${at}: slot ${i} read out`).toBeGreaterThan(0)
-              : expect(read[i], `${at}: slot ${i}`).toBe(0),
-          );
+          if (hasAxTree(page)) {
+            const shown = await page.locator(".sg-live").evaluateAll((els) => els.map((el) => el.checkVisibility()));
+            const read = await readOut(page, ".sg-live", NO_SCRIPT_LINE);
+            expect(read.length, at).toBe(shown.length);
+            expect(
+              (await readOut(page, '[data-testid="peek"]', NO_SCRIPT_LINE))[0],
+              `${at}: hero peek read out`,
+            ).toBeGreaterThan(0);
+            shown.forEach((on, i) =>
+              on
+                ? expect(read[i], `${at}: slot ${i} read out`).toBeGreaterThan(0)
+                : expect(read[i], `${at}: slot ${i}`).toBe(0),
+            );
+          }
           await expect(page.locator("[aria-busy]"), at).toHaveCount(0);
 
           // The S4 source line: "quotes load with JavaScript" in place of "quoted live", the credit as it is.
@@ -277,8 +280,10 @@ test.describe("landing motion", () => {
           expect((await src.innerText()).replace(/\s+/g, " "), at).toBe(
             `Example basket · real tokens, example sizes · quotes load with JavaScript · ${COINGECKO_ATTRIBUTION_TEXT} · Sell quotes: Jupiter`,
           );
-          expect(await readOut(page, '[data-testid="s4"] .sg-src', "quotes load with JavaScript"), at).toEqual([1]);
-          expect(await readOut(page, '[data-testid="s4"] .sg-src', "quoted live"), at).toEqual([0]);
+          if (hasAxTree(page)) {
+            expect(await readOut(page, '[data-testid="s4"] .sg-src', "quotes load with JavaScript"), at).toEqual([1]);
+            expect(await readOut(page, '[data-testid="s4"] .sg-src', "quoted live"), at).toEqual([0]);
+          }
           await expect(src.getByText("quoted live"), at).toBeHidden();
           const credit = src.getByRole("link", { name: "CoinGecko API" });
           await expect(credit, at).toBeVisible();
@@ -352,7 +357,7 @@ test.describe("landing motion", () => {
   test("with motion, the nudge card's push shows with its card on phones (no empty band) and drops in on desktop", async ({
     browser,
   }, info) => {
-    test.skip(info.project.name === "mobile", "a fresh window per width");
+    test.skip(info.project.name.startsWith("mobile"), "a fresh window per width");
     for (const [width, drop] of [
       [390, "none"],
       [1440, "sg-drop"],
@@ -365,7 +370,7 @@ test.describe("landing motion", () => {
       await expect(page.locator("html")).toHaveClass(/\blt-motion\b/);
       await page.waitForLoadState("networkidle");
       await page.mouse.move(100, 100);
-      await page.mouse.wheel(0, 60);
+      await wheel(page, 60);
       // Scroll down to chapter 3 as a reader would, watching every frame: the push's own animation, and whether its
       // card came in with motion.
       const seen = await page.evaluate(async () => {
@@ -410,7 +415,7 @@ test.describe("landing motion", () => {
     expect((await unsettled(page)).faint).toEqual([]);
     // The first scroll arms what is still below the fold, and only that.
     await page.mouse.move(100, 100);
-    await page.mouse.wheel(0, 60);
+    await wheel(page, 60);
     await expect(page.locator('[data-rvg="wait"]').first()).toBeAttached();
     const onScreen = await page.evaluate(
       () =>

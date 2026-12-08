@@ -16,7 +16,7 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const errId = `${id}-err`;
-  const field = useAddressField();
+  const field = useAddressField("wallet", input);
   const error = field.error ?? "";
   useSlashFocus(input);
 

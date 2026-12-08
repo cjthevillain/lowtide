@@ -36,7 +36,7 @@ test.describe("wallet: the merged row says its mix", () => {
     const merged = gapRows(r).rows.find((x) => x.merged)!;
     expect(merged.tokens.map((h) => h.token.symbol)).toContain("SOL");
     await mockWallet(page, TEST_WALLET, r);
-    const widths = info.project.name === "mobile" ? [390, 320] : [1440];
+    const widths = info.project.name.startsWith("mobile") ? [390, 320] : [1440];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/w/${TEST_WALLET}`);
@@ -69,7 +69,7 @@ test.describe("wallet: the merged row says its mix", () => {
   });
 
   test("one count fits on one line at 390", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "phone width");
+    test.skip(!info.project.name.startsWith("mobile"), "phone width");
     const r = walletWithMixedGroup();
     r.holdings = r.holdings.filter((h) => h.token.name !== "Empty Pool");
     await mockWallet(page, TEST_WALLET, retotal(r));

@@ -14,12 +14,16 @@ export const firstVisible = (l: Locator) => l.locator("visible=true").first();
 export const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-/** The number of lines a block of text takes. */
+/**
+ * The number of lines a block of text takes. Boxes whose tops are within 4 px share a line: an inline box and the text
+ * inside it can start a pixel apart (WebKit).
+ */
 export const lines = (l: Locator) =>
   l.evaluate((e) => {
     const r = document.createRange();
     r.selectNodeContents(e);
-    return new Set([...r.getClientRects()].filter((c) => c.width > 0).map((c) => Math.round(c.top))).size;
+    const tops = [...r.getClientRects()].filter((c) => c.width > 0).map((c) => c.top);
+    return tops.filter((t, i) => tops.slice(0, i).every((u) => Math.abs(t - u) > 4)).length;
   });
 
 /** A drawn box, rounded to whole pixels. Throws when the element is not drawn, so a missing box fails loudly. */

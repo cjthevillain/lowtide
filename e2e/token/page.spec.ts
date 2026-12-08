@@ -283,7 +283,7 @@ test.describe("token: a token that sells", () => {
   });
 
   test("a finger tap on the curve picks the nearest quote", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "touch");
+    test.skip(!info.project.name.startsWith("mobile"), "touch");
     const r = walletReport();
     const d = tokenDetail(r, "DELIA");
     await openToken(page, r, "DELIA", d);

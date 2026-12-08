@@ -79,11 +79,12 @@ test.describe("light and dark", () => {
     test(`no flash on a hard reload: ${device} device, ${pick ?? "nothing"} picked, so ${want}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: device, reducedMotion: "reduce" });
       const csp = await watchCsp(page);
+      // The first paint: the server's page and the head script, with every script file of the app blocked (so nothing
+      // after the head script can have changed it). Blocked from the first load: WebKit would serve a file it has
+      // already loaded from its cache, past the block.
+      await page.route("**/assets/*.js", (r) => r.abort());
       await page.goto("/w");
       await store(page, pick);
-      // The first paint: the server's page and the head script, with every script file of the app blocked (so nothing
-      // after the head script can have changed it).
-      await page.route("**/assets/*.js", (r) => r.abort());
       for (const [path, bar] of [
         ["/w", BAR.app[want]],
         ["/how", BAR.landing[want]],
@@ -325,10 +326,12 @@ test.describe("light and dark", () => {
   test("the foot row: the same box and page height at first paint and hydrated; on a short page it and the credit sit at the screen’s foot and never move as the page settles", async ({
     page,
   }, info) => {
-    test.skip(info.project.name !== "mobile", "the row is there below 1024 px");
+    test.skip(!info.project.name.startsWith("mobile"), "the row is there below 1024 px");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    // After two frames: WebKit can measure the very first load before its phone screen size has settled.
     const foot = () =>
-      page.evaluate(() => {
+      page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
         const r = document.querySelector('[data-testid="appearance-row"]')!.getBoundingClientRect();
         return {
           box: [r.x, r.y + window.scrollY, r.width, r.height].map(Math.round),
@@ -564,7 +567,7 @@ test.describe("light: no serious a11y issues and no sideways scroll", () => {
     await expect(page.getByTestId("market-row").first()).toBeVisible();
     await done(page);
     await page
-      .getByTestId(info.project.name === "mobile" ? "wallet-chip" : "wallet-row")
+      .getByTestId(info.project.name.startsWith("mobile") ? "wallet-chip" : "wallet-row")
       .filter({ hasText: "Delia" })
       .click();
     await expect(page.getByTestId("round-trip")).toBeVisible();

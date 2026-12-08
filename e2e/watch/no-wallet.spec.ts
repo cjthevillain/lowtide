@@ -17,7 +17,7 @@ test.describe("watch with no wallet in view", () => {
     page,
     errors,
   }, info) => {
-    test.skip(info.project.name === "mobile", "one window, resized through every width and theme");
+    test.skip(info.project.name.startsWith("mobile"), "one window, resized through every width and theme");
     test.setTimeout(120_000);
     await mockWatchApi(page, { config: watchConfig() });
     await startWithPick(page, "auto");
@@ -60,7 +60,7 @@ test.describe("watch with no wallet in view", () => {
     browser,
     baseURL,
   }, info) => {
-    test.skip(info.project.name === "mobile", "one window, resized through every size");
+    test.skip(info.project.name.startsWith("mobile"), "one window, resized through every size");
     // The server renders the loading state (the watches live on the device). Without JavaScript it stays on screen.
     const ssr = await browser.newContext({
       baseURL,
@@ -225,7 +225,7 @@ test.describe("watch with no wallet in view", () => {
       });
       // The body text uses the whole column: no pill beside it squeezing it.
       expect(g.bodyWidth).toBeGreaterThan(g.columnWidth - 2);
-      if (info.project.name === "mobile") expect(g.pillTop).toBeGreaterThanOrEqual(g.titleBottom);
+      if (info.project.name.startsWith("mobile")) expect(g.pillTop).toBeGreaterThanOrEqual(g.titleBottom);
       else expect(g.pillTop).toBeLessThan(g.titleBottom);
     }
   });

@@ -183,7 +183,7 @@ test.describe("check before you buy", () => {
     const asked = await mockCheck(page, (usd: number) => roundTrip(usd));
     await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
     await nav(page, "Check").click();
-    const mobile = info.project.name === "mobile";
+    const mobile = info.project.name.startsWith("mobile");
     await page
       .getByTestId(mobile ? "wallet-chip" : "wallet-row")
       .filter({ hasText: "Delia" })
@@ -235,7 +235,7 @@ test.describe("check before you buy", () => {
       "Powered by CoinGecko API",
     );
     await expectNoSeriousA11y(page);
-    if (info.project.name === "mobile") {
+    if (info.project.name.startsWith("mobile")) {
       await page.getByRole("button", { name: "Change the amount" }).click();
       await expect(page.getByTestId("amount")).toHaveText("$500");
     }
@@ -383,7 +383,8 @@ test.describe("check before you buy", () => {
     await expect(result.getByTestId("row-note").first()).toContainText("Jupiter marks this token as not tradable.");
     await expectNoSeriousA11y(page);
     // On a phone the token info sits on the amount step.
-    if (testInfo.project.name === "mobile") await page.getByRole("button", { name: "Change the amount" }).click();
+    if (testInfo.project.name.startsWith("mobile"))
+      await page.getByRole("button", { name: "Change the amount" }).click();
     const card = page.getByTestId("token-info");
     await card.getByTestId("top-pools").locator("summary").click();
     const idle = card.locator("li[data-idle]");

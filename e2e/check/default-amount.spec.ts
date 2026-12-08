@@ -48,7 +48,7 @@ test.describe("Check quotes $100 at once", () => {
     const asked = await mockCheck(page, (usd: number) => roundTrip(usd));
     await page.goto(`/check?mint=${DELIA}`);
     await expect.poll(() => asked).toEqual([`/api/check?mint=${DELIA}&usd=100`]);
-    if (info.project.name !== "mobile") return;
+    if (!info.project.name.startsWith("mobile")) return;
     // The verdict comes with the result, under the round trip.
     const verdict = page.getByTestId("check-verdict").locator("visible=true");
     await expect(verdict).toHaveCount(1);

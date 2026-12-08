@@ -255,13 +255,19 @@ test.describe("sell slider", () => {
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           const out = await page.evaluate(() => {
             const w = document.documentElement.clientWidth;
-            const wide = [...document.querySelectorAll("body *")]
-              .filter((e) => e.getBoundingClientRect().right > w + 0.5 && e.getClientRects().length)
-              .slice(0, 3)
-              .map(
-                (e) => `${e.tagName}.${(e.getAttribute("class") ?? "").slice(0, 40)} ${e.textContent?.slice(0, 30)}`,
-              );
-            return { over: document.documentElement.scrollWidth - w, wide };
+            const over = document.documentElement.scrollWidth - w;
+            // What sticks out is named only when something does: measuring every element is slow in WebKit.
+            const wide =
+              over <= 0
+                ? []
+                : [...document.querySelectorAll("body *")]
+                    .filter((e) => e.getBoundingClientRect().right > w + 0.5 && e.getClientRects().length)
+                    .slice(0, 3)
+                    .map(
+                      (e) =>
+                        `${e.tagName}.${(e.getAttribute("class") ?? "").slice(0, 40)} ${e.textContent?.slice(0, 30)}`,
+                    );
+            return { over, wide };
           });
           expect(out.over, `${theme}, ${width} px, after ${k}: ${out.wide.join(" | ")}`).toBeLessThanOrEqual(0);
         }
@@ -279,7 +285,8 @@ test.describe("sell slider", () => {
     await framesSince(page, "token-hero");
     await key(page, "Home");
     await expect(hero(page)).toHaveText(formatUsd(pts[0]!.receivedUsd!));
-    // Only the value before the key and the new one were ever drawn: nothing in between.
+    // Once a frame has drawn it, only the value before the key and the new one were ever drawn: nothing in between.
+    await nextFrames(page);
     const before = formatUsd(pts.at(-1)!.receivedUsd!);
     const drawn = (await framesSince(page, "token-hero")).hero;
     expect(drawn.filter((t) => t !== before)).toEqual([formatUsd(pts[0]!.receivedUsd!)]);

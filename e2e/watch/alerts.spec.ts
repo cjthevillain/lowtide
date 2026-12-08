@@ -253,10 +253,10 @@ test.describe("watch", () => {
     page,
   }, info) => {
     await mockWatchApi(page, { config: watchConfig() });
-    if (info.project.name === "mobile") await fakePush(page, { installed: false });
+    if (info.project.name.startsWith("mobile")) await fakePush(page, { installed: false });
     else await fakePush(page, { noPush: true });
     await watchFromWallet(page);
-    if (info.project.name === "mobile") {
+    if (info.project.name.startsWith("mobile")) {
       const hint = page.getByTestId("ios-hint");
       await expect(hint).toContainText("Add Lowtide to your Home Screen first");
       await expect(hint).toContainText("iOS 16.4 or later");

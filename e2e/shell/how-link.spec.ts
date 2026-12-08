@@ -15,7 +15,7 @@ test.describe("How we calculate at the foot of every app page", () => {
     page,
     errors,
   }, info) => {
-    test.skip(info.project.name !== "mobile", "below 1024 px only");
+    test.skip(!info.project.name.startsWith("mobile"), "below 1024 px only");
     test.setTimeout(90_000);
     await mockWallet(page, TEST_WALLET, walletReport());
     await mockToken(page, mintOf("TED"), tokenDetail(walletReport(), "TED"));

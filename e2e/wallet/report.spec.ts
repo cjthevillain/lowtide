@@ -5,6 +5,8 @@
 import type { Page } from "@playwright/test";
 import {
   TEST_WALLET,
+  catchCopies,
+  copiedText,
   expect,
   expectNoSeriousA11y,
   expectTokenColor,
@@ -147,7 +149,7 @@ test.describe("start", () => {
     expect(await note.locator("svg").getAttribute("width")).toBe("20");
     const n = (await note.boundingBox())!;
     // Phones open on the $100 result, so the column under the note is the round trip's.
-    const column = page.getByRole("region", { name: info.project.name === "mobile" ? "Round trip" : "Amount" });
+    const column = page.getByRole("region", { name: info.project.name.startsWith("mobile") ? "Round trip" : "Amount" });
     const col = (await column.boundingBox())!;
     // Under the title, as wide as the column below it (the left column from 1024 px).
     expect(Math.round(n.width)).toBe(Math.round(col.width));
@@ -257,7 +259,7 @@ test.describe("wallet report", () => {
     await expect(page.getByTestId("example-label")).toHaveCount(0);
 
     const rows = page.getByTestId("holding-row").locator("visible=true");
-    if (info.project.name === "mobile") {
+    if (info.project.name.startsWith("mobile")) {
       // Phones show five rows and a link to the rest.
       await expect(rows).toHaveCount(5);
       await expect(page.getByRole("link", { name: "See all 6" })).toBeVisible();
@@ -279,7 +281,7 @@ test.describe("wallet report", () => {
   });
 
   test("phone: See all lists every token", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "phone list");
+    test.skip(!info.project.name.startsWith("mobile"), "phone list");
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
     await page.getByRole("link", { name: "See all 6" }).click();
@@ -629,13 +631,20 @@ test.describe("wallet report", () => {
     const full = walletReport();
     full.snapshotId = partial.snapshotId;
     const urls = await mockWalletSequence(page, TEST_WALLET, [partial, full], 300);
+    // The poll's answer waits until the partial report has been checked, however slow the browser is.
+    let fillIn!: () => void;
+    const held = new Promise<void>((r) => (fillIn = r));
+    await page.route(/\/api\/wallet\/[^/?]+\?snapshot=/, async (route) => {
+      await held;
+      await route.fallback();
+    });
     await page.goto(`/w/${TEST_WALLET}`);
     const progress = visible(page, "progress");
     await expect(progress).toContainText("Checking sell quotes · 2 of 6");
     await expect(progress).toContainText("Checking sell quotes, 2 of 6");
     const rows = page.getByTestId("holding-row").locator("visible=true");
     const checking = rows.and(page.locator('[data-status="pending"]'));
-    await expect(checking).toHaveCount(info.project.name === "mobile" ? 3 : 4);
+    await expect(checking).toHaveCount(info.project.name.startsWith("mobile") ? 3 : 4);
     await expect(checking.first()).toContainText("Checking");
     await expect(checking.first()).toContainText("Getting a sell quote");
     // The words live on the rows they are about: no note under the hero that would jump away.
@@ -649,6 +658,7 @@ test.describe("wallet report", () => {
     await expect(page.getByTestId("out-of-totals")).toHaveCount(0);
     await expectNoSeriousA11y(page);
     // The poll asks for the same snapshot, and the full report replaces the partial one.
+    fillIn();
     await expect(page.getByTestId("progress")).toHaveCount(0);
     await expect(checking).toHaveCount(0);
     await expect(visible(page, "hero-value")).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
@@ -680,7 +690,7 @@ test.describe("wallet report", () => {
     await expect(
       visible(page, "summary").getByRole("img", { name: "% real: still checking" }).locator("visible=true"),
     ).toHaveText("–");
-    if (info.project.name === "mobile")
+    if (info.project.name.startsWith("mobile"))
       await expect(visible(page, "score-row")).toContainText("Checkingsell quotes on the way");
     else await expect(visible(page, "summary")).toContainText("% real so far");
     await expectNoSeriousA11y(page);
@@ -846,10 +856,10 @@ test.describe("wallet report", () => {
     await expect(sheet.getByRole("radio", { name: "Wide" })).toBeChecked();
     await expectNoSeriousA11y(page);
     // The copied text links the share page for the server's percentage, nothing else.
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await catchCopies(page);
     await sheet.getByRole("button", { name: "Copy text" }).click();
     await expect(sheet).toContainText("Copied.");
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const copied = await copiedText(page);
     expect(copied).toMatch(
       new RegExp(
         `^My wallet is ${r.share!.pctReal}% real\\. Check yours on Lowtide\\. https?://[^/]+/s/${r.share!.pctReal}$`,
@@ -996,7 +1006,7 @@ test.describe("wallet report", () => {
   });
 
   test("phone: the wallet menu says the wallet is read-only", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "phone chip");
+    test.skip(!info.project.name.startsWith("mobile"), "phone chip");
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
     await page.getByTestId("wallet-chip").click();

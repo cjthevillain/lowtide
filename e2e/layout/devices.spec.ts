@@ -6,7 +6,7 @@
  * TEST DATA: the landing's example from the fixture (landing-mock.ts), every app /api answer from app-data.ts.
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, settled, stableLayout, test } from "../fixtures";
+import { TEST_WALLET, expect, settled, stableLayout, test, wheel } from "../fixtures";
 import { mockLanding } from "../support/landing-mock";
 import { exampleReport, marketLists, tokenDetail, walletReport, watchConfig } from "../support/app-data";
 import { mockMarketLists, mockToken, mockWallet } from "../support/app-mock";
@@ -62,7 +62,7 @@ async function audit(page: Page) {
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   const vh = page.viewportSize()!.height;
   for (let y = 0; y < h; y += Math.round(vh * 0.8)) {
-    await page.mouse.wheel(0, Math.round(vh * 0.8));
+    await wheel(page, Math.round(vh * 0.8));
     // A wheel scroll glides: the next one starts once it has landed and the page has answered it.
     await stableLayout(page);
   }

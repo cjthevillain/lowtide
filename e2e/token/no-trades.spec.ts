@@ -167,7 +167,7 @@ test.describe("no trades, no repeats", () => {
   });
 
   test("the “Last 24 hours” chip stays on one line at 320 px; the title gives way", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "phone widths");
+    test.skip(!info.project.name.startsWith("mobile"), "phone widths");
     await page.setViewportSize({ width: 320, height: 700 });
     await openToken(page, deadTed(walletReport()));
     const chip = page.getByTestId("pool-chip");
@@ -180,7 +180,7 @@ test.describe("no trades, no repeats", () => {
   });
 
   test("the phone token page ends with the Appearance row, above the tab bar", async ({ page }, info) => {
-    test.skip(info.project.name !== "mobile", "below 1024 px only");
+    test.skip(!info.project.name.startsWith("mobile"), "below 1024 px only");
     for (const [width, height] of [
       [390, 844],
       [320, 568],
@@ -268,7 +268,7 @@ test.describe("a token Jupiter does not trade, with a pool nobody traded", () =>
     await expect(page.locator("main")).not.toContainText("$601K");
     await expect(page.locator("main")).not.toContainText("600,6");
     await expect(page.locator("main")).not.toContainText("No route came back");
-    if (info.project.name === "mobile") {
+    if (info.project.name.startsWith("mobile")) {
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         // Two lines at most for "No trades in 24 h" in the three-column tiles, and the tiles keep one height.

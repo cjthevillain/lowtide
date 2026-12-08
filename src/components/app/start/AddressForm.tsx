@@ -12,11 +12,11 @@ import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 
 export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
   const navigate = useNavigate();
-  const field = useAddressField();
+  const input = useRef<HTMLInputElement>(null);
+  const field = useAddressField("wallet", input);
   const errorId = useId();
   const inputId = `${errorId}-input`;
   const showError = field.error !== null;
-  const input = useRef<HTMLInputElement>(null);
   useSlashFocus(input);
 
   const submit = (e: FormEvent) => {

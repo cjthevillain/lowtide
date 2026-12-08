@@ -172,7 +172,7 @@ test.describe("How we calculate", () => {
     await page.goto("/how");
     await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
     const rows = page.locator(".hw-rc-row");
-    const phone = info.project.name === "mobile";
+    const phone = info.project.name.startsWith("mobile");
     for (const width of phone ? [390] : [768, 1023, 1024, 1440]) {
       if (!phone) await resizeTo(page, width, 900);
       for (let i = 0; i < 4; i++) {
@@ -209,7 +209,7 @@ test.describe("How we calculate", () => {
     await mockLanding(page);
     await page.goto("/how");
     const credit = page.getByTestId("attribution").first();
-    const phone = info.project.name === "mobile";
+    const phone = info.project.name.startsWith("mobile");
     for (const width of phone ? [390] : [767, 768, 1023, 1024, 1440]) {
       if (!phone) await resizeTo(page, width, 900);
       const lines = Math.round((await credit.boundingBox())!.height / 16);
@@ -326,7 +326,7 @@ test.describe("How we calculate", () => {
   test("the contents stay in sight, follow the scroll, and each link lands its section clear of them", async ({
     page,
   }, info) => {
-    const phone = info.project.name === "mobile";
+    const phone = info.project.name.startsWith("mobile");
     await mockLanding(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/how");
@@ -374,7 +374,7 @@ test.describe("How we calculate", () => {
   test("no sideways scroll from 320 to 1920, light and dark; the landing colours and bar in each", async ({
     page,
   }, info) => {
-    test.skip(info.project.name === "mobile", "one window, resized");
+    test.skip(info.project.name.startsWith("mobile"), "one window, resized");
     test.setTimeout(90_000);
     await mockLanding(page);
     await startWithPick(page, "auto");
@@ -410,7 +410,7 @@ test.describe("How we calculate", () => {
   test("the widths: the 1440 sections from 1024 (with chips below 1280), the phone layout below 1024 at most 640 wide", async ({
     page,
   }, info) => {
-    test.skip(info.project.name === "mobile", "one window, resized");
+    test.skip(info.project.name.startsWith("mobile"), "one window, resized");
     await mockLanding(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/how");

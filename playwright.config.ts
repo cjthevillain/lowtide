@@ -75,5 +75,15 @@ export default defineConfig({
       },
     },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    // Safari's engine (WebKit) on the same phone screen, opt-in: `npm run e2e:webkit`. Off by default because WebKit
+    // needs its own browser and, on Linux, system libraries (npx playwright install --with-deps webkit).
+    ...(process.env.E2E_WEBKIT
+      ? [
+          {
+            name: "mobile-webkit",
+            use: { ...devices["iPhone 14"], viewport: { width: 390, height: 844 } },
+          },
+        ]
+      : []),
   ],
 });

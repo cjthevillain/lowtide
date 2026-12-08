@@ -4,7 +4,7 @@ import { ADDRESS_EMPTY as EMPTY, ADDRESS_INVALID as INVALID } from "../../src/co
 import { NO_SCRIPT_LINE } from "../../src/components/landing/NoScript";
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "../../scripts/ci/copy-rules.mjs";
-import { TEST_WALLET, expect, expectNoSeriousA11y, readOut, startWithPick, test } from "../fixtures";
+import { TEST_WALLET, expect, expectNoSeriousA11y, hasAxTree, readOut, startWithPick, test } from "../fixtures";
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from "../support/landing-mock";
 import { apiError, exampleReport, marketLists, roundTrip, tokenInfo } from "../support/app-data";
 import { mockCheck, mockMarketLists, mockTokenInfo, mockWallet } from "../support/app-mock";
@@ -128,8 +128,10 @@ test.describe("landing", () => {
       expect(await page.locator("body").innerText(), when).not.toContain("load with JavaScript");
       expect(await page.locator("body").ariaSnapshot(), when).not.toContain("load with JavaScript");
       // Nor in the browser's own accessibility tree (which, unlike the aria snapshot, would show <noscript> content).
-      expect(await readOut(page, "body", NO_SCRIPT_LINE), when).toEqual([0]);
-      expect(await readOut(page, "body", "quotes load with JavaScript"), when).toEqual([0]);
+      if (hasAxTree(page)) {
+        expect(await readOut(page, "body", NO_SCRIPT_LINE), when).toEqual([0]);
+        expect(await readOut(page, "body", "quotes load with JavaScript"), when).toEqual([0]);
+      }
       // The JavaScript-off style never applies: every live slot's content is drawn.
       for (const el of await page.locator(".sg-live > :not(noscript)").all())
         await expect(el, when).toHaveCSS("visibility", "visible");
@@ -376,13 +378,17 @@ test.describe("landing", () => {
     const peek = page.getByTestId("peek");
     await expect(peek.getByRole("button", { name: "Try again" })).toBeVisible();
     await context.setOffline(true);
+    const offlineFrom = errors.length;
     await peek.getByRole("button", { name: "Try again" }).click();
     await expect(peek).toContainText("You are offline. Live quotes load again when you reconnect.");
     await expect(peek.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    // A load that fails while the connection is off is what this test asks for, however the browser words it (WebKit:
+    // "an internal error").
+    const offline = errors.splice(offlineFrom).filter((e) => !e.startsWith("console: Failed to load resource:"));
     set("ready");
     await context.setOffline(false);
     await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
-    expect(unexpected(errors)).toEqual([]);
+    expect(unexpected([...errors, ...offline])).toEqual([]);
   });
 
   test("research figures carry their source and date", async ({ page }) => {

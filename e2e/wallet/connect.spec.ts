@@ -131,7 +131,7 @@ test("the wallet code loads on the first tap only, and the sheet reads the addre
   const wallets = sheet.getByRole("list", { name: "Wallets" });
   for (const name of ["Phantom", "Solflare", "Backpack"])
     await expect(wallets.getByRole("link", { name: new RegExp(name) })).toBeVisible();
-  if (info.project.name === "mobile") {
+  if (info.project.name.startsWith("mobile")) {
     // iPhone: each link opens this page inside the wallet's own browser.
     const phantom = wallets.getByRole("link", { name: /Phantom/ });
     await expect(phantom).toContainText("Open in app");
@@ -185,7 +185,7 @@ test("each wallet we name shows its own logo, a file from this origin, not a let
   const sheet = page.getByRole("dialog", { name: "Connect wallet" });
   const wallets = sheet.getByRole("list", { name: "Wallets" });
   // iPhone (the mobile project's user agent): "Open in app". A computer without a wallet: "Not installed".
-  const state = info.project.name === "mobile" ? "Open in app" : "Not installed";
+  const state = info.project.name.startsWith("mobile") ? "Open in app" : "Not installed";
   for (const name of KNOWN) {
     const row = wallets.getByRole("link", { name: new RegExp(name) });
     await expectOwnLogo(page, row);
@@ -254,7 +254,7 @@ test("connecting again with the wallet that is already connected resolves at onc
 
   // Another wallet in view; Connect again from its menu, and the same wallet: the sheet hands back the address.
   await page.goto(`/w/${EXAMPLE_ADDRESS}`);
-  const opener = page.getByTestId(info.project.name === "mobile" ? "wallet-chip" : "sidebar-wallet");
+  const opener = page.getByTestId(info.project.name.startsWith("mobile") ? "wallet-chip" : "sidebar-wallet");
   await opener.locator("visible=true").first().click();
   await page.getByTestId("wallet-menu").getByRole("button", { name: "Connect wallet" }).click();
   await expect(sheet).toBeVisible();

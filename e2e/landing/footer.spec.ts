@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page, Route } from "@playwright/test";
 import { COINGECKO_API_URL } from "../../src/contracts/constants";
-import { expect, expectNear, nextFrames, readOut, settled, startWithPick, test } from "../fixtures";
+import { expect, expectNear, hasAxTree, nextFrames, readOut, settled, startWithPick, test, wheel } from "../fixtures";
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from "../support/landing-mock";
 
 /**
@@ -19,7 +19,7 @@ const SIZES = {
   390: { font: 112, clip: 96, strip: 28, top: 26, shift: 2, side: 16 },
 } as const;
 type Width = keyof typeof SIZES;
-const widthsFor = (project: string): Width[] => (project === "mobile" ? [390] : [1440, 1280, 1024, 768]);
+const widthsFor = (project: string): Width[] => (project.startsWith("mobile") ? [390] : [1440, 1280, 1024, 768]);
 
 const COLOURS = {
   light: {
@@ -147,7 +147,9 @@ async function expectWaterline(page: Page, width: Width, at: string) {
     await expect(word, `${at} ${sel}`).toHaveCSS("font-size", `${s.font}px`);
     await expect(word, `${at} ${sel}`).toHaveCSS("line-height", `${s.font}px`);
     await expect(word, `${at} ${sel}`).toHaveCSS("font-weight", "600");
-    await expect(word, `${at} ${sel}`).toHaveCSS("letter-spacing", `${+(s.font * -0.06).toFixed(2)}px`);
+    // To 0.01 px: WebKit reports -16.8 as -16.799999.
+    const spacing = await word.evaluate((e) => parseFloat(getComputedStyle(e).letterSpacing));
+    expect(spacing, `${at} ${sel}: letter-spacing`).toBeCloseTo(s.font * -0.06, 2);
   }
   const g = await geometry(page);
   expect(g.clip.height, `${at}: clip`).toBeCloseTo(s.clip, 1);
@@ -284,7 +286,8 @@ test.describe("landing footer: the waterline", () => {
           page.locator(".sg-wl-ink").locator('xpath=ancestor-or-self::*[@aria-hidden="true"]'),
           at,
         ).toHaveCount(0);
-        expect(await readOut(page, "footer.sg-foot", "lowtide"), `${at}: read out once`).toEqual([1]);
+        if (hasAxTree(page))
+          expect(await readOut(page, "footer.sg-foot", "lowtide"), `${at}: read out once`).toEqual([1]);
 
         // Nothing sticks out sideways.
         expect(g.scroll, `${at}: sideways scroll`).toBeLessThanOrEqual(g.vw);
@@ -321,7 +324,7 @@ test.describe("landing footer: the waterline", () => {
     await mockLanding(page);
     await startWithPick(page, "light");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    for (const width of testInfo.project.name === "mobile" ? ([390] as const) : ([1440, 768] as const)) {
+    for (const width of testInfo.project.name.startsWith("mobile") ? ([390] as const) : ([1440, 768] as const)) {
       const at = `${width}`;
       const p = DESIGNED[width];
       await page.setViewportSize({ width, height: 900 });
@@ -383,17 +386,16 @@ test.describe("landing footer: the waterline", () => {
   test("while the snapshot loads the live line keeps its height at opacity 0, and nothing in the footer shifts when it arrives (motion on)", async ({
     page,
   }, testInfo) => {
-    const sizes: [number, number][] =
-      testInfo.project.name === "mobile"
-        ? [
-            [390, 18],
-            [360, 36],
-          ]
-        : [
-            [1440, 18],
-            [1024, 18],
-            [768, 18],
-          ];
+    const sizes: [number, number][] = testInfo.project.name.startsWith("mobile")
+      ? [
+          [390, 18],
+          [360, 36],
+        ]
+      : [
+          [1440, 18],
+          [1024, 18],
+          [768, 18],
+        ];
     await mockLanding(page);
     for (const [width, reserved] of sizes) {
       const at = `${width}`;
@@ -410,7 +412,7 @@ test.describe("landing footer: the waterline", () => {
       // The first scroll arms the word; then down to the footer, its top at 60% of the viewport (past the 90% line,
       // and not at the very end of the page), and let the word rise and settle.
       await page.mouse.move(100, 100);
-      await page.mouse.wheel(0, 60);
+      await wheel(page, 60);
       await expect(page.getByTestId("s11"), at).toHaveAttribute("data-rw", "wait");
       await page.evaluate(() => {
         const f = document.querySelector("footer")!;
@@ -518,7 +520,7 @@ test.describe("landing footer: the waterline", () => {
     await mockLanding(page);
     await page.goto("/");
     await page.mouse.move(100, 100);
-    await page.mouse.wheel(0, 60);
+    await wheel(page, 60);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await waitForLine(page);
     const foot = page.getByTestId("s11");
@@ -531,7 +533,7 @@ test.describe("landing footer: the waterline", () => {
     page,
     errors,
   }, testInfo) => {
-    const phone = testInfo.project.name === "mobile";
+    const phone = testInfo.project.name.startsWith("mobile");
     const s = SIZES[phone ? 390 : 1440];
     const from = phone ? 0.3 : 0.4;
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -540,25 +542,30 @@ test.describe("landing footer: the waterline", () => {
     await waitForLine(page);
     await settled(page);
     await page.mouse.move(100, 100);
-    await page.mouse.wheel(0, 60);
+    await wheel(page, 60);
     const foot = page.getByTestId("s11");
     await expect(foot).toHaveAttribute("data-rw", "wait");
     // Armed: both copies sit 40% (30%) of the line box lower in their clips; the water band is where it rests.
+    // Places the footer, waits two frames and gives back its state then (read in the same call, so a slow browser
+    // still reads it well before the 400 ms safety net).
     const placeFootTop = (share: number) =>
-      page.evaluate((share) => {
+      page.evaluate(async (share) => {
         const f = document.querySelector("footer")!;
         window.scrollTo(0, f.getBoundingClientRect().top + window.scrollY - window.innerHeight * share);
-        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return f.getAttribute("data-rw");
       }, share);
-    await placeFootTop(0.95);
+    // Below the 90% line it waits.
+    expect(await placeFootTop(0.95)).toBe("wait");
     const armed = await geometry(page);
     expect(armed.inkBox.top - armed.clip.top, "armed: lower by the rise").toBeCloseTo(s.top + s.font * from, 0);
     expect(armed.glassBox.top - armed.inkBox.top, "armed: still joined").toBeCloseTo(0, 0);
-    // Below the 90% line it waits (checked before the 400 ms safety net).
-    await expect(foot).toHaveAttribute("data-rw", "wait");
     await placeFootTop(0.85);
-    await expect(foot).toHaveAttribute("data-rw", "in");
-    const anim = await page.evaluate(() => {
+    // Read as soon as it comes in, in the same call: a slow browser could otherwise finish the rise first.
+    const anim = await page.evaluate(async () => {
+      const f = document.querySelector("footer")!;
+      for (let i = 0; i < 120 && f.getAttribute("data-rw") !== "in"; i++)
+        await new Promise((r) => requestAnimationFrame(r));
       const one = (sel: string) => {
         const a = document.querySelector(sel)!.getAnimations()[0] as CSSAnimation | undefined;
         if (!a) return null;
@@ -585,6 +592,7 @@ test.describe("landing footer: the waterline", () => {
         translate: `0px ${from * 100}%`,
       });
     }
+    await expect(foot).toHaveAttribute("data-rw", "in");
     expect(anim.glass!.start, "together").toBe(anim.ink!.start);
     expect(anim.water, "the water band does not move").toBe(0);
     // While it rises the two copies stay joined, and the water band stays put: checked frame by frame to the end.
@@ -611,7 +619,7 @@ test.describe("landing footer: the waterline", () => {
     test("the footer is at rest and complete: links, the word joined at the waterline, the credits; no live line and none of the old parts", async ({
       page,
     }, testInfo) => {
-      const widths: Width[] = testInfo.project.name === "mobile" ? [390] : [1440, 1024, 768];
+      const widths: Width[] = testInfo.project.name.startsWith("mobile") ? [390] : [1440, 1024, 768];
       for (const width of widths) {
         const at = `${width} without JavaScript`;
         await page.setViewportSize({ width, height: 900 });

@@ -37,7 +37,18 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
         return;
       errors.push(`console: ${m.text()}`);
     });
-    page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+    // WebKit fails the module loads a page still has in flight when the test opens the next page, and reports that as
+    // an error of the page being left. That one error, from the next page's request until that page has been read
+    // (no module of its own loads before then), is not counted.
+    let leaving = false;
+    page.on("request", (r) => {
+      if (r.isNavigationRequest() && r.frame() === page.mainFrame()) leaving = true;
+    });
+    page.on("domcontentloaded", () => (leaving = false));
+    page.on("pageerror", (e) => {
+      if (leaving && /Importing a module script failed\.$/.test(e.message)) return;
+      errors.push(`pageerror: ${e.message}`);
+    });
     await provide(page);
   },
 });
@@ -156,6 +167,34 @@ export async function expectNoSeriousA11yWithoutScripts(page: Page) {
   expectNoSerious(violations);
 }
 
+/** Whether the page runs in Chromium (the default projects) rather than WebKit (the opt-in mobile-webkit project). */
+export const isChromium = (page: Page) => page.context().browser()?.browserType().name() === "chromium";
+
+/** Whether readOut can ask this browser for its accessibility tree (Chromium only: it uses the DevTools protocol). */
+export const hasAxTree = isChromium;
+
+/** Scrolls by `dy` as a visitor would: the mouse wheel, or on a phone in WebKit (no wheel there) the page itself. */
+export async function wheel(page: Page, dy: number) {
+  if (isChromium(page)) await page.mouse.wheel(0, dy);
+  else await page.evaluate((d) => window.scrollBy(0, d), dy);
+}
+
+/**
+ * Lets the test read what the page copies. Playwright grants clipboard permissions in Chromium only; in WebKit the
+ * page's own clipboard write is kept in the page instead. Call it again after the page loads anew.
+ */
+export async function catchCopies(page: Page) {
+  if (isChromium(page)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  else
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (t: string) => void ((window as { copied?: string }).copied = t);
+    });
+}
+
+/** What the page copied last (after catchCopies). */
+export const copiedText = (page: Page) =>
+  page.evaluate(() => (window as { copied?: string }).copied ?? navigator.clipboard.readText());
+
 /**
  * For each element that matches `selector`, how many nodes in its part of Chromium's accessibility tree a screen reader
  * can read with exactly this accessible name (0 when the element is not shown). Playwright's aria snapshot leaves out
@@ -163,6 +202,7 @@ export async function expectNoSeriousA11yWithoutScripts(page: Page) {
  * browser's own tree instead.
  */
 export async function readOut(page: Page, selector: string, name: string): Promise<number[]> {
+  if (!hasAxTree(page)) throw new Error("readOut needs Chromium: guard the call with hasAxTree(page)");
   const cdp = await page.context().newCDPSession(page);
   try {
     const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
