@@ -8,6 +8,7 @@ import { TEST_WALLET, expect, expectNoSeriousA11y, test } from "../fixtures";
 import { mockLanding } from "../support/landing-mock";
 import { exampleReport, walletReport } from "../support/app-data";
 import { mockWallet } from "../support/app-mock";
+import { messyLive } from "../support/messy-data";
 import { EXAMPLE_ADDRESS } from "../../src/contracts/constants";
 
 /** Same-origin scripts the page has loaded so far, with whether their code carries the wallet host. */
@@ -21,6 +22,14 @@ function trackScripts(page: Page) {
     scripts.set(url, body.includes("Mobile Wallet Adapter"));
   });
   return scripts;
+}
+
+/** The landing, with both example baskets answered (Check a wallet's cards ask for them); returns the nav's Connect. */
+async function landingConnect(page: Page) {
+  await mockLanding(page);
+  await mockWallet(page, "example-messy", messyLive());
+  await page.goto("/");
+  return page.getByRole("navigation", { name: "Site" }).getByRole("button", { name: "Connect wallet" });
 }
 
 /** The wallets the sheet names when they are not installed. */
@@ -116,13 +125,13 @@ test("the wallet code loads on the first tap only, and the sheet reads the addre
   errors,
 }, info) => {
   const scripts = trackScripts(page);
-  await page.goto("/w");
+  const connect = await landingConnect(page);
   await page.waitForLoadState("networkidle");
   expect(scripts.size).toBeGreaterThan(0);
   expect([...scripts.values()].some(Boolean), "wallet code loaded before the tap").toBe(false);
   const before = scripts.size;
 
-  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await connect.click();
   const sheet = page.getByRole("dialog", { name: "Connect wallet" });
   await expect(sheet).toBeVisible();
   await expect.poll(() => scripts.size).toBeGreaterThan(before);
@@ -137,7 +146,7 @@ test("the wallet code loads on the first tap only, and the sheet reads the addre
     await expect(phantom).toContainText("Open in app");
     const href = (await phantom.getAttribute("href"))!;
     expect(href.startsWith("https://phantom.app/ul/browse/")).toBe(true);
-    expect(decodeURIComponent(href)).toContain("/w");
+    expect(decodeURIComponent(href)).toContain(`${new URL(page.url()).origin}/`);
     await expect(sheet).toContainText("On iPhone, wallets connect inside their own app.");
   } else {
     await expect(wallets.getByRole("link", { name: /Phantom/ })).toHaveAttribute("href", "https://phantom.app/");
@@ -146,14 +155,17 @@ test("the wallet code loads on the first tap only, and the sheet reads the addre
   await expect(sheet).toContainText("Connecting reads your address only. Lowtide never asks you to sign.");
   await expectNoSeriousA11y(page);
 
+  // Pasting happens in Check a wallet, in place of this sheet, on the same page.
   await sheet.getByRole("button", { name: "Paste an address instead" }).click();
   await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/\/w$/);
+  await expect(page.getByRole("dialog", { name: "Check a wallet" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
   expect(errors).toEqual([]);
 });
 
 test("the landing nav opens the same connect sheet, loading its code only on the tap", async ({ page, errors }) => {
   await mockLanding(page);
+  await mockWallet(page, "example-messy", messyLive());
   const scripts = trackScripts(page);
   await page.goto("/");
   await page.waitForLoadState("networkidle");
@@ -171,7 +183,8 @@ test("the landing nav opens the same connect sheet, loading its code only on the
     );
   await expect(sheet).toContainText("Connecting reads your address only. Lowtide never asks you to sign.");
   await sheet.getByRole("button", { name: "Paste an address instead" }).click();
-  await expect(page).toHaveURL(/\/w$/);
+  await expect(page.getByRole("dialog", { name: "Check a wallet" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
   expect(errors).toEqual([]);
 });
 
@@ -180,8 +193,7 @@ test("each wallet we name shows its own logo, a file from this origin, not a let
   errors,
 }, info) => {
   const csp = await watchCsp(page);
-  await page.goto("/w");
-  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await (await landingConnect(page)).click();
   const sheet = page.getByRole("dialog", { name: "Connect wallet" });
   const wallets = sheet.getByRole("list", { name: "Wallets" });
   // iPhone (the mobile project's user agent): "Open in app". A computer without a wallet: "Not installed".
@@ -209,8 +221,7 @@ test("a detected wallet keeps its own icon; one without an icon gets our logo, o
     { name: "Other Wallet", icon: "" },
   ]);
   const csp = await watchCsp(page);
-  await page.goto("/w");
-  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await (await landingConnect(page)).click();
   const sheet = page.getByRole("dialog", { name: "Connect wallet" });
   const wallets = sheet.getByRole("list", { name: "Wallets" });
 
@@ -245,8 +256,7 @@ test("connecting again with the wallet that is already connected resolves at onc
   await stubWallets(page, [{ name: "Test Wallet", icon: OWN_ICON, connectsAs: { address: TEST_WALLET, byte: 7 } }]);
   await mockWallet(page, TEST_WALLET, walletReport());
   await mockWallet(page, EXAMPLE_ADDRESS, exampleReport());
-  await page.goto("/w");
-  await page.getByRole("button", { name: "Connect wallet" }).first().click();
+  await (await landingConnect(page)).click();
   const sheet = page.getByRole("dialog", { name: "Connect wallet" });
   await sheet.getByRole("button", { name: /Test Wallet/ }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));

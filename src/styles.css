@@ -546,6 +546,11 @@ html[data-tab-hidden] .lt-mini-wave {
     max-width: 560px;
   }
 }
+/* A sheet opened in place of another (ui/sheet-swap.ts) is already there: no slide-in, no backdrop fade. */
+.lt-sheet[data-swap]::backdrop,
+.lt-sheet[data-swap] .lt-sheet-panel {
+  animation: none;
+}
 /* The first-visit guide opened by itself: its button has focus but no ring until a key is pressed. */
 [data-quiet-focus] :focus-visible {
   outline: none;

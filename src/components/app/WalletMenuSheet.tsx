@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESSES, isExampleAddress } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
+import { openCheckWallet } from "./check-wallet";
 import { EXAMPLE_NAMES } from "./example-names";
 import { MODE_WORD, useWalletMode } from "./wallet-mode";
 import { disconnectWallet, openConnect } from "./wallet/connect";
@@ -77,10 +78,8 @@ export default function WalletMenuSheet({
         <button
           type="button"
           className={buttonClass("secondary", "control", "w-full")}
-          onClick={() => {
-            onClose();
-            void navigate({ to: "/w" });
-          }}
+          aria-haspopup="dialog"
+          onClick={openCheckWallet}
         >
           Check another wallet
         </button>
@@ -101,10 +100,7 @@ export default function WalletMenuSheet({
             className={buttonClass("ghost", "control", "w-full")}
             onClick={() => {
               onClose();
-              void openConnect({
-                onConnected: (a) => void navigate({ to: "/w/$address", params: { address: a } }),
-                onPasteInstead: () => void navigate({ to: "/w" }),
-              });
+              void openConnect({ onConnected: (a) => void navigate({ to: "/w/$address", params: { address: a } }) });
             }}
           >
             <Icon name="wallet" size={20} />

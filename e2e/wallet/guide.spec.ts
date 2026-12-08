@@ -518,22 +518,28 @@ test.describe("first-visit guide", () => {
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(visible(page, "hero-value")).toBeVisible();
+    // The header ? lands on the landing's "Nothing hidden"; its link leads on to How.
     const help = page.getByTestId("help-how");
-    await help.click();
-    await expect(page).toHaveURL(/\/how$/);
+    const toHow = async () => {
+      await help.click();
+      await expect(page).toHaveURL(/\/#how-we-calculate$/);
+      await page.getByTestId("s8").getByRole("link", { name: "Read how we calculate" }).click();
+      await expect(page).toHaveURL(/\/how$/);
+    };
+    await toHow();
     await page.getByRole("link", { name: "Show me on a wallet" }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
     await expect(atStep(page, 1)).toBeVisible();
     // A later visit to the same wallet does not bring it back: the ask was used.
     await page.keyboard.press("Escape");
-    await help.click();
-    await expect(page).toHaveURL(/\/how$/);
+    await toHow();
+    await page.goBack();
     await page.goBack();
     await expect(visible(page, "hero-value")).toBeVisible();
     await noGuide(page);
   });
 
-  test("never on the landing, a share page or the start screen, and its code stays unloaded there", async ({
+  test("never on the landing, a share page or over Check a wallet, and its code stays unloaded there", async ({
     page,
   }) => {
     const loads = guideLoads(page);

@@ -36,7 +36,7 @@ test.describe("share link query", () => {
     await expect(page).toHaveURL(/\/s\/33\?example=1#check-yours$/);
 
     // Away (a link the router follows) and back.
-    await page.getByRole("link", { name: "How we calculate" }).locator("visible=true").first().click();
+    await page.getByTestId("s11").getByRole("link", { name: "How we calculate" }).click();
     await expect(page).toHaveURL(/\/how$/);
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("This example basket is 33% real.");

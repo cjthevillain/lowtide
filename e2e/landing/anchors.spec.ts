@@ -12,10 +12,11 @@ import { expect, settled, test } from "../fixtures";
 import { mockLanding } from "../support/landing-mock";
 
 const WIDTHS = [1440, 768, 390];
-const ANCHORS = ["#research", "#how-it-works", "#features", "#share", "#faq"];
+const ANCHORS = ["#research", "#how-it-works", "#features", "#share", "#how-we-calculate", "#faq"];
 const NOTCH_LINKS: [string, string][] = [
   ["How it works", "#how-it-works"],
   ["Features", "#features"],
+  ["How we calculate", "#how-we-calculate"],
   ["Questions", "#faq"],
 ];
 const SHOTS = process.env.LANDING_QA_SHOTS

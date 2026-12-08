@@ -7,8 +7,8 @@
  *  - 1024 to 1279: the same sections in one centred column (at most 936, 48 in), the contents as a sticky row of
  *    chips under the hero.
  *  - 768 to 1023: the phone layout in a centred column (at most 640, 32 in); below 768 the phone layout, 16 in.
- * Room for the notch at the top of the page: the contents column sticks at 88. From 768 to 1279 the chip row sticks
- * at --hw-float, 76, under the notch; phones have no notch on this page and keep it at 0.
+ * The contents are the page's navigation (the site nav has no section links here, and there is no notch): the column
+ * sticks 40 from the top, level with a section a link lands, and the chip row below 1280 at the very top.
  */
 
 .hw {
@@ -22,10 +22,6 @@
   .hw .sg-nav {
     width: var(--hw-col);
   }
-}
-.hw .sg-nav-links a[aria-current="page"] {
-  color: var(--t1);
-  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------- hero */
@@ -70,8 +66,7 @@
 }
 .hw-toc {
   position: sticky;
-  /* under a floating nav to come: 12 + 52 + 24 */
-  top: 88px;
+  top: 40px;
   padding-top: 8px;
 }
 .hw-toc-label {
@@ -127,7 +122,8 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  scroll-margin-top: 88px;
+  /* level with the contents column */
+  scroll-margin-top: 40px;
 }
 .hw-sec-head {
   display: flex;
@@ -754,8 +750,6 @@
   .hw {
     --hw-w: min(936px, calc(100% - 96px));
     --hw-row-pad: max(48px, calc((100% - 936px) / 2));
-    /* Room for the notch above the chip row: 76 (12 + 52 + 12). */
-    --hw-float: 76px;
   }
   .hw-hero {
     width: var(--hw-w);
@@ -768,7 +762,7 @@
   }
 
   .hw-toc {
-    top: var(--hw-float);
+    top: 0;
     z-index: 4;
     padding: 0;
     border-block: 1px solid var(--div);
@@ -833,8 +827,8 @@
     padding: 40px 0 96px;
   }
   .hw-sec {
-    /* the floating nav, the chip row (58 high) and 18 */
-    scroll-margin-top: calc(var(--hw-float) + 76px);
+    /* the chip row (58 high) and 18 */
+    scroll-margin-top: 76px;
   }
 }
 
@@ -1006,11 +1000,8 @@
     padding: 16px 0;
   }
 }
-/* Phones: the credit on two lines; no floating nav, so the chip row always sticks at the very top. */
+/* Phones: the credit on two lines. */
 @media (max-width: 767.98px) {
-  .hw {
-    --hw-float: 0px;
-  }
   .hw-hero {
     padding-top: calc(68px + 28px);
   }

@@ -1,5 +1,5 @@
 /**
- * Every address field's rules, in one place (the landing's ask box, the wallet field, Watch's wallet field and
+ * Every address field's rules, in one place (the landing's ask box, Check a wallet's field, Watch's wallet field and
  * Check's token field): checked in the browser (base58, 32 bytes) before anything is asked of the server. A pasted
  * explorer link works too: the first valid address inside it is used. A wallet field also takes the example basket.
  */

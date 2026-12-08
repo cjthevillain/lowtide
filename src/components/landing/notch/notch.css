@@ -1,5 +1,5 @@
 /*
- * The notch (Notch.tsx, NotchIsland.tsx), on the landing and How we calculate, inside .sg so it takes sea.css's
+ * The notch (Notch.tsx, NotchIsland.tsx), on the landing only, inside .sg so it takes sea.css's
  * tokens; nothing new. From 768 the glass bar, top 12, centred; under 768 the island, top 8 below the safe area.
  * The strip that holds them never moves (a moving parent would carry the phone menu with it): the bar and the
  * island drop in themselves. Motion: arrive 16 px down in 320 ms settle with a 200 ms glide fade, leave in 200 ms

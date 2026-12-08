@@ -1,10 +1,12 @@
 /**
  * Bottom sheet with a grabber (phones) or a centred panel (from 1024 px), built on the native <dialog>: focus stays
  * inside, Escape closes, the page behind is inert. Tapping the dimmed area closes it too, and every size has a Close
- * button, so a screen reader on a phone can always leave.
+ * button, so a screen reader on a phone can always leave. A sheet opened in place of another (sheet-swap.ts) shows at
+ * once, without its entrance.
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
+import { takeSwap } from "./sheet-swap";
 
 export function Sheet({
   open,
@@ -28,8 +30,12 @@ export function Sheet({
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    else if (!open && d.open) d.close();
+    if (open && !d.open) {
+      d.toggleAttribute("data-swap", takeSwap());
+      d.showModal();
+      // A field marked data-autofocus takes the focus from the Close button the dialog gives it.
+      d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    } else if (!open && d.open) d.close();
   }, [open]);
   return (
     <dialog

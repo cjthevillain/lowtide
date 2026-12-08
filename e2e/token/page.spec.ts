@@ -16,6 +16,7 @@ import {
 } from "../support/app-data";
 import { mockToken, mockWallet } from "../support/app-mock";
 import { hasCredit } from "../support/app-html";
+import { mockLanding } from "../support/landing-mock";
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from "../support/app-motion";
 import { formatUsd } from "../../src/lib/format";
 import { USDC_MINT, jupiterSellUrl } from "../../src/lib/jupiter-link";
@@ -358,8 +359,9 @@ test.describe("token: a token that sells", () => {
     await mockWallet(page, TEST_WALLET, r);
     await mockToken(page, mintOf("DELIA"), d);
     await stubConnectedWallet(page);
-    await page.goto("/w");
-    await page.getByRole("button", { name: "Connect wallet" }).first().click();
+    await mockLanding(page);
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Site" }).getByRole("button", { name: "Connect wallet" }).click();
     const connect = page.getByRole("dialog", { name: "Connect wallet" });
     await expect(connect).toContainText("Connecting reads your address only. Lowtide never asks you to sign.");
     await connect.getByRole("button", { name: /Test Wallet/ }).click();

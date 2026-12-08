@@ -6,18 +6,16 @@
  * styles.css). From 1024 px How we calculate is the "?" at the right of each page's header (HelpLink.tsx).
  */
 import type { ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { SourceHealthProvider } from "../SourceHealthBanner";
 import { SidebarWallet } from "../app/WalletMenu";
 import { useAddressInView } from "../app/data/session";
 import { AppearanceControl, AppearanceRow } from "./Appearance";
-import { HelpLink } from "./HelpLink";
 import { Logo } from "./Logo";
 import { SidebarLinks, TabLinks } from "./NavLinks";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const address = useAddressInView();
-  const start = useRouterState({ select: (s) => s.location.pathname === "/w" });
   return (
     <SourceHealthProvider>
       <a
@@ -31,7 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Sidebar"
       >
         <Link to="/" className="px-3" aria-label="Lowtide home">
-          <Logo lazy />
+          <Logo />
         </Link>
         <nav aria-label="Main">
           <SidebarLinks />
@@ -42,7 +40,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="app-page relative lg:pl-sidebar">
-        {start ? <HelpLink corner /> : null}
         <main
           id="main"
           className="app-main mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 lg:px-8 lg:pt-6"

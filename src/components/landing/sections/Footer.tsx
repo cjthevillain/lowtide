@@ -1,7 +1,10 @@
 /**
  * The landing's S11 footer, "Waterline": links and the live "Low tide now" line, then the word cut by the water.
+ * "Check a wallet" opens the paste-an-address dialog (app/check-wallet.ts) over the page; without JavaScript, or opened
+ * in a new tab, it is a link to /w, which the server sends to the landing.
  */
 import { Link } from "@tanstack/react-router";
+import { onCheckWalletClick } from "@/components/app/check-wallet";
 import { Credit } from "../CreditLine";
 import { formatClockUtc, pctRealLabel } from "@/lib/format";
 import { useLive } from "../live";
@@ -44,7 +47,9 @@ export function SeaFooter({ page = "landing" }: { page?: "landing" | "how" | "sh
         <nav className="sg-foot-nav" aria-label="Footer">
           <ul>
             <li>
-              <Link to="/w">Check a wallet</Link>
+              <a href="/w" onClick={onCheckWalletClick} aria-haspopup="dialog">
+                Check a wallet
+              </a>
             </li>
             <li>
               <Link to="/check">Check before you buy</Link>

@@ -1,5 +1,5 @@
 /**
- * The notch on phones (under 768, landing only): an island naming the section being read ("On this page" in the
+ * The notch on phones (under 768): an island naming the section being read ("On this page" in the
  * hero), with the same reading line. The whole island is one button; it opens a menu with the four links, the theme
  * button and Connect wallet. The menu takes the focus (the current row), keeps Tab inside, and closes on Esc, its
  * close button or a tap on the scrim, handing the focus back to the island. It is only in the page while open, so
@@ -14,7 +14,6 @@ import {
   type MouseEvent,
   type RefObject,
 } from "react";
-import { Link } from "@tanstack/react-router";
 import { NavConnect } from "../NavConnect";
 import { SeaMark } from "../SeaParts";
 import { ThemeButton } from "../ThemeButton";
@@ -224,7 +223,7 @@ export function NotchIsland({
                     <i ref={menuLineRef} />
                   </span>
                 ) : null;
-                return "hash" in l ? (
+                return (
                   <a
                     key={l.label}
                     href={l.hash}
@@ -237,11 +236,6 @@ export function NotchIsland({
                     {l.label}
                     {line}
                   </a>
-                ) : (
-                  <Link key={l.label} to={l.page} aria-current={here ? "location" : undefined}>
-                    {l.label}
-                    {line}
-                  </Link>
                 );
               })}
             </nav>

@@ -8,6 +8,9 @@ import { TEST_WALLET, expect, settled, test } from "../fixtures";
 import { walletCheckAt } from "../support/app-data";
 import { mockWalletSequence } from "../support/app-mock";
 
+/** A quiet app page: the shell and its Appearance control, with nothing to load (the address is not one). */
+const APP = "/w/not-a-wallet";
+
 const themeOf = (page: Page) => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
 
 /** Count view transitions, and keep the reveal's animation name from inside each one. */
@@ -51,7 +54,7 @@ test.describe("theme reveal", () => {
   }, info) => {
     const runs = await watchTransitions(page);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-    await page.goto("/w");
+    await page.goto(APP);
     const appearance = page.getByTestId(info.project.name === "desktop" ? "appearance-sidebar" : "appearance-foot");
     const light = appearance.getByRole("radio", { name: "Light" });
     await light.scrollIntoViewIfNeeded();
@@ -97,7 +100,7 @@ test.describe("theme reveal", () => {
   test("instant under reduced motion: no transition and nothing set", async ({ page }, info) => {
     const runs = await watchTransitions(page);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto("/w");
+    await page.goto(APP);
     const appearance = page.getByTestId(info.project.name === "desktop" ? "appearance-sidebar" : "appearance-foot");
     await appearance.getByRole("radio", { name: "Light" }).click();
     await expect.poll(() => themeOf(page)).toBe("light");
@@ -138,7 +141,7 @@ test.describe("sliding selection", () => {
   }, info) => {
     const slides = await countSlides(page);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-    await page.goto("/w");
+    await page.goto(APP);
     const track = page.getByTestId(info.project.name === "desktop" ? "appearance-sidebar" : "appearance-foot");
     await track.scrollIntoViewIfNeeded();
     await expectUnder(track, track.getByRole("radio", { name: "Dark" }));
@@ -183,7 +186,7 @@ test.describe("sliding selection", () => {
 
   test("reduced motion: the thumb is there at once", async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto("/w");
+    await page.goto(APP);
     const track = page.getByTestId(info.project.name === "desktop" ? "appearance-sidebar" : "appearance-foot");
     await track.scrollIntoViewIfNeeded();
     const light = track.getByRole("radio", { name: "Light" });

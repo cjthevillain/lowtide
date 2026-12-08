@@ -1,7 +1,8 @@
 /**
- * The /w example cards with their numbers (ExampleCards.tsx). A card needs only the finished basket, so it asks the
- * API client for the example's report and, while it is partial, asks again for the same snapshot after the wait the
- * server gives (kept between half a second and ten seconds, paused while the tab is hidden, for at most five minutes).
+ * Check a wallet's example cards with their numbers (ExampleCards.tsx). A card needs only the finished basket, so it
+ * asks the API client for the example's report and, while it is partial, asks again for the same snapshot after the
+ * wait the server gives (kept between half a second and ten seconds, paused while the tab is hidden, for at most five
+ * minutes).
  *
  * It does not go through the app's wallet loader (data/wallet.ts) on purpose: that loader ships in one file with the
  * landing's live code, and a second, lazy user of it here would split it into a file of its own, one more request
@@ -46,7 +47,7 @@ async function finished(address: ExampleAddress, signal: AbortSignal): Promise<C
   }
 }
 
-function LiveCard({ address }: { address: ExampleAddress }) {
+function LiveCard({ address, onOpen }: { address: ExampleAddress; onOpen?: () => void }) {
   const [state, setState] = useState<CardState>({ kind: "loading" });
   useEffect(() => {
     const ac = new AbortController();
@@ -55,9 +56,9 @@ function LiveCard({ address }: { address: ExampleAddress }) {
     });
     return () => ac.abort();
   }, [address]);
-  return <ExampleCard address={address} state={state} />;
+  return <ExampleCard address={address} state={state} onOpen={onOpen} />;
 }
 
-export default function ExampleCardsLive() {
-  return EXAMPLE_ADDRESSES.map((a) => <LiveCard key={a} address={a} />);
+export default function ExampleCardsLive({ onOpen }: { onOpen?: () => void }) {
+  return EXAMPLE_ADDRESSES.map((a) => <LiveCard key={a} address={a} onOpen={onOpen} />);
 }

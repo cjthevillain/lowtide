@@ -1,10 +1,10 @@
 /**
- * "Or open an example" on /w: one card per example basket (Simple, Messy), each a whole link to its report, with the
- * basket's live % real as a ring and "6 tokens · 74% real" (floored, as everywhere). The numbers are the example's
- * own report, which the server keeps for every visitor, so the report page then shows the same snapshot. While it
- * loads the ring and the line are skeletons; when it cannot be had, the card says what it is without a number.
- * The cards' data code (ExampleCardsLive.tsx) loads after the page: until then the cards show as loading, at the same
- * size.
+ * "Or open an example" in Check a wallet: one card per example basket (Simple, Messy), one under the other, each a whole
+ * link to its report, with the basket's live % real as a ring and "6 tokens · 74% real" (floored, as everywhere). The
+ * numbers are the example's own report, which the server keeps for every visitor, so the report page then shows the
+ * same snapshot. While it loads the ring and the line are skeletons; when it cannot be had, the card says what it is
+ * without a number. The cards' data code (ExampleCardsLive.tsx) loads after the sheet: until then the cards show as
+ * loading, at the same size.
  */
 import { Suspense, lazy } from "react";
 import { Link } from "@tanstack/react-router";
@@ -51,12 +51,22 @@ function Ring({ pct, about }: { pct: number; about: boolean }) {
 export type CardState =
   { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; pct: number; about: boolean; tokens: number };
 
-export function ExampleCard({ address, state: s }: { address: ExampleAddress; state: CardState }) {
+export function ExampleCard({
+  address,
+  state: s,
+  onOpen,
+}: {
+  address: ExampleAddress;
+  state: CardState;
+  /** Runs as the card's report opens. */
+  onOpen?: () => void;
+}) {
   return (
     <Link
       to="/w/$address"
       params={{ address }}
-      className="flex min-h-row items-center gap-3 rounded-card bg-surface-1 p-4 transition-colors hover:bg-surface-2"
+      onClick={onOpen}
+      className="flex min-h-row items-center gap-3 rounded-card bg-surface-1 p-4 transition-colors hover:bg-surface-3"
       data-testid="example-card"
       data-state={s.kind}
     >
@@ -83,21 +93,22 @@ export function ExampleCard({ address, state: s }: { address: ExampleAddress; st
 
 const Live = lazy(() => import("./ExampleCardsLive"));
 
-const loading = EXAMPLE_ADDRESSES.map((a) => <ExampleCard key={a} address={a} state={{ kind: "loading" }} />);
-
-export function ExampleCards() {
+export function ExampleCards({ onOpen }: { onOpen?: () => void }) {
+  const loading = EXAMPLE_ADDRESSES.map((a) => (
+    <ExampleCard key={a} address={a} state={{ kind: "loading" }} onOpen={onOpen} />
+  ));
   return (
     <section aria-labelledby="examples-h" className="flex flex-col gap-3" data-testid="example-cards">
       {/* On narrow phones the note drops under the heading as one line, rather than both sides wrapping. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2">
-        <h2 id="examples-h" className="whitespace-nowrap text-callout font-semibold text-fg-1">
+        <h3 id="examples-h" className="whitespace-nowrap text-callout font-semibold text-fg-1">
           Or open an example
-        </h2>
+        </h3>
         <span className="whitespace-nowrap text-footnote text-fg-3">Real tokens, example amounts</span>
       </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="flex flex-col gap-2">
         <Suspense fallback={loading}>
-          <Live />
+          <Live onOpen={onOpen} />
         </Suspense>
       </div>
     </section>

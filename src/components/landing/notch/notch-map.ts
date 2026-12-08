@@ -3,14 +3,13 @@
  * test covers it; Notch.tsx and useNotchSpy.ts do the drawing and the listening.
  */
 
-/** The four links, as the page's own nav has them. "How we calculate" is a page of its own. */
+/** The four links, as the page's own nav has them, each to a landing section. */
 export const NOTCH_LINKS = [
   { label: "How it works", hash: "#how-it-works" },
   { label: "Features", hash: "#features" },
-  { label: "How we calculate", page: "/how" },
+  { label: "How we calculate", hash: "#how-we-calculate" },
   { label: "Questions", hash: "#faq" },
 ] as const;
-export const HOW_LINK = 2;
 
 /**
  * A stretch of the landing, by its sections' test ids, in page order. `link` is the link it lights (null: none, the
@@ -50,10 +49,6 @@ export function progress(scrollY: number, viewH: number, maxScroll: number, top:
   if (end <= top) return scrollY >= maxScroll ? 1 : 0;
   return Math.min(1, Math.max(0, (scrollY + line - top) / (end - top)));
 }
-
-/** On How we calculate the line follows the whole page. */
-export const pageProgress = (scrollY: number, maxScroll: number) =>
-  maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
 
 /** The island's width for a label: its padding, the mark, the gaps, the label, the chevron and the 1 px edges. */
 export const islandWidth = (labelWidth: number) => Math.ceil(13 + 22 + 8 + labelWidth + 8 + 16 + 14 + 2);

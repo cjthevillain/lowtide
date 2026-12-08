@@ -7,6 +7,8 @@ import type { Locator, Page } from "@playwright/test";
 import { TEST_WALLET, expect, expectNoSeriousA11y, firstVisible, test } from "../fixtures";
 import { exampleReport, tokenDetail, tokenInfo, walletReport } from "../support/app-data";
 import { mockToken, mockTokenInfo, mockWallet } from "../support/app-mock";
+import { mockLanding } from "../support/landing-mock";
+import { messyLive } from "../support/messy-data";
 
 const DELIA = exampleReport().holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
 
@@ -15,6 +17,12 @@ async function wallet(page: Page) {
   await mockWallet(page, TEST_WALLET, walletReport());
   await page.goto(`/w/${TEST_WALLET}`);
   await expect(firstVisible(page.getByTestId("hero-value"))).toBeVisible();
+}
+
+/** The landing, with both example baskets answered (Check a wallet's cards ask for them). */
+async function landing(page: Page) {
+  await mockLanding(page);
+  await mockWallet(page, "example-messy", messyLive());
 }
 
 /** How each sheet opens, and the dialog it opens. */
@@ -52,18 +60,19 @@ const SHEETS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
     },
   },
   {
-    name: "How we protect you",
+    name: "Check a wallet",
     open: async (page) => {
+      await landing(page);
       await page.goto("/w");
-      await page.getByRole("button", { name: "How we protect you" }).click();
-      return page.getByRole("dialog", { name: "How we protect you" });
+      return page.getByRole("dialog", { name: "Check a wallet" });
     },
   },
   {
     name: "Connect wallet",
     open: async (page) => {
-      await page.goto("/w");
-      await firstVisible(page.getByRole("button", { name: "Connect wallet" })).click();
+      await landing(page);
+      await page.goto("/");
+      await page.getByRole("navigation", { name: "Site" }).getByRole("button", { name: "Connect wallet" }).click();
       return page.getByRole("dialog", { name: "Connect wallet" });
     },
   },
@@ -99,8 +108,15 @@ test.describe("sheets on a phone", () => {
     }) => {
       const sheet = await s.open(page);
       await expect(sheet).toBeVisible();
-      // Measure once the sheet has finished sliding in.
-      await sheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+      // Measure once the sheet has finished sliding in (loading shimmers repeat forever, and stop as their data comes).
+      await sheet.evaluate((el) =>
+        Promise.all(
+          el
+            .getAnimations({ subtree: true })
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => null)),
+        ),
+      );
       const close = sheet.getByRole("button", { name: "Close", exact: true });
       await expect(close).toBeVisible();
       const box = (await close.boundingBox())!;

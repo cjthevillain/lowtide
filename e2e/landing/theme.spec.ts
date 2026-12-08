@@ -8,6 +8,9 @@ import type { Page } from "@playwright/test";
 import { expect, expectNoSeriousA11y, expectNoSeriousA11yWithoutScripts, startWithPick, test } from "../fixtures";
 import { fixture, mockLanding, unexpected } from "../support/landing-mock";
 
+/** A quiet app page: the shell and its Appearance control, with nothing to load (the address is not one). */
+const APP = "/w/not-a-wallet";
+
 type Theme = "light" | "dark";
 const KEY = "lowtide-theme";
 const PAGE_BG: Record<Theme, string> = { light: "rgb(250, 250, 247)", dark: "rgb(12, 13, 16)" };
@@ -262,13 +265,13 @@ test.describe("landing light and dark", () => {
 
     // From the landing to a fresh load of an app page.
     await button(page).click();
-    await page.goto("/w");
+    await page.goto(APP);
     await expect(appearance(page).getByRole("radio", { name: "Dark" })).toBeChecked();
     expect(await app()).toEqual(["dark", APP_BG.dark]);
 
     // Auto in the app: the landing follows the device (light here, against the dark pick before), and the button
     // shows it.
-    await page.goto("/w");
+    await page.goto(APP);
     await appearance(page).getByRole("radio", { name: "Auto" }).click();
     expect(await stored(page)).toBe("auto");
     await page.goto("/");

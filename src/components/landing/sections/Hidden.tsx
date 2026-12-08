@@ -1,6 +1,7 @@
 /**
  * The landing's S8 "How we calculate" ("Three numbers. Nothing hidden."): the example snapshot's receipt, and what
- * Lowtide does and doesn't do.
+ * Lowtide does and doesn't do. Its anchor, #how-we-calculate, is where every "How we calculate" nav link lands (the
+ * landing's nav and notch, the app's "?"); its own link leads on to the full method on /how.
  */
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -136,7 +137,7 @@ export function SeaHidden() {
     </Link>
   );
   return (
-    <section className="sg-sec sg-hidden" aria-labelledby="sg-hidden-title" data-testid="s8">
+    <section id="how-we-calculate" className="sg-sec sg-hidden" aria-labelledby="sg-hidden-title" data-testid="s8">
       <div className="sg-in">
         <div className="sg-band" data-reveal="self">
           <div className="sg-band-top">

@@ -41,6 +41,8 @@ import {
   mockWallet,
   mockWalletSequence,
 } from "../support/app-mock";
+import { mockLanding } from "../support/landing-mock";
+import { messyLive } from "../support/messy-data";
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from "../support/app-motion";
 import { formatUsd, formatUsdWhole, pctRealWhole } from "../../src/lib/format";
 import type { WalletReport } from "../../src/contracts";
@@ -59,33 +61,7 @@ async function showHistory(page: Page) {
   await expect(page.getByTestId("gap-card")).toHaveAttribute("data-view", "history");
 }
 
-test.describe("start", () => {
-  test("a bad address turns the field red and keeps Check off; a good one opens the report", async ({
-    page,
-    errors,
-  }) => {
-    await mockWallet(page, TEST_WALLET, walletReport());
-    await page.goto("/w");
-    const field = page.getByRole("textbox", { name: "Solana address" });
-    const go = page.getByRole("button", { name: "Check wallet" });
-    await expect(go).toBeDisabled();
-    // Enter on an empty field says what is missing instead of doing nothing.
-    await field.press("Enter");
-    await expect(page.getByRole("alert")).toHaveText("Paste a Solana address first.");
-    await field.fill("0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl");
-    await expect(page.getByRole("alert")).toHaveText(/That is not a Solana address/);
-    await expect(field).toHaveAttribute("aria-invalid", "true");
-    await expect(go).toBeDisabled();
-    await expectNoSeriousA11y(page);
-    // An explorer link works as well as the bare address.
-    await field.fill(`https://solscan.io/account/${TEST_WALLET}`);
-    await expect(page.getByRole("alert")).toHaveCount(0);
-    await go.click();
-    await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
-    await expect(visible(page, "hero-value")).toBeVisible();
-    expect(errors).toEqual([]);
-  });
-
+test.describe("addresses that are not wallets", () => {
   test("a token address pasted as a wallet opens Check with that token, quoted at $100, from the field, a link or a token page (test data)", async ({
     page,
     errors,
@@ -109,13 +85,16 @@ test.describe("start", () => {
       await expect(note).not.toHaveAttribute("role");
       await expect(note).not.toHaveAttribute("aria-live");
     };
-    // Pasted in the field: Check replaces the wallet URL, so Back returns to the field.
+    // Pasted in Check a wallet: Check replaces the wallet URL, so Back returns to the page the sheet was opened over.
+    await mockLanding(page);
+    await mockWallet(page, "example-messy", messyLive());
     await page.goto("/w");
-    await page.getByRole("textbox", { name: "Solana address" }).fill(DELIA);
-    await page.getByRole("button", { name: "Check wallet" }).click();
+    const dialog = page.getByRole("dialog", { name: "Check a wallet" });
+    await dialog.getByRole("textbox", { name: "Solana address" }).fill(DELIA);
+    await dialog.getByRole("button", { name: "Check wallet" }).click();
     await onCheck();
     await page.goBack();
-    await expect(page).toHaveURL(/\/w$/);
+    await expect(page).toHaveURL(/\/$/);
     // A wallet link to it, and a token page under it.
     await page.goto(`/w/${DELIA}`);
     await onCheck();
@@ -173,28 +152,15 @@ test.describe("start", () => {
     await expect(state.getByRole("button", { name: "Try again" })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/w/${account}$`));
     await expectNoSeriousA11y(page);
-    await state.getByRole("link", { name: "Check another wallet" }).click();
-    await expect(page).toHaveURL(/\/w$/);
+    // Another address is pasted in Check a wallet, over this page.
+    await mockWallet(page, "example-basket", exampleReport());
+    await mockWallet(page, "example-messy", messyLive());
+    await state.getByRole("button", { name: "Check another wallet" }).click();
+    const dialog = page.getByRole("dialog", { name: "Check a wallet" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Solana address" })).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`/w/${account}$`));
     expect(errors).toEqual([]);
-  });
-
-  test("the example cards and the protect sheet", async ({ page }) => {
-    await page.goto("/w");
-    await expect(page.getByText("Read-only, nothing to sign.")).toBeVisible();
-    // The sample figure is dated research, labelled as such (not live data).
-    await expect(page.getByTestId("research-stat")).toContainText("From our research, Dec 2026");
-    await expect(page.getByTestId("research-stat")).toContainText(
-      "A typical memecoin buyer’s wallet is only 26.5% real",
-    );
-    await page.getByRole("button", { name: "How we protect you" }).click();
-    const sheet = page.getByRole("dialog", { name: "How we protect you" });
-    await expect(sheet).toContainText("Ask you to sign anything");
-    await expect(sheet).not.toContainText("without your signature");
-    await expectNoSeriousA11y(page);
-    await sheet.getByRole("button", { name: "Got it" }).click();
-    await expect(sheet).toBeHidden();
-    await page.getByRole("link", { name: /^Simple example/ }).click();
-    await expect(page).toHaveURL(/\/w\/example-basket$/);
   });
 });
 
@@ -452,7 +418,10 @@ test.describe("wallet report", () => {
     await expect(state).toContainText(
       "This address holds no tokens we can price. It may be new, emptied, or mistyped.",
     );
-    await expect(state.getByRole("link", { name: "Check another wallet" })).toHaveAttribute("href", "/w");
+    await expect(state.getByRole("button", { name: "Check another wallet" })).toHaveAttribute(
+      "aria-haspopup",
+      "dialog",
+    );
     await expect(page.getByTestId("cleanup-card")).toBeVisible();
     await expect(page.getByTestId("hero-value")).toHaveCount(0);
     await expectNoSeriousA11y(page);
@@ -474,10 +443,10 @@ test.describe("wallet report", () => {
       const actions = state.getByTestId("empty-wallet-actions");
       const example = actions.getByRole("link", { name: "Try the example basket" });
       const check = actions.getByRole("link", { name: "Check a token instead" });
-      const another = actions.getByRole("link", { name: "Check another wallet" });
+      const another = actions.getByRole("button", { name: "Check another wallet" });
       await expect(example).toHaveAttribute("href", "/w/example-basket");
       await expect(check).toHaveAttribute("href", "/check");
-      await expect(another).toHaveAttribute("href", "/w");
+      await expect(another).toHaveAttribute("aria-haspopup", "dialog");
       const [e, c, a, card] = await Promise.all([
         example.boundingBox(),
         check.boundingBox(),
@@ -494,6 +463,7 @@ test.describe("wallet report", () => {
         expect(Math.round(e!.width), "full width inside the card's padding").toBe(Math.round(card!.width - 48));
       }
       expect(a!.y, "Check another wallet after the buttons").toBeGreaterThan(c!.y + c!.height);
+      expect(a!.height, "Check another wallet: 44 px to tap").toBeGreaterThanOrEqual(44);
       const wrap = await another.evaluate((el) => el.parentElement!.getBoundingClientRect().height);
       expect(wrap, "its row is 44 px tall").toBeGreaterThanOrEqual(44);
       await expectNoSeriousA11y(page);
@@ -561,7 +531,7 @@ test.describe("wallet report", () => {
       await expect(state.getByRole("heading")).toHaveText(title);
       await expect(state).toContainText(body);
       await expect(state.getByRole("button", { name: "Try again" })).toHaveCount(0);
-      await expect(state.getByRole("link", { name: "Check another wallet" })).toHaveCount(another ? 1 : 0);
+      await expect(state.getByRole("button", { name: "Check another wallet" })).toHaveCount(another ? 1 : 0);
       const circle = state.locator("span").first();
       await expectTokenColor(circle, "background-color", "--color-surface-3");
       await expectTokenColor(circle, "color", "--color-fg-2");

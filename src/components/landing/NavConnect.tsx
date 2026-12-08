@@ -1,7 +1,8 @@
 /**
  * The nav's "Connect wallet": the app's real connect sheet. Nothing of it is in the landing's first load: the first
  * tap loads the light connect module, which loads the wallet code (pointing at the button starts that early). Once a
- * wallet connects, its report opens. Connecting reads the address only.
+ * wallet connects, its report opens; "Paste an address instead" opens Check a wallet over the landing. Connecting reads
+ * the address only.
  */
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -24,11 +25,7 @@ export function NavConnect({
     setBusy(true);
     setFailed(false);
     const ok = await loadConnect().then(
-      (m) =>
-        m.openConnect({
-          onConnected: (address) => void navigate({ to: "/w/$address", params: { address } }),
-          onPasteInstead: () => void navigate({ to: "/w" }),
-        }),
+      (m) => m.openConnect({ onConnected: (address) => void navigate({ to: "/w/$address", params: { address } }) }),
       () => false,
     );
     setBusy(false);

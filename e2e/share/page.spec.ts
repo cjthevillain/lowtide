@@ -31,7 +31,7 @@ test.describe("share page in the landing's look", () => {
     await expect(links).toHaveText(["How it works", "Features", "How we calculate", "Questions"]);
     await expect(links.nth(0)).toHaveAttribute("href", "/#how-it-works");
     await expect(links.nth(1)).toHaveAttribute("href", "/#features");
-    await expect(links.nth(2)).toHaveAttribute("href", "/how");
+    await expect(links.nth(2)).toHaveAttribute("href", "/#how-we-calculate");
     await expect(links.nth(3)).toHaveAttribute("href", "/#faq");
     await expect(page.locator(".sg-theme")).toHaveCount(0);
     await expect(page.getByTestId("s11")).toBeVisible();

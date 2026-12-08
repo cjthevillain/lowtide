@@ -58,14 +58,15 @@ test.describe("shell routes", () => {
   test("bad wallet address shows the plain error state", async ({ page, isMobile }) => {
     await page.goto("/w/not-a-wallet");
     await expect(page.getByText("That is not a Solana address")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Check another wallet" })).toBeVisible();
-    // The Wallet tab never points at an address that is not one: with no wallet opened yet, it goes to the start.
-    const wallet = page.getByRole("link", { name: "Wallet", exact: true }).locator("visible=true").first();
-    await expect(wallet).toHaveAttribute("href", "/w");
+    await expect(page.getByRole("button", { name: "Check another wallet" })).toBeVisible();
+    // The Wallet tab never points at an address that is not one: with no wallet opened yet, it opens Check a wallet.
+    const wallet = page.getByRole("button", { name: "Wallet", exact: true }).locator("visible=true").first();
+    await expect(wallet).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(page.getByRole("link", { name: "Wallet", exact: true })).toHaveCount(0);
     if (isMobile) return;
     // The sidebar never shows the bad address as the wallet in view (it showed "not-…llet, Read-only").
     const sidebar = page.getByRole("complementary", { name: "Sidebar" });
-    await expect(sidebar.getByRole("link", { name: "Check a wallet" })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: "Check a wallet" })).toBeVisible();
     await expect(sidebar.getByTestId("sidebar-wallet")).toHaveCount(0);
   });
 
@@ -123,7 +124,10 @@ test.describe("layout chrome", () => {
     await page.goto("/check");
     const tabs = page.getByRole("navigation", { name: "Tabs" });
     await expect(tabs).toBeVisible();
-    await expect(tabs.getByRole("link")).toHaveText(["Wallet", "Check", "Watch"]);
+    await expect(tabs.getByRole("listitem")).toHaveText(["Wallet", "Check", "Watch"]);
+    // No wallet in view yet: Wallet opens Check a wallet (a button), the others are links.
+    await expect(tabs.getByRole("button", { name: "Wallet" })).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(tabs.getByRole("link")).toHaveText(["Check", "Watch"]);
     await expect(tabs.getByRole("link", { name: "Check" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("complementary", { name: "Sidebar" })).toBeHidden();
     await tabs.getByRole("link", { name: "Watch" }).click();
@@ -146,7 +150,8 @@ test.describe("layout chrome", () => {
     await expect(page.getByRole("navigation", { name: "Tabs" })).toBeHidden();
     await expect(side.getByRole("link", { name: "How we calculate" })).toHaveCount(0);
     await page.getByRole("link", { name: "How we calculate" }).locator("visible=true").click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
+    await expect(page).toHaveURL(/\/#how-we-calculate$/);
+    await expect(page.getByRole("heading", { name: "Three numbers. Nothing hidden." })).toBeInViewport();
   });
 
   test("the Wallet tab returns to the wallet in view", async ({ page }) => {
@@ -156,7 +161,7 @@ test.describe("layout chrome", () => {
   });
 
   test("tabular figures are on and Geist is the font", async ({ page }) => {
-    await page.goto("/w");
+    await page.goto("/w/not-a-wallet");
     const body = await page.evaluate(() => {
       const { fontVariantNumeric, fontFamily } = getComputedStyle(document.body);
       return { fontVariantNumeric, fontFamily };

@@ -4,9 +4,9 @@
  * loads on the first tap; pointing at the chip starts loading it.
  */
 import { Suspense, lazy, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Icon } from "@/components/Icon";
 import { shortAddress } from "@/lib/format";
+import { openCheckWallet } from "./check-wallet";
 import { useMountedOnce } from "./ui/lazy";
 import { WalletMark, buttonClass } from "./ui/primitives";
 import { MODE_WORD, useWalletMode } from "./wallet-mode";
@@ -52,16 +52,21 @@ export function WalletChipButton({ address }: { address: string }) {
   );
 }
 
-/** Sidebar foot (desktop): the wallet in view, or a connect button when there is none. */
+/** Sidebar foot (desktop): the wallet in view, or Check a wallet when there is none. */
 export function SidebarWallet({ address }: { address: string | null }) {
   const [open, setOpen] = useState(false);
   const mode = useWalletMode(address ?? "");
   if (!address) {
     return (
       <div className="flex flex-col gap-2">
-        <Link to="/w" className={buttonClass("quiet", "chip", "w-full")}>
+        <button
+          type="button"
+          onClick={openCheckWallet}
+          aria-haspopup="dialog"
+          className={buttonClass("quiet", "chip", "w-full")}
+        >
           Check a wallet
-        </Link>
+        </button>
       </div>
     );
   }

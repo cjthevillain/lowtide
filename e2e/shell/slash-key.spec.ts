@@ -1,5 +1,5 @@
 /**
- * "/" goes to the page's address field (the landing's ask box, the wallet start form, Check's token field) and selects
+ * "/" goes to the page's address field (the landing's ask box, Check's token field) and selects
  * what is in it, except while typing, with a dialog open or with Ctrl, Alt or Command held. The "/" hint shows at the
  * field's right end on a device with a fine pointer that hovers, while the field is empty and not focused.
  */
@@ -10,7 +10,6 @@ import { mockMarketLists } from "../support/app-mock";
 
 const PAGES: { path: string; field: (page: Page) => Locator }[] = [
   { path: "/", field: (page) => page.getByRole("textbox", { name: "Solana address" }) },
-  { path: "/w", field: (page) => page.getByRole("textbox", { name: "Solana address" }) },
   { path: "/check", field: (page) => page.getByTestId("mint-field").first() },
 ];
 
@@ -46,7 +45,7 @@ test.describe("the / key", () => {
   }
 
   test("not while typing, with a dialog open, or with a modifier held", async ({ page }) => {
-    await open(page, "/w");
+    await open(page, "/check");
     const input = PAGES[1]!.field(page);
     // Typing in the field itself: "/" is just a character.
     await input.focus();

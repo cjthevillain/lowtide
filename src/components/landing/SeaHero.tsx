@@ -9,7 +9,6 @@
  * number first shows the on-screen value and drains at 900 ms (once 30% of the card is in view). Otherwise the real
  * value simply shows, at rest.
  */
-import { Link } from "@tanstack/react-router";
 import { AskBox } from "./AskBox";
 import { Credit } from "./CreditLine";
 import { useLive } from "./live";
@@ -19,11 +18,11 @@ import { SeaLockup } from "./SeaParts";
 import { PeekCard } from "./SeaPeek";
 
 /**
- * `page`: the page the nav sits on. On the landing its section links are bare hashes; elsewhere they lead back to the
- * landing's sections. On How we calculate that link is the current page; the share page has no theme button, because
- * it stays dark to match the card that was shared.
+ * The site nav. `page`: the page it sits on (`other`: a page of the site outside the three named, the 404). Its four
+ * links go to landing sections: bare hashes on the landing, back to the landing's sections elsewhere. How we calculate
+ * has no links: its own contents are its navigation, and the logo, theme button and Connect wallet stay where they
+ * are on every page. The share page has no theme button, because it stays dark to match the card that was shared.
  */
-/** The site nav. `other`: a page of the site outside the three named (the 404), with links back to the landing. */
 export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share" | "other" }) {
   const home = page === "landing" ? "" : "/";
   return (
@@ -32,14 +31,14 @@ export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share
         <a href="/" className="sg-logo-link" aria-label="Lowtide home">
           <SeaLockup width={112} intro />
         </a>
-        <div className="sg-nav-links">
-          <a href={`${home}#how-it-works`}>How it works</a>
-          <a href={`${home}#features`}>Features</a>
-          <Link to="/how" aria-current={page === "how" ? "page" : undefined}>
-            How we calculate
-          </Link>
-          <a href={`${home}#faq`}>Questions</a>
-        </div>
+        {page === "how" ? null : (
+          <div className="sg-nav-links">
+            <a href={`${home}#how-it-works`}>How it works</a>
+            <a href={`${home}#features`}>Features</a>
+            <a href={`${home}#how-we-calculate`}>How we calculate</a>
+            <a href={`${home}#faq`}>Questions</a>
+          </div>
+        )}
         <div className="sg-nav-end">
           {page === "share" ? null : <ThemeButton />}
           <NavConnect className="sg-btn sg-btn-ink sg-nav-cta" srClass="sg-sr" />

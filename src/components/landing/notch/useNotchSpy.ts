@@ -4,24 +4,22 @@
  * straight to the line elements, as a scaleX: no React render and no layout work per frame).
  *
  * A tapped link wins until the scroll it started ends (scrollend, or 150 ms after the last scroll event), so the pill
- * goes straight to it and the spy ignores the sections it passes. On How we calculate there are no zones: its link is
- * always current and the line follows the whole page.
+ * goes straight to it and the spy ignores the sections it passes.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LINE_MARGIN, WIDE_QUERY, ZONES, pageProgress, progress, showAfter, zoneOfLink } from "./notch-map";
+import { LINE_MARGIN, WIDE_QUERY, ZONES, progress, showAfter, zoneOfLink } from "./notch-map";
 
-export type NotchPage = "landing" | "how";
 const SETTLE_MS = 150;
 
 const sectionsOf = (ids: string[]) =>
   ids.map((id) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)).filter((e): e is HTMLElement => !!e);
 
-export function useNotchSpy(page: NotchPage, lines: () => Iterable<HTMLElement>) {
+export function useNotchSpy(lines: () => Iterable<HTMLElement>) {
   const [on, setOn] = useState(false);
   // The zone under the reading line (-1: none yet), and the zone a tapped link is heading for.
   const [seen, setSeen] = useState(-1);
   const [locked, setLocked] = useState<number | null>(null);
-  const zone = page === "how" ? -1 : (locked ?? seen);
+  const zone = locked ?? seen;
   const zoneRef = useRef(zone);
   const linesRef = useRef(lines);
   const askRef = useRef(() => {});
@@ -41,15 +39,12 @@ export function useNotchSpy(page: NotchPage, lines: () => Iterable<HTMLElement>)
       setOn(y > showAfter(wide.matches));
       const max = document.documentElement.scrollHeight - window.innerHeight;
       let p = 0;
-      if (page === "how") p = pageProgress(y, max);
-      else {
-        const z = ZONES[zoneRef.current];
-        const els = z ? sectionsOf(z.ids) : [];
-        if (els.length) {
-          const top = els[0]!.getBoundingClientRect().top + y;
-          const bottom = els[els.length - 1]!.getBoundingClientRect().bottom + y;
-          p = progress(y, window.innerHeight, max, top, bottom);
-        }
+      const z = ZONES[zoneRef.current];
+      const els = z ? sectionsOf(z.ids) : [];
+      if (els.length) {
+        const top = els[0]!.getBoundingClientRect().top + y;
+        const bottom = els[els.length - 1]!.getBoundingClientRect().bottom + y;
+        p = progress(y, window.innerHeight, max, top, bottom);
       }
       for (const el of linesRef.current()) el.style.transform = `scaleX(${p})`;
     };
@@ -67,14 +62,13 @@ export function useNotchSpy(page: NotchPage, lines: () => Iterable<HTMLElement>)
       window.removeEventListener("resize", ask);
       wide.removeEventListener("change", ask);
     };
-  }, [page]);
+  }, []);
 
   // A new zone redraws its line at once, scroll or not.
   useEffect(() => askRef.current(), [zone]);
 
   // The zone under the reading line.
   useEffect(() => {
-    if (page === "how") return;
     const zoneOf = new Map<Element, number>();
     ZONES.forEach((z, i) => sectionsOf(z.ids).forEach((el) => zoneOf.set(el, i)));
     const crossing = new Set<number>();
@@ -92,7 +86,7 @@ export function useNotchSpy(page: NotchPage, lines: () => Iterable<HTMLElement>)
     );
     zoneOf.forEach((_, el) => io.observe(el));
     return () => io.disconnect();
-  }, [page]);
+  }, []);
 
   // A tapped link holds until its scroll settles.
   const unlockLater = useCallback(() => {
@@ -114,7 +108,10 @@ export function useNotchSpy(page: NotchPage, lines: () => Iterable<HTMLElement>)
   }, [locked, unlockLater]);
   useEffect(() => () => clearTimeout(lockTimer.current), []);
 
-  /** Scroll to a link's section: smooth, or a jump under reduced motion. The pill goes straight there. */
+  /**
+   * Scroll to a link's section: smooth, or a jump under reduced motion. The pill goes straight there. The address
+   * takes the section's hash, as the nav's plain links give it, in place (the router's history entry stays as it is).
+   */
   const go = useCallback(
     (link: number, hash: string) => {
       const target = document.querySelector(hash);
@@ -123,6 +120,7 @@ export function useNotchSpy(page: NotchPage, lines: () => Iterable<HTMLElement>)
       unlockLater();
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      window.history.replaceState(window.history.state, "", hash);
       return true;
     },
     [unlockLater],

@@ -53,7 +53,8 @@ export function AppearanceRow() {
   return (
     <footer className="app-foot mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-4 lg:hidden">
       <Link
-        to="/how"
+        to="/"
+        hash="how-we-calculate"
         className="inline-flex min-h-chip items-center gap-1 self-start text-callout font-semibold text-accent"
         data-testid="foot-how"
       >

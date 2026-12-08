@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOTCH_LINKS, ZONES, islandWidth, pageProgress, progress, showAfter, zoneOfLink } from "./notch-map";
+import { NOTCH_LINKS, ZONES, islandWidth, progress, showAfter, zoneOfLink } from "./notch-map";
 
 describe("the notch's section map", () => {
   it("lights the links as drawn: the app is How it works, more things and Share Features, Nothing hidden How we calculate", () => {
@@ -33,6 +33,10 @@ describe("the notch's section map", () => {
     expect(ZONES.slice(1).every((z) => z.line)).toBe(true);
   });
 
+  it("links every one to a landing section, How we calculate to Nothing hidden", () => {
+    expect(NOTCH_LINKS.map((l) => l.hash)).toEqual(["#how-it-works", "#features", "#how-we-calculate", "#faq"]);
+  });
+
   it("scrolls a link to the first zone it lights", () => {
     expect([0, 1, 2, 3].map(zoneOfLink)).toEqual([2, 3, 4, 5]);
   });
@@ -54,12 +58,6 @@ describe("the reading line", () => {
     // The page scrolls to 9000 at most, so the line never passes 9400; a zone from 9000 to 10000 ends there.
     expect(progress(9000, 1000, 9000, 9000, 10000)).toBe(1);
     expect(progress(8800, 1000, 9000, 9000, 10000)).toBe(0.5);
-  });
-
-  it("follows the whole page on How we calculate", () => {
-    expect([pageProgress(0, 2000), pageProgress(1000, 2000), pageProgress(2000, 2000), pageProgress(0, 0)]).toEqual([
-      0, 0.5, 1, 0,
-    ]);
   });
 
   it("sizes the island to its label", () => {

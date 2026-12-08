@@ -111,8 +111,8 @@ test.describe("focus after a move to another page", () => {
     if (info.project.name === "desktop") {
       await page.getByTestId("help-how").focus();
       await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(/\/how$/);
-      await expect.poll(async () => focused(page)).toMatchObject({ tag: "H1", text: "How we calculate" });
+      await expect(page).toHaveURL(/\/#how-we-calculate$/);
+      await expect(page.getByRole("heading", { name: "Three numbers. Nothing hidden." })).toBeInViewport();
     }
   });
 

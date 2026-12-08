@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Icon } from "../Icon";
+import { openCheckWallet } from "../app/check-wallet";
 import { useAddressInView } from "../app/data/session";
 import { NAV_ITEMS, activeKey, type NavItem } from "./nav";
 
-/** One nav entry as a link. Wallet points at the wallet in view (a valid one in the URL, or opened earlier in this tab), or Start. */
+/**
+ * One nav entry as a link. Wallet points at the wallet in view (a valid one in the URL, or opened earlier in this tab);
+ * with none, it is a button that opens Check a wallet.
+ */
 function NavLink({
   item,
   active,
@@ -24,9 +28,9 @@ function NavLink({
         {children}
       </Link>
     ) : (
-      <Link to="/w" {...common}>
+      <button type="button" onClick={openCheckWallet} aria-haspopup="dialog" className={`w-full ${className}`}>
         {children}
-      </Link>
+      </button>
     );
   }
   return (

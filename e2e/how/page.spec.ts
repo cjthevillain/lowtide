@@ -11,6 +11,7 @@ import {
   expectTokenColor,
   resizeTo,
   scrollToY,
+  settled,
   sideways,
   startWithPick,
   test,
@@ -70,20 +71,14 @@ test.describe("How we calculate", () => {
     // Not in the app: no sidebar, no tab bar, no Appearance control.
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
     await expect(page.getByRole("radiogroup", { name: "Appearance" })).toHaveCount(0);
-    // The landing's nav: its section links lead back to the landing; this page is the current one.
-    // (Below 1024 the links are not shown, as on the landing: their addresses still hold.)
-    const links = page.locator(".sg-nav-links a");
-    expect(
-      await links.evaluateAll((as) =>
-        as.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]),
-      ),
-    ).toEqual([
-      ["How it works", "/#how-it-works", null],
-      ["Features", "/#features", null],
-      ["How we calculate", "/how", "page"],
-      ["Questions", "/#faq", null],
-    ]);
+    // The landing's nav without its section links (the contents are this page's navigation), and no notch.
+    const nav = page.getByRole("navigation", { name: "Site" });
+    expect(await nav.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/"]);
+    await expect(nav.getByRole("link", { name: "Lowtide home" })).toBeVisible();
     await expect(page.getByTestId("theme-button")).toBeVisible();
+    await expect(nav.getByTestId("nav-connect")).toBeVisible();
+    await expect(page.locator(".nt")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Sections" })).toHaveCount(0);
     // The hero credit, then the sections in order.
     const credit = page.getByTestId("attribution").first();
     await expect(credit).toHaveText("Powered by CoinGecko API · Sell quotes: Jupiter · Balances: Solana");
@@ -103,6 +98,34 @@ test.describe("How we calculate", () => {
       `the example basket is ${Math.floor(fixture.totals.pctReal.value!)}% real`,
     );
     expect(unexpected(errors)).toEqual([]);
+  });
+
+  test("the header keeps the logo at the nav's left edge and the theme button and Connect wallet at its right", async ({
+    page,
+  }, info) => {
+    await mockLanding(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/how");
+    const nav = page.getByRole("navigation", { name: "Site" });
+    const box = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
+    const widths = info.project.name.startsWith("mobile") ? [390] : [1440, 1280, 1024, 768];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.getByTestId("nav-connect")).toBeVisible();
+      const [n, logo, theme, connect, hero] = await Promise.all([
+        box(nav),
+        box(nav.getByRole("link", { name: "Lowtide home" })),
+        box(page.getByTestId("theme-button")),
+        box(page.getByTestId("nav-connect")),
+        box(page.locator(".hw-hero")),
+      ]);
+      expect(Math.round(logo.x), `${width}: the logo at the left`).toBe(Math.round(n.x));
+      expect(Math.round(connect.x + connect.width), `${width}: Connect at the right`).toBe(Math.round(n.x + n.width));
+      expect(Math.round(connect.x - (theme.x + theme.width)), `${width}: the theme button 8 left of it`).toBe(8);
+      // From 1280 the nav's edges are the content's, as the hero's.
+      if (width >= 1280)
+        expect([Math.round(n.x), Math.round(n.width)]).toEqual([Math.round(hero.x), Math.round(hero.width)]);
+    }
   });
 
   test("the worked example is the example basket as read, to the cent, with its notes, gauge and legend", async ({
@@ -343,9 +366,9 @@ test.describe("How we calculate", () => {
         expect(Math.round(bar.y), `${id}: the row at the top`).toBe(0);
         expect(top, `${id}: clear of the row`).toBeGreaterThanOrEqual(bar.height);
       } else {
-        // The column and the section 88 from the top, room for a floating nav.
-        expect(Math.round(bar.y), `${id}: the column 88 from the top`).toBe(88);
-        expect(Math.round(top), `${id}: 88 from the top`).toBe(88);
+        // The column and the section level, 40 from the top.
+        expect(Math.round(bar.y), `${id}: the column 40 from the top`).toBe(40);
+        expect(Math.round(top), `${id}: 40 from the top`).toBe(40);
       }
       expect(top, `${id}: in view`).toBeLessThan(page.viewportSize()!.height / 2);
       await expect(toc.locator("[aria-current]"), id).toHaveAttribute("href", `#${id}`);
@@ -454,10 +477,10 @@ test.describe("How we calculate", () => {
           Math.round(m.x),
         );
         await expect(toc, `${at}: no fade`).not.toHaveAttribute("data-overflow");
-        // Once scrolled, the row sticks under the notch (76 from the top), and a section lands clear of it.
+        // Once scrolled, the row sticks at the very top (there is no notch here), and a section lands clear of it.
         await toc.locator('a[href="#sources"]').click();
         const bar = (await toc.boundingBox())!;
-        expect(Math.round(bar.y), `${at}: the row under the notch`).toBe(76);
+        expect(Math.round(bar.y), `${at}: the row at the top`).toBe(0);
         const top = await page.locator("#sources").evaluate((e) => e.getBoundingClientRect().top);
         expect(top, `${at}: clear of the row`).toBeGreaterThanOrEqual(bar.y + bar.height);
       }
@@ -504,13 +527,16 @@ test.describe("How we calculate", () => {
 });
 
 test.describe("How we calculate: the ways in", () => {
-  test("from the landing: every link opens the page, and Back returns", async ({ page }) => {
+  test("from the landing: S8's link and the content links open the page, and Back returns", async ({ page }) => {
     await mockLanding(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    // The nav, the "Nothing hidden" band, the Questions link and the footer.
-    expect(await page.locator('a[href="/how"]').count()).toBeGreaterThanOrEqual(4);
-    await page.locator('a[href="/how"]').locator("visible=true").first().click();
+    // The "Nothing hidden" band, the Questions link and the footer; the nav scrolls to the band instead.
+    expect(await page.locator('a[href="/how"]').count()).toBeGreaterThanOrEqual(3);
+    await expect(page.getByRole("navigation", { name: "Site" }).locator('a[href="/how"]')).toHaveCount(0);
+    const band = page.getByTestId("s8").getByRole("link", { name: "Read how we calculate" });
+    await expect(band).toHaveAttribute("href", "/how");
+    await band.click();
     await expect(page).toHaveURL(/\/how$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
     await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
@@ -518,20 +544,45 @@ test.describe("How we calculate: the ways in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("What’s your wallet really worth?");
   });
 
-  test("from the app: the header ? (from 1024) or the page foot (below) opens it full page, and Back returns to the app", async ({
+  test("from the app: the header ? (from 1024) or the page foot (below) lands on the landing at S8, and Back returns to the app", async ({
     page,
   }, info) => {
     await mockLanding(page);
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(page.getByTestId("hero-value").locator("visible=true").first()).toBeVisible();
-    if (info.project.name === "desktop") await page.getByTestId("help-how").click();
-    else await page.getByTestId("foot-how").click();
-    await expect(page).toHaveURL(/\/how$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we calculate");
+    const link = info.project.name === "desktop" ? page.getByTestId("help-how") : page.getByTestId("foot-how");
+    await expect(link).toHaveAttribute("href", "/#how-we-calculate");
+    await link.click();
+    await expect(page).toHaveURL(/\/#how-we-calculate$/);
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+    await expectAtHidden(page);
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
     await expect(page.getByTestId("hero-value").locator("visible=true").first()).toBeVisible();
   });
+
+  test("a fresh load of /#how-we-calculate lands at S8", async ({ page }) => {
+    await mockLanding(page);
+    await page.goto("/#how-we-calculate");
+    await expectAtHidden(page);
+  });
 });
+
+/** The landing at S8: its heading in the top half of the window, clear of the notch, and still there once at rest. */
+async function expectAtHidden(page: Page) {
+  const title = page.getByTestId("s8").getByRole("heading", { level: 2 });
+  await expect(title).toHaveText("Three numbers. Nothing hidden.");
+  await expect(page.locator(".nt")).toHaveAttribute("data-on", "");
+  const inPlace = () =>
+    title.evaluate((h) => {
+      const notch = [...document.querySelectorAll(".nt-bar, .nt-isl")]
+        .filter((e) => getComputedStyle(e).display !== "none")
+        .map((e) => e.getBoundingClientRect().bottom);
+      const top = h.getBoundingClientRect().top;
+      return top >= Math.max(...notch) + 8 && top < window.innerHeight / 2;
+    });
+  await expect.poll(inPlace).toBe(true);
+  await settled(page);
+  expect(await inPlace()).toBe(true);
+}

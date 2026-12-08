@@ -1,5 +1,5 @@
 /**
- * "Connect wallet": the button the start page and the sidebar use, and the landing nav can import.
+ * "Connect wallet": the app's connect button (Watch uses it).
  * It carries no wallet code: the first tap loads it (see wallet/connect.ts). Once a wallet connects, the default is to
  * open that wallet's report. Connecting reads the address only.
  */
@@ -39,7 +39,6 @@ export function ConnectWalletButton({
         onClick={() =>
           void openConnect({
             onConnected: onConnected ?? ((address) => void navigate({ to: "/w/$address", params: { address } })),
-            onPasteInstead: () => void navigate({ to: "/w" }),
           })
         }
       >

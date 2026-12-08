@@ -1,7 +1,8 @@
 /**
  * The notch: a floating bar that drops in once the page's own nav has scrolled away, with a pill on the link for the
  * section being read and a line that fills through it; on phones an island naming the section, tapped for the
- * links. On How we calculate it marks that page as current and leaves room under it for the contents.
+ * links. Every link scrolls within the landing, How we calculate to S8 (#how-we-calculate). How we calculate's own
+ * page has no notch: its contents are its navigation.
  * The landing's numbers are TEST DATA (landing-mock.ts: the recorded example basket).
  */
 import type { Page } from "@playwright/test";
@@ -89,10 +90,29 @@ test.describe("notch, from 768", () => {
     await expect
       .poll(() => page.getByTestId("s9").evaluate((el) => Math.round(el.getBoundingClientRect().top)))
       .toBe(76);
-    await expect(bar(page).getByRole("link", { name: "How we calculate" })).toHaveAttribute("href", "/how");
     await bar(page).getByRole("link", { name: "Back to top" }).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(10);
     await expect(notch(page)).not.toHaveAttribute("data-on");
+  });
+
+  test("How we calculate scrolls to S8 and lights there, without leaving the landing", async ({ page, errors }) => {
+    await mockLanding(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await readAt(page, "s3");
+    const link = bar(page).getByRole("link", { name: "How we calculate" });
+    await expect(link).toHaveAttribute("href", "#how-we-calculate");
+    await link.click();
+    await expect(bar(page).locator('[aria-current="location"]')).toHaveText("How we calculate");
+    await expect(page).toHaveURL(/\/#how-we-calculate$/);
+    await expect(page.getByTestId("s8")).toBeInViewport();
+    await expect(page.locator(".hw")).toHaveCount(0);
+    // Its section's own link still leads on to the full method.
+    await expect(page.getByTestId("s8").getByRole("link", { name: "Read how we calculate" })).toHaveAttribute(
+      "href",
+      "/how",
+    );
+    expect(errors).toEqual([]);
   });
 
   test("keyboard: every target reachable, 44 high, with the landing's focus ring", async ({ page }) => {
@@ -192,33 +212,41 @@ test.describe("notch on phones: the island", () => {
     await page.mouse.click(200, 700);
     await expect(menu).toBeHidden();
   });
+
+  test("How we calculate scrolls to S8 and the island names it, without leaving the landing", async ({ page }) => {
+    await mockLanding(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await readAt(page, "s3");
+    const island = page.locator(".nt-isl");
+    await island.click();
+    const menu = page.getByRole("dialog", { name: "On this page" });
+    await menu.getByRole("link", { name: "How we calculate" }).click();
+    await expect(menu).toBeHidden();
+    await expect(island).toHaveAccessibleName("On this page: How we calculate");
+    await expect(page).toHaveURL(/\/#how-we-calculate$/);
+    await expect(page.getByRole("heading", { name: "Three numbers. Nothing hidden." })).toBeInViewport();
+  });
 });
 
-test.describe("notch on How we calculate", () => {
+test.describe("no notch on How we calculate", () => {
   test.skip(({ isMobile }) => isMobile, "one desktop window, resized");
 
-  test("marks the page, follows the whole page, and the contents sit under it at 88 and 76", async ({ page }) => {
+  test("none at any width once scrolled; the contents stick at 40 (the column) or the very top (the chips)", async ({
+    page,
+  }) => {
+    await mockLanding(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/how");
     await page.evaluate(() => window.scrollTo(0, 600));
-    await expect(notch(page)).toHaveAttribute("data-on", "");
-    await expect(bar(page).locator('[aria-current="page"]')).toHaveText("How we calculate");
-    await expect(bar(page).getByRole("link", { name: "Lowtide home" })).toHaveAttribute("href", "/");
-    await expect(bar(page).getByRole("link", { name: "Questions" })).toHaveAttribute("href", "/#faq");
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect.poll(() => fill(page, ".nt-pill .nt-prog i")).toBe(1);
-    // From 1280 the contents column sticks at 88 (12 + 52 + 24), clear of the notch.
+    await expect(page.getByTestId("how-contents")).toBeInViewport();
+    await expect(notch(page)).toHaveCount(0);
+    await expect(bar(page)).toHaveCount(0);
     const contents = page.getByTestId("how-contents");
-    await expect(contents).toHaveCSS("top", "88px");
-    // 768 to 1279: the chip row sticks at 76, under the notch.
-    for (const width of [1024, 800]) {
+    await expect(contents).toHaveCSS("top", "40px");
+    for (const width of [1024, 800, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(contents).toHaveCSS("top", "76px");
+      await expect(contents).toHaveCSS("top", "0px");
     }
-    // Phones: no island here, and the chip row sticks at the very top.
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(contents).toHaveCSS("top", "0px");
-    await expect(page.locator(".nt-isl")).toHaveCount(0);
-    await expect(page.locator(".nt-bar")).toBeHidden();
   });
 });

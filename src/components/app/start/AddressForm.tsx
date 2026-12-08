@@ -1,7 +1,9 @@
 /**
  * Paste an address, check it, open the report. A bad address turns the field red with one plain line; the button
  * looks off until the field holds an address, and a submit (the button or Enter) says what is missing instead of doing
- * nothing. The example basket placeholder is accepted too, and so is an explorer link (ui/address-field.ts).
+ * nothing. The example basket placeholder is accepted too, and so is an explorer link (ui/address-field.ts). It is the
+ * Check a wallet dialog's form (CheckWalletDialog.tsx): `autoFocus` marks the field for the dialog to focus on opening,
+ * and `onGo` runs just before the report opens.
  */
 import { useId, useRef, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -10,7 +12,7 @@ import { useAddressField } from "../ui/address-field";
 import { buttonClass } from "../ui/primitives";
 import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 
-export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
+export function AddressForm({ autoFocus = false, onGo }: { autoFocus?: boolean; onGo?: () => void }) {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const field = useAddressField("wallet", input);
@@ -22,8 +24,10 @@ export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const address = field.submit();
-    if (address) void navigate({ to: "/w/$address", params: { address } });
-    else document.getElementById(inputId)?.focus();
+    if (address) {
+      onGo?.();
+      void navigate({ to: "/w/$address", params: { address } });
+    } else document.getElementById(inputId)?.focus();
   };
   const paste = async () => {
     try {
@@ -54,7 +58,7 @@ export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="go"
-            autoFocus={autoFocus}
+            data-autofocus={autoFocus || undefined}
             aria-keyshortcuts="/"
             className="min-w-0 flex-1 bg-transparent text-body text-fg-1 outline-none placeholder:text-fg-3"
           />
@@ -77,7 +81,7 @@ export function AddressForm({ autoFocus = false }: { autoFocus?: boolean }) {
         className={buttonClass(
           "primary",
           "control",
-          "w-full aria-disabled:bg-surface-2 aria-disabled:text-fg-3 aria-disabled:hover:brightness-100",
+          "w-full aria-disabled:bg-surface-3 aria-disabled:text-fg-3 aria-disabled:hover:brightness-100",
         )}
       >
         Check wallet

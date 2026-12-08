@@ -12,16 +12,22 @@ import { NO_SCRIPT_LINE } from "@/components/landing/NoScript";
 import type { LoadError } from "../data/api";
 import { autoRetries, errorWords } from "../data/error-words";
 import { Skeleton, buttonClass } from "../ui/primitives";
+import { openCheckWallet } from "../check-wallet";
 
 // Watch words its own "feature off" answers with the same helper.
 export { featureOffWords } from "../data/error-words";
 
-/** The way forward when the address is the problem: back to the wallet field. */
+/** The way forward when the address is the problem: Check a wallet, to paste another. */
 export function CheckAnotherWallet() {
   return (
-    <Link to="/w" className="inline-flex min-h-11 items-center text-callout font-semibold text-accent">
+    <button
+      type="button"
+      onClick={openCheckWallet}
+      aria-haspopup="dialog"
+      className="inline-flex min-h-11 items-center text-callout font-semibold text-accent"
+    >
       Check another wallet
-    </Link>
+    </button>
   );
 }
 
@@ -30,7 +36,7 @@ const EMPTY_ACTION =
 
 /**
  * The ways on from a wallet with nothing to price: the example basket and Check (a row from 1024 px, a full-width
- * stack below), then back to the wallet field.
+ * stack below), then Check another wallet.
  */
 export function EmptyWalletActions() {
   return (

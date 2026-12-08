@@ -6,7 +6,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import seaCss from "@/components/landing/sea.css?url";
 import howCss from "@/components/how/how.css?url";
-import notchCss from "@/components/landing/notch/notch.css?url";
 import { HowPage } from "@/components/how/HowPage";
 import { MOTION_HEAD_SCRIPT } from "@/components/landing/sea-motion";
 
@@ -19,7 +18,6 @@ export const Route = createFileRoute("/how")({
     links: [
       { rel: "stylesheet", href: seaCss },
       { rel: "stylesheet", href: howCss },
-      { rel: "stylesheet", href: notchCss },
     ],
     scripts: [{ children: MOTION_HEAD_SCRIPT }],
   }),

@@ -4,8 +4,11 @@
  * #0C0D10 dark) come from the root's theme script (src/lib/theme.ts), which follows the same pick as the app.
  * The head also carries the motion switch (sea-motion.ts): a one-line script that adds `lt-motion` to <html> before
  * the first paint, unless the visitor asked for reduced motion. Without it the page simply shows, at rest.
+ * `?dialog=check` (where /w sends a visit) opens Check a wallet once, then leaves the address bar as plain "/".
  */
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { openCheckWallet } from "@/components/app/check-wallet";
 import seaCss from "@/components/landing/sea.css?url";
 import notchCss from "@/components/landing/notch/notch.css?url";
 import { Landing } from "@/components/landing/Landing";
@@ -19,7 +22,11 @@ const DESCRIPTION =
 const CARD_ALT =
   "Lowtide. What’s your wallet really worth? A price isn’t a payout. See what each token would really sell for.";
 
+type LandingSearch = { dialog?: "check" };
+
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): LandingSearch =>
+    search.dialog === "check" ? { dialog: "check" } : {},
   // The "What it does" cards' facts come with the page (the server's cached example answers), not as a request of
   // their own.
   loader: async () => ({ origin: siteOrigin(), features: await fetchLandingFeatures() }),
@@ -53,5 +60,16 @@ export const Route = createFileRoute("/")({
       scripts: [{ children: MOTION_HEAD_SCRIPT }],
     };
   },
-  component: Landing,
+  component: LandingPage,
 });
+
+function LandingPage() {
+  const { dialog } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  useEffect(() => {
+    if (dialog !== "check") return;
+    openCheckWallet();
+    void navigate({ search: {}, replace: true, resetScroll: false });
+  }, [dialog, navigate]);
+  return <Landing />;
+}

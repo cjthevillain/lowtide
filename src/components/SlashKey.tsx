@@ -1,8 +1,9 @@
 /**
- * "/" goes to the page's address field: the landing's ask box, the wallet start form and Check's token field. The key
- * focuses the field and selects its text, unless focus is already in a field, a sheet or dialog is open, or Ctrl, Alt
- * or the Command key is held. The field shows a small "/" at its right end while it is empty and not focused, on
- * devices with a fine pointer that can hover (details.css: the field's wrapper has `lt-slash-field`).
+ * "/" goes to the page's address field: the landing's ask box and Check's token field (Check a wallet's field has the
+ * focus as its sheet opens). The key focuses the field and selects its text, unless focus is already in a field, a
+ * sheet or dialog is open, or Ctrl, Alt or the Command key is held. The field shows a small "/" at its right end while
+ * it is empty and not focused, on devices with a fine pointer that can hover (details.css: the field's wrapper has
+ * `lt-slash-field`).
  */
 import { useEffect, type RefObject } from "react";
 

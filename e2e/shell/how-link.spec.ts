@@ -1,6 +1,7 @@
 /**
  * The "How we calculate" link on every app page: at the foot below 1024 px, above the Appearance row in its lane, a
- * 44 px target that opens /how; from 1024 px a "?" at the right of the page's header has it instead. Every /api answer is a
+ * 44 px target that lands on the landing's S8 (/#how-we-calculate); from 1024 px a "?" at the right of the page's
+ * header has it instead. Every /api answer is a
  * route mock with TEST DATA from app-data.ts.
  */
 import { TEST_WALLET, expect, sideways, test } from "../fixtures";
@@ -11,7 +12,7 @@ import { mockWatchApi } from "../support/watch-mock";
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 
 test.describe("How we calculate at the foot of every app page", () => {
-  test("below 1024 px: above the Appearance row, 4 px apart, in the row’s lane; links to /how", async ({
+  test("below 1024 px: above the Appearance row, 4 px apart, in the row’s lane; links to the landing’s S8", async ({
     page,
     errors,
   }, info) => {
@@ -39,7 +40,7 @@ test.describe("How we calculate at the foot of every app page", () => {
         const link = page.getByTestId("foot-how");
         await expect(link, path).toBeVisible();
         await expect(link).toHaveText("How we calculate");
-        await expect(link).toHaveAttribute("href", "/how");
+        await expect(link).toHaveAttribute("href", "/#how-we-calculate");
         await expect(link).toHaveCSS("font-size", "15px");
         await expect(link).toHaveCSS("font-weight", "600");
         expect(await link.locator("svg").getAttribute("width")).toBe("18");
@@ -52,10 +53,11 @@ test.describe("How we calculate at the foot of every app page", () => {
         expect(await sideways(page)).toBe(0);
       }
     }
-    // It opens How we calculate, a page of its own (no app foot there).
+    // It lands on the landing at S8 (no app foot there).
     await page.goto("/check");
     await page.getByTestId("foot-how").click();
-    await expect(page).toHaveURL(/\/how$/);
+    await expect(page).toHaveURL(/\/#how-we-calculate$/);
+    await expect(page.getByRole("heading", { name: "Three numbers. Nothing hidden." })).toBeInViewport();
     await expect(page.getByTestId("appearance-row")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -75,7 +77,6 @@ test.describe("How we calculate at the foot of every app page", () => {
       [`/w/${TEST_WALLET}/t/${mintOf("TED")}`, "token-view"],
       ["/check", "ask-card"],
       ["/watch", "appearance-sidebar"],
-      ["/w", "start-title"],
     ];
     for (const width of [1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -89,7 +90,7 @@ test.describe("How we calculate at the foot of every app page", () => {
         const help = page.getByTestId("help-how").locator("visible=true");
         await expect(help, path).toHaveCount(1);
         await expect(help).toHaveAccessibleName("How we calculate");
-        await expect(help).toHaveAttribute("href", "/how");
+        await expect(help).toHaveAttribute("href", "/#how-we-calculate");
         const b = (await help.boundingBox())!;
         expect([Math.round(b.width), Math.round(b.height)], path).toEqual([44, 44]);
         expect(Math.round(width - (b.x + b.width)), `${path}: in the content's 32 px right lane`).toBe(32);
@@ -113,7 +114,8 @@ test.describe("How we calculate at the foot of every app page", () => {
     const n = (await name.boundingBox())!;
     expect(n.y, "the name opens under the button").toBeGreaterThanOrEqual(h.y + h.height);
     await help.click();
-    await expect(page).toHaveURL(/\/how$/);
+    await expect(page).toHaveURL(/\/#how-we-calculate$/);
+    await expect(page.getByRole("heading", { name: "Three numbers. Nothing hidden." })).toBeInViewport();
     await expect(page.getByTestId("help-how")).toHaveCount(0);
     expect(errors).toEqual([]);
   });

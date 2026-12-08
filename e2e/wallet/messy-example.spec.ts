@@ -1,6 +1,6 @@
 /**
  * The messy example basket: the Simple | Messy switch on the example report, the messy report itself (every status and
- * the transfer-tax line, from the recorded fixture), the /w example cards, the landing's peek switch and S2 line, and
+ * the transfer-tax line, from the recorded fixture), Check a wallet's example cards, the landing's peek switch and S2 line, and
  * the share sheet marking it as an example. Every /api answer is a route mock with TEST DATA (messy-data.ts,
  * app-data.ts, landing-mock.ts).
  */
@@ -196,50 +196,19 @@ test.describe("the messy report, from the recorded fixture", () => {
   });
 });
 
-test.describe("/w example cards", () => {
-  test('the heading breaks by hand on phones: "really worth?" together on its second line', async ({ page }, info) => {
-    await mockBoth(page);
-    const title = page.getByRole("heading", { level: 1, name: "What’s your wallet really worth?" });
-    const lines = () =>
-      title.evaluate((h) => {
-        const rows: { top: number; text: string }[] = [];
-        const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
-        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-          const text = n.textContent!;
-          for (let i = 0; i < text.length; i++) {
-            if (!text[i]!.trim()) continue;
-            const range = document.createRange();
-            range.setStart(n, i);
-            range.setEnd(n, i + 1);
-            const top = Math.round(range.getBoundingClientRect().top);
-            let row = rows.find((r) => Math.abs(r.top - top) < 6);
-            if (!row) rows.push((row = { top, text: "" }));
-            row.text += text[i];
-          }
-        }
-        return rows.map((r) => r.text);
-      });
-    await page.goto("/w");
-    await expect(title).toBeVisible();
-    if (info.project.name === "desktop") {
-      // One line from 1024 px, as before.
-      expect(await lines()).toEqual(["What’syourwalletreallyworth?"]);
-      return;
-    }
-    for (const width of [390, 360, 320]) {
-      await page.setViewportSize({ width, height: 844 });
-      expect(await lines(), `at ${width}`).toEqual(["What’syourwallet", "reallyworth?"]);
-    }
-  });
-
-  test("one card per example with its live ring and line, then How we protect you", async ({ page, errors }, info) => {
+test.describe("Check a wallet's example cards", () => {
+  test("one card per example, one under the other, with its live ring and line; the sheet fits the screen", async ({
+    page,
+    errors,
+  }) => {
     const simple = exampleReport();
     const messy = messyLive();
     await mockBoth(page, messy, simple);
     await page.goto("/w");
-    const cards = page.getByTestId("example-card");
-    await expect(page.getByRole("heading", { level: 2, name: "Or open an example" })).toBeVisible();
-    await expect(page.getByTestId("example-cards")).toContainText("Real tokens, example amounts");
+    const dialog = page.getByRole("dialog", { name: "Check a wallet" });
+    const cards = dialog.getByTestId("example-card");
+    await expect(dialog.getByRole("heading", { level: 3, name: "Or open an example" })).toBeVisible();
+    await expect(dialog.getByTestId("example-cards")).toContainText("Real tokens, example amounts");
     await expect(cards).toHaveCount(2);
     await expect(cards.nth(0)).toHaveAttribute("href", `/w/${SIMPLE}`);
     await expect(cards.nth(1)).toHaveAttribute("href", `/w/${MESSY}`);
@@ -247,13 +216,15 @@ test.describe("/w example cards", () => {
     await expect(cards.nth(1)).toContainText(`Messy example${messy.holdings.length} tokens · ${pctOf(messy)}% real`);
     const a = (await cards.nth(0).boundingBox())!;
     const b = (await cards.nth(1).boundingBox())!;
-    if (info.project.name === "desktop") expect(Math.abs(a.y - b.y)).toBeLessThan(1);
-    else expect(b.y).toBeGreaterThan(a.y + a.height);
-    const protect = (await page.getByRole("button", { name: "How we protect you" }).boundingBox())!;
-    expect(protect.y).toBeGreaterThan(Math.max(a.y + a.height, b.y + b.height));
-    await expect(page.getByRole("link", { name: /Try an example basket/ })).toHaveCount(0);
+    expect(b.y).toBeGreaterThan(a.y + a.height);
+    expect(Math.round(a.width)).toBe(Math.round(b.width));
+    const panel = (await dialog.locator(".lt-sheet-panel").boundingBox())!;
+    expect(panel.y).toBeGreaterThanOrEqual(0);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    await expect(dialog.getByRole("button", { name: "How we protect you" })).toHaveCount(0);
     await cards.nth(1).click();
     await expect(page).toHaveURL(new RegExp(`/w/${MESSY}$`));
+    await expect(dialog).toBeHidden();
     expect(errors).toEqual([]);
   });
 
@@ -264,7 +235,7 @@ test.describe("/w example cards", () => {
     await mockWallet(page, SIMPLE, "hang");
     await mockWallet(page, MESSY, apiError.coingeckoDown);
     await page.goto("/w");
-    const cards = page.getByTestId("example-card");
+    const cards = page.getByRole("dialog", { name: "Check a wallet" }).getByTestId("example-card");
     await expect(cards.nth(0)).toHaveAttribute("data-state", "loading");
     await expect(cards.nth(1)).toHaveAttribute("data-state", "unavailable");
     await expect(cards.nth(1)).toContainText("Messy exampleLive quotes, example amounts");
@@ -458,13 +429,24 @@ test.describe("layout and accessibility", () => {
     }
   });
 
-  test("axe finds nothing serious on the messy report and the /w cards", async ({ page }) => {
+  test("axe finds nothing serious on the messy report and Check a wallet's cards", async ({ page }) => {
     await mockBoth(page);
-    for (const url of [`/w/${MESSY}`, "/w"]) {
-      await page.goto(url);
-      await page.waitForLoadState("networkidle");
-      await settled(page);
-      await expectNoSeriousA11y(page);
-    }
+    await page.goto(`/w/${MESSY}`);
+    await page.waitForLoadState("networkidle");
+    await settled(page);
+    await expectNoSeriousA11y(page);
+    // The sheet over the landing (whose own motion runs on): once both cards have their numbers and it has slid in.
+    await page.goto("/w");
+    const dialog = page.getByRole("dialog", { name: "Check a wallet" });
+    await expect(dialog.locator('[data-testid="example-card"][data-state="ready"]')).toHaveCount(2);
+    await dialog.evaluate((el) =>
+      Promise.all(
+        el
+          .getAnimations({ subtree: true })
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => null)),
+      ),
+    );
+    await expectNoSeriousA11y(page);
   });
 });

@@ -9,11 +9,8 @@
 export const RESEARCH = {
   /** The study in the source line under its figures: the size of the sample and the month, never the headline. */
   citation: "Research on real wallets of recent memecoin buyers, Dec\u00a02026",
-  measured: "Dec 2026",
   walletsSampled: "48",
   walletsPriced: "40",
-  /** Median % real per wallet (the 40 wallets with priced tokens). */
-  medianPctReal: "26.5%",
   /** All 40 wallets added together. */
   onScreen: "$9,901",
   ifSoldNow: "$3,321",

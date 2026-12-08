@@ -21,6 +21,9 @@ import {
 import { exampleReport, marketLists, roundTrip, tokenDetail, walletReport } from "../support/app-data";
 import { mockCheck, mockMarketLists, mockToken, mockWallet } from "../support/app-mock";
 
+/** A quiet app page: the shell and its Appearance control, with nothing to load (the address is not one). */
+const APP = "/w/not-a-wallet";
+
 type Theme = "light" | "dark";
 type Pick = Theme | "auto";
 const KEY = "lowtide-theme";
@@ -83,10 +86,10 @@ test.describe("light and dark", () => {
       // after the head script can have changed it). Blocked from the first load: WebKit would serve a file it has
       // already loaded from its cache, past the block.
       await page.route("**/assets/*.js", (r) => r.abort());
-      await page.goto("/w");
+      await page.goto(APP);
       await store(page, pick);
       for (const [path, bar] of [
-        ["/w", BAR.app[want]],
+        [APP, BAR.app[want]],
         ["/how", BAR.landing[want]],
         ["/", BAR.landing[want]],
       ] as const) {
@@ -100,7 +103,7 @@ test.describe("light and dark", () => {
           bars: 1,
           media: 0,
         });
-        if (path === "/w") {
+        if (path === APP) {
           expect(s.bg).toBe(BG[want]);
           // The control shows the pick before the app's code runs (from data-pick).
           const shown = appearance(page).locator(`[data-value="${pick ?? "dark"}"]`);
@@ -113,7 +116,7 @@ test.describe("light and dark", () => {
       }
       // With the app's code: the same theme after hydration, and after a hard reload.
       await page.unrouteAll({ behavior: "ignoreErrors" });
-      await page.goto("/w");
+      await page.goto(APP);
       await expect(appearance(page).getByRole("radio", { name: LABEL[pick ?? "dark"] })).toBeChecked();
       await page.reload();
       await expect(appearance(page).getByRole("radio", { checked: true })).toHaveCount(1);
@@ -128,7 +131,7 @@ test.describe("light and dark", () => {
     for (const [path, bar, bg] of [
       ["/", BAR.landing.dark, SEA_DARK_PAGE],
       ["/how", BAR.landing.dark, SEA_DARK_PAGE],
-      ["/w", BAR.app.dark, BG.dark],
+      [APP, BAR.app.dark, BG.dark],
     ] as const) {
       await page.goto(path);
       expect(await state(page), path).toMatchObject({ theme: "dark", pick: "dark", scheme: "dark", bg, bar, bars: 1 });
@@ -140,7 +143,7 @@ test.describe("light and dark", () => {
 
   test("Auto, picked on a light device, shows light and survives a reload", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await page.goto("/w");
+    await page.goto(APP);
     expect(await themeOf(page)).toBe("dark");
     await appearance(page).getByRole("radio", { name: "Auto" }).click();
     await expect.poll(() => themeOf(page)).toBe("light");
@@ -156,7 +159,7 @@ test.describe("light and dark", () => {
   test("Auto follows the device as it changes, without a reload; a pick holds", async ({ page }) => {
     await startWithPick(page, "auto");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await page.goto("/w");
+    await page.goto(APP);
     await expect(appearance(page).getByRole("radio", { name: "Auto" })).toBeChecked();
     await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
     expect(await state(page)).toMatchObject({ theme: "light", bg: BG.light, bar: BAR.app.light });
@@ -177,7 +180,7 @@ test.describe("light and dark", () => {
 
   test("a pick survives a reload and carries to the landing; Auto is kept too", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto("/w");
+    await page.goto(APP);
     await appearance(page).getByRole("radio", { name: "Light" }).click();
     expect(await stored(page)).toBe("light");
     expect(await state(page)).toMatchObject({ theme: "light", bg: BG.light, bar: BAR.app.light });
@@ -187,7 +190,7 @@ test.describe("light and dark", () => {
     // The landing reads the same pick, and its colours follow it (more in landing/theme.spec.ts).
     await page.goto("/");
     expect(await state(page)).toMatchObject({ theme: "light", bg: BG.light, bar: BAR.landing.light });
-    await page.goto("/w");
+    await page.goto(APP);
     await appearance(page).getByRole("radio", { name: "Auto" }).click();
     expect(await stored(page)).toBe("auto");
     expect(await state(page)).toMatchObject({ theme: "dark", pick: "auto", bg: BG.dark });
@@ -198,10 +201,10 @@ test.describe("light and dark", () => {
 
   test("another open tab follows a pick", async ({ page, context }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto("/w");
+    await page.goto(APP);
     const other = await context.newPage();
     await other.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await other.goto("/w");
+    await other.goto(APP);
     await expect(appearance(other).getByRole("radio", { name: "Dark" })).toBeChecked();
     await appearance(page).getByRole("radio", { name: "Light" }).click();
     await expect.poll(() => themeOf(other)).toBe("light");
@@ -215,7 +218,7 @@ test.describe("light and dark", () => {
   test("a share page stays dark with a light pick, and has no switch", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     const csp = await watchCsp(page);
-    await page.goto("/w");
+    await page.goto(APP);
     await store(page, "light");
     await page.goto("/s/72");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("72%");
@@ -340,7 +343,7 @@ test.describe("light and dark", () => {
       });
     // Pages whose content does not change once loaded: the server's page (every script file blocked) and the
     // hydrated one lay the row out the same.
-    for (const path of ["/w"]) {
+    for (const path of [APP]) {
       await page.route("**/assets/*.js", (r) => r.abort());
       await page.goto(path);
       const first = await foot();
@@ -479,7 +482,7 @@ test.describe("light and dark", () => {
     });
     const fades = () => page.evaluate(() => (window as unknown as { __fades: number }).__fades);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-    await page.goto("/w");
+    await page.goto(APP);
     await expect(appearance(page).getByRole("radio", { name: "Dark" })).toBeChecked();
     await appearance(page).getByRole("radio", { name: "Light" }).click();
     await expect.poll(() => themeOf(page)).toBe("light");
@@ -491,12 +494,12 @@ test.describe("light and dark", () => {
   });
 
   test("the lockup: ink on light, lit on dark, one at a time", async ({ page }, info) => {
-    const where =
-      info.project.name === "desktop" ? page.getByRole("complementary", { name: "Sidebar" }) : page.locator("#main");
+    test.skip(info.project.name !== "desktop", "the sidebar's: phones show no lockup in the app");
+    const where = page.getByRole("complementary", { name: "Sidebar" });
     await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      await page.goto("/w");
+      await page.goto(APP);
       const logo = where.getByRole("img", { name: "Lowtide" });
       await expect(logo).toHaveCount(1);
       await expect(logo).toHaveAttribute(
@@ -511,8 +514,8 @@ test.describe("light and dark", () => {
     await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      await page.goto("/w");
-      await page.getByRole("button", { name: "Connect wallet" }).click();
+      await page.goto("/");
+      await page.getByRole("navigation", { name: "Site" }).getByRole("button", { name: "Connect wallet" }).click();
       const sheet = page.getByRole("dialog", { name: "Connect wallet" });
       await expect(sheet).toBeVisible();
       const tile = sheet.getByRole("list", { name: "Wallets" }).locator("img").first();

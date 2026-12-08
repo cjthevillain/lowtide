@@ -6,11 +6,14 @@
  * so the first paint is already in the right theme. It sets data-theme and color-scheme on <html> (hence
  * suppressHydrationWarning there) and owns the theme-color tag, so no route sets one. It runs once, on the server's
  * page only, and then removes itself; useThemeSync keeps the theme right after that.
+ *
+ * Check a wallet (the paste-an-address dialog) is mounted here once, so every page can open it.
  */
 import type { ReactNode } from "react";
 import { HeadContent, Outlet, ScriptOnce, Scripts, createRootRoute } from "@tanstack/react-router";
 import appCss from "@/styles.css?url";
 import geist from "@/assets/fonts-web/geist-subset.woff2?url";
+import { CheckWalletMount } from "@/components/app/start/CheckWalletMount";
 import { ServiceWorker } from "@/components/pwa/ServiceWorker";
 import { NOT_FOUND_TITLE } from "@/components/RouteStates";
 import { useRouteFocus } from "@/components/shell/route-focus";
@@ -70,6 +73,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       </head>
       <body>
         {children}
+        <CheckWalletMount />
         <ServiceWorker />
         <Scripts />
       </body>
