@@ -7,7 +7,7 @@
  * basket); every /api answer mocked.
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, settled, sideways, test, visible } from "../fixtures";
+import { TEST_WALLET, expect, settled, sideways, startWithPick, test, visible } from "../fixtures";
 import {
   exampleReport,
   nothingQuotedReport,
@@ -333,6 +333,7 @@ test.describe("no sideways scroll", () => {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`from 320 to 1920, ${colorScheme}, while quotes come in, during the tide and at rest`, async ({ page }) => {
       test.setTimeout(120_000);
+      await startWithPick(page, colorScheme);
       await page.emulateMedia({ colorScheme });
       for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
         const at = `${width} ${colorScheme}`;

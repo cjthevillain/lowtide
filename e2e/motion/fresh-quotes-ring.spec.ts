@@ -3,7 +3,7 @@
  * in light mode or under reduced motion. Every /api answer is a route mock with TEST DATA from app-data.ts.
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, settled, test } from "../fixtures";
+import { TEST_WALLET, expect, settled, startWithPick, test } from "../fixtures";
 import { staleReport, walletReport } from "../support/app-data";
 import { mockWalletSequence } from "../support/app-mock";
 
@@ -19,6 +19,7 @@ async function countRings(page: Page) {
 
 async function refreshOnce(page: Page, theme: "dark" | "light", reducedMotion: "reduce" | "no-preference") {
   const rings = await countRings(page);
+  await startWithPick(page, theme);
   await page.emulateMedia({ colorScheme: theme, reducedMotion });
   await mockWalletSequence(page, TEST_WALLET, [staleReport(), walletReport(1)]);
   await page.goto(`/w/${TEST_WALLET}`);

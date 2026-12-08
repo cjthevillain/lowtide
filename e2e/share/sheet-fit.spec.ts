@@ -17,7 +17,7 @@ import { signLeak } from "../../src/engine/share-sign";
 import { mockWallet } from "../support/app-mock";
 import { mockLanding } from "../support/landing-mock";
 import { E2E_SHARE_SECRET, exampleReport, walletReport } from "../support/app-data";
-import { TEST_WALLET, expect, sideways, test } from "../fixtures";
+import { TEST_WALLET, expect, sideways, startWithPick, test } from "../fixtures";
 
 const FORT: LeakFacts = { symbol: "FORTFINITE", gapSharePct: 61, status: "price_slips", tokenPctReal: 0 };
 const signed = (pct: number, l: LeakFacts) =>
@@ -51,6 +51,7 @@ test.describe("the share sheet fits and holds still", () => {
     test.skip(!!test.info().project.use.isMobile, "the centred panel is a desktop layout");
     test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes (the switch row is the tallest sheet)");
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await startWithPick(page, "auto");
     for (const [width, height] of [
       [1440, 810],
       [1280, 720],
@@ -214,6 +215,7 @@ test("no sideways scroll from 320 to 1920, light and dark: the landing, the shar
   test.skip(!E2E_SHARE_SECRET, "needs the share secret npm run e2e makes");
   test.setTimeout(180_000);
   await mockLanding(page);
+  await startWithPick(page, "auto");
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     for (const width of [320, 390, 768, 1024, 1440, 1920]) {

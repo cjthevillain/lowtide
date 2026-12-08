@@ -39,6 +39,8 @@ try {
       reducedMotion: "no-preference",
       serviceWorkers: "block",
     });
+    // Light as an explicit pick: with no pick the landing is dark.
+    await ctx.addInitScript(() => localStorage.setItem("lowtide-theme", "light"));
     const page = await ctx.newPage();
     await page.route(
       (u) => u.pathname === "/api/wallet/example-basket",

@@ -4,9 +4,8 @@ import { describe, expect, it } from "vitest";
 import { colors, contrast, lightColors } from "@/design/tokens";
 
 /**
- * sea.css keeps two copies of the landing's dark values: one for the theme the head script sets (data-theme="dark")
- * and one for a visitor without JavaScript (no data-theme, the device's prefers-color-scheme). They must never drift.
- * The share page's always-dark scope (.sg-dark) shares the first rule.
+ * sea.css has one set of the landing's dark values, for the theme the head script sets (data-theme="dark"), for a
+ * visitor without JavaScript (no data-theme: dark, as a first visit is) and for the share page (.sg-dark).
  */
 const css = fs.readFileSync(path.join(process.cwd(), "src/components/landing/sea.css"), "utf8");
 
@@ -39,12 +38,10 @@ function block(selector: string): string[] {
 }
 
 describe("the landing theme in sea.css", () => {
-  it("has the same dark values for a pick and for no JavaScript", () => {
-    const picked = block(':root[data-theme="dark"] .sg');
-    const noScript = block(":root:not([data-theme]) .sg");
-    expect(picked.length).toBeGreaterThan(60);
-    expect(noScript).toEqual(picked);
-    expect(block(":root:not([data-theme]):has(.sg)")).toEqual(block(':root[data-theme="dark"]:has(.sg)'));
+  it("is dark without JavaScript, with the same values as a dark pick", () => {
+    expect(block(':root[data-theme="dark"] .sg').length).toBeGreaterThan(60);
+    expect(selectors(':root[data-theme="dark"] .sg')).toContain(":root:not([data-theme]) .sg");
+    expect(selectors(':root[data-theme="dark"]:has(.sg)')).toContain(":root:not([data-theme]):has(.sg)");
   });
 
   it("dark only changes variables that light sets", () => {
@@ -54,16 +51,20 @@ describe("the landing theme in sea.css", () => {
   });
 
   it("keeps the share page dark with the same values, with or without JavaScript", () => {
-    expect(selectors(':root[data-theme="dark"] .sg')).toEqual([':root[data-theme="dark"] .sg', ".sg.sg-dark"]);
+    expect(selectors(':root[data-theme="dark"] .sg')).toEqual([
+      ':root[data-theme="dark"] .sg',
+      ":root:not([data-theme]) .sg",
+      ".sg.sg-dark",
+    ]);
     expect(selectors(':root[data-theme="dark"]:has(.sg)')).toEqual([
       ':root[data-theme="dark"]:has(.sg)',
+      ":root:not([data-theme]):has(.sg)",
       ":root:has(.sg-dark)",
     ]);
   });
 
-  it("follows the device only where no theme is set", () => {
-    const media = [...css.matchAll(/@media \(prefers-color-scheme: dark\) \{\s*([^{]+)\{/g)].map((m) => m[1]!.trim());
-    expect(media).toEqual([":root:not([data-theme]):has(.sg)", ":root:not([data-theme]) .sg"]);
+  it("never follows the device by itself: only the head script's Auto does", () => {
+    expect(css).not.toMatch(/prefers-color-scheme/);
   });
 
   it("has one accent, the app's ice-blue, for the accent, the water and the waterline; text in it reads 4.5:1", () => {

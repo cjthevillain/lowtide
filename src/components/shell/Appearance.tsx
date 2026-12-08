@@ -1,6 +1,7 @@
 /**
  * Appearance: Auto, Light or Dark, the app's one theme control (K1 B). From 1024 px it sits in the sidebar foot above
- * the wallet; below that it is a row at the foot of every app page. Auto goes back to the device's setting.
+ * the wallet; below that it is a row at the foot of every app page. Auto follows the device's setting; with no pick
+ * yet, Dark is the one checked.
  *
  * The server cannot know the pick (it lives in this device's storage), so the first HTML has no option checked; the
  * head script's data-pick on <html> styles the right one until the app's code runs (styles.css), then React takes it.
@@ -20,7 +21,7 @@ const OPTIONS: { value: ThemePick; label: string; icon: ReactNode }[] = [
 function usePick(): ThemePick | null {
   return useSyncExternalStore(
     subscribePick,
-    () => currentPick() ?? "auto",
+    () => currentPick() ?? "dark",
     () => null,
   );
 }

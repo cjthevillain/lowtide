@@ -5,7 +5,16 @@
  * used it for. Every /api answer is a route mock with TEST DATA (sources-data.ts, built on app-data.ts).
  */
 import type { Locator, Page } from "@playwright/test";
-import { TEST_WALLET, expect, expectNoSeriousA11y, expectTokenColor, settled, stableLayout, test } from "../fixtures";
+import {
+  TEST_WALLET,
+  expect,
+  expectNoSeriousA11y,
+  expectTokenColor,
+  settled,
+  stableLayout,
+  startWithPick,
+  test,
+} from "../fixtures";
 import { exampleReport, tokenDetail, walletReport } from "../support/app-data";
 import {
   mockCheck,
@@ -624,6 +633,7 @@ test.describe("layout and access", () => {
 
   for (const theme of ["dark", "light"] as const) {
     test(`axe with the sheet open · ${theme}`, async ({ page }) => {
+      await startWithPick(page, theme);
       await page.emulateMedia({ colorScheme: theme });
       await openWallet(page, "example-basket", troubledExample());
       await openFromLink(page);

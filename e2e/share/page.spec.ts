@@ -4,7 +4,7 @@
  * their two sizes, each share card with the CoinGecko credit (ShareCardArt.test.ts checks the words on each card).
  */
 import type { APIRequestContext } from "@playwright/test";
-import { expect, test } from "../fixtures";
+import { expect, startWithPick, test } from "../fixtures";
 
 /** A PNG's size, from its header. */
 async function pngSize(request: APIRequestContext, url: string) {
@@ -20,6 +20,7 @@ test.describe("share page in the landing's look", () => {
     page,
     errors,
   }) => {
+    await startWithPick(page, "light");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto("/s/72");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("My wallet is 72% real.");

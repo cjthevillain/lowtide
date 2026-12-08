@@ -5,7 +5,7 @@
  * answer is a route mock with TEST DATA (app-data.ts, landing-mock.ts).
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, resizeTo, settled, sideways, test } from "../fixtures";
+import { TEST_WALLET, expect, resizeTo, settled, sideways, startWithPick, test } from "../fixtures";
 import { apiError, marketLists, walletReport } from "../support/app-data";
 import { mockMarketLists, mockToken, mockWallet } from "../support/app-mock";
 import { mockLanding } from "../support/landing-mock";
@@ -146,6 +146,7 @@ test.describe("no sideways scroll", () => {
     await mockLanding(page, "ready");
     await mockWallet(page, TEST_WALLET, data.report);
     await mockToken(page, data.detail.token.mint, data.detail);
+    await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       for (const path of ["/", `/w/${TEST_WALLET}`, `/w/${TEST_WALLET}/t/${data.detail.token.mint}`]) {

@@ -1,5 +1,5 @@
 import type { Page, Route } from "@playwright/test";
-import { expect, expectNear, test } from "../fixtures";
+import { expect, expectNear, startWithPick, test } from "../fixtures";
 import { fixture, mockLanding } from "../support/landing-mock";
 
 /**
@@ -81,6 +81,8 @@ test.describe("the landing keeps its designed sizes", () => {
       errors,
     }) => {
       await mockLanding(page);
+      // Light first, then dark, from the device.
+      await startWithPick(page, "auto");
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
       await page.setViewportSize({ width: w.width, height: 900 });
       await page.goto("/");
@@ -143,6 +145,7 @@ test.describe("the landing keeps its designed sizes", () => {
       const isFirst = (u: URL) => u.pathname === "/api/wallet/example-basket";
       const held: Route[] = [];
       await page.route(isFirst, (r) => void held.push(r));
+      await startWithPick(page, "light");
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
       await page.setViewportSize({ width: w.width, height: 900 });
       await page.goto("/");

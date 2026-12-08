@@ -1,5 +1,5 @@
 /**
- * Light and dark: one pick per device in localStorage["lowtide-theme"], Auto when there is none.
+ * Light and dark: one pick per device in localStorage["lowtide-theme"] (Auto, Light or Dark), Dark when there is none.
  * The head script puts the theme on <html> before the first paint; Auto follows the device live; a share page is
  * always dark; the Share sheet's card preview stays dark. The app's control is Appearance (Auto, Light, Dark): in the
  * sidebar foot from 1024 px (desktop project), a row at the foot of every page below that (phone project).
@@ -15,12 +15,14 @@ import {
   settled,
   sideways,
   stableLayout,
+  startWithPick,
   test,
 } from "../fixtures";
 import { exampleReport, marketLists, roundTrip, tokenDetail, walletReport } from "../support/app-data";
 import { mockCheck, mockMarketLists, mockToken, mockWallet } from "../support/app-mock";
 
 type Theme = "light" | "dark";
+type Pick = Theme | "auto";
 const KEY = "lowtide-theme";
 const BG: Record<Theme, string> = { light: "rgb(250, 250, 247)", dark: "rgb(0, 0, 0)" };
 const ACCENT: Record<Theme, string> = { light: "rgb(8, 106, 134)", dark: "rgb(98, 224, 255)" };
@@ -46,11 +48,12 @@ const state = (page: Page) =>
   });
 const themeOf = async (page: Page) => (await state(page)).theme;
 const stored = (page: Page) => page.evaluate((k) => localStorage.getItem(k), KEY);
-const store = (page: Page, pick: Theme | null) =>
+const store = (page: Page, pick: Pick | null) =>
   page.evaluate(([k, p]) => (p ? localStorage.setItem(k!, p) : localStorage.removeItem(k!)), [KEY, pick] as const);
 
 /** The Appearance control on screen: the sidebar's from 1024 px, the page foot's below. */
 const appearance = (page: Page): Locator => page.getByRole("radiogroup", { name: "Appearance" });
+const LABEL: Record<Pick, string> = { auto: "Auto", light: "Light", dark: "Dark" };
 
 /** Record CSP violations from the very start of each document. */
 async function watchCsp(page: Page) {
@@ -63,14 +66,17 @@ async function watchCsp(page: Page) {
 }
 
 test.describe("light and dark", () => {
-  const CASES: [Theme, Theme | null, Theme][] = [
+  // No pick yet shows as Dark.
+  const CASES: [Theme, Pick | null, Theme][] = [
     ["light", "dark", "dark"],
     ["dark", "light", "light"],
-    ["light", null, "light"],
+    ["light", null, "dark"],
     ["dark", null, "dark"],
+    ["light", "auto", "light"],
+    ["dark", "auto", "dark"],
   ];
   for (const [device, pick, want] of CASES) {
-    test(`no flash on a hard reload: ${device} device, ${pick ?? "Auto"} picked, so ${want}`, async ({ page }) => {
+    test(`no flash on a hard reload: ${device} device, ${pick ?? "nothing"} picked, so ${want}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: device, reducedMotion: "reduce" });
       const csp = await watchCsp(page);
       await page.goto("/w");
@@ -87,7 +93,7 @@ test.describe("light and dark", () => {
         const s = await state(page);
         expect(s, `${path} before the app's code`).toMatchObject({
           theme: want,
-          pick: pick ?? "auto",
+          pick: pick ?? "dark",
           scheme: want,
           bar,
           bars: 1,
@@ -96,7 +102,7 @@ test.describe("light and dark", () => {
         if (path === "/w") {
           expect(s.bg).toBe(BG[want]);
           // The control shows the pick before the app's code runs (from data-pick).
-          const shown = appearance(page).locator(`[data-value="${pick ?? "auto"}"]`);
+          const shown = appearance(page).locator(`[data-value="${pick ?? "dark"}"]`);
           await expect(shown).toHaveCSS(
             "background-color",
             want === "light" ? "rgb(225, 225, 220)" : "rgb(34, 34, 38)",
@@ -107,9 +113,7 @@ test.describe("light and dark", () => {
       // With the app's code: the same theme after hydration, and after a hard reload.
       await page.unrouteAll({ behavior: "ignoreErrors" });
       await page.goto("/w");
-      await expect(
-        appearance(page).getByRole("radio", { name: pick ? (pick === "light" ? "Light" : "Dark") : "Auto" }),
-      ).toBeChecked();
+      await expect(appearance(page).getByRole("radio", { name: LABEL[pick ?? "dark"] })).toBeChecked();
       await page.reload();
       await expect(appearance(page).getByRole("radio", { checked: true })).toHaveCount(1);
       expect(await state(page)).toMatchObject({ theme: want, scheme: want, bg: BG[want], bar: BAR.app[want], bars: 1 });
@@ -117,7 +121,39 @@ test.describe("light and dark", () => {
     });
   }
 
+  test("a first visit is dark on a light device, on the landing, How we calculate and the app", async ({ browser }) => {
+    const ctx = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    for (const [path, bar, bg] of [
+      ["/", BAR.landing.dark, SEA_DARK_PAGE],
+      ["/how", BAR.landing.dark, SEA_DARK_PAGE],
+      ["/w", BAR.app.dark, BG.dark],
+    ] as const) {
+      await page.goto(path);
+      expect(await state(page), path).toMatchObject({ theme: "dark", pick: "dark", scheme: "dark", bg, bar, bars: 1 });
+      expect(await stored(page), path).toBeNull();
+    }
+    await expect(appearance(page).getByRole("radio", { name: "Dark" })).toBeChecked();
+    await ctx.close();
+  });
+
+  test("Auto, picked on a light device, shows light and survives a reload", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.goto("/w");
+    expect(await themeOf(page)).toBe("dark");
+    await appearance(page).getByRole("radio", { name: "Auto" }).click();
+    await expect.poll(() => themeOf(page)).toBe("light");
+    expect(await stored(page)).toBe("auto");
+    expect(await state(page)).toMatchObject({ pick: "auto", scheme: "light", bg: BG.light, bar: BAR.app.light });
+    await page.reload();
+    await expect(appearance(page).getByRole("radio", { name: "Auto" })).toBeChecked();
+    expect(await state(page)).toMatchObject({ theme: "light", pick: "auto", bg: BG.light, bar: BAR.app.light });
+    await page.goto("/");
+    expect(await state(page)).toMatchObject({ theme: "light", bar: BAR.landing.light });
+  });
+
   test("Auto follows the device as it changes, without a reload; a pick holds", async ({ page }) => {
+    await startWithPick(page, "auto");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto("/w");
     await expect(appearance(page).getByRole("radio", { name: "Auto" })).toBeChecked();
@@ -138,7 +174,7 @@ test.describe("light and dark", () => {
     expect(await themeOf(page)).toBe("dark");
   });
 
-  test("a pick survives a reload and carries to the landing; Auto clears it", async ({ page }) => {
+  test("a pick survives a reload and carries to the landing; Auto is kept too", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto("/w");
     await appearance(page).getByRole("radio", { name: "Light" }).click();
@@ -152,7 +188,7 @@ test.describe("light and dark", () => {
     expect(await state(page)).toMatchObject({ theme: "light", bg: BG.light, bar: BAR.landing.light });
     await page.goto("/w");
     await appearance(page).getByRole("radio", { name: "Auto" }).click();
-    expect(await stored(page)).toBeNull();
+    expect(await stored(page)).toBe("auto");
     expect(await state(page)).toMatchObject({ theme: "dark", pick: "auto", bg: BG.dark });
     await page.reload();
     await expect(appearance(page).getByRole("radio", { name: "Auto" })).toBeChecked();
@@ -165,12 +201,13 @@ test.describe("light and dark", () => {
     const other = await context.newPage();
     await other.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await other.goto("/w");
-    await expect(appearance(other).getByRole("radio", { name: "Auto" })).toBeChecked();
+    await expect(appearance(other).getByRole("radio", { name: "Dark" })).toBeChecked();
     await appearance(page).getByRole("radio", { name: "Light" }).click();
     await expect.poll(() => themeOf(other)).toBe("light");
     await expect(appearance(other).getByRole("radio", { name: "Light" })).toBeChecked();
     await appearance(page).getByRole("radio", { name: "Auto" }).click();
     await expect.poll(() => themeOf(other)).toBe("dark");
+    await expect(appearance(other).getByRole("radio", { name: "Auto" })).toBeChecked();
     await other.close();
   });
 
@@ -194,6 +231,7 @@ test.describe("light and dark", () => {
   });
 
   test("the Share sheet card preview stays dark in light; the sheet follows the theme", async ({ page }) => {
+    await startWithPick(page, "light");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await mockWallet(page, TEST_WALLET, walletReport());
     await page.goto(`/w/${TEST_WALLET}`);
@@ -225,7 +263,7 @@ test.describe("light and dark", () => {
     await expect(group).toBeVisible();
     const radios = group.getByRole("radio");
     await expect(radios).toHaveText(["Auto", "Light", "Dark"]);
-    await expect(group.getByRole("radio", { name: "Auto" })).toBeChecked();
+    await expect(group.getByRole("radio", { name: "Dark" })).toBeChecked();
     await expect(group.locator('[tabindex="0"]')).toHaveCount(1);
     for (const r of await radios.all()) expect(await r.locator("svg").count()).toBe(1);
     const box = (await group.boundingBox())!;
@@ -271,7 +309,7 @@ test.describe("light and dark", () => {
     await ring("Dark", "dark");
     await page.keyboard.press("ArrowRight");
     await ring("Auto", "dark");
-    expect(await stored(page)).toBeNull();
+    expect(await stored(page)).toBe("auto");
     await page.keyboard.press("End");
     await ring("Dark", "dark");
     await page.keyboard.press("Home");
@@ -439,7 +477,7 @@ test.describe("light and dark", () => {
     const fades = () => page.evaluate(() => (window as unknown as { __fades: number }).__fades);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
     await page.goto("/w");
-    await expect(appearance(page).getByRole("radio", { name: "Auto" })).toBeChecked();
+    await expect(appearance(page).getByRole("radio", { name: "Dark" })).toBeChecked();
     await appearance(page).getByRole("radio", { name: "Light" }).click();
     await expect.poll(() => themeOf(page)).toBe("light");
     expect(await fades()).toBe(1);
@@ -452,6 +490,7 @@ test.describe("light and dark", () => {
   test("the lockup: ink on light, lit on dark, one at a time", async ({ page }, info) => {
     const where =
       info.project.name === "desktop" ? page.getByRole("complementary", { name: "Sidebar" }) : page.locator("#main");
+    await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.goto("/w");
@@ -466,6 +505,7 @@ test.describe("light and dark", () => {
   });
 
   test("Connect wallet: a tile behind every logo in both themes, with the logo ring in light", async ({ page }) => {
+    await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.goto("/w");

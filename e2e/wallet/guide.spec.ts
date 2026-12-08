@@ -8,7 +8,7 @@
  * /api answer is a route mock with TEST DATA from app-data.ts (built from the recorded example basket).
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, expectNoSeriousA11y, settled, test, visible } from "../fixtures";
+import { TEST_WALLET, expect, expectNoSeriousA11y, settled, startWithPick, test, visible } from "../fixtures";
 import {
   apiError,
   exampleReport,
@@ -281,6 +281,7 @@ test.describe("first-visit guide", () => {
       page,
     }) => {
       test.setTimeout(120_000);
+      await startWithPick(page, theme);
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width: 320, height: 568 });
       await openWallet(page);
@@ -345,12 +346,20 @@ test.describe("first-visit guide", () => {
         }),
       );
     const start = await where();
-    // With motion on: the card pops in and the ring glides to the next number.
+    // With motion on: the card pops in and the ring glides to the next number. The glide is on the ring for 280 ms
+    // only, so it is noted as the step sets it, not read after the click returns (which can be later on a busy machine).
+    await page.getByTestId("guide-ring").evaluate((ring) => {
+      const w = window as unknown as { __glides: string[] };
+      w.__glides = [];
+      new MutationObserver(() => w.__glides.push(getComputedStyle(ring).transitionDuration)).observe(ring, {
+        attributes: true,
+        attributeFilter: ["style"],
+      });
+    });
     await atStep(page, 1).getByRole("button", { name: "Next" }).click();
     expect(await page.getByTestId("guide-card").evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
-    expect(await page.getByTestId("guide-ring").evaluate((el) => getComputedStyle(el).transitionDuration)).not.toBe(
-      "0s",
-    );
+    const glides = await page.evaluate(() => (window as unknown as { __glides: string[] }).__glides);
+    expect(glides.filter((d) => d !== "0s").length, `the ring's transitions: ${glides.join(", ")}`).toBeGreaterThan(0);
     for (const key of ["ArrowRight", "ArrowLeft", "ArrowLeft", "ArrowRight", "ArrowRight"]) {
       await atRest(page);
       expect(await where()).toEqual(start);

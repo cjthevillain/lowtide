@@ -3,7 +3,7 @@
  * takes you, a moon on a light page and a sun on a dark one, and sets the other theme as an explicit pick, which the
  * app uses too (src/lib/theme.ts). The icon follows <html data-theme> in CSS, so the first paint is already right;
  * aria-pressed and the tip come in once the page's code runs. Without JavaScript it cannot work, so it is not shown
- * (.sg-js, NoScript.tsx) and the page follows the device.
+ * (.sg-js, NoScript.tsx) and the page is dark.
  */
 import { useState, useSyncExternalStore } from "react";
 import { currentTheme, subscribeTheme, toggleTheme } from "@/lib/theme";

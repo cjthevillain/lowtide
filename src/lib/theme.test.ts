@@ -14,19 +14,32 @@ type Case = { path: string; stored: string | null | "throws"; dark: boolean; the
 
 /** Path, stored pick and device: the theme and the pick the page shows. */
 const CASES: Case[] = [
-  { path: "/w", stored: null, dark: true, theme: "dark", pick: "auto" },
-  { path: "/w", stored: null, dark: false, theme: "light", pick: "auto" },
+  // No key, a first visit: dark, whatever the device.
+  { path: "/w", stored: null, dark: true, theme: "dark", pick: "dark" },
+  { path: "/w", stored: null, dark: false, theme: "dark", pick: "dark" },
+  { path: "/", stored: null, dark: false, theme: "dark", pick: "dark" },
+  { path: "/how", stored: null, dark: false, theme: "dark", pick: "dark" },
+  // Auto, picked: the device decides.
+  { path: "/w", stored: "auto", dark: false, theme: "light", pick: "auto" },
+  { path: "/w", stored: "auto", dark: true, theme: "dark", pick: "auto" },
+  { path: "/", stored: "auto", dark: false, theme: "light", pick: "auto" },
+  { path: "/how", stored: "auto", dark: true, theme: "dark", pick: "auto" },
+  // Light or Dark, picked: the device never decides.
   { path: "/how", stored: "light", dark: true, theme: "light", pick: "light" },
   { path: "/how", stored: "dark", dark: false, theme: "dark", pick: "dark" },
   { path: "/", stored: "light", dark: true, theme: "light", pick: "light" },
-  { path: "/", stored: null, dark: true, theme: "dark", pick: "auto" },
-  { path: "/watch", stored: "sepia", dark: false, theme: "light", pick: "auto" },
+  { path: "/w", stored: "dark", dark: false, theme: "dark", pick: "dark" },
+  // Anything else stored reads as no key: dark.
+  { path: "/watch", stored: "sepia", dark: false, theme: "dark", pick: "dark" },
+  { path: "/w", stored: "Light", dark: false, theme: "dark", pick: "dark" },
+  { path: "/w", stored: "", dark: false, theme: "dark", pick: "dark" },
   // A share page is always dark, whatever the pick or the device.
   { path: "/s/72", stored: "light", dark: false, theme: "dark", pick: "light" },
-  { path: "/s/100", stored: null, dark: false, theme: "dark", pick: "auto" },
-  // Storage that cannot be read: dark (the look from before), whatever the device.
-  { path: "/w", stored: "throws", dark: false, theme: "dark", pick: "auto" },
-  { path: "/", stored: "throws", dark: false, theme: "dark", pick: "auto" },
+  { path: "/s/72", stored: "auto", dark: false, theme: "dark", pick: "auto" },
+  { path: "/s/100", stored: null, dark: false, theme: "dark", pick: "dark" },
+  // Storage that cannot be read: dark, whatever the device.
+  { path: "/w", stored: "throws", dark: false, theme: "dark", pick: "dark" },
+  { path: "/", stored: "throws", dark: false, theme: "dark", pick: "dark" },
 ];
 
 /** Run the head script against a small stand-in for the page; returns what it left on <html> and the theme-color tag. */
@@ -77,10 +90,11 @@ describe("the theme resolver", () => {
     expect(device).toHaveBeenCalledTimes(1);
   });
 
-  it("anything stored but light or dark is Auto", () => {
+  it("light, dark and auto are kept; no key or anything else is Dark", () => {
     expect(pickOf("light")).toBe("light");
     expect(pickOf("dark")).toBe("dark");
-    for (const v of [null, undefined, "", "auto", "Light", "DARK"]) expect(pickOf(v)).toBe("auto");
+    expect(pickOf("auto")).toBe("auto");
+    for (const v of [null, undefined, "", "Auto", "Light", "DARK", "sepia"]) expect(pickOf(v)).toBe("dark");
   });
 
   it("bar colours: the app page is black, the landing, How we calculate and the share page #0C0D10, all #FAFAF7 in light", () => {
@@ -113,7 +127,7 @@ describe("the head script", () => {
     expect(out.meta?.content).toBe("#FAFAF7");
   });
 
-  it("falls back to dark when matchMedia itself throws", () => {
+  it("falls back to dark on Auto when matchMedia itself throws", () => {
     const attrs: Record<string, string> = {};
     const document = {
       documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v), style: {} },
@@ -127,7 +141,7 @@ describe("the head script", () => {
     new Function("document", "location", "localStorage", "matchMedia", THEME_HEAD_SCRIPT)(
       document,
       { pathname: "/w" },
-      { getItem: () => null },
+      { getItem: () => "auto" },
       matchMedia,
     );
     expect(attrs["data-theme"]).toBe("dark");
@@ -208,7 +222,7 @@ describe("in the browser", () => {
     return { store, attrs, style, props, meta: () => meta, startViewTransition, classes, swapClassAtFlush };
   }
 
-  it("applies the stored pick, and the page follows a new pick with the key written or removed", async () => {
+  it("applies the stored pick, and the page follows a new pick, Auto kept in storage too", async () => {
     const page = stubPage({ stored: "light", dark: true });
     const t = await import("./theme");
     expect(t.applyTheme()).toBe("light");
@@ -222,10 +236,23 @@ describe("in the browser", () => {
     expect(page.attrs["data-theme"]).toBe("dark");
     expect(page.meta()?.content).toBe("#000000");
     t.setThemePick("auto");
-    expect(page.store.has(THEME_KEY)).toBe(false);
+    expect(page.store.get(THEME_KEY)).toBe("auto");
     expect(t.currentPick()).toBe("auto");
     expect(page.attrs["data-theme"]).toBe("dark");
     expect(seen).toHaveBeenCalledTimes(2);
+  });
+
+  it("no key on a light device: dark, with Dark shown as the pick; Auto then follows the device to light", async () => {
+    const page = stubPage({ dark: false });
+    const t = await import("./theme");
+    expect(t.currentPick()).toBe("dark");
+    expect(t.applyTheme()).toBe("dark");
+    expect(page.attrs["data-pick"]).toBe("dark");
+    expect(page.store.has(THEME_KEY)).toBe(false);
+    t.setThemePick("auto");
+    expect(page.store.get(THEME_KEY)).toBe("auto");
+    expect(page.attrs["data-theme"]).toBe("light");
+    expect(page.attrs["data-pick"]).toBe("auto");
   });
 
   it("swaps with transitions off for that one style update, and only when the theme changes", async () => {
@@ -246,6 +273,7 @@ describe("in the browser", () => {
     const t = await import("./theme");
     expect(t.currentPick()).toBeNull();
     expect(t.applyTheme()).toBe("dark");
+    expect(page.attrs["data-pick"]).toBe("dark");
     expect(() => t.setThemePick("light")).not.toThrow();
     expect(page.attrs["data-theme"]).toBe("light");
   });

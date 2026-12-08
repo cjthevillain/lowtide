@@ -5,7 +5,7 @@
  * (landing-mock.ts).
  */
 import type { Page } from "@playwright/test";
-import { expect, settled, sideways, test } from "../fixtures";
+import { expect, settled, sideways, startWithPick, test } from "../fixtures";
 import { exampleReport, roundTrip, tokenDetail, tokenInfo, walletReport } from "../support/app-data";
 import { mockCheck, mockToken, mockTokenInfo, mockWallet } from "../support/app-mock";
 import { mockLanding } from "../support/landing-mock";
@@ -47,6 +47,7 @@ test.describe("the first-visit guide waits for the tide", () => {
 
   for (const theme of ["dark", "light"] as const) {
     test(`opens after the reveal settles, around numbers that are drawn · ${theme}`, async ({ page, errors }) => {
+      await startWithPick(page, theme);
       await page.emulateMedia({ colorScheme: theme });
       await watchGuide(page);
       const r = walletReport();
@@ -87,6 +88,7 @@ test("no sideways scroll on the pages touched here, 320 to 1920 px, light and da
   await mockToken(page, delia, tokenDetail(r, "DELIA"));
   await mockTokenInfo(page, delia, tokenInfo("DELIA"));
   await mockCheck(page, (usd: number) => roundTrip(usd));
+  await startWithPick(page, "auto");
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     for (const path of ["/", `/w/${r.address}`, `/w/${r.address}/t/${delia}`, `/check?mint=${delia}&usd=100`]) {

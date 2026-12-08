@@ -1,8 +1,9 @@
 /*
- * Sea glass landing styles (route "/" only, linked from its head). Every colour is a variable on the .sg root: light
- * by default, dark under :root[data-theme="dark"] (always on the share page, .sg-dark), which the head script sets before the first paint from the
- * visitor's pick or, on Auto, the device (src/lib/theme.ts). Without JavaScript there is no data-theme and a copy of
- * the dark block under prefers-color-scheme: dark follows the device. Nothing here reaches the app screens.
+ * Sea glass landing styles (route "/" only, linked from its head). Every colour is a variable on the .sg root: the
+ * light values first, then the dark block for :root[data-theme="dark"], for no data-theme and for the share page
+ * (.sg-dark). The head script sets data-theme before the first paint from the visitor's pick (dark with none;
+ * src/lib/theme.ts). Without JavaScript there is no data-theme, so the page is dark, as a first visit is. Nothing here
+ * reaches the app screens.
  * Layout: desktop from 1024 px (1200 content, 120 px section padding), the phone layout below 768 and the phone
  * layout widened from 768 to 1023 (content up to 704). The page ground is flat: no blobs or glows.
  * Motion: the last part of this file (with sea-motion.ts); hover, press and focus sit with each part.
@@ -31,15 +32,10 @@ html:has(.sg) {
   color-scheme: light;
 }
 :root[data-theme="dark"]:has(.sg),
+:root:not([data-theme]):has(.sg),
 :root:has(.sg-dark) {
   background: #0c0d10;
   color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):has(.sg) {
-    background: #0c0d10;
-    color-scheme: dark;
-  }
 }
 
 .sg {
@@ -128,9 +124,10 @@ html:has(.sg) {
   color-scheme: light;
 }
 
-/* Dark: the theme the head script set (a pick, or the device on Auto). The share page is always dark (.sg-dark),
-   with or without JavaScript. */
+/* Dark: the theme the head script set (a pick, the device on Auto, or no pick yet), and the page without JavaScript
+   (no data-theme). The share page is always dark (.sg-dark), with or without JavaScript. */
 :root[data-theme="dark"] .sg,
+:root:not([data-theme]) .sg,
 .sg.sg-dark {
   --page: #0c0d10;
   --card: #15171b;
@@ -195,74 +192,6 @@ html:has(.sg) {
   --pic-ring: #0c0d10;
   --pic-water: #62e0ff;
   color-scheme: dark;
-}
-/* Without JavaScript nothing sets data-theme: the device decides. The same values as the block above. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .sg {
-    --page: #0c0d10;
-    --card: #15171b;
-    --chip: #1d2025;
-    --div: #2a2e35;
-    --div2: #2a2e35;
-    --ctl: #33373f;
-    --strong: #4a505a;
-    --t1: #f3f4f1;
-    --t2: #c9cdd4;
-    --t3: #a4aab5;
-    --nl: #c4c8d0;
-    --acc: #62e0ff;
-    --water: #62e0ff;
-    --btn-bg: #f3f4f1;
-    --btn-t: #0c0d10;
-    --btn-hover: #ffffff;
-    /* The dark mock-ups show the cents at full strength. */
-    --cents: #f3f4f1;
-    --up-bg: color-mix(in srgb, #5be39a 10%, transparent);
-    --up-bd: color-mix(in srgb, #5be39a 24%, transparent);
-    --up-t: #5be39a;
-    --up-r: #5be39a;
-    --warn-bg: color-mix(in srgb, #ffc55c 10%, transparent);
-    --warn-bd: color-mix(in srgb, #ffc55c 24%, transparent);
-    --warn-t: #ffc55c;
-    --warn-r: #ffc55c;
-    --down-bg: color-mix(in srgb, #ff8585 10%, transparent);
-    --down-bd: color-mix(in srgb, #ff8585 24%, transparent);
-    --down-t: #ff8585;
-    --down-r: #ff8585;
-    --n-bg: #1d2025;
-    --n-bd: #33373f;
-    --n-t: #c4c8d0;
-    --n-r: #a4aab5;
-    --n-track: #33373f;
-    --bar-k: var(--acc);
-    --bar-s: var(--warn-r);
-    --bar-n: var(--down-r);
-    --g-track: #2a2e35;
-    --g-value: var(--acc);
-    --s6: #1d2025;
-    /* The accent at 10% over the page, as the app's tint. */
-    --wl-band: #152228;
-    --wl-line: #62e0ff;
-    --wl-glass: #62e0ff;
-    --wl-credit: #62e0ff;
-    --band: #15171b;
-    --band-bd: #2a2e35;
-    --band-bw: 1px;
-    --band-t: #f3f4f1;
-    --band-in: #1d2025;
-    --band-line: #2a2e35;
-    /* the one neutral ground for the step art and the chapter cards: a step off the page */
-    --well: var(--card);
-    --push-bg: #1d2025e6;
-    --push-bd: #4e3a17;
-    --tog-off: #3b3f46;
-    --knob: #0c0d10;
-    --knob-off: #c5c8cf;
-    --pic-bg: #f3f4f1;
-    --pic-ring: #0c0d10;
-    --pic-water: #62e0ff;
-    color-scheme: dark;
-  }
 }
 
 /* ---------------------------------------------------------------- base */
@@ -2577,11 +2506,13 @@ html:has(.sg) {
 .sg-hidden {
   padding-top: 0;
 }
+/* Dark gives the band a 1 px edge (--band-bw); its side padding gives that pixel back, so the content is as wide in
+   either theme (at 360 px the receipt's lines would wrap otherwise). */
 .sg-band {
   display: flex;
   flex-direction: column;
   gap: 40px;
-  padding: 56px;
+  padding: 56px calc(56px - var(--band-bw));
   border-radius: 28px;
   border: var(--band-bw) solid var(--band-bd);
   background: var(--band);
@@ -3843,7 +3774,7 @@ html:has(.sg) {
   /* S8: the text, the receipt, then one card for We do and We don't */
   .sg-band {
     gap: 20px;
-    padding: 28px 20px 24px;
+    padding: 28px calc(20px - var(--band-bw)) 24px;
     border-radius: 20px;
   }
   .sg-band-top {

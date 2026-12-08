@@ -5,7 +5,7 @@
  * The landing's numbers are TEST DATA (landing-mock.ts: the recorded example basket).
  */
 import type { Page } from "@playwright/test";
-import { expect, test } from "../fixtures";
+import { expect, startWithPick, test } from "../fixtures";
 import { mockLanding } from "../support/landing-mock";
 
 const notch = (page: Page) => page.locator(".nt");
@@ -97,6 +97,8 @@ test.describe("notch, from 768", () => {
 
   test("keyboard: every target reachable, 44 high, with the landing's focus ring", async ({ page }) => {
     await mockLanding(page);
+    // The ring as it is in light.
+    await startWithPick(page, "light");
     await page.goto("/");
     await readAt(page, "s5");
     await expect(notch(page)).toHaveAttribute("data-on", "");

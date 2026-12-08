@@ -44,6 +44,21 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
 export { expect };
 
 /**
+ * Start as a visitor who has made this theme pick before (src/lib/theme.ts): it is in storage before the page's first
+ * script, on every load until the page makes a pick of its own. A first visit with no pick is dark on every device, so
+ * a test about light picks "light", and one that drives the theme with the emulated device picks "auto".
+ */
+export async function startWithPick(page: Page, pick: "light" | "dark" | "auto") {
+  await page.addInitScript((pick) => {
+    try {
+      if (localStorage.getItem("lowtide-theme") === null) localStorage.setItem("lowtide-theme", pick);
+    } catch {
+      /* a page without storage (about:blank) */
+    }
+  }, pick);
+}
+
+/**
  * Wait until every animation that ends has ended (the landing's load sequence, the wallet report's tide going out), so
  * checks see the page at rest. The page must stay at rest for `restMs` (250 ms by default): right after the data
  * lands, the next fade or the tide may not have started yet. A test that proves something does not happen once the

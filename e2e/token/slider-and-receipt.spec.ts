@@ -5,7 +5,7 @@
  * Review sell carries the same CoinGecko credit. Every /api answer is TEST DATA (sell-slider-data.ts).
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, settled, sideways, test } from "../fixtures";
+import { TEST_WALLET, expect, settled, sideways, startWithPick, test } from "../fixtures";
 import { mockToken, mockWallet } from "../support/app-mock";
 import { slider, sliderFees, type SliderData } from "../support/sell-slider-data";
 import { COINGECKO_API_URL } from "../../src/contracts/client";
@@ -81,6 +81,7 @@ test.describe("sell slider details", () => {
   });
 
   test("the rail reaches 3 px past the first and the last step; the fill's left cap stays round", async ({ page }) => {
+    await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await open(page);

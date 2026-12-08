@@ -1,11 +1,11 @@
 /**
- * The landing in light and dark: the head script puts the theme on <html> (the pick, or the device on Auto) and
- * sea.css follows data-theme. The theme button sits 8 px left of Connect wallet and sets the other theme as a pick,
- * which the app shares. Without JavaScript there is no data-theme: the page follows the device and
- * the button is not shown. The live example is the test fixture (landing-mock.ts).
+ * The landing in light and dark: the head script puts the theme on <html> (the pick, dark with none, or the device on
+ * Auto) and sea.css follows data-theme. The theme button sits 8 px left of Connect wallet and sets the other theme as
+ * a pick, which the app shares. Without JavaScript there is no data-theme: the page is dark and the button is not
+ * shown. The live example is the test fixture (landing-mock.ts).
  */
 import type { Page } from "@playwright/test";
-import { expect, expectNoSeriousA11y, expectNoSeriousA11yWithoutScripts, test } from "../fixtures";
+import { expect, expectNoSeriousA11y, expectNoSeriousA11yWithoutScripts, startWithPick, test } from "../fixtures";
 import { fixture, mockLanding, unexpected } from "../support/landing-mock";
 
 type Theme = "light" | "dark";
@@ -79,6 +79,7 @@ test.describe("landing light and dark", () => {
     errors,
   }, info) => {
     await mockLanding(page);
+    await startWithPick(page, "light");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
@@ -86,7 +87,6 @@ test.describe("landing light and dark", () => {
     await expect(a).toBeVisible();
     await expect(a).toHaveAttribute("aria-pressed", "false");
     expect(await look(page)).toEqual(landingIs("light"));
-    expect(await stored(page)).toBeNull();
     // K1: a 44 px circle, a 1 px border in --ctl, no fill, the icon 20 px with a 1.75 stroke in --t1.
     const { button: box } = await nav(page);
     expect([box.width, box.height]).toEqual([44, 44]);
@@ -151,6 +151,26 @@ test.describe("landing light and dark", () => {
     expect(unexpected(errors)).toEqual([]);
   });
 
+  test("a first visit on a light device is dark; the button's pick survives a reload", async ({ page, errors }) => {
+    await mockLanding(page);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
+    const a = button(page);
+    await expect(a).toHaveAttribute("aria-pressed", "true");
+    expect(await stored(page)).toBeNull();
+    expect(await look(page)).toEqual(landingIs("dark"));
+    for (const theme of ["light", "dark"] as const) {
+      await a.click();
+      await expect(a).toHaveAttribute("aria-pressed", String(theme === "dark"));
+      expect(await stored(page)).toBe(theme);
+      await page.reload();
+      await expect(a).toHaveAttribute("aria-pressed", String(theme === "dark"));
+      expect(await look(page), `${theme}, after a reload`).toEqual(landingIs(theme));
+    }
+    expect(unexpected(errors)).toEqual([]);
+  });
+
   test("from 320 to 1920 px the button sits 8 px left of Connect wallet, clear of the logo, with the links where the design has them and no sideways scroll", async ({
     page,
     isMobile,
@@ -209,6 +229,7 @@ test.describe("landing light and dark", () => {
 
   test("a pick on the landing carries to the app and back", async ({ page, errors }) => {
     await mockLanding(page);
+    await startWithPick(page, "light");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
@@ -245,14 +266,14 @@ test.describe("landing light and dark", () => {
     await expect(appearance(page).getByRole("radio", { name: "Dark" })).toBeChecked();
     expect(await app()).toEqual(["dark", APP_BG.dark]);
 
-    // Auto in the app: the landing follows the device again (dark here), and the button shows it.
-    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    // Auto in the app: the landing follows the device (light here, against the dark pick before), and the button
+    // shows it.
     await page.goto("/w");
     await appearance(page).getByRole("radio", { name: "Auto" }).click();
-    expect(await stored(page)).toBeNull();
+    expect(await stored(page)).toBe("auto");
     await page.goto("/");
-    await expect(button(page)).toHaveAttribute("aria-pressed", "true");
-    expect(await look(page)).toEqual(landingIs("dark"));
+    await expect(button(page)).toHaveAttribute("aria-pressed", "false");
+    expect(await look(page)).toEqual(landingIs("light"));
     expect(unexpected(errors)).toEqual([]);
   });
 
@@ -262,6 +283,7 @@ test.describe("landing light and dark", () => {
       errors,
     }) => {
       await mockLanding(page);
+      await startWithPick(page, "auto");
       await page.emulateMedia({ colorScheme: theme === "light" ? "dark" : "light", reducedMotion: "reduce" });
       await page.goto("/");
       await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
@@ -276,15 +298,15 @@ test.describe("landing light and dark", () => {
 
   test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
-    test("the page follows the device, and the button is not shown", async ({ page }, info) => {
+    test("the page is dark on every device, and the button is not shown", async ({ page }, info) => {
       for (const device of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: device, reducedMotion: "reduce" });
         await page.goto("/");
         const html = page.locator("html");
         await expect(html).not.toHaveAttribute("data-theme", /.*/);
-        await expect(html, device).toHaveCSS("background-color", PAGE_BG[device]);
-        await expect(page.locator(".sg"), device).toHaveCSS("background-color", PAGE_BG[device]);
-        await expect(page.locator(".sg"), device).toHaveCSS("color-scheme", device);
+        await expect(html, device).toHaveCSS("background-color", PAGE_BG.dark);
+        await expect(page.locator(".sg"), device).toHaveCSS("background-color", PAGE_BG.dark);
+        await expect(page.locator(".sg"), device).toHaveCSS("color-scheme", "dark");
         await expect(page.getByTestId("theme-button"), device).toBeHidden();
         await expect(page.getByTestId("theme-button"), device).toHaveCSS("display", "none");
         await expect(page.getByTestId("nav-connect"), device).toBeVisible();

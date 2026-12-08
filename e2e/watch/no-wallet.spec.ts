@@ -4,7 +4,7 @@
  * yet. Every /api answer is a route mock with TEST DATA from app-data.ts; the Watch API is the fake in watch-mock.ts.
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, expectNoSeriousA11y, sideways, test } from "../fixtures";
+import { TEST_WALLET, expect, expectNoSeriousA11y, sideways, startWithPick, test } from "../fixtures";
 import { exampleReport, walletReport, watchConfig } from "../support/app-data";
 import { mockWallet } from "../support/app-mock";
 import { mockWatchApi } from "../support/watch-mock";
@@ -20,6 +20,7 @@ test.describe("watch with no wallet in view", () => {
     test.skip(info.project.name === "mobile", "one window, resized through every width and theme");
     test.setTimeout(120_000);
     await mockWatchApi(page, { config: watchConfig() });
+    await startWithPick(page, "auto");
     for (const width of [320, 390, 768, 1440]) {
       for (const colorScheme of ["light", "dark"] as const) {
         await page.setViewportSize({ width, height: 900 });

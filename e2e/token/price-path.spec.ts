@@ -5,7 +5,7 @@
  * (2 Dec 2026, 18:12 UTC), on route mocks.
  */
 import type { Page } from "@playwright/test";
-import { TEST_WALLET, expect, expectNoSeriousA11y, sideways, test } from "../fixtures";
+import { TEST_WALLET, expect, expectNoSeriousA11y, sideways, startWithPick, test } from "../fixtures";
 import { tokenDetail, walletReport } from "../support/app-data";
 import { mockToken, mockWallet } from "../support/app-mock";
 import { formatPrice } from "../../src/lib/format";
@@ -82,6 +82,7 @@ test.describe("token page: the price path fits every width", () => {
     const d = tokenDetail(r, "INFINITE");
     await mockWallet(page, TEST_WALLET, r);
     await mockToken(page, d.token.mint, d);
+    await startWithPick(page, "auto");
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {

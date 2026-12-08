@@ -5,7 +5,7 @@
  * engine's own checks (TED: a young pool, a 72% move, the top 10 and the creator; DELIA: nothing stands out).
  */
 import type { Page } from "@playwright/test";
-import { expect, expectNoSeriousA11y, sideways, test } from "../fixtures";
+import { expect, expectNoSeriousA11y, sideways, startWithPick, test } from "../fixtures";
 import { apiError, exampleReport, roundTrip, tokenInfo } from "../support/app-data";
 import { mockCheck, mockTokenInfo } from "../support/app-mock";
 import { TOKEN_CHECK_RULES_TEXT } from "../../src/contracts/rules";
@@ -138,6 +138,7 @@ test.describe("Check: what we see fits every width", () => {
   test.skip(({ isMobile }) => isMobile, "one run walks the widths");
   test("no sideways scroll from 320 to 1920 px, light and dark", async ({ page }) => {
     await mockTokenInfo(page, TED, tokenInfo("TED"));
+    await startWithPick(page, "auto");
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {

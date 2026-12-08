@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page, Route } from "@playwright/test";
 import { COINGECKO_API_URL } from "../../src/contracts/constants";
-import { expect, expectNear, nextFrames, readOut, settled, test } from "../fixtures";
+import { expect, expectNear, nextFrames, readOut, settled, startWithPick, test } from "../fixtures";
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from "../support/landing-mock";
 
 /**
@@ -189,6 +189,7 @@ test.describe("landing footer: the waterline", () => {
   }, testInfo) => {
     test.setTimeout(150_000);
     await mockLanding(page);
+    await startWithPick(page, "auto");
     for (const width of widthsFor(testInfo.project.name)) {
       const s = SIZES[width];
       await page.setViewportSize({ width, height: 900 });
@@ -318,6 +319,7 @@ test.describe("landing footer: the waterline", () => {
       390: { link: 29, now: 221, clip: 239, water: 335, credits: 380.5, height: 472.5 },
     } as const;
     await mockLanding(page);
+    await startWithPick(page, "light");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     for (const width of testInfo.project.name === "mobile" ? ([390] as const) : ([1440, 768] as const)) {
       const at = `${width}`;

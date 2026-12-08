@@ -185,14 +185,16 @@ test.describe("API (live data is off in CI)", () => {
 test.describe("the offline page", () => {
   test.skip(({ isMobile }) => isMobile, "one window per theme, resized");
 
-  const picks: [stored: "light" | "dark" | null, device: "light" | "dark", shown: "light" | "dark"][] = [
+  const picks: [stored: "light" | "dark" | "auto" | null, device: "light" | "dark", shown: "light" | "dark"][] = [
     ["light", "dark", "light"],
     ["dark", "light", "dark"],
-    [null, "light", "light"],
+    [null, "light", "dark"],
     [null, "dark", "dark"],
+    ["auto", "light", "light"],
+    ["auto", "dark", "dark"],
   ];
   for (const [stored, device, shown] of picks)
-    test(`follows the saved theme (${stored ?? "auto"}, device ${device}): ${shown}`, async ({ browser }) => {
+    test(`follows the saved theme (${stored ?? "none"}, device ${device}): ${shown}`, async ({ browser }) => {
       const ctx = await browser.newContext({ colorScheme: device });
       if (stored) await ctx.addInitScript((t) => localStorage.setItem("lowtide-theme", t), stored);
       const page = await ctx.newPage();
@@ -205,6 +207,13 @@ test.describe("the offline page", () => {
       await expect(page.locator(`img.lk-${shown === "dark" ? "light" : "dark"}`)).toBeHidden();
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       expect(bg).toBe(shown === "dark" ? "rgb(12, 13, 16)" : "rgb(250, 250, 247)");
+      const bars = await page.evaluate(() =>
+        [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [
+          m.getAttribute("content"),
+          (m as HTMLMetaElement).media,
+        ]),
+      );
+      for (const bar of bars) expect(bar).toEqual([shown === "dark" ? "#0C0D10" : "#FAFAF7", ""]);
       for (const width of [320, 390, 1440, 1920]) {
         await page.setViewportSize({ width, height: 844 });
         expect(await sideways(page)).toBeLessThanOrEqual(0);

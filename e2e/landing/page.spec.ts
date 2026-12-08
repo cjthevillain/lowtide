@@ -4,7 +4,7 @@ import { ADDRESS_EMPTY as EMPTY, ADDRESS_INVALID as INVALID } from "../../src/co
 import { NO_SCRIPT_LINE } from "../../src/components/landing/NoScript";
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "../../scripts/ci/copy-rules.mjs";
-import { TEST_WALLET, expect, expectNoSeriousA11y, readOut, test } from "../fixtures";
+import { TEST_WALLET, expect, expectNoSeriousA11y, readOut, startWithPick, test } from "../fixtures";
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from "../support/landing-mock";
 import { apiError, exampleReport, marketLists, roundTrip, tokenInfo } from "../support/app-data";
 import { mockCheck, mockMarketLists, mockTokenInfo, mockWallet } from "../support/app-mock";
@@ -61,6 +61,7 @@ test.describe("landing", () => {
     errors,
   }) => {
     await mockLanding(page);
+    await startWithPick(page, "auto");
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.goto("/");
@@ -457,6 +458,7 @@ test.describe("landing", () => {
     page,
   }) => {
     await mockLanding(page);
+    await startWithPick(page, "auto");
     const APP_BG = { light: "rgb(250, 250, 247)", dark: "rgb(0, 0, 0)" } as const;
     const bar = () =>
       page.evaluate(() =>

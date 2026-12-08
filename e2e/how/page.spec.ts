@@ -12,6 +12,7 @@ import {
   resizeTo,
   scrollToY,
   sideways,
+  startWithPick,
   test,
 } from "../fixtures";
 import { fixture, mockLanding, unexpected } from "../support/landing-mock";
@@ -376,6 +377,7 @@ test.describe("How we calculate", () => {
     test.skip(info.project.name === "mobile", "one window, resized");
     test.setTimeout(90_000);
     await mockLanding(page);
+    await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.goto("/how");
@@ -474,6 +476,7 @@ test.describe("How we calculate", () => {
   for (const theme of ["light", "dark"] as const) {
     test(`no serious a11y issues in ${theme}, with reduced motion`, async ({ page, errors }) => {
       await mockLanding(page);
+      await startWithPick(page, theme);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.goto("/how");
       await expect(page.getByTestId("how-if-sold")).not.toHaveText("Not available");
@@ -488,6 +491,7 @@ test.describe("How we calculate", () => {
     page,
   }) => {
     await mockLanding(page);
+    await startWithPick(page, "light");
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await page.goto("/how");
     await expect(page.locator("html")).toHaveClass(/lt-motion/);

@@ -4,7 +4,7 @@
  * meta says the same. Plus a sweep for sideways scroll on the pages with these words, 320 to 1920, light and dark,
  * with the notch showing. The landing's numbers are TEST DATA (landing-mock.ts).
  */
-import { expect, sideways, test } from "../fixtures";
+import { expect, sideways, startWithPick, test } from "../fixtures";
 import { mockLanding } from "../support/landing-mock";
 
 const DESCRIPTION =
@@ -134,6 +134,7 @@ test.describe("no sideways scroll", () => {
   for (const scheme of ["light", "dark"] as const) {
     test(`landing, How we calculate and a share page, 320 to 1920, ${scheme}`, async ({ page }) => {
       await mockLanding(page);
+      await startWithPick(page, scheme);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       for (const path of ["/", "/how", "/s/72?example=1"]) {
         await page.goto(path);

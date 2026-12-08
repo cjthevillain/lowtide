@@ -1,7 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { NO_SCRIPT_LINE } from "../../src/components/landing/NoScript";
 import { COINGECKO_API_URL, COINGECKO_ATTRIBUTION_TEXT } from "../../src/contracts/constants";
-import { expect, expectNoSeriousA11yWithoutScripts, readOut, revealAll, settled, test } from "../fixtures";
+import {
+  expect,
+  expectNoSeriousA11yWithoutScripts,
+  readOut,
+  revealAll,
+  settled,
+  startWithPick,
+  test,
+} from "../fixtures";
 import { fixture, mockLanding, unexpected } from "../support/landing-mock";
 
 /**
@@ -185,6 +193,8 @@ test.describe("landing motion", () => {
       const loaded = await ref.newPage();
       await loaded.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
       await mockLanding(loaded);
+      // Without JavaScript the landing is dark on every device; the loaded page shows the same look.
+      await startWithPick(loaded, "dark");
       const sizes: [number, number][] =
         testInfo.project.name === "mobile"
           ? [[390, 844]]
@@ -193,11 +203,11 @@ test.describe("landing motion", () => {
               [768, 1024],
             ];
       for (const [width, height] of sizes) {
-        for (const scheme of ["light", "dark"] as const) {
-          const at = `${width} ${scheme}`;
+        for (const device of ["light", "dark"] as const) {
+          const at = `${width}, ${device} device`;
           for (const p of [page, loaded]) {
             await p.setViewportSize({ width, height });
-            await p.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+            await p.emulateMedia({ colorScheme: device, reducedMotion: "reduce" });
             await p.goto("/");
           }
           await expect(loaded.getByTestId("peek-value")).toHaveText(IF_SOLD);
@@ -213,7 +223,7 @@ test.describe("landing motion", () => {
             await expect(line, at).toHaveCSS("font-size", "15px");
             await expect(line, at).toHaveCSS("line-height", "22px");
             const onBand = await slot.evaluate((el) => !!el.closest(".sg-band"));
-            await expect(line, at).toHaveCSS("color", onBand ? BAND_TEXT_2 : TEXT_2[scheme]);
+            await expect(line, at).toHaveCSS("color", onBand ? BAND_TEXT_2 : TEXT_2.dark);
             // Centred: the words sit in the middle of the slot, both ways.
             const off = await slot.evaluate((el) => {
               const box = el.getBoundingClientRect();

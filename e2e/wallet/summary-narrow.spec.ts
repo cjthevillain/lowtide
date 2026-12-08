@@ -3,7 +3,7 @@
  * keep one line each; at 390 and 430 Share stays beside the gauge. TEST DATA from app-data.ts; every /api answer
  * mocked.
  */
-import { TEST_WALLET, expect, lines, sideways, test } from "../fixtures";
+import { TEST_WALLET, expect, lines, sideways, startWithPick, test } from "../fixtures";
 import { walletReport } from "../support/app-data";
 import { mockWallet } from "../support/app-mock";
 
@@ -14,6 +14,7 @@ test.describe("the wallet summary on narrow phones", () => {
     page,
   }) => {
     await mockWallet(page, TEST_WALLET, walletReport());
+    await startWithPick(page, "auto");
     for (const width of [320, 360, 375, 390, 430]) {
       for (const colorScheme of ["light", "dark"] as const) {
         const at = `${width} ${colorScheme}`;

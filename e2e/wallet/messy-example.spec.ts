@@ -5,7 +5,7 @@
  * app-data.ts, landing-mock.ts).
  */
 import type { Page } from "@playwright/test";
-import { expect, expectNear, expectNoSeriousA11y, settled, sideways, test } from "../fixtures";
+import { expect, expectNear, expectNoSeriousA11y, settled, sideways, startWithPick, test } from "../fixtures";
 import { apiError, exampleReport } from "../support/app-data";
 import { mockWallet } from "../support/app-mock";
 import { mockLanding, unexpected } from "../support/landing-mock";
@@ -433,6 +433,7 @@ test.describe("layout and accessibility", () => {
     test.slow();
     await mockBoth(page);
     await mockLanding(page);
+    await startWithPick(page, "auto");
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
       for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {

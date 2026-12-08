@@ -1,9 +1,9 @@
 /**
- * Light and dark. One pick per device, shared by the landing and the app:
- * localStorage["lowtide-theme"] is "light" or "dark"; with no key the theme is Auto and follows the device.
+ * Light and dark. One pick per device, shared by the landing and the app: localStorage["lowtide-theme"] is "light",
+ * "dark" or "auto". With no key (a first visit), or anything else in it, the pick is Dark.
  *
- * Working out the theme: a share page (/s/…) is always dark (it matches the card that was shared); otherwise the stored
- * pick; with no pick, the device's prefers-color-scheme. When storage cannot be read, dark (the look from before).
+ * Working out the theme: a share page (/s/…) is always dark (it matches the card that was shared); otherwise the
+ * pick, where Auto follows the device's prefers-color-scheme. When storage cannot be read, dark.
  *
  * THEME_HEAD_SCRIPT runs in the page head before the first paint (the root route renders it with the response's CSP
  * nonce), so the first paint is already in the right theme. It sets data-theme and color-scheme on <html> and owns the
@@ -13,7 +13,7 @@
 
 export const THEME_KEY = "lowtide-theme";
 export type Theme = "light" | "dark";
-/** What the person chose: Auto (no key), Light or Dark. */
+/** What the person chose: Auto, Light or Dark. Until they choose, the pick is Dark. */
 export type ThemePick = "auto" | Theme;
 
 import { setRevealOrigin, watchPresses } from "./theme-reveal";
@@ -35,9 +35,9 @@ export function isSharePath(path: string): boolean {
   return path.startsWith("/s/");
 }
 
-/** A stored value as a pick: anything but "light" or "dark" is Auto. */
+/** A stored value as a pick: "light", "dark" or "auto" as they are; no key, or anything else, is Dark. */
 export function pickOf(stored: string | null | undefined): ThemePick {
-  return stored === "light" || stored === "dark" ? stored : "auto";
+  return stored === "light" || stored === "auto" ? stored : "dark";
 }
 
 /**
@@ -63,8 +63,8 @@ export function themeColor(theme: Theme, path: string): string {
  * puts the pick on <html> as data-pick, so the Appearance control shows it before the app's code runs.
  */
 export const THEME_HEAD_SCRIPT =
-  `(function(){var d=document,r=d.documentElement,p=location.pathname,t="dark",k="auto";` +
-  `try{var s=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(s==="light"||s==="dark")k=s;` +
+  `(function(){var d=document,r=d.documentElement,p=location.pathname,t="dark",k="dark";` +
+  `try{var s=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(s==="light"||s==="auto")k=s;` +
   `if(p.indexOf("/s/")!==0)t=k!=="auto"?k:matchMedia(${JSON.stringify(DARK_QUERY)}).matches?"dark":"light"}catch(e){t="dark"}` +
   `r.setAttribute("data-theme",t);r.setAttribute("data-pick",k);r.style.colorScheme=t;` +
   `var m=d.querySelector('meta[name="theme-color"]');if(!m){m=d.createElement("meta");m.name="theme-color";d.head.appendChild(m)}` +
@@ -84,7 +84,7 @@ function readStored(): ThemePick | null {
   }
 }
 
-/** The pick in this tab (null: storage could not be read, so the theme is dark and the control shows Auto). */
+/** The pick in this tab (null: storage could not be read, so the theme is dark and the control shows Dark). */
 export function currentPick(): ThemePick | null {
   if (current === undefined) current = readStored();
   return current;
@@ -109,7 +109,7 @@ export function applyTheme(path: string = window.location.pathname): Theme {
     root.classList.add("lt-theme-swap");
     root.setAttribute("data-theme", theme);
   }
-  root.setAttribute("data-pick", currentPick() ?? "auto");
+  root.setAttribute("data-pick", currentPick() ?? "dark");
   root.style.colorScheme = theme;
   if (swapping) {
     void document.body?.offsetWidth; // the style update, with the swap's class still on
@@ -136,7 +136,7 @@ export function subscribePick(f: () => void): () => void {
 }
 
 /**
- * The Appearance control's choice: Auto removes the key, Light or Dark sets it, and the page swaps at once: where the
+ * The Appearance control's choice, kept in storage as it is (Auto too), and the page swaps at once: where the
  * browser has view transitions the new theme opens as a circle from the pressed control (theme-reveal.ts), and under
  * reduced motion it is simply there.
  */
@@ -144,8 +144,7 @@ export function setThemePick(pick: ThemePick): void {
   const swap = () => {
     current = pick;
     try {
-      if (pick === "auto") window.localStorage.removeItem(THEME_KEY);
-      else window.localStorage.setItem(THEME_KEY, pick);
+      window.localStorage.setItem(THEME_KEY, pick);
     } catch {
       /* not kept after a reload; this tab still uses it */
     }
@@ -194,7 +193,7 @@ export function watchTheme(path: () => string): () => void {
     if (currentPick() === "auto") applyTheme(path());
   };
   const onStorage = (e: StorageEvent) => {
-    // key null: another tab cleared storage, so this one is back on Auto.
+    // key null: another tab cleared storage, so this one is back to no pick: Dark.
     if (e.key !== null && e.key !== THEME_KEY) return;
     current = pickOf(e.key === null ? null : e.newValue);
     applyTheme(path());

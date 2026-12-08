@@ -7,7 +7,7 @@
  * Also the theme button's tip: on hover and keyboard focus only, never after a tap.
  */
 import type { Page } from "@playwright/test";
-import { expect, settled, test } from "../fixtures";
+import { expect, settled, startWithPick, test } from "../fixtures";
 import { FIXTURE_PATH } from "../support/landing-mock";
 
 const PARTS = { peek: "[data-testid=peek]", s4: "[data-testid=app-wallet]", s8: "[data-testid=receipt]" } as const;
@@ -132,6 +132,7 @@ test.describe("small phones: the live parts keep their height", () => {
 test.describe("the theme button tip", () => {
   test("a tap never leaves the tip showing; keyboard focus shows it", async ({ page, isMobile }) => {
     test.skip(!isMobile, "touch");
+    await startWithPick(page, "light");
     await page.goto("/");
     const a = page.getByTestId("theme-button");
     await expect(a).toHaveAttribute("aria-pressed", "false");
@@ -153,6 +154,7 @@ test.describe("the theme button tip", () => {
 
   test("a mouse hover and keyboard focus show the tip", async ({ page, isMobile }) => {
     test.skip(isMobile, "mouse");
+    await startWithPick(page, "light");
     await page.goto("/");
     const a = page.getByTestId("theme-button");
     await expect(a).toHaveAttribute("aria-pressed", "false");
