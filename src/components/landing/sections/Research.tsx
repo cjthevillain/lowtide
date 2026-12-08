@@ -1,5 +1,8 @@
 /**
- * The landing's S2 "What we found": the study's headline figures, from research.ts.
+ * The landing's S2 "What we found": the study's headline figures, from research.ts. The one point first: of each $1 on
+ * screen, 34¢ is what selling would really pay. Beside it the tide tank: a dollar drawn as a tank of water, filled to
+ * 34¢, with the two leaks drained above it (bands in proportion to the study's dollars). Then the typical wallet leads
+ * the stats, with the ratio and the no-buyer case supporting.
  */
 import { Link } from "@tanstack/react-router";
 import { EXAMPLE_MESSY_ADDRESS } from "@/contracts/client";
@@ -7,27 +10,53 @@ import { Credit } from "../CreditLine";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "../research";
 import { ArrowIcon, Count } from "../SeaParts";
 
-function RingSmall() {
-  // 33.5% filled, neutral track: the study's % real (not a status).
+/** The tank's bands, top to bottom: drained no-buyers, drained price slips, then the water (what selling pays). */
+const BANDS = [
+  {
+    key: "n",
+    usd: RESEARCH_USD.noRoute,
+    cents: `−${RESEARCH.centsNoRoute}`,
+    name: "No buyers at all",
+    share: `${RESEARCH.noRouteShare} of what’s missing`,
+  },
+  {
+    key: "s",
+    usd: RESEARCH_USD.priceImpact,
+    cents: `−${RESEARCH.centsPriceImpact}`,
+    name: "The price slips as you sell",
+    share: `${RESEARCH.priceImpactShare} of what’s missing`,
+  },
+  {
+    key: "k",
+    usd: RESEARCH_USD.ifSoldNow,
+    cents: RESEARCH.centsIfSold,
+    name: "If sold now",
+    share: `${RESEARCH.pctReal} real`,
+  },
+] as const;
+
+function TideTank() {
   return (
-    <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="6" fill="none" stroke="var(--n-track)" strokeWidth="2.5" />
-      <circle
-        cx="8"
-        cy="8"
-        r="6"
-        transform="rotate(-90 8 8)"
-        fill="none"
-        stroke="var(--t1)"
-        strokeWidth="2.5"
-        strokeDasharray="12.63 37.7"
-      />
-    </svg>
+    <div className="sg-tank-wrap">
+      <div className="sg-tank" data-testid="tank" aria-hidden="true">
+        {BANDS.map((b) => (
+          <i key={b.key} className={`sg-tank-${b.key}`} style={{ flexGrow: b.usd }} />
+        ))}
+      </div>
+      <dl className="sg-tank-labels">
+        {BANDS.map((b) => (
+          <div key={b.key} className={`sg-tl-${b.key}`} style={{ flexGrow: b.usd }}>
+            <dt>{b.name}</dt>
+            <dd className="sg-tl-cents">{b.cents}</dd>
+            <dd className="sg-tl-share">{b.share}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
 export function SeaResearch() {
-  const w = (v: number) => ({ flexGrow: v });
   return (
     <section id="research" className="sg-sec sg-research" aria-labelledby="sg-research-title" data-testid="s2">
       <div className="sg-in">
@@ -53,86 +82,45 @@ export function SeaResearch() {
           </p>
         </div>
         <div className="sg-rcard" data-testid="research" data-reveal="self">
-          <div className="sg-rcard-top">
-            <p className="sg-rcard-total">
-              <b>$1.00</b>
-              <span className="sg-only-d">on screen, in the wallets we checked</span>
-              <span className="sg-only-m">on screen</span>
+          <div className="sg-ranswer">
+            <p className="sg-rwas">
+              <s>$1.00</s> on screen
             </p>
-            <span className="sg-rpill">
-              <RingSmall />
-              {RESEARCH.pctReal} real
-            </span>
+            <p className="sg-rwhere">In the wallets we checked</p>
+            <p className="sg-rreal">{RESEARCH.centsIfSold}</p>
+            <p className="sg-rsay">is what selling would really pay.</p>
           </div>
-          <div className="sg-rbar" aria-hidden="true">
-            <i className="sg-bar-k" style={w(RESEARCH_USD.ifSoldNow)} />
-            <i className="sg-bar-s" style={w(RESEARCH_USD.priceImpact)} />
-            <i className="sg-bar-n" style={w(RESEARCH_USD.noRoute)} />
-          </div>
-          <dl className="sg-rlegend">
-            <div style={w(RESEARCH_USD.ifSoldNow)}>
-              <dt>
-                <i className="sg-sq sg-bar-k" aria-hidden="true" />
-                If sold now
-              </dt>
-              <dd className="sg-rv">{RESEARCH.centsIfSold}</dd>
-              <dd className="sg-rsub sg-only-d">What’s really there</dd>
-            </div>
-            <div style={w(RESEARCH_USD.priceImpact)}>
-              <dt>
-                <i className="sg-sq sg-bar-s" aria-hidden="true" />
-                <span className="sg-only-d">The price slips as you sell</span>
-                <span className="sg-only-m">Price slips · {RESEARCH.priceImpactShare} of gap</span>
-              </dt>
-              <dd className="sg-rv sg-warn-t">−{RESEARCH.centsPriceImpact}</dd>
-              <dd className="sg-rsub sg-only-d">{RESEARCH.priceImpactShare} of the gap</dd>
-            </div>
-            <div style={w(RESEARCH_USD.noRoute)}>
-              <dt>
-                <i className="sg-sq sg-bar-n" aria-hidden="true" />
-                <span className="sg-only-d">No buyers at all</span>
-                <span className="sg-only-m">No buyers · {RESEARCH.noRouteShare} of gap</span>
-              </dt>
-              <dd className="sg-rv sg-down-t">−{RESEARCH.centsNoRoute}</dd>
-              <dd className="sg-rsub sg-only-d">{RESEARCH.noRouteShare} of the gap</dd>
-            </div>
-          </dl>
+          <TideTank />
         </div>
         <dl className="sg-stats" data-reveal="group">
           <div data-ri="0" data-own="phone">
-            <dt className="sg-down-t">
-              <Count value={RESEARCH_COUNT.screenRatio} format={(v) => `${Math.round(v)}×`} />
-            </dt>
-            <dd>
-              <span className="sg-only-d">what wallet apps show, against what selling would really pay out</span>
-              <span className="sg-only-m">what the screen shows, against what selling pays</span>
-            </dd>
-          </div>
-          <div data-ri="1" data-own="phone">
             <dt>
               <Count value={RESEARCH_COUNT.medianPctReal} format={(v) => `${v.toFixed(1)}%`} />
             </dt>
             <dd>
               <span className="sg-only-d">
-                real in the typical wallet: what it would pay out, against what the screen said
+                real in the typical wallet: what selling would pay, against what the screen shows
               </span>
               <span className="sg-only-m">real in the typical wallet</span>
             </dd>
           </div>
+          <div data-ri="1" data-own="phone">
+            <dt>
+              <Count value={RESEARCH_COUNT.screenRatio} format={(v) => `${Math.round(v)}×`} />
+            </dt>
+            <dd>as much on screen as selling would pay</dd>
+          </div>
           <div data-ri="2" data-own="phone">
             <dt>$0</dt>
-            <dd>
-              <span className="sg-only-d">for a token nobody will buy, whatever price the screen shows</span>
-              <span className="sg-only-m">for a token nobody will buy, whatever the screen shows</span>
-            </dd>
+            <dd>for a token nobody will buy, whatever the screen shows</dd>
           </div>
         </dl>
         <p className="sg-src">
           <span className="sg-only-d">
-            {RESEARCH.citation}: {RESEARCH.walletsPriced} with priced tokens of {RESEARCH.walletsSampled} sampled, added
-            together ·{" "}
+            {RESEARCH.citation} · Totals: the {RESEARCH.walletsPriced} of {RESEARCH.walletsSampled} with priced tokens,
+            added together · Typical: the median ·{" "}
           </span>
-          <span className="sg-only-m">{RESEARCH.citation} · </span>
+          <span className="sg-only-m">{RESEARCH.citation} · Typical: the median · </span>
           <Credit />
         </p>
       </div>

@@ -4,7 +4,7 @@
  * (.sg-dark). The head script sets data-theme before the first paint from the visitor's pick (dark with none;
  * src/lib/theme.ts). Without JavaScript there is no data-theme, so the page is dark, as a first visit is. Nothing here
  * reaches the app screens.
- * Layout: desktop from 1024 px (1200 content, 120 px section padding), the phone layout below 768 and the phone
+ * Layout: desktop from 1024 px (1200 content, 168 px between sections), the phone layout below 768 and the phone
  * layout widened from 768 to 1023 (content up to 704). The page ground is flat: no blobs or glows.
  * Motion: the last part of this file (with sea-motion.ts); hover, press and focus sit with each part.
  */
@@ -81,19 +81,15 @@ html:has(.sg) {
   --g-track: #edede8;
   --g-value: var(--acc);
   --s6: #f6f6f2;
+  /* The raised surface is dark's (see the dark block). Unset here, so each part keeps its own card, edge and shadow
+     (each reads it as var(--raise-…, its own)). */
+  --raise-bg: initial;
+  --raise-bd: initial;
+  --raise-sh: initial;
   --wl-band: #e1f1f6;
   --wl-line: #086a86;
   --wl-glass: #086a86;
   --wl-credit: #086a86;
-  --band: #101114;
-  --band-bd: #101114;
-  /* the band has no edge in light, a 1 px one in dark, and white text in light (the mock-ups) */
-  --band-bw: 0px;
-  --band-t: #ffffff;
-  --band-in: #1a1c21;
-  --band-line: #2a2e35;
-  /* the one neutral ground for the step art and the chapter cards: a step off the page */
-  --well: var(--chip);
   --push-bg: #ffffffe6;
   --push-bd: #f0e2d2;
   --tog-off: #d5d5cf;
@@ -175,14 +171,12 @@ html:has(.sg) {
   --wl-line: #62e0ff;
   --wl-glass: #62e0ff;
   --wl-credit: #62e0ff;
-  --band: #15171b;
-  --band-bd: #2a2e35;
-  --band-bw: 1px;
-  --band-t: #f3f4f1;
-  --band-in: #1d2025;
-  --band-line: #2a2e35;
-  /* the one neutral ground for the step art and the chapter cards: a step off the page */
-  --well: var(--card);
+  /* The one raised surface, for real product UI only: the peek, the app window, the feature cards, the share
+     cards, the receipt, S3's answer and S6's lead tile. A top light and a deep soft shadow give it depth on the dark
+     page; its top is halfway from the card to the chip. */
+  --raise-bg: linear-gradient(180deg, color-mix(in oklab, var(--card), var(--chip)), var(--card));
+  --raise-bd: rgb(255 255 255 / 0.09);
+  --raise-sh: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.5), 0 40px 80px -32px rgb(0 0 0 / 0.85);
   --push-bg: #1d2025e6;
   --push-bd: #4e3a17;
   --tog-off: #3b3f46;
@@ -302,15 +296,17 @@ html:has(.sg) {
   border-radius: 999px;
 }
 .sg-skel-dk {
-  background: var(--band-line);
+  background: var(--div);
 }
 
 /* type */
+/* One display size: the headline is the page's largest type by a clear step (104 against the 52 px section heads),
+   on two lines that never wrap on their own. */
 .sg-h1 {
-  font-size: 72px;
-  line-height: 74px;
+  font-size: 104px;
+  line-height: 100px;
   font-weight: 600;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.055em;
   text-align: center;
 }
 .sg-h2 {
@@ -320,10 +316,10 @@ html:has(.sg) {
   letter-spacing: -0.04em;
 }
 .sg-h3 {
-  font-size: 40px;
-  line-height: 44px;
+  font-size: 46px;
+  line-height: 50px;
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
 }
 .sg-lead {
   font-size: 18px;
@@ -599,10 +595,24 @@ html:has(.sg) {
   flex: none;
 }
 
-/* sections */
+/* sections: one gap down the whole page, 168 above each section (104 on phones), and the same under the last */
 .sg-sec {
   position: relative;
-  padding-block: 120px;
+  padding-block: 168px 0;
+}
+.sg-qs {
+  padding-bottom: 168px;
+}
+/* No lone last words: headings balance their lines, running text avoids a short last line (a part's own rule wins).
+   S5's heading wraps plainly: balance splits it after "water". */
+:where(.sg main) :where(h2, h3) {
+  text-wrap: balance;
+}
+:where(.sg main) :where(p, li) {
+  text-wrap: pretty;
+}
+.sg-feat .sg-head-split h2 {
+  text-wrap: wrap;
 }
 .sg-head-split {
   display: flex;
@@ -763,11 +773,10 @@ html:has(.sg) {
   }
 }
 
-/* The hero ends 16 px under the peek card (958 = the mock-up's 980 less the peek's tide bar and its gap). */
+/* The hero ends at the peek card, whose shadow runs on into the gap above S2: clipped sideways only. */
 .sg-hero {
   position: relative;
-  height: 958px;
-  overflow: clip;
+  overflow-x: clip;
   padding-top: 128px;
 }
 .sg-hero-copy {
@@ -776,8 +785,14 @@ html:has(.sg) {
   flex-direction: column;
   align-items: center;
   gap: 22px;
-  width: min(720px, calc(100% - 2 * var(--gut)));
+  width: min(1100px, calc(100% - 2 * var(--gut)));
   margin-inline: auto;
+}
+.sg-hero .sg-h1-l {
+  white-space: nowrap;
+}
+.sg-hero .sg-sub {
+  margin-top: 28px;
 }
 .sg-hcredit {
   font-size: 14px;
@@ -788,7 +803,7 @@ html:has(.sg) {
 
 /* ask box */
 .sg-ask-wrap {
-  width: 100%;
+  width: min(720px, 100%);
   margin-top: 6px;
 }
 .sg-ask {
@@ -917,9 +932,9 @@ html:has(.sg) {
   margin: 80px auto 0;
   padding: 28px 32px;
   border-radius: 28px;
-  border: 1px solid var(--ctl);
-  background: var(--card);
-  box-shadow: var(--sh-peek);
+  border: 1px solid var(--raise-bd, var(--ctl));
+  background: var(--raise-bg, var(--card));
+  box-shadow: var(--raise-sh, var(--sh-peek));
 }
 .sg-peek-l {
   display: flex;
@@ -1171,150 +1186,220 @@ html:has(.sg) {
 
 /* ---------------------------------------------------------------- S2 what we found */
 
-.sg-research {
-  padding-top: 128px;
-}
 .sg-research .sg-head-split {
   margin-bottom: 48px;
 }
+.sg-research h2,
+.sg-research .sg-lead,
+.sg-stats dd,
+.sg-research .sg-src {
+  text-wrap: pretty;
+}
+/* The panel: the answer on the left, the tide tank on the right. One step up from the page, with a 1 px top light
+   instead of a drop shadow, which goes muddy on the dark page. */
 .sg-rcard {
   display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 40px;
+  gap: 64px;
+  padding: 56px;
   border-radius: 28px;
   border: 1px solid var(--div2);
   background: var(--card);
-  box-shadow: var(--sh-card);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    var(--sh-card);
 }
-.sg-rcard-top {
+/* The answer reads as one sentence: $1.00 on screen (struck), 34¢ is what selling would really pay. Its height is the
+   tank's, so 34¢ and its line sit on the tank's floor. */
+.sg-ranswer {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
-.sg-rcard-total {
+.sg-rwas {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 20px;
+  line-height: 28px;
   color: var(--t3);
 }
-.sg-rcard-total b {
-  font-size: 44px;
-  line-height: 48px;
+.sg-rwas s {
+  font-size: 56px;
+  line-height: 60px;
   font-weight: 600;
   letter-spacing: -0.04em;
-  color: var(--t1);
-  font-variant-numeric: tabular-nums;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--down-r);
 }
-.sg-rpill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px 0 6px;
-  border-radius: 999px;
-  border: 1px solid var(--ctl);
-  background: var(--chip);
-  font-size: 14px;
-  line-height: 18px;
+.sg-rwhere {
+  margin: 4px 0 auto;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--t3);
+}
+/* The one accent in the section: 34¢ and the water it stands for. */
+.sg-rreal {
+  font-size: 184px;
+  line-height: 160px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  flex: none;
+  letter-spacing: -0.055em;
+  color: var(--acc);
 }
-.sg-rbar {
-  display: flex;
-  gap: 4px;
-  height: 56px;
-}
-.sg-rbar i {
-  display: block;
-  flex: 1 1 0;
-  border-radius: 12px;
-}
-.sg-rbar i:first-child {
-  border-radius: 12px;
-}
-.sg-rbar i:last-child {
-  border-radius: 12px;
-}
-.sg-rlegend {
-  display: flex;
-  gap: 4px;
-}
-.sg-rlegend > div {
-  flex: 1 1 0;
-  min-width: 0;
-}
-/* The 16 px indent sits inside each column, so the columns share the width as the bar's parts do (mock-ups: each
-   column is as wide as its part of the bar). */
-.sg-rlegend > div + div > * {
-  margin-left: 16px;
-}
-.sg-rlegend dt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 400;
-}
-.sg-sq {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  flex: none;
-}
-.sg-rv {
-  margin-top: 6px;
-  font-size: 32px;
+.sg-rsay {
+  margin-top: 12px;
+  font-size: 28px;
   line-height: 36px;
+  letter-spacing: -0.01em;
+}
+/* The tide tank: a dollar as a tank of water. The bands' heights are the study's dollars (flex-grow from
+   research.ts), so they stay in proportion at every size. The leaks are drained: hatched, with a 2 px line in their
+   colour on top (drawn inside, so it takes no height); only the water is solid. Each label row grows by the same
+   dollars, so it sits centred on its band. */
+.sg-tank-wrap {
+  display: flex;
+  gap: 28px;
+}
+.sg-tank {
+  display: flex;
+  flex-direction: column;
+  width: 168px;
+  height: 422px;
+  flex: none;
+  border-radius: 20px;
+  border: 1px solid var(--div);
+  background: var(--page);
+  overflow: hidden;
+}
+.sg-tank i,
+.sg-tank-labels > div {
+  flex-basis: 0;
+  min-height: 0;
+}
+.sg-tank i {
+  display: block;
+}
+.sg-tank-n,
+.sg-tank-s {
+  --hatch: var(--bar-n);
+  box-shadow: inset 0 2px 0 var(--hatch);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--hatch) 30%, transparent) 0 1.5px,
+    color-mix(in srgb, var(--hatch) 6%, transparent) 1.5px 9px
+  );
+}
+.sg-tank-s {
+  --hatch: var(--bar-s);
+}
+.sg-tank-k {
+  background: var(--water);
+}
+.sg-tank-labels {
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  flex: none;
+}
+/* Narrow desktop (1024 to 1279): the labels give up 100 px so 34¢ keeps its size. */
+@media (max-width: 1279.98px) {
+  .sg-tank-labels {
+    width: 240px;
+  }
+}
+.sg-tank-labels > div {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  grid-template-areas: "c n" "c s";
+  align-content: center;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.sg-tank-labels dt {
+  grid-area: n;
+  font-size: 16px;
+  line-height: 22px;
+  text-wrap: balance;
+}
+.sg-tl-cents {
+  grid-area: c;
+  align-self: center;
+  font-size: 28px;
+  line-height: 32px;
   font-weight: 600;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.sg-rsub {
-  margin-top: 6px;
+.sg-tl-n .sg-tl-cents {
+  color: var(--down-t);
+}
+.sg-tl-s .sg-tl-cents {
+  color: var(--warn-t);
+}
+.sg-tl-k .sg-tl-cents {
+  color: var(--acc);
+}
+.sg-tl-share {
+  grid-area: s;
   font-size: 14px;
   line-height: 20px;
   color: var(--t3);
 }
+/* The stats: the typical wallet leads at 96 across half the width; the ratio and the no-buyer case support it at 56,
+   on the same baseline. */
 .sg-stats {
   display: flex;
+  gap: 24px;
   margin-top: 48px;
 }
 .sg-stats > div {
-  flex: 1 1 0;
-  padding: 4px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  flex: 0 1 288px;
+  min-width: 0;
+  padding: 0 4px;
 }
 .sg-stats > div:first-child {
-  padding-left: 0;
-}
-.sg-stats > div:last-child {
-  padding-right: 0;
-}
-.sg-stats > div + div {
-  border-left: 1px solid var(--div2);
+  flex-basis: 576px;
 }
 .sg-stats dt {
-  font-size: 64px;
-  line-height: 68px;
+  font-size: 56px;
+  line-height: 60px;
   font-weight: 600;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
+.sg-stats > div:first-child dt {
+  font-size: 96px;
+  line-height: 96px;
+  letter-spacing: -0.05em;
+}
 .sg-stats dd {
-  margin-top: 8px;
   font-size: 16px;
   line-height: 24px;
   color: var(--t2);
 }
+.sg-stats > div:first-child dd {
+  max-width: 480px;
+  font-size: 18px;
+  line-height: 26px;
+  text-wrap: balance;
+}
 .sg-research .sg-src {
-  margin-top: 48px;
+  margin-top: 32px;
+}
+/* The heading lines up with the link's words, not its 44 px touch box, which reaches 8 px further down. */
+@media (min-width: 1024px) {
+  .sg-research .sg-lead-more {
+    margin-bottom: -8px;
+  }
+}
+/* "CoinGecko API" never splits across lines. */
+.sg-research .sg-src a {
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- S3 how it works */
@@ -1322,17 +1407,50 @@ html:has(.sg) {
 .sg-how .sg-head-c {
   margin-bottom: 56px;
 }
+/* Two quiet steps on the page, joined by arrows, then the answer: the only raised card, 1.3 times as wide. */
 .sg-steps {
   display: flex;
-  gap: 24px;
+  gap: 72px;
 }
 .sg-step {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   border-radius: 28px;
-  border: 1px solid var(--div2);
-  background: var(--card);
-  overflow: clip;
+  border: 1px solid transparent;
+}
+.sg-step:last-child {
+  flex-grow: 1.3;
+  border-color: var(--raise-bd, var(--div2));
+  background: var(--raise-bg, var(--card));
+  box-shadow: var(--raise-sh, var(--sh-card));
+}
+.sg-step:not(:last-child) :is(.sg-step-art, .sg-step-t) {
+  padding-inline: 0;
+}
+/* The arrow in each 72 px gap: a 32 px line and its head, centred on the art. */
+.sg-step:not(:last-child)::after,
+.sg-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  border-color: var(--ctl);
+}
+.sg-step:not(:last-child)::after {
+  right: -52px;
+  top: 99px;
+  width: 32px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--ctl);
+}
+.sg-step:not(:last-child)::before {
+  right: -53px;
+  top: 95px;
+  width: 8px;
+  height: 8px;
+  border-style: solid;
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
 }
 .sg-step-art {
   display: flex;
@@ -1340,7 +1458,6 @@ html:has(.sg) {
   justify-content: center;
   height: 200px;
   padding: 0 28px;
-  background: var(--well);
 }
 .sg-art-card,
 .sg-mini-ask {
@@ -1456,7 +1573,6 @@ html:has(.sg) {
 /* ---------------------------------------------------------------- S4 the app */
 
 .sg-app {
-  padding-bottom: 128px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1470,9 +1586,9 @@ html:has(.sg) {
   position: relative;
   width: min(1120px, calc(100% - 2 * var(--gut)));
   border-radius: 20px;
-  border: 1px solid var(--div2);
+  border: 1px solid var(--raise-bd, var(--div2));
   background: var(--card);
-  box-shadow: var(--sh-win);
+  box-shadow: var(--raise-sh, var(--sh-win));
   overflow: clip;
 }
 .sg-win-bar {
@@ -1686,20 +1802,19 @@ html:has(.sg) {
 /* ---------------------------------------------------------------- S5 what it does */
 
 .sg-feat .sg-head-split {
-  margin-bottom: 56px;
+  margin-bottom: 96px;
 }
 .sg-chs {
   display: flex;
   flex-direction: column;
-  gap: 56px;
+  gap: 128px;
 }
+/* Each chapter sits on the page: the text, and beside it the app's own card, raised and shown whole. */
 .sg-ch {
   display: flex;
+  align-items: center;
+  gap: 96px;
   height: 520px;
-  border-radius: 28px;
-  border: 1px solid var(--div);
-  background: var(--well);
-  overflow: clip;
   /* colour stays in the data inside the card, so the chapter's label is neutral */
   --lab: var(--t2);
 }
@@ -1711,9 +1826,11 @@ html:has(.sg) {
   flex-direction: column;
   justify-content: center;
   gap: 16px;
-  width: 500px;
+  width: 480px;
   flex: none;
-  padding: 56px;
+}
+.sg-ch .sg-h3 {
+  max-width: 480px;
 }
 .sg-ch-body {
   font-size: 18px;
@@ -1741,18 +1858,10 @@ html:has(.sg) {
 }
 .sg-ch-ui {
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: center;
   flex: 1 1 0;
   min-width: 0;
-  padding: 56px 56px 0 0;
-}
-.sg-ch-flip .sg-ch-ui {
-  justify-content: flex-start;
-  padding: 56px 0 0 56px;
-}
-.sg-ch-peach .sg-ch-ui {
-  padding-top: 48px;
 }
 .sg-uicard {
   display: flex;
@@ -1760,11 +1869,10 @@ html:has(.sg) {
   gap: 18px;
   width: 100%;
   padding: 28px 28px 32px;
-  border: 1px solid var(--div2);
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
-  background: var(--card);
-  box-shadow: var(--sh-ui);
+  border: 1px solid var(--raise-bd, var(--div2));
+  border-radius: 20px;
+  background: var(--raise-bg, var(--card));
+  box-shadow: var(--raise-sh, var(--sh-ui));
 }
 .sg-uicard-title {
   font-size: 15px;
@@ -2053,9 +2161,6 @@ html:has(.sg) {
 
 /* ---------------------------------------------------------------- S6 a few more things */
 
-.sg-more {
-  padding-top: 0;
-}
 .sg-head-more {
   display: flex;
   flex-direction: column;
@@ -2303,22 +2408,74 @@ html:has(.sg) {
   background: var(--down-bd);
 }
 
+/* Desktop bento: Clean-up leads, across two columns and two rows on the raised surface, its 1,251 at 152 px over its
+   ice bar; the other five tiles support it. It reveals first. Below 1024 the list keeps its order. */
+@media (min-width: 1024px) {
+  .sg-more-grid {
+    grid-auto-rows: minmax(288px, auto);
+  }
+  .sg-more-card[data-kind="trash"] {
+    --i: 0;
+    grid-column: 1 / span 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    border-color: var(--raise-bd, var(--div2));
+    background: var(--raise-bg, var(--card));
+    box-shadow: var(--raise-sh, var(--sh-card));
+  }
+  .sg-more-card[data-kind="door"] {
+    --i: 1;
+  }
+  .sg-more-card[data-kind="look"] {
+    --i: 2;
+  }
+  .sg-more-card[data-kind="trash"] .sg-more-art {
+    flex: 1 1 auto;
+    height: auto;
+    padding: 0 48px;
+    background: none;
+  }
+  .sg-more-card[data-kind="trash"] .sg-clean p {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .sg-more-card[data-kind="trash"] .sg-clean b {
+    font-size: 152px;
+    line-height: 140px;
+    letter-spacing: -0.055em;
+  }
+  .sg-more-card[data-kind="trash"] .sg-clean-bar {
+    height: 12px;
+    margin-top: 28px;
+  }
+  .sg-more-card[data-kind="trash"] .sg-clean small {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+  .sg-more-card[data-kind="trash"] .sg-more-t {
+    padding: 0 48px 44px;
+  }
+  .sg-more-card[data-kind="trash"] .sg-more-t h3 {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .sg-more-card[data-kind="trash"] .sg-more-t p {
+    max-width: 560px;
+    font-size: 17px;
+    line-height: 26px;
+  }
+}
+
 /* ---------------------------------------------------------------- S7 share */
 
-.sg-share {
-  padding-top: 0;
-}
+/* On the page, not in a box: the share cards themselves carry the depth. */
 .sg-share-card {
   position: relative;
   display: flex;
   align-items: center;
   gap: 40px;
   height: 560px;
-  padding-left: 64px;
-  border-radius: 28px;
-  border: 1px solid var(--div2);
-  background: var(--card);
-  overflow: clip;
 }
 .sg-share-text {
   position: relative;
@@ -2364,9 +2521,9 @@ html:has(.sg) {
   flex-direction: column;
   justify-content: space-between;
   border-radius: 20px;
-  border: 1px solid var(--div2);
+  border: 1px solid var(--raise-bd, var(--div2));
   background: var(--page);
-  box-shadow: var(--sh-share);
+  box-shadow: var(--raise-sh, var(--sh-share));
   overflow: clip;
 }
 .sg-card-wide {
@@ -2378,7 +2535,7 @@ html:has(.sg) {
   width: 220px;
   height: 220px;
   padding: 18px;
-  box-shadow: 0 24px 56px #10111426;
+  box-shadow: var(--raise-sh, 0 24px 56px #10111426);
 }
 .sg-card-brand {
   position: relative;
@@ -2496,27 +2653,14 @@ html:has(.sg) {
 .sg-card-mid .sg-nojs {
   padding: 0;
 }
-/* S8's receipt sits on the dark band in both schemes: the band's text-2. */
-.sg-band .sg-nojs {
-  color: #c9cdd4;
-}
 
 /* ---------------------------------------------------------------- S8 nothing hidden */
 
-.sg-hidden {
-  padding-top: 0;
-}
-/* Dark gives the band a 1 px edge (--band-bw); its side padding gives that pixel back, so the content is as wide in
-   either theme (at 360 px the receipt's lines would wrap otherwise). */
+/* The band sits on the page, in the page's colours; the receipt is its one raised object. */
 .sg-band {
   display: flex;
   flex-direction: column;
   gap: 40px;
-  padding: 56px calc(56px - var(--band-bw));
-  border-radius: 28px;
-  border: var(--band-bw) solid var(--band-bd);
-  background: var(--band);
-  color: var(--band-t);
 }
 .sg-band-top {
   display: flex;
@@ -2533,13 +2677,6 @@ html:has(.sg) {
 .sg-h2-band {
   font-size: 44px;
   line-height: 48px;
-  color: var(--band-t);
-}
-.sg-band .sg-lead {
-  color: #c9cdd4;
-}
-.sg-link-band {
-  color: #62e0ff;
 }
 .sg-band-text > .sg-only-d,
 .sg-band > .sg-only-m {
@@ -2557,8 +2694,9 @@ html:has(.sg) {
   min-width: 0;
   padding: 28px 32px;
   border-radius: 20px;
-  border: 1px solid var(--band-line);
-  background: var(--band-in);
+  border: 1px solid var(--raise-bd, var(--ctl));
+  background: var(--raise-bg, var(--card));
+  box-shadow: var(--raise-sh, var(--sh-peek));
 }
 .sg-rc-head {
   display: flex;
@@ -2566,7 +2704,7 @@ html:has(.sg) {
   gap: 12px;
   font-size: 13px;
   line-height: 16px;
-  color: #a4aab5;
+  color: var(--t3);
 }
 .sg-rc-head > span + span {
   min-width: 0;
@@ -2603,20 +2741,20 @@ html:has(.sg) {
   font-size: 16px;
   line-height: 22px;
   font-weight: 400;
-  color: var(--band-t);
+  color: var(--t1);
 }
 .sg-rc dt small {
   font-size: 13px;
   line-height: 18px;
   font-weight: 400;
-  color: #a4aab5;
+  color: var(--t3);
 }
 .sg-rc dd {
   margin: 0;
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
-  color: var(--band-t);
+  color: var(--t1);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -2625,23 +2763,17 @@ html:has(.sg) {
   align-items: center;
   gap: 10px;
   font-weight: 400;
-  color: #c9cdd4;
-}
-.sg-band .sg-dot-s {
-  background: #ffc55c;
-}
-.sg-band .sg-dot-n {
-  background: #ff8585;
+  color: var(--t2);
 }
 .sg-rc .sg-rc-slip {
-  color: #ffc55c;
+  color: var(--warn-t);
 }
 .sg-rc .sg-rc-none {
-  color: #ff8585;
+  color: var(--down-t);
 }
 .sg-rc-rule {
   padding-top: 16px;
-  border-top: 1px dashed #4a505a;
+  border-top: 1px dashed var(--strong);
 }
 .sg-rc-big dd {
   font-size: 28px;
@@ -2649,7 +2781,7 @@ html:has(.sg) {
   letter-spacing: -0.03em;
 }
 .sg-rc .sg-rc-pct {
-  color: #62e0ff;
+  color: var(--acc);
 }
 .sg-rc-sk {
   width: 80px;
@@ -2657,33 +2789,32 @@ html:has(.sg) {
 .sg-rc-note {
   font-size: 12px;
   line-height: 16px;
-  color: #a4aab5;
+  color: var(--t3);
   text-wrap: pretty;
 }
 .sg-dodont {
   display: flex;
   gap: 24px;
 }
+/* We do and We don't sit on hairlines, not in boxes. */
 .sg-do,
 .sg-dont {
   display: flex;
   flex-direction: column;
   gap: 14px;
   flex: 1 1 0;
-  padding: 24px;
-  border-radius: 20px;
-  border: 1px solid var(--band-line);
-  background: var(--band-in);
+  padding-top: 24px;
+  border-top: 1px solid var(--div);
 }
 .sg-do h3,
 .sg-dont h3 {
   font-size: 16px;
   line-height: 20px;
   font-weight: 600;
-  color: #5be39a;
+  color: var(--up-t);
 }
 .sg-dont h3 {
-  color: #ff8585;
+  color: var(--down-t);
 }
 .sg-do ul,
 .sg-dont ul {
@@ -2698,27 +2829,24 @@ html:has(.sg) {
   gap: 10px;
   font-size: 15px;
   line-height: 20px;
-  color: var(--band-t);
+  color: var(--t1);
 }
 .sg-do svg {
   flex: none;
-  color: #5be39a;
+  color: var(--up-t);
 }
 .sg-dont svg {
   flex: none;
-  color: #ff8585;
+  color: var(--down-t);
 }
 .sg-src-band {
   font-size: 13px;
   line-height: 18px;
-  color: #a4aab5;
+  color: var(--t3);
 }
 
 /* ---------------------------------------------------------------- S9 questions */
 
-.sg-qs {
-  padding-top: 0;
-}
 .sg-qs-in {
   display: flex;
   gap: 80px;
@@ -3122,10 +3250,6 @@ html:has(.sg) {
   .sg-h3 {
     font-size: 30px;
     line-height: 34px;
-    letter-spacing: -0.03em;
-  }
-  .sg-sec {
-    padding-block: 0 72px;
   }
   .sg-lead {
     font-size: 16px;
@@ -3163,9 +3287,11 @@ html:has(.sg) {
     padding: 0 19px;
   }
 
-  /* S1: the copy (600 wide) at 128 with 22 gaps, the peek card (560 wide) 44 below it */
+  /* S1: the copy (600 wide) at 128 with 22 gaps, the peek card (560 wide) 44 below it; the hero ends 16 px under
+     the card */
   .sg-hero {
     height: 1198px;
+    overflow: clip;
     padding-top: 128px;
   }
   .sg-hero-copy {
@@ -3178,6 +3304,13 @@ html:has(.sg) {
   .sg-h1 {
     font-size: 60px;
     line-height: 62px;
+    letter-spacing: -0.05em;
+  }
+  .sg-hero .sg-h1-l {
+    white-space: normal;
+  }
+  .sg-hero .sg-sub {
+    margin-top: 0;
   }
   .sg-sub {
     max-width: 520px;
@@ -3219,9 +3352,7 @@ html:has(.sg) {
     margin-top: 44px;
     padding: 22px;
     border-radius: 20px;
-    box-shadow:
-      0 20px 48px #1011141a,
-      0 1px 2px #1011140f;
+    box-shadow: var(--raise-sh, 0 20px 48px #1011141a, 0 1px 2px #1011140f);
   }
   /* The mock-ups' columns are 2 px wider than the card's padding leaves (516 in 514 on tablet, 322 in 320 on phone): they
      run 2 px into the right padding. */
@@ -3292,102 +3423,104 @@ html:has(.sg) {
     border-top: 1px solid var(--div);
   }
 
-  /* S2: 88 top, 28 between blocks, the three stats in a row with 1 px dividers */
-  .sg-research {
-    padding-top: 88px;
-  }
+  /* S2: 28 between blocks; the panel keeps the answer beside the tank (300 tall) and the three stats sit in
+     a row with 1 px dividers, the typical wallet first and widest. */
   .sg-research .sg-head-split {
     margin-bottom: 28px;
   }
   .sg-rcard {
-    gap: 20px;
-    padding: 22px;
+    gap: 32px;
+    padding: 32px;
     border-radius: 20px;
-    box-shadow: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
   }
-  .sg-rcard-top {
-    align-items: center;
+  .sg-ranswer {
+    flex: 1 1 0;
   }
-  .sg-rcard-total {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
+  .sg-rwas {
+    gap: 10px;
+    font-size: 16px;
+    line-height: 24px;
   }
-  .sg-rcard-total b {
+  .sg-rwas s {
     font-size: 32px;
     line-height: 36px;
+    letter-spacing: -0.035em;
+    text-decoration-thickness: 2px;
   }
-  .sg-rcard-total span {
+  .sg-rwhere {
     font-size: 13px;
-    line-height: 16px;
+    line-height: 20px;
   }
-  .sg-rpill {
-    gap: 6px;
-    height: 26px;
-    padding: 0 10px 0 5px;
-    font-size: 12px;
-    line-height: 16px;
-    font-variant-numeric: normal;
+  .sg-rreal {
+    font-size: 120px;
+    line-height: 112px;
   }
-  .sg-rpill svg {
-    width: 16px;
-    height: 16px;
-  }
-  .sg-rbar {
-    gap: 3px;
-    height: 40px;
-  }
-  .sg-rbar i {
-    border-radius: 12px;
-  }
-  .sg-rbar i:first-child {
-    border-radius: 12px;
-  }
-  .sg-rbar i:last-child {
-    border-radius: 12px;
-  }
-  .sg-rlegend {
-    flex-direction: column;
-    gap: 0;
-  }
-  .sg-rlegend > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 48px;
-    flex: none;
-  }
-  .sg-rlegend > div + div {
-    border-top: 1px solid var(--div);
-  }
-  .sg-rlegend > div + div > * {
-    margin-left: 0;
-  }
-  .sg-rlegend dt {
-    gap: 8px;
-    font-size: 14px;
-    line-height: 18px;
-    font-weight: 400;
-  }
-  .sg-rv {
-    margin: 0;
-    font-size: 17px;
-    line-height: 22px;
+  .sg-rsay {
+    margin-top: 4px;
+    font-size: 20px;
+    line-height: 28px;
     letter-spacing: 0;
   }
+  .sg-tank-wrap {
+    gap: 16px;
+  }
+  .sg-tank {
+    width: 88px;
+    height: 302px;
+    border-radius: 12px;
+  }
+  .sg-tank-labels {
+    width: 206px;
+  }
+  .sg-tank-labels > div {
+    grid-template-columns: 60px 1fr;
+    column-gap: 10px;
+  }
+  .sg-tank-labels dt {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .sg-tl-cents {
+    font-size: 20px;
+    line-height: 24px;
+  }
+  .sg-tl-share {
+    font-size: 12px;
+    line-height: 16px;
+  }
   .sg-stats {
+    gap: 0;
     margin-top: 28px;
   }
   .sg-stats > div,
-  .sg-stats > div:last-child {
+  .sg-stats > div:first-child {
+    flex: 1 1 0;
+    justify-content: flex-start;
+    gap: 8px;
     padding: 6px 20px;
+  }
+  .sg-stats > div:first-child {
+    flex-grow: 1.4;
+    padding-left: 0;
+  }
+  .sg-stats > div:last-child {
+    padding-right: 0;
+  }
+  .sg-stats > div + div {
+    border-left: 1px solid var(--div2);
   }
   .sg-stats dt {
     font-size: 44px;
     line-height: 48px;
-    letter-spacing: -0.04em;
   }
-  .sg-stats dd {
+  .sg-stats > div:first-child dt {
+    font-size: 56px;
+    line-height: 48px;
+    letter-spacing: -0.045em;
+  }
+  .sg-stats dd,
+  .sg-stats > div:first-child dd {
     font-size: 14px;
     line-height: 20px;
   }
@@ -3396,19 +3529,23 @@ html:has(.sg) {
   }
 
   /* S3: each step card has the art on the left (320) and the text on the right */
-  .sg-how {
-    padding-top: 72px;
-  }
   .sg-how .sg-head-c {
     margin-bottom: 28px;
   }
   .sg-steps {
     flex-direction: column;
-    gap: 28px;
+    gap: 40px;
   }
   .sg-step {
     display: flex;
     border-radius: 20px;
+  }
+  .sg-step:not(:last-child)::after,
+  .sg-step:not(:last-child)::before {
+    display: none;
+  }
+  .sg-step:not(:last-child) {
+    gap: 28px;
   }
   .sg-step-art {
     width: 320px;
@@ -3478,7 +3615,6 @@ html:has(.sg) {
   .sg-app {
     gap: 28px;
     align-items: stretch;
-    padding: 72px 0;
     width: min(var(--maxw), calc(100% - 2 * var(--gut)));
     margin-inline: auto;
   }
@@ -3536,43 +3672,32 @@ html:has(.sg) {
     font-size: 12px;
     line-height: 18px;
   }
-  /* S5: each chapter has the text on the left (290) and the UI card on the right, bleeding off the bottom */
-  .sg-feat {
-    padding-top: 72px;
-  }
+  /* S5: each chapter has the text on the left (290) and the whole UI card on the right */
   .sg-feat .sg-head-split {
-    margin-bottom: 32px;
+    margin-bottom: 48px;
   }
   .sg-chs {
-    gap: 28px;
+    gap: 72px;
   }
   .sg-ch,
   .sg-ch-flip {
     flex-direction: row;
+    gap: 32px;
     height: auto;
-    border-radius: 20px;
   }
   .sg-ch-text,
   .sg-ch-flip .sg-ch-text {
     width: 290px;
     justify-content: flex-start;
     gap: 10px;
-    padding: 36px 28px 32px;
   }
   .sg-ch-body {
     font-size: 15px;
     line-height: 22px;
   }
-  .sg-ch-ui,
-  .sg-ch-flip .sg-ch-ui,
-  .sg-ch-peach .sg-ch-ui {
-    justify-content: center;
-    padding: 32px 24px 0 0;
-  }
   .sg-uicard {
     gap: 16px;
     padding: 20px 18px 24px;
-    border-radius: 20px 20px 0 0;
   }
   .sg-tok-pill-m {
     display: flex;
@@ -3605,9 +3730,6 @@ html:has(.sg) {
   }
 
   /* S6: one list card, an icon tile per row */
-  .sg-more {
-    padding-top: 8px;
-  }
   .sg-head-more {
     margin-bottom: 24px;
   }
@@ -3675,8 +3797,6 @@ html:has(.sg) {
     align-items: stretch;
     gap: 24px;
     height: auto;
-    padding: 28px 22px 24px;
-    border-radius: 20px;
   }
   .sg-share-text {
     width: auto;
@@ -3714,7 +3834,7 @@ html:has(.sg) {
     padding: 14px 16px;
     gap: 0;
     border-radius: 12px;
-    box-shadow: 0 16px 40px #1011141a;
+    box-shadow: var(--raise-sh, 0 16px 40px #1011141a);
   }
   .sg-card-wide .sg-card-brand {
     gap: 6px;
@@ -3775,8 +3895,6 @@ html:has(.sg) {
   /* S8: the text, the receipt, then one card for We do and We don't */
   .sg-band {
     gap: 20px;
-    padding: 28px calc(20px - var(--band-bw)) 24px;
-    border-radius: 20px;
   }
   .sg-band-top {
     flex-direction: column;
@@ -3836,24 +3954,11 @@ html:has(.sg) {
   }
   .sg-dodont {
     flex-direction: column;
-    gap: 0;
-    padding: 18px;
-    border-radius: 20px;
-    border: 1px solid var(--band-line);
-    background: var(--band-in);
+    gap: 12px;
   }
   .sg-do,
   .sg-dont {
     gap: 12px;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-  }
-  .sg-dont {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--band-line);
   }
   .sg-do h3,
   .sg-dont h3 {
@@ -3883,10 +3988,7 @@ html:has(.sg) {
     line-height: 18px;
   }
 
-  /* S9: the head, then the questions; it runs straight into the footer */
-  .sg-qs {
-    padding-top: 8px;
-  }
+  /* S9: the head, then the questions */
   .sg-qs-in {
     flex-direction: column;
     gap: 24px;
@@ -3943,18 +4045,16 @@ html:has(.sg) {
     line-height: 36px;
     letter-spacing: -0.035em;
   }
-  .sg-h3,
   .sg-h2-md {
     font-size: 26px;
     line-height: 30px;
     letter-spacing: -0.03em;
   }
   .sg-sec {
-    padding-block: 0 56px;
+    padding-block: 104px 0;
   }
-  .sg-more,
   .sg-qs {
-    padding-top: 8px;
+    padding-bottom: 104px;
   }
   .sg-nav {
     height: 68px;
@@ -3981,12 +4081,37 @@ html:has(.sg) {
     padding: 18px;
   }
 
-  /* S2: 72 top, 24 between blocks, the stats stacked */
-  .sg-research {
-    padding-top: 72px;
-  }
+  /* S2: 24 between blocks. The panel stacks: the answer, then the tank with its names only; "In the wallets
+     we checked" moves under the answer's line. The typical wallet leads the stats, then two rows. */
   .sg-research .sg-head-split {
+    gap: 16px;
     margin-bottom: 24px;
+  }
+  /* The link's words 12 under the lead; its 44 px touch box reaches 10 px into the gap below. */
+  .sg-research .sg-lead-more {
+    margin: 2px 0 -10px;
+  }
+  .sg-rcard {
+    flex-direction: column;
+    gap: 28px;
+    padding: 24px;
+  }
+  .sg-ranswer {
+    gap: 4px;
+  }
+  .sg-rreal {
+    margin-top: 12px;
+  }
+  .sg-rwhere {
+    order: 1;
+    margin: 4px 0 0;
+  }
+  .sg-tank-labels {
+    flex: 1 1 0;
+    width: auto;
+  }
+  .sg-tl-share {
+    display: none;
   }
   .sg-stats {
     flex-direction: column;
@@ -3995,10 +4120,17 @@ html:has(.sg) {
   .sg-stats > div,
   .sg-stats > div:first-child,
   .sg-stats > div:last-child {
-    display: flex;
+    flex: none;
+    flex-direction: row;
     align-items: baseline;
     gap: 14px;
     padding: 14px 0;
+  }
+  .sg-stats > div:first-child {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding-top: 0;
   }
   .sg-stats > div + div {
     border-left: 0;
@@ -4010,22 +4142,24 @@ html:has(.sg) {
     font-size: 36px;
     line-height: 40px;
   }
-  .sg-stats dd {
-    margin: 0;
+  .sg-stats > div:first-child dt {
+    width: auto;
+    font-size: 64px;
+    line-height: 68px;
+    letter-spacing: -0.05em;
+  }
+  .sg-stats dd,
+  .sg-stats > div:first-child dd {
+    font-size: 16px;
+    line-height: 24px;
   }
   .sg-research .sg-src {
     margin-top: 24px;
   }
 
   /* S3: the art on top */
-  .sg-how {
-    padding-top: 56px;
-  }
   .sg-how .sg-head-c {
     margin-bottom: 24px;
-  }
-  .sg-steps {
-    gap: 24px;
   }
   .sg-step {
     display: block;
@@ -4048,7 +4182,6 @@ html:has(.sg) {
   /* S4 */
   .sg-app {
     gap: 24px;
-    padding: 56px 0;
     width: calc(100% - 32px);
   }
   .sg-app-foot {
@@ -4056,28 +4189,21 @@ html:has(.sg) {
   }
 
   /* S5: the text first, the UI card below it */
-  .sg-feat {
-    padding-top: 56px;
-  }
   .sg-feat .sg-head-split {
-    margin-bottom: 24px;
+    margin-bottom: 48px;
   }
   .sg-chs {
-    gap: 20px;
+    gap: 72px;
   }
   .sg-ch,
   .sg-ch-flip {
     flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
   }
   .sg-ch-text,
   .sg-ch-flip .sg-ch-text {
     width: auto;
-    padding: 24px 22px 20px;
-  }
-  .sg-ch-ui,
-  .sg-ch-flip .sg-ch-ui,
-  .sg-ch-peach .sg-ch-ui {
-    padding: 4px 16px 0;
   }
   .sg-tok-head {
     align-items: flex-start;
@@ -4191,7 +4317,7 @@ html:has(.sg) {
     font-size: 36px;
     line-height: 40px;
   }
-  .sg-stats dt {
+  .sg-stats > div + div dt {
     width: 110px;
     font-size: 34px;
   }
@@ -4213,7 +4339,6 @@ html:has(.sg) {
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .sg-share-card {
     gap: 32px;
-    padding-left: 48px;
   }
   .sg-share-text {
     width: 340px;
@@ -4517,14 +4642,15 @@ html.lt-motion :is(.sg-ch[data-rvg="in"] .sg-ch-ui:not([data-rv]), .sg-ch-ui[dat
   translate: 0 0;
 }
 
-/* S2: the stats 100 ms apart; their dividers draw down (400 ms) as each comes in. Each number counts up once at 50%
-   in view (SeaParts Count). On phones the stats stack and each reveals on its own. */
+/* S2: the stats 100 ms apart; on tablets, where they sit in a row, their dividers draw down (400 ms) as each comes
+   in. Each number counts up once at 50% in view (SeaParts Count). On phones the stats stack and each reveals on its
+   own. */
 .sg-stats,
 .sg-steps,
 .sg-dodont {
   --stg: 100ms;
 }
-@media screen and (min-width: 768px) {
+@media screen and (min-width: 768px) and (max-width: 1023.98px) {
   html.lt-motion .sg-stats[data-rvg] > div + div {
     position: relative;
     border-left-color: transparent;
@@ -4723,7 +4849,7 @@ html.lt-motion .sg-receipt[data-rvg] .sg-rc-rule::before {
   left: 0;
   right: 0;
   top: -1px;
-  border-top: 1px dashed #4a505a;
+  border-top: 1px dashed var(--strong);
   transform-origin: 0 50%;
 }
 html.lt-motion .sg-receipt[data-rvg="in"] .sg-rc-rule::before {

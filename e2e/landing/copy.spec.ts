@@ -32,7 +32,7 @@ test.describe("landing copy", () => {
     await expect(how.getByRole("heading", { level: 2 })).toHaveText("Ask the market, not the price tag.");
     await expect(how.locator(".sg-lead")).toContainText("Three steps. No account, nothing to sign.");
     await expect(how).toContainText("Jupiter quotes selling all of each token. CoinGecko gives the screen price.");
-    await expect(page.getByTestId("s2")).toContainText("What’s really there");
+    await expect(page.getByTestId("s2").locator(".sg-rsay")).toHaveText("is what selling would really pay.");
     await expect(page.getByTestId("s4").locator(".sg-lead")).toContainText(
       "What it would pay out if sold now, and the reason behind every token.",
     );

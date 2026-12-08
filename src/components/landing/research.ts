@@ -8,7 +8,7 @@
  */
 export const RESEARCH = {
   /** The study in the source line under its figures: the size of the sample and the month, never the headline. */
-  citation: "Research on real wallets of recent memecoin buyers, Dec 2026",
+  citation: "Research on real wallets of recent memecoin buyers, Dec\u00a02026",
   measured: "Dec 2026",
   walletsSampled: "48",
   walletsPriced: "40",
@@ -37,7 +37,7 @@ export const RESEARCH = {
   tokenAccounts: "1,652",
 } as const;
 
-/** The same figures as numbers: the research bar's weights. */
+/** The same figures as numbers: the tide tank's band weights. */
 export const RESEARCH_USD = { onScreen: 9901, priceImpact: 4743, noRoute: 1837, ifSoldNow: 3321 } as const;
 
 /** The figures that count up as they come into view (S2 stats, the S6 clean-up card), as numbers. */

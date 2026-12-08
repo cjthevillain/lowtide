@@ -23,8 +23,16 @@ type Width = {
    * S1 ends 16 px under the peek card, which has no tide bar (its rows say it in words), and on phones grows with it
    * so no token row is cut: 958 at 1440, 1198 at 768 and 1054 at 390, not the design's 980, 1220 and 1000. S9's
    * questions are one list split by hairlines, not eight cards, so it is shorter than the design: 771 at 1440, 661
-   * at 768 and 653 at 390. S2 says its claims in general terms (per $1 on screen, no sample size in the copy): 896 at
-   * 768 and 1066 at 390.
+   * at 768 and 653 at 390. S2 says its claims in general terms (per $1 on screen, no sample size in the copy).
+   *
+   * Then the landing improvement pass. One gap down the whole page: 168 px above every section from S2 to S9 and
+   * none under it, plus 168 under S9 (104 on phones), where the first half had 248/240 and the second 120; every
+   * height from S2 to S9 moves with it. S1 ends at the peek card with a 104 px headline on desktop: 1022 at 1440
+   * (tablet and phone keep 1198 and 1054). S2 leads with 34¢ beside the tide tank (420 tall at 1440, 300 below)
+   * and the typical wallet over the stats: 1140 at 1440, 968 at 768, 1388 at 390. S3 has two quiet steps and a
+   * raised answer, 40 apart where they stack. S5's chapters sit on the page, 128 apart with 96 under the head (72
+   * and 48 below 1024), their cards shown whole. S6's Clean-up tile leads a bento from 1024: 1208 at 1440. S7 and S8
+   * lose their wrapper boxes (S7 keeps its 560 stage on desktop).
    */
   heights: number[];
   /** Height of the S4 tab row in the design, which the build leaves out. */
@@ -33,34 +41,34 @@ type Width = {
   faq: [number, number, string];
   /** Shadow of the wide share card in S7. */
   shareCard: string;
-  /** S2 research card shadow. */
+  /** S2 panel shadow in light: the top light, plus the card shadow on desktop. */
   researchCard: string;
 };
 
 const WIDTHS: Width[] = [
   {
     width: 1440,
-    heights: [958, 1008, 838, 1144, 2156, 848, 680, 845, 771],
+    heights: [1022, 1140, 766, 1064, 2268, 1208, 728, 756, 987],
     tabRow: 98,
     faq: [32, 14, "1.8px"],
     shareCard: "rgba(16, 17, 20, 0.12) 0px 24px 56px 0px",
-    researchCard: "rgba(16, 17, 20, 0.05) 0px 12px 32px 0px",
+    researchCard: "rgba(255, 255, 255, 0.05) 0px 1px 0px 0px inset, rgba(16, 17, 20, 0.05) 0px 12px 32px 0px",
   },
   {
     width: 768,
-    heights: [1198, 896, 932, 802, 1644, 633, 558, 834, 661],
+    heights: [1198, 968, 980, 826, 1709, 721, 578, 877, 917],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
-    researchCard: "none",
+    researchCard: "rgba(255, 255, 255, 0.05) 0px 1px 0px 0px inset",
   },
   {
     width: 390,
-    heights: [1054, 1066, 1194, 822, 2106, 719, 584, 902, 653],
+    heights: [1054, 1388, 1218, 814, 2133, 759, 548, 897, 797],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
-    researchCard: "none",
+    researchCard: "rgba(255, 255, 255, 0.05) 0px 1px 0px 0px inset",
   },
 ];
 
@@ -77,7 +85,7 @@ test.describe("the landing keeps its designed sizes", () => {
   test.skip(({ isMobile }) => isMobile, "runs in the desktop project");
 
   for (const w of WIDTHS) {
-    test(`at ${w.width} px: section heights, the S4 table, the FAQ toggle, the share card and the S8 band`, async ({
+    test(`at ${w.width} px: section heights, the S4 table, the FAQ toggle, the share card and S8 on the page`, async ({
       page,
       errors,
     }) => {
@@ -97,7 +105,7 @@ test.describe("the landing keeps its designed sizes", () => {
         expectNear(got[i]!, want[i]!, `${s} at ${w.width}`);
       }
 
-      // S2: the research card's shadow (none on tablet and phone).
+      // S2: the panel's top light (and card shadow on desktop).
       expect(await css(page, "#research .sg-rcard", "box-shadow")).toBe(w.researchCard);
       // S4 table (desktop): rows 64 px and the head 36 px, lines inside.
       if (w.width >= 1024) {
@@ -112,9 +120,10 @@ test.describe("the landing keeps its designed sizes", () => {
       }
       // S7: the wide share card's shadow.
       expect(await css(page, ".sg-card-wide", "box-shadow")).toBe(w.shareCard);
-      // S8 band in light: no edge, white text.
+      // S8 sits on the page in the page's colours: no band edge or fill, text-1.
       expect(await css(page, ".sg-band", "border-top-width")).toBe("0px");
-      expect(await css(page, ".sg-band", "color")).toBe("rgb(255, 255, 255)");
+      expect(await css(page, ".sg-band", "background-color")).toBe("rgba(0, 0, 0, 0)");
+      expect(await css(page, ".sg-hidden h2", "color")).toBe("rgb(16, 17, 20)");
       // S9: the FAQ toggle.
       const [circle, icon, stroke] = w.faq;
       const ic = page.locator(".sg-qa-ic").first();
@@ -126,15 +135,12 @@ test.describe("the landing keeps its designed sizes", () => {
         await ic.locator("svg").evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).strokeWidth]),
       ).toEqual([icon, stroke]);
 
-      // Dark: the band gets a 1 px #2A2E35 edge and its own text colour; the cents are not dimmed. (Sections below
+      // Dark: S8 takes the dark page's text colour and keeps its height; the cents are not dimmed. (Sections below
       // the fold may pick up the new scheme a frame later, so these checks retry.)
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
-      const band = page.locator(".sg-band").first();
-      await expect(band).toHaveCSS("border-top-width", "1px");
-      await expect(band).toHaveCSS("border-top-color", "rgb(42, 46, 53)");
-      await expect(band).toHaveCSS("color", "rgb(243, 244, 241)");
+      await expect(page.locator(".sg-hidden h2")).toHaveCSS("color", "rgb(243, 244, 241)");
       await expect.poll(() => css(page, ".sg", "--cents")).toBe("#f3f4f1");
-      await expect.poll(() => height(page, "s8"), { message: "S8 in dark: the band edge adds 2 px" }).toBe(got[7]! + 2);
+      await expect.poll(() => height(page, "s8"), { message: "S8 in dark" }).toBe(got[7]!);
       expect(errors).toEqual([]);
     });
   }
