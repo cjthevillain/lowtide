@@ -512,7 +512,7 @@ test.describe("first-visit guide", () => {
   test('How’s "Show me on a wallet" opens the wallet last in view in this tab', async ({ page }, info) => {
     test.skip(
       info.project.name.startsWith("mobile"),
-      "How is the corner ? from 1024 px; phones reach it from the landing (a new tab session)",
+      "How is the header ? from 1024 px; phones reach it from the landing (a new tab session)",
     );
     await seenBefore(page);
     await mockWallet(page, TEST_WALLET, walletReport());

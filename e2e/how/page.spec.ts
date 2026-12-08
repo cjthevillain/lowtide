@@ -518,7 +518,7 @@ test.describe("How we calculate: the ways in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("What’s your wallet really worth?");
   });
 
-  test("from the app: the corner ? (from 1024) or the page foot (below) opens it full page, and Back returns to the app", async ({
+  test("from the app: the header ? (from 1024) or the page foot (below) opens it full page, and Back returns to the app", async ({
     page,
   }, info) => {
     await mockLanding(page);

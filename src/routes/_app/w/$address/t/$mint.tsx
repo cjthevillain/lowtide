@@ -4,6 +4,7 @@
  * tokens in the holdings table's order, the token in one card. From 1280 px: the wallet's holdings on the left and this
  * token in a side panel. The layout is CSS (lg and xl), so the server's page is already the one the screen shows.
  */
+import { HelpLink } from "@/components/shell/HelpLink";
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
@@ -245,12 +246,15 @@ function TokenPage() {
             />
           ) : null}
         </div>
-        {report && report.progress.complete && report.totals.ifSoldNowUsd.value !== null ? (
-          <p className="text-callout text-fg-2">
-            If sold now <span className="font-semibold text-fg-1">{formatUsd(report.totals.ifSoldNowUsd.value)}</span>
-            {pctWord(report) ? ` · ${pctWord(report)} real` : null}
-          </p>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-4">
+          {report && report.progress.complete && report.totals.ifSoldNowUsd.value !== null ? (
+            <p className="text-callout text-fg-2">
+              If sold now <span className="font-semibold text-fg-1">{formatUsd(report.totals.ifSoldNowUsd.value)}</span>
+              {pctWord(report) ? ` · ${pctWord(report)} real` : null}
+            </p>
+          ) : null}
+          <HelpLink />
+        </div>
       </header>
       <SourceHealthSlot />
       {/* 1024 to 1279 px: the list is hidden while a token is open; the top bar goes back to it or steps on. */}

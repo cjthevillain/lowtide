@@ -8,6 +8,7 @@
  * lists to start from (the wallet in view, then GET /api/market-lists: CoinGecko's Solana trending and new pools).
  * A tap on a list, a pasted token or a link without an amount runs Check at $100; no quote is asked for before.
  */
+import { HelpLink } from "@/components/shell/HelpLink";
 import { Suspense, lazy, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ROUND_TRIP_MAX_USD, USDC_MINT, isSolanaAddress, roundTripNothingToCheck } from "@/contracts/client";
@@ -206,7 +207,10 @@ function CheckPage() {
         className={`min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-1 px-2 lg:flex lg:px-0 ${resultStep ? "hidden" : "flex"}`}
       >
         <h1 className={`text-fg-1 ${resultStep ? "sr-only lg:not-sr-only lg:text-title" : "text-title"}`}>{TITLE}</h1>
-        <div className="hidden lg:block">{credit}</div>
+        <div className="hidden items-center gap-4 lg:flex">
+          {credit}
+          <HelpLink />
+        </div>
         {start ? (
           <Attribution
             quotes="Buy and sell quotes: Jupiter"

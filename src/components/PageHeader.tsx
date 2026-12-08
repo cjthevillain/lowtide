@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HelpLink } from "./shell/HelpLink";
 
 /** Page title row: the h1 plus an optional trailing slot (share button, status). */
 export function PageHeader({ title, sub, trailing }: { title: string; sub?: ReactNode; trailing?: ReactNode }) {
@@ -8,7 +9,10 @@ export function PageHeader({ title, sub, trailing }: { title: string; sub?: Reac
         <h1 className="text-title text-fg-1">{title}</h1>
         {sub ? <div className="mt-2 text-callout text-fg-2">{sub}</div> : null}
       </div>
-      {trailing ? <div className="shrink-0">{trailing}</div> : null}
+      <div className="flex shrink-0 items-center gap-3">
+        {trailing}
+        <HelpLink />
+      </div>
     </header>
   );
 }

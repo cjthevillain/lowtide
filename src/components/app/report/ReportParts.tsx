@@ -2,6 +2,7 @@
  * Shared parts of the wallet screens: the page header (phone: wallet chip and share; desktop: the title, freshness and
  * Share), the footer credit with the quote window, and the hook that loads a report and keeps the tab's session in step.
  */
+import { HelpLink } from "@/components/shell/HelpLink";
 import { useEffect, type ReactNode } from "react";
 import { isExampleAddress, type SourceHealth, type WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
@@ -66,7 +67,10 @@ export function ReportHeader({
           {example ? <ExampleSwitch address={example} className="hidden lg:grid" /> : null}
           {freshness ? <span className="hidden lg:block">{freshness}</span> : null}
         </div>
-        {trailing}
+        <div className="flex shrink-0 items-center gap-3">
+          {trailing}
+          <HelpLink />
+        </div>
       </header>
       {example ? <ExampleSwitch address={example} className="grid w-full lg:hidden" /> : null}
     </>

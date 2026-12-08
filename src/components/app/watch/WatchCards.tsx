@@ -4,6 +4,7 @@
  * the rules and the other wallets this device watches.
  */
 import type { ReactNode } from "react";
+import { HelpLink } from "@/components/shell/HelpLink";
 import { Link } from "@tanstack/react-router";
 import type { WalletReport, WatchAlert, WatchRules } from "@/contracts/client";
 import { formatAgo, shortAddress } from "@/lib/format";
@@ -31,11 +32,14 @@ export type WatchBusy = null | "subscribe" | "enabled" | "test" | "delete";
 
 function WatchIntro() {
   return (
-    <header className="flex min-h-14 flex-col justify-center gap-1 px-2 lg:px-0">
-      <h1 className="text-title text-fg-1">Watch</h1>
-      <p className="text-callout text-fg-2">
-        We tell you when a pool you hold empties, drops or gets buyers again, and when tokens leave this wallet.
-      </p>
+    <header className="flex min-h-14 items-start justify-between gap-4 px-2 lg:px-0">
+      <div className="flex flex-col justify-center gap-1">
+        <h1 className="text-title text-fg-1">Watch</h1>
+        <p className="text-callout text-fg-2">
+          We tell you when a pool you hold empties, drops or gets buyers again, and when tokens leave this wallet.
+        </p>
+      </div>
+      <HelpLink />
     </header>
   );
 }

@@ -98,7 +98,10 @@ test.describe("focus after a move to another page", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/check$/);
     await expect.poll(async () => focused(page)).toMatchObject({ tag: "H1", text: "Check before you buy" });
-    expect(await tabsTo(page, (f) => f.tag === "INPUT", 6)).toBeLessThanOrEqual(3);
+    // From 1024 px the header's "?" (How we calculate) comes first: one more stop.
+    expect(await tabsTo(page, (f) => f.tag === "INPUT", 6)).toBeLessThanOrEqual(
+      info.project.name === "desktop" ? 4 : 3,
+    );
 
     await nav.getByRole("link", { name: "Watch" }).focus();
     await page.keyboard.press("Enter");
