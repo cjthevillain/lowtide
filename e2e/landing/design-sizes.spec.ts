@@ -5,8 +5,7 @@ import { shownTotals } from "../support/app-data";
 
 /**
  * A few values taken from the landing's design (desktop 1440, tablet 768, phone 390, light and dark), so the landing
- * keeps matching it. `npm run maintainer:landing-pixel` compares the whole page with the design's exports (it needs
- * them locally); this keeps the key numbers in CI.
+ * keeps matching it.
  */
 const usd = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const IF_SOLD = usd(shownTotals(fixture).ifSoldNow);

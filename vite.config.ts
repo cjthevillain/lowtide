@@ -19,7 +19,7 @@ function landingCacheRules() {
 }
 
 export default defineConfig({
-  // Dev server: port 4310, the first of the project's port range (LOWTIDE_PORTS, see docs/ARCHITECTURE.md).
+  // Dev server: port 4310, the first of the project's port range (LOWTIDE_PORTS, see the README's "Run it locally").
   server: { port: 4310, strictPort: true },
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") },

@@ -72,7 +72,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "lighthouse": "^12.8.2",
-    "pngjs": "^5.0.0",
     "prettier": "3.10.2",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",

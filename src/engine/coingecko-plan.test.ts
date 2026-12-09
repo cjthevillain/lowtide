@@ -1,7 +1,8 @@
 /**
  * The CoinGecko plan: which root URL and key header, how many addresses per call, the Demo plan's pacing, and what a
  * call the plan refuses leaves on screen. TEST DATA: every key, mint, price and pool below is made up to exercise the
- * rules. No Demo key was used anywhere: the Demo numbers come from CoinGecko's docs (see the README's table).
+ * rules. No Demo key was used anywhere: the Demo numbers come from CoinGecko's docs (see the rate-limit
+ * table in docs/ARCHITECTURE.md).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiErrorBody, Health, MarketLists, SourceHealth, TokenDetail, TokenInfo, WalletReport } from "@/contracts";

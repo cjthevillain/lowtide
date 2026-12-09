@@ -23,7 +23,7 @@ describe("secret scan: CoinGecko Demo keys", () => {
 
   it.each([
     ["the empty name in .env.example", "COINGECKO_DEMO_API_KEY="],
-    ["the README’s placeholder", "export COINGECKO_DEMO_API_KEY=...       # or the Pro key"],
+    ["the README’s placeholder", "export COINGECKO_PRO_API_KEY=...       # or COINGECKO_DEMO_API_KEY"],
     ["reading the name in code", "const demo = trimmed(env.COINGECKO_DEMO_API_KEY);"],
     ["the header name in code", "header: 'x-cg-demo-api-key',"],
     [
