@@ -384,7 +384,7 @@ try {
   const bad = await get("/w/not-a-wallet", "text/html");
   check(
     "page /w/not-a-wallet: plain error, not a crash",
-    bad.status < 500 && /not a Solana address/i.test(visibleText(bad.text)),
+    bad.status < 500 && /(?:not|isn['’]t) a Solana address/i.test(visibleText(bad.text)),
     `status ${bad.status}`,
   );
   const nf = await get("/no-such-page", "text/html");
