@@ -74,7 +74,12 @@ export function PoolActivityCard({
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-4">
           <h2 id="pool-activity-h" className="min-w-0 truncate text-body font-regular text-fg-1">
-            Pool activity · {name}
+            Pool activity
+            {/* Below 640 the page heading already names the token, and the name would be cut. */}
+            <span className="max-sm:hidden">
+              {"\u00a0·\u00a0"}
+              {name}
+            </span>
           </h2>
           <span
             className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-pill px-3 text-footnote text-fg-2 ${chip}`}

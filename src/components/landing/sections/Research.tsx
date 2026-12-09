@@ -6,7 +6,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import { EXAMPLE_MESSY_ADDRESS } from "@/contracts/client";
-import { Credit } from "../CreditLine";
+import { Credit, GLUED_DOT } from "../CreditLine";
 import { RESEARCH, RESEARCH_COUNT, RESEARCH_USD } from "../research";
 import { ArrowIcon, Count } from "../SeaParts";
 
@@ -117,10 +117,14 @@ export function SeaResearch() {
         </dl>
         <p className="sg-src">
           <span className="sg-only-d">
-            {RESEARCH.citation} · Totals: the {RESEARCH.walletsPriced} of {RESEARCH.walletsSampled} with priced tokens,
-            added together · Typical: the median ·{" "}
+            {RESEARCH.citation}
+            {GLUED_DOT}Totals: the {RESEARCH.walletsPriced} of {RESEARCH.walletsSampled} with priced tokens, added
+            together{GLUED_DOT}Typical: the median{GLUED_DOT}
           </span>
-          <span className="sg-only-m">{RESEARCH.citation} · Typical: the median · </span>
+          <span className="sg-only-m">
+            {RESEARCH.citation}
+            {GLUED_DOT}Typical: the median{GLUED_DOT}
+          </span>
           <Credit />
         </p>
       </div>

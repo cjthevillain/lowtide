@@ -204,3 +204,89 @@ test("Review sale at 375×667: the pinned foot reaches the sheet's bottom edge a
       .toBeLessThanOrEqual(1);
   }
 });
+
+test("the landing's research line, feature note and chapter 1 token card: no line starts or ends with a dot, at 375, 390, 414 and 1024 px", async ({
+  page,
+  errors,
+}) => {
+  await mockLanding(page);
+  for (const width of [375, 390, 414, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByTestId("tide-now")).toHaveAttribute("data-state", "ready");
+    await page.evaluate(() => document.fonts.ready);
+    for (const [name, sel] of [
+      ["S2 research line", "[data-testid='s2'] .sg-src"],
+      ["S3 feature note", "[data-testid='feature-note']"],
+      ["token card sub-line", "[data-testid='feature-token-sub']"],
+    ] as const) {
+      const lines = page.locator(sel).locator("visible=true");
+      expect(await lines.count(), `${name} at ${width}`).toBeGreaterThan(0);
+      for (const line of await lines.all())
+        expect(await dotEdges(line), `${name} at ${width}: "${await line.textContent()}"`).toEqual([]);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+/** The visible elements under `root` whose text runs past their own box. */
+const cutIn = (root: Locator) =>
+  root.evaluate((node) =>
+    [node, ...node.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1)
+      .map((el) => el.textContent),
+  );
+
+test("the token page's Pool activity heading is never cut: just the title below 640 px, with the token's name from 640", async ({
+  page,
+}) => {
+  const r = walletReport();
+  const mint = r.holdings.find((h) => h.token.symbol === "TED")!.token.mint;
+  await mockWallet(page, TEST_WALLET, r);
+  await mockToken(page, mint, tokenDetail(r, "TED"));
+  for (const width of [360, 375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/w/${TEST_WALLET}/t/${mint}`);
+    const heading = page.getByTestId("pool-activity").locator("visible=true").first().getByRole("heading").first();
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveAccessibleName(width < 640 ? "Pool activity" : /^Pool activity\s·\s\S/);
+    expect(await cutIn(heading), `at ${width}`).toEqual([]);
+  }
+});
+
+test("the landing's wallet mock never cuts a token's name or symbol, nor runs it into the next column, 1024 to 1280 px", async ({
+  page,
+}) => {
+  await mockLanding(page);
+  for (const width of [1024, 1150, 1279, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByTestId("tide-now")).toHaveAttribute("data-state", "ready");
+    const rows = page.locator(".sg-tbl tbody tr:has(th)").locator("visible=true");
+    expect(await rows.count(), `rows at ${width}`).toBeGreaterThan(0);
+    for (const row of await rows.all()) {
+      const m = await row.evaluate((tr) => {
+        const th = tr.querySelector("th")!;
+        // Clipped: a box that hides what runs past it. A box that lets it show is fine while it stays clear of the value.
+        const clipped = [...th.querySelectorAll<HTMLElement>("*")]
+          .filter((el) => el.checkVisibility() && getComputedStyle(el).overflow !== "visible")
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.textContent);
+        // Where the text itself ends and starts (a block's box can be narrower than its text).
+        const textBox = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        const words = [...th.querySelectorAll<HTMLElement>("b, small")].filter((el) => el.checkVisibility());
+        return {
+          clipped,
+          symbol: th.querySelector("b")!.textContent,
+          gap: textBox(tr.querySelector("td")!).left - Math.max(...words.map((el) => textBox(el).right)),
+        };
+      });
+      expect(m.clipped, `${m.symbol} at ${width}`).toEqual([]);
+      expect(m.gap, `${m.symbol} at ${width}: room before the value`).toBeGreaterThanOrEqual(8);
+    }
+  }
+});

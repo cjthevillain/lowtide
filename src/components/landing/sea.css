@@ -4398,7 +4398,8 @@ html:has(.sg) {
   }
 }
 
-/* Narrow desktop (1024 to 1279): the share card has room for the wide card only. */
+/* Narrow desktop (1024 to 1279): the share card has room for the wide card only, and the wallet mock's names column
+   for the symbol only (the name would be cut to a few letters). */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .sg-share-card {
     gap: 32px;
@@ -4410,7 +4411,8 @@ html:has(.sg) {
     left: 0;
     width: calc(100% - 32px);
   }
-  .sg-share-cards .sg-card-square {
+  .sg-share-cards .sg-card-square,
+  .sg-tbl tbody th small {
     display: none;
   }
   .sg-share-cap {

@@ -40,7 +40,10 @@ test.describe("pool activity", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/w/${TEST_WALLET}/t/${DELIA}`);
       const card = visible(page, "pool-activity");
-      await expect(card.getByRole("heading", { name: "Pool activity · Delia" })).toBeVisible();
+      // Below 640 px the page heading names the token, so the card's title is just "Pool activity".
+      await expect(card.getByRole("heading")).toHaveAccessibleName(
+        width < 640 ? "Pool activity" : /^Pool activity\s·\sDelia$/,
+      );
       await expect(card).toContainText(`Its biggest pool, ${a.pool.name}`);
       await expect(card).toContainText("Last 24 hours");
       await expect(card.getByTestId("pool-totals")).toContainText(`${a.trades.h24.buys.toLocaleString("en-US")} buys`);

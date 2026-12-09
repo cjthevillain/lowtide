@@ -22,9 +22,13 @@ function Provider() {
   );
 }
 
+/** The dot between two parts, held to both of them, so a line can break inside a part but never next to a dot. */
+export const GLUED_DOT = "\u00a0·\u00a0";
+
 /**
  * `lines`: the credit is a line of its own, so it is a DotLine: it breaks only between its parts and never starts or
- * ends a line with a dot. Without it the credit stays inline, for the places where it ends a sentence.
+ * ends a line with a dot. Without it the credit stays inline, for the places where it ends a sentence, with
+ * its dots held to their neighbours.
  */
 export function Credit({
   quotes = true,
@@ -47,14 +51,11 @@ export function Credit({
   return (
     <span data-testid="attribution">
       <Provider />
-      {quotes ? ` · ${quotesLabel}` : null}
-      {balances ? " · Balances: Solana" : null}
+      {quotes ? `${GLUED_DOT}${quotesLabel}` : null}
+      {balances ? `${GLUED_DOT}Balances: Solana` : null}
     </span>
   );
 }
-
-/** The dot between two parts, held to both of them, so a line can break inside a part but never next to a dot. */
-const GLUED_DOT = "\u00a0·\u00a0";
 
 /**
  * A caption line with the credit at its end: "<children> · Powered by CoinGecko API · Sell quotes: Jupiter".

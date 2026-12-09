@@ -15,6 +15,7 @@ import {
   wholePctDown,
 } from "@/lib/format";
 import { curveCountOf } from "@/components/app/token/curve-note";
+import { DotLine } from "@/components/DotLine";
 import { LocalTime } from "@/components/app/ui/LocalTime";
 import { useLive } from "./live";
 import { Count, Logo, PillIcon, SeaMark, SeaPill, type CountText } from "./SeaParts";
@@ -35,15 +36,16 @@ export function TokenCard({ facts: t }: { facts: FeatureFacts["token"] }) {
         <Logo token={logo ?? { logoUrl: null, symbol: t.name }} size={44} />
         <div className="sg-tok-name">
           <b>{t.name}</b>
-          <span>
-            {t.symbol} · {formatPrice(t.priceUsd)}
-            {t.change24hPct === null ? null : (
-              <>
-                {" · "}
+          <DotLine
+            testId="feature-token-sub"
+            parts={[
+              t.symbol,
+              formatPrice(t.priceUsd),
+              t.change24hPct === null ? null : (
                 <em className={t.change24hPct < 0 ? "sg-red" : "sg-up-t"}>{formatPctChange(t.change24hPct)} in 24h</em>
-              </>
-            )}
-          </span>
+              ),
+            ]}
+          />
         </div>
         <span className="sg-only-d">{pill}</span>
       </div>
