@@ -167,7 +167,10 @@ test.describe("landing", () => {
     // Cleared once the numbers are in; the source line reads as before.
     await expect(page.locator(".sg [aria-busy]")).toHaveCount(0);
     await expect(src).toContainText(
-      new RegExp(`^Example basket · real tokens, example sizes · quoted ${LOCAL_TIME} · Powered by CoinGecko API`),
+      // The dots are held to their neighbours with no-break spaces (\s matches them).
+      new RegExp(
+        String.raw`^Example basket\s·\sreal tokens, example sizes\s·\squoted ${LOCAL_TIME}\s·\sPowered by CoinGecko API`,
+      ),
     );
     expect(await src.innerText()).not.toContain("load with JavaScript");
     expect(unexpected(errors)).toEqual([]);

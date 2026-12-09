@@ -323,7 +323,7 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: Re
     >
       {/* From 1280 px the quote time sits at the end of the title's line; below that, on its own line under it, so a
           long time never pushes the count pills onto a second line. */}
-      <div className="flex min-h-control flex-col justify-center gap-1 py-2 xl:flex-row xl:items-center xl:justify-between xl:gap-6 xl:py-0">
+      <div className="flex min-h-control flex-col justify-center gap-1 pb-2 pt-4 xl:flex-row xl:items-center xl:justify-between xl:gap-6 xl:py-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <h2 id="holdings-h" className="text-headline text-fg-1">
             Holdings

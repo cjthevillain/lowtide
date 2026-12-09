@@ -84,6 +84,8 @@
   position: relative;
   display: block;
   padding: 8px 0 8px 14px;
+  /* A long title wraps into even lines, never one word alone (balance acts on the block, not the inner span). */
+  text-wrap: balance;
   font-size: 15px;
   line-height: 20px;
   color: var(--t2);

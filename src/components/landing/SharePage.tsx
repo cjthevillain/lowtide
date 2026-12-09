@@ -71,7 +71,7 @@ export function SharePage({ facts }: { facts: ShareFacts }) {
               What’s yours?
             </a>
             <p className="sg-src">
-              <Credit />
+              <Credit lines />
             </p>
           </div>
         </section>

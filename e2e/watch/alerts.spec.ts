@@ -352,7 +352,7 @@ test.describe("watch", () => {
       // Paused: the rule switches read as inactive, like the other states where alerts are off, but still change.
       const ruleSwitch = page.getByTestId("rules").getByRole("switch", { name: "No buyers for a token I hold" });
       await expect(ruleSwitch).toBeEnabled();
-      await expect(ruleSwitch).toHaveCSS("opacity", "0.55");
+      await expect(ruleSwitch).toHaveCSS("opacity", "0.75");
       await tap(page.getByRole("switch", { name: "Alerts for this wallet" }));
       await expect(ruleSwitch).toHaveCSS("opacity", "1");
       await expect(status).toHaveText("On · we check every 5 minutes");

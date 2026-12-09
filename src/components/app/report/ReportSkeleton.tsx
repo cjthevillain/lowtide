@@ -210,8 +210,8 @@ export function ReportSkeleton({ example = false, holdings = false }: { example?
       <SeeBlock />
       <HoldingsBlock />
       <noscript>
-        <footer className="flex flex-col items-center px-6 text-center">
-          <Attribution className="text-center" />
+        <footer className="flex flex-col px-6 lg:items-center lg:text-center">
+          <Attribution className="lg:text-center" />
         </footer>
       </noscript>
     </div>

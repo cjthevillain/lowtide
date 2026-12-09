@@ -142,8 +142,13 @@ test.describe("How we calculate", () => {
       formatUsd(shown.ifSoldNow!),
     ]);
     const card = example(page);
+    // The read time is in the visitor's clock, with the UTC time for screen readers.
     await expect(card.getByTestId("how-example-read")).toHaveText(
-      "The example basket, as read on 2 Dec 2026, 18:13 UTC. Its numbers move with the market.",
+      /^The example basket, as read on \d{1,2} [A-Z][a-z]{2} 2026 · \d\d:\d\d \(2 Dec 2026, 18:13 UTC\)\. Its numbers move with the market\.$/,
+    );
+    await expect(card.getByTestId("how-example-read").locator("time")).toHaveAttribute(
+      "title",
+      "2 Dec 2026, 18:13 UTC",
     );
     await expect(card.getByText("Example basket · 6 tokens")).toBeVisible();
     await expect(

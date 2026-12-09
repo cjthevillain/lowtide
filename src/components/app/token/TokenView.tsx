@@ -172,7 +172,7 @@ export function TokenView({
       className={column ? "w-[280px] shrink-0" : "w-full"}
     />
   );
-  const credit = <Attribution note={quoteNote} onSources={onSources} className={column ? "" : "text-center"} />;
+  const credit = <Attribution note={quoteNote} onSources={onSources} className={column ? "" : "lg:text-center"} />;
 
   return (
     <div
@@ -250,7 +250,7 @@ export function TokenView({
         </footer>
       ) : (
         <>
-          <footer className="flex flex-col items-center px-4 pt-2 text-center">{credit}</footer>
+          <footer className="flex flex-col px-4 pt-2 lg:items-center lg:text-center">{credit}</footer>
           {action}
         </>
       )}

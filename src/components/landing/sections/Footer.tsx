@@ -96,7 +96,7 @@ export function SeaFooter({ page = "landing" }: { page?: "landing" | "how" | "sh
         </div>
         <div className="sg-foot-in sg-wl-credits">
           <p>
-            <Credit balances />
+            <Credit balances lines />
           </p>
           <p>Estimates only. Not advice.</p>
         </div>

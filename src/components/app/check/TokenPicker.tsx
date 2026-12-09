@@ -28,7 +28,7 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-body font-regular text-fg-1">{t ? t.name : "Token"}</span>
-        <span className="truncate text-callout text-fg-2">
+        <span className="text-callout text-pretty text-fg-2">
           {t ? t.symbol : shortAddress(choice.mint)}
           {choice.priceUsd !== null
             ? ` · ${formatPrice(choice.priceUsd)}`
@@ -36,10 +36,12 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
               ? ` · Price ${NOT_AVAILABLE}`
               : ""}
           {choice.change24hPct !== undefined && choice.change24hPct !== null ? (
-            <span className={choice.change24hPct >= 0 ? "text-up" : "text-down"}>
-              {" "}
-              {formatPctChange(choice.change24hPct)} in 24h
-            </span>
+            <>
+              {/* The change keeps its words together; when the line is full it moves down whole. */}{" "}
+              <span className={`whitespace-nowrap ${choice.change24hPct >= 0 ? "text-up" : "text-down"}`}>
+                {formatPctChange(choice.change24hPct)} in 24h
+              </span>
+            </>
           ) : null}
         </span>
       </span>

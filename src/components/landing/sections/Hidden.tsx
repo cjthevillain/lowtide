@@ -192,7 +192,7 @@ export function SeaHidden() {
           </div>
           <span className="sg-only-m">{link}</span>
           <p className="sg-src sg-src-band">
-            <Credit balances />
+            <Credit balances lines />
           </p>
         </div>
       </div>

@@ -126,9 +126,7 @@ function CheckPage() {
       ) : null}
     </>
   );
-  const credit = (
-    <Attribution quotes={false} note={note} onSources={openSources} className="text-center lg:text-right" />
-  );
+  const credit = <Attribution quotes={false} note={note} onSources={openSources} className="lg:text-right" />;
   // What fed this screen: the market lists (starting screen), the token info and the round trip, as already loaded.
   const sourcesSheet = sourcesMounted ? (
     <Suspense fallback={null}>

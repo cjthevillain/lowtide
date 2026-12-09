@@ -89,7 +89,7 @@ const NUMBERS: [string, string, string][] = [
     `The largest amount you can sell and still keep about ${SELLS_IN_FULL_LINE}% of the screen price. We ask for ${CURVE_POINTS_TARGET} sell quotes, from ${usd(CROSS_CHECK_PROBE_USD)} to the whole amount.`,
     "Jupiter",
   ],
-  ["Your amount", "The token balances in the wallet. Read-only.", "Solana RPC"],
+  ["Your amount", "Read-only: the token balances in the wallet.", "Solana RPC"],
 ];
 
 export function NumbersSection() {

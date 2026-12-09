@@ -122,8 +122,8 @@ export function ShareButton({ report, onClick }: { report: WalletReport; onClick
 export function ReportFooter({ report, onSources }: { report: WalletReport | null; onSources?: () => void }) {
   const note = report ? <QuotedWindow from={report.quotedFrom} to={report.quotedTo} /> : undefined;
   return (
-    <footer className="mt-auto flex flex-col items-center px-6 pt-8 text-center">
-      <Attribution note={note} onSources={report ? onSources : undefined} className="text-center" />
+    <footer className="mt-auto flex flex-col px-6 pt-8 lg:items-center lg:text-center">
+      <Attribution note={note} onSources={report ? onSources : undefined} className="lg:text-center" />
     </footer>
   );
 }

@@ -3,9 +3,11 @@
  * two losses, If sold now; the gauge, the three-part bar and its legend. Until the snapshot is in, and if it fails,
  * every figure reads "Not available" and the gauge is empty; never a 0.
  */
+import type { ReactNode } from "react";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { listRows, networkFeePerSale, networkFeeWords } from "@/components/app/data/report";
-import { formatLoss, formatUtc, moneyShown, pctRealLabel } from "@/lib/format";
+import { formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
+import { LocalStamp } from "@/components/app/ui/LocalTime";
 import { Credit } from "@/components/landing/CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "@/components/landing/live";
 import { GapBar, money } from "@/components/landing/SeaParts";
@@ -15,14 +17,18 @@ import { legendPcts, noBuyersNote, slipsNote } from "./how-view";
 
 const MOVES = "Its numbers move with the market.";
 
-/** "The example basket, as read on 6 Dec 2026, 16:56 UTC. Its numbers move with the market." */
-function readLine(report: Live<WalletReport>): string {
+/** "The example basket, as read on 6 Dec 2026 · 16:56 (the visitor's clock). Its numbers move with the market." */
+function readLine(report: Live<WalletReport>): ReactNode {
   if (report.state === "loading") return `The example basket, read live when this page loads. ${MOVES}`;
   if (report.state === "unavailable") return `The example basket. ${report.message}`;
   const r = report.data;
   if (!r.progress.complete) return `The example basket, read live: ${quotesIn(r)}. ${MOVES}`;
   const at = quotedAt(r);
-  return `The example basket, as read on ${formatUtc(at)}. ${MOVES}`;
+  return (
+    <>
+      The example basket, as read on <LocalStamp iso={at} />. {MOVES}
+    </>
+  );
 }
 
 /** The open-arc gauge, 168 across: a 270° track filled to the % real. Unknown: the track alone. */

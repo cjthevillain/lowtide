@@ -6,12 +6,22 @@
  */
 import type { Locator, Page } from "@playwright/test";
 import { TEST_WALLET, expect, test } from "../fixtures";
-import { apiError, exampleReport, roundTrip, tokenDetail, tokenInfo, watchConfig } from "../support/app-data";
+import {
+  TEST_WATCH_ID,
+  apiError,
+  exampleReport,
+  roundTrip,
+  tokenDetail,
+  tokenInfo,
+  walletReport,
+  watchConfig,
+  watchState,
+} from "../support/app-data";
 import { mockCheck, mockTokenInfo, mockToken, mockWallet } from "../support/app-mock";
 import { mockLanding } from "../support/landing-mock";
 import { messyReport } from "../support/messy-data";
 import { mockMintLookup } from "../support/mint-lookup";
-import { mockWatchApi } from "../support/watch-mock";
+import { fakePush, mockWatchApi, storeWatchIds } from "../support/watch-mock";
 
 test.skip(({ isMobile }) => isMobile, "one window, resized through every width");
 
@@ -137,7 +147,68 @@ const SPOTS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
       return page.getByTestId("empty-state").locator("div").first();
     },
   },
+  {
+    name: "the Sources sheet's sub-line",
+    open: async (page) => {
+      await mockWallet(page, "example-basket", ex);
+      await page.goto("/w/example-basket");
+      await page.getByTestId("freshness-sources").locator("visible=true").first().click();
+      return page.getByRole("dialog").locator("h2 + div");
+    },
+  },
+  {
+    name: "the Share sheet's sub-line",
+    open: async (page) => {
+      await mockWallet(page, "example-basket", ex);
+      await page.goto("/w/example-basket");
+      await page
+        .getByRole("button", { name: /^Share/ })
+        .locator("visible=true")
+        .first()
+        .click();
+      return page.getByRole("dialog").locator("h2 + div");
+    },
+  },
+  {
+    name: "Your amount on /how",
+    open: async (page) => {
+      await page.goto("/how");
+      return page
+        .locator(".hw-num-row", { has: page.locator("dt", { hasText: /^Your amount$/ }) })
+        .locator(".hw-num-text");
+    },
+  },
 ];
+
+/** The /how contents' long titles, where the column shows them (from 1024 px). */
+test("the /how contents: no long title leaves a word alone, at 1440, 1280 and 1024 px", async ({ page }) => {
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/how");
+    await page.evaluate(() => document.fonts.ready);
+    for (const link of await page.locator(".hw-toc a").all())
+      await noLoneWord(link, `"${(await link.textContent())!.trim()}" at ${width}`);
+  }
+});
+
+test.describe("quiet hours on Watch (in Berlin time)", () => {
+  test.use({ timezoneId: "Europe/Berlin" });
+  test("the local line keeps one line on phones: the zone name shows from 640 px", async ({ page }) => {
+    await mockWallet(page, TEST_WALLET, walletReport());
+    await mockWatchApi(page, { config: watchConfig(), watches: [watchState()] });
+    await fakePush(page, { installed: true, permission: "granted" });
+    await storeWatchIds(page, [TEST_WATCH_ID]);
+    for (const width of [1440, 1024, 390, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/watch");
+      const line = page.getByTestId("quiet-hours");
+      await expect(line).toContainText("your time");
+      await page.evaluate(() => document.fonts.ready);
+      await noLoneWord(line, `quiet hours at ${width}`);
+      await expect(line.getByText("(Europe/Berlin)")).toBeVisible({ visible: width >= 640 });
+    }
+  });
+});
 
 for (const spot of SPOTS) {
   test(`${spot.name}: no lone word on its last line at 1440, 1024, 390 and 360 px`, async ({ page, errors }) => {

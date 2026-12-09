@@ -44,7 +44,9 @@ for (const mode of ["busy", "down", "no-key", "bad-key"] as const satisfies read
     await expect(page.getByTestId("s3").locator(".sg-src")).toHaveText(
       new RegExp(`^Example basket, recorded ${LOCAL_TIME}`),
     );
-    await expect(page.getByTestId("s4").locator(".sg-src")).toContainText(new RegExp(`· recorded ${LOCAL_TIME}`));
+    await expect(page.getByTestId("s4").locator(".sg-src")).toContainText(
+      new RegExp(String.raw`·\srecorded ${LOCAL_TIME}`),
+    );
     await expect(page.getByTestId("app-value")).toHaveText(IF_SOLD);
     await expect(peek).toHaveAttribute("aria-label", "Example basket, recorded");
     // The recording did not read the network fee: S4's fee line says so in the recording's words.

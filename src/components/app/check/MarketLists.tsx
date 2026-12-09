@@ -82,7 +82,7 @@ function MarketRows({ list, kind, onCheck }: { list: MarketList; kind: "trending
     <ul className="flex flex-col" data-testid={`market-${kind}`}>
       {list.rows.map((r, i) => (
         <li key={r.token.mint} className="relative">
-          {i ? <span aria-hidden className="absolute inset-x-3 top-0 h-px bg-hairline md:hidden" /> : null}
+          {i ? <span aria-hidden className="absolute inset-x-3 top-0 h-px bg-hairline lg:hidden" /> : null}
           <MarketRow row={r} at={list.at} status={statusOf(r.token.mint)} onCheck={onCheck} />
         </li>
       ))}
@@ -118,19 +118,19 @@ function MarketPanel({
       id={`${tabId}-panel`}
       role="tabpanel"
       aria-labelledby={id}
-      className={`${on ? "flex" : "hidden"} min-w-0 flex-col gap-2 md:flex md:gap-1 md:rounded-card md:bg-surface-1 md:px-3 md:pb-3 md:pt-5`}
+      className={`${on ? "flex" : "hidden"} min-w-0 flex-col gap-2 lg:flex lg:gap-1 lg:rounded-card lg:bg-surface-1 lg:px-3 lg:pb-3 lg:pt-5`}
       data-testid={`market-card-${kind}`}
     >
-      <div className="flex items-center justify-between gap-3 px-1.5 text-footnote text-fg-2 md:items-baseline md:px-3 md:pb-1">
-        <h2 id={id} className="md:text-body md:font-regular md:text-fg-1">
+      <div className="flex items-center justify-between gap-3 px-1.5 text-footnote text-fg-2 lg:items-baseline lg:px-3 lg:pb-1">
+        <h2 id={id} className="lg:text-body lg:font-regular lg:text-fg-1">
           {TITLE[kind]}
         </h2>
         <p>24h volume</p>
       </div>
-      <div className="rounded-card bg-surface-1 p-1 md:flex-1 md:rounded-none md:bg-transparent md:p-0">
+      <div className="rounded-card bg-surface-1 p-1 lg:flex-1 lg:rounded-none lg:bg-transparent lg:p-0">
         <MarketBody kind={kind} lists={lists} onCheck={onCheck} />
       </div>
-      <p className="pt-2 text-center text-[12px] leading-4 text-fg-3 md:mt-1 md:border-t md:border-hairline md:px-3 md:pt-3 md:text-left">
+      <p className="pt-2 text-center text-[12px] leading-4 text-fg-3 lg:mt-1 lg:border-t lg:border-hairline lg:px-3 lg:pt-3 lg:text-left">
         {listFoot(kind, listOf(lists, kind))}
       </p>
     </section>
@@ -173,12 +173,12 @@ export function MarketLists({
     e.preventDefault();
   };
   return (
-    <div className={`flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-6 ${first ? "xl:grid-cols-3" : ""}`}>
+    <div className={`flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6 ${first ? "xl:grid-cols-3" : ""}`}>
       {first}
       <div
         role="tablist"
         aria-label="Which list"
-        className="relative flex gap-1 rounded-pill bg-surface-1 p-1 md:hidden"
+        className="relative flex gap-1 rounded-pill bg-surface-1 p-1 lg:hidden"
         data-testid="market-switch"
       >
         <Thumb at={kind} className="inset-y-1 rounded-pill bg-surface-3" />

@@ -3,35 +3,64 @@
  * optional lead ("Read-only. Nothing stored.") and tail ("Balances: Solana"). The wording and link come from the
  * shared Attribution component, so every screen credits CoinGecko the same way.
  */
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { COINGECKO_API_URL } from "@/contracts/client";
 import { CREDIT_TEXT } from "@/components/Attribution";
+import { DotLine } from "@/components/DotLine";
 
 const PROVIDER = "CoinGecko API";
 const LEAD = CREDIT_TEXT.slice(0, CREDIT_TEXT.length - PROVIDER.length);
 
-export function Credit({
-  quotes = true,
-  balances = false,
-  quotesLabel = "Sell quotes: Jupiter",
-}: {
-  quotes?: boolean;
-  balances?: boolean;
-  quotesLabel?: string;
-}) {
+function Provider() {
   return (
-    <span data-testid="attribution">
+    <>
       {LEAD}
       <a href={COINGECKO_API_URL} target="_blank" rel="noopener noreferrer">
         {PROVIDER}
       </a>
+    </>
+  );
+}
+
+/**
+ * `lines`: the credit is a line of its own, so it is a DotLine: it breaks only between its parts and never starts or
+ * ends a line with a dot. Without it the credit stays inline, for the places where it ends a sentence.
+ */
+export function Credit({
+  quotes = true,
+  balances = false,
+  quotesLabel = "Sell quotes: Jupiter",
+  lines = false,
+}: {
+  quotes?: boolean;
+  balances?: boolean;
+  quotesLabel?: string;
+  lines?: boolean;
+}) {
+  if (lines)
+    return (
+      <DotLine
+        testId="attribution"
+        parts={[<Provider key="p" />, quotes ? quotesLabel : null, balances ? "Balances: Solana" : null]}
+      />
+    );
+  return (
+    <span data-testid="attribution">
+      <Provider />
       {quotes ? ` · ${quotesLabel}` : null}
       {balances ? " · Balances: Solana" : null}
     </span>
   );
 }
 
-/** A caption line with the credit at its end: "<children> · Powered by CoinGecko API · Sell quotes: Jupiter". */
+/** The dot between two parts, held to both of them, so a line can break inside a part but never next to a dot. */
+const GLUED_DOT = "\u00a0·\u00a0";
+
+/**
+ * A caption line with the credit at its end: "<children> · Powered by CoinGecko API · Sell quotes: Jupiter".
+ * `children` may be a list of its own parts. It flows as text (a list of whole parts would need a third line on
+ * phones), with each dot held to its neighbours, so no line starts or ends with a dot.
+ */
 export function SourceLine({
   children,
   className = "lt-src",
@@ -41,10 +70,20 @@ export function SourceLine({
   className?: string;
   balances?: boolean;
 }) {
+  const lead = (Array.isArray(children) ? children : [children]).filter((p) => p !== null && p !== undefined);
   return (
     <p className={className}>
-      {children ? <>{children} · </> : null}
-      <Credit balances={balances} />
+      {lead.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {GLUED_DOT}
+        </Fragment>
+      ))}
+      <span data-testid="attribution">
+        <Provider />
+        {GLUED_DOT}Sell quotes: Jupiter
+        {balances ? `${GLUED_DOT}Balances: Solana` : null}
+      </span>
     </p>
   );
 }

@@ -418,7 +418,12 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
   );
   background-size: 200% 100%;
   animation: lt-shimmer 1.6s linear infinite;
-  border-radius: var(--radius-tile);
+}
+/* The default corner sits in the components layer, so a rounded-* utility (round logos and rings) wins over it. */
+@layer components {
+  .lt-skeleton {
+    border-radius: var(--radius-tile);
+  }
 }
 .lt-spinner {
   animation: lt-spin 0.9s linear infinite;

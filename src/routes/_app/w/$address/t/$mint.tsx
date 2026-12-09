@@ -122,9 +122,7 @@ function TokenPage() {
       <span className="truncate text-body font-semibold text-fg-1 xl:line-clamp-2 xl:whitespace-normal">
         {detail ? detail.token.name : "Token"}
       </span>
-      {detail ? (
-        <span className="max-w-[35%] shrink-0 truncate text-callout text-fg-2">{detail.token.symbol}</span>
-      ) : null}
+      {detail ? <span className="max-w-24 shrink-0 truncate text-callout text-fg-2">{detail.token.symbol}</span> : null}
     </h1>
   );
   const logo = detail ? <TokenLogo token={detail.token} size={28} /> : null;
@@ -138,7 +136,7 @@ function TokenPage() {
         body="Check the link and try again."
       />
       {/* On a phone the credit sits at the foot of this short page (the wrapper below fills the screen). */}
-      <Attribution className="mt-auto text-center" />
+      <Attribution className="mt-auto lg:text-center" />
     </>
   ) : detail ? null : res.status === "error" && res.error && !toCheck ? (
     <>
@@ -148,7 +146,7 @@ function TokenPage() {
         onRetry={res.reload}
         offerExample={!isExampleAddress(address)}
       />
-      <Attribution className="mt-auto text-center" />
+      <Attribution className="mt-auto lg:text-center" />
     </>
   ) : (
     <>
@@ -159,7 +157,7 @@ function TokenPage() {
       </div>
       {/* The credit is in the server HTML too: the token's numbers are CoinGecko's from the first paint on. At the foot,
           as in the settled states, so it stays put when an error or an empty state replaces the skeleton. */}
-      <Attribution className="mt-auto text-center" />
+      <Attribution className="mt-auto lg:text-center" />
     </>
   );
 
@@ -176,7 +174,7 @@ function TokenPage() {
       >
         <span className="truncate text-headline text-fg-1">{detail ? detail.token.name : "Token"}</span>
         {detail ? (
-          <span className="max-w-[35%] shrink-0 truncate text-callout text-fg-2">{detail.token.symbol}</span>
+          <span className="max-w-24 shrink-0 truncate text-callout text-fg-2">{detail.token.symbol}</span>
         ) : null}
       </h1>
     </header>

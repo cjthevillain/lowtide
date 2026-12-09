@@ -173,26 +173,23 @@ function WalletView({ report }: { report: Live<WalletReport> }) {
 }
 
 /**
- * "Example basket · real tokens, example sizes · quoted 16:37" in the visitor's clock ("recorded 2 Dec, 18:13" for the
- * recorded example), or how far the quotes are. While it loads,
- * "quoted live"; without JavaScript (it never loads), "quotes load with JavaScript" in its place.
+ * The parts of "Example basket · real tokens, example sizes · quoted 16:37" in the visitor's clock ("recorded 2 Dec,
+ * 18:13" for the recorded example), or how far the quotes are. While it loads, "quoted live"; without JavaScript (it
+ * never loads), "quotes load with JavaScript" in its place.
  */
-function sourceText(report: Live<WalletReport>): ReactNode {
-  const head = "Example basket · real tokens, example sizes";
+function sourceText(report: Live<WalletReport>): ReactNode[] {
+  const head = ["Example basket", "real tokens, example sizes"];
   if (report.state === "loading")
-    return (
-      <>
-        {head} · <NoScriptSwap js="quoted live" off="quotes load with JavaScript" />
-      </>
-    );
-  if (report.state === "unavailable") return `${head} · ${NOT_AVAILABLE}`;
+    return [...head, <NoScriptSwap key="q" js="quoted live" off="quotes load with JavaScript" />];
+  if (report.state === "unavailable") return [...head, NOT_AVAILABLE];
   const r = report.data;
-  if (!r.progress.complete) return `${head} · ${quotesIn(r)}`;
-  return (
-    <>
-      {head} · {report.recorded ? "recorded" : "quoted"} <LocalTime iso={quotedAt(r)} />
-    </>
-  );
+  if (!r.progress.complete) return [...head, quotesIn(r)];
+  return [
+    ...head,
+    <span key="q">
+      {report.recorded ? "recorded" : "quoted"} <LocalTime iso={quotedAt(r)} />
+    </span>,
+  ];
 }
 
 export function SeaApp() {

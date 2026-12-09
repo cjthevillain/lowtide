@@ -67,7 +67,7 @@ export function Sheet({
               <h2 id={titleId} className="text-headline text-fg-1">
                 {title}
               </h2>
-              {sub ? <div className="mt-1 text-callout text-fg-2">{sub}</div> : null}
+              {sub ? <div className="mt-1 text-callout text-pretty text-fg-2">{sub}</div> : null}
             </div>
             <button
               type="button"
@@ -81,7 +81,7 @@ export function Sheet({
           {children}
           {footer ? (
             <div
-              className={`sticky bottom-0 -mx-6 -mb-6 flex flex-col gap-2 border-t bg-surface-2 lt-sheet-foot px-6 pt-4 ${moreBelow ? "border-hairline" : "border-transparent"}`}
+              className={`sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t bg-surface-2 lt-sheet-foot px-6 pt-4 ${moreBelow ? "border-hairline" : "border-transparent"}`}
               data-testid="sheet-foot"
               data-more={moreBelow || undefined}
             >

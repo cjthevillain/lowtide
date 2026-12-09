@@ -192,7 +192,7 @@ export function Toggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-55 ${dim ? "opacity-55" : ""} ${checked && !quiet ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
+        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-55 ${dim ? "opacity-75" : ""} ${checked && !quiet ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
       >
         <span
           aria-hidden

@@ -12,9 +12,12 @@ test-results
 playwright-report
 .lighthouseci
 ci-reports
-# Tests, recorded data and prose: the image's build (npm run build) reads none of them.
+# Tests, recorded data and prose: the image's build (npm run build) reads none of them, apart from the two recorded
+# examples the landing falls back on when the live example cannot come (src/components/landing/live.tsx).
 e2e
-fixtures
+fixtures/*
+!fixtures/example-basket.json
+!fixtures/example-messy.json
 research
 docs
 .env

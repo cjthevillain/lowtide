@@ -138,7 +138,9 @@ export function RulesList({
             // Two lines, so neither time ever wraps around a separator.
             <>
               <span className="block" data-testid="quiet-hours">
-                {local.from} to {local.to} your time{zone ? ` (${zone})` : ""}
+                {local.from} to {local.to} your time
+                {/* The zone name is left out on phones, where it would sit alone on a line. */}
+                {zone ? <span className="hidden sm:inline"> ({zone})</span> : null}
               </span>
               <span className="block" data-testid="quiet-hours-utc">
                 {q.from} to {q.to} UTC

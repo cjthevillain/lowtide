@@ -81,7 +81,18 @@ export function FreshnessLabel({
         ) : (
           <span aria-hidden className={`size-2 rounded-pill ${state === "unknown" ? "bg-fg-3" : "bg-warn"}`} />
         )}
-        {text}
+        {/* One unit, so "ago" never sits alone; below 420 px "Updated" goes (the line would pass the hero's lane with
+            Refresh beside it) and the time says it. */}
+        <span className="whitespace-nowrap">
+          {state === "live" ? (
+            text
+          ) : (
+            <>
+              <span className="max-[420px]:hidden">Updated </span>
+              {ago}
+            </>
+          )}
+        </span>
       </SourcesButton>
       {(state === "stale" || state === "recent") && onRefresh && now - Date.parse(at) >= REPORT_TTL_MS ? (
         <button
