@@ -28,12 +28,13 @@ describe("chart axis labels", () => {
     expect([102.5, 100, 97.5, 95, 92.5].map(axisPct)).toEqual(["102.5%", "100%", "97.5%", "95%", "92.5%"]);
   });
 
-  it("keeps the usual 40 px for whole numbers and makes room for 102.5%", () => {
-    expect(axisPadRight(["100%", "98%", "96%", "94%", "92%"])).toBe(40);
-    expect(axisPadRight(["100%", "75%", "50%", "25%", "0%"])).toBe(40);
-    const pad = axisPadRight(["102.5%", "100%", "97.5%", "95%", "92.5%"]);
-    // The label starts 6 px right of the grid and Geist draws it 40 px wide: it must end inside the chart.
-    expect(pad).toBeGreaterThanOrEqual(6 + 40);
+  it("keeps the usual 48 px for whole numbers and makes room for 97.5%", () => {
+    expect(axisPadRight(["100%", "98%", "96%", "94%", "92%"])).toBe(48);
+    expect(axisPadRight(["100%", "75%", "50%", "25%", "0%"])).toBe(48);
+    const pad = axisPadRight(["100%", "97.5%", "95%", "92.5%", "90%"]);
+    // The label starts 13 px right of the grid (the end dot's 5 px radius and 8 px clear) and Geist draws "100%" 31 px
+    // wide and "97.5%" 33 px: both must end inside the chart.
+    expect(pad).toBeGreaterThanOrEqual(13 + 33);
   });
 
   it("drops a round size that would touch the whole bag's label, and keeps the end label inside", () => {
@@ -78,7 +79,8 @@ describe("the % axis", () => {
     expect(r.lo).toBeLessThanOrEqual(94);
   });
 
-  it("labels the highest round step under the data when a sale prices well above the screen price", () => {
-    expect(yRange(at(108.3, 104))).toEqual({ lo: 104, hi: 108.3, labels: [108, 107, 106, 105, 104] });
+  it("never labels a share above 100%, even when a sale prices above the screen price", () => {
+    expect(yRange(at(106.2, 101, 98.7, 94.1))).toEqual({ lo: 85, hi: 106.2, labels: [100, 95, 90, 85] });
+    expect(yRange(at(108.3, 104))).toEqual({ lo: 100, hi: 108.3, labels: [100] });
   });
 });

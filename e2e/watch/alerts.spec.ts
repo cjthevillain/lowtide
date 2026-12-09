@@ -55,6 +55,8 @@ test.describe("watch", () => {
     const api = await mockWatchApi(page, { config: watchConfig() });
     await page.goto("/watch");
     await expect(page.getByTestId("watch-pick")).toContainText("Pick a wallet to watch");
+    // The same 24 px padding as the cards under it, phones included.
+    await expect(page.getByTestId("watch-pick")).toHaveCSS("padding-left", "24px");
     await expect(page.getByTestId("example-alert")).toHaveCount(3);
     await rulesOff(page);
     expect(api.calls).toEqual([]);
@@ -310,9 +312,13 @@ test.describe("watch", () => {
       await expect(page.getByTestId("example-alert")).toHaveCount(0);
       await expect(page.getByTestId("last-checked")).toContainText("Last checked 3 Dec, 19:38 (3 Dec 2026, 10:38 UTC)");
       // Stored as 21:00 to 06:00 UTC; Tokyo is UTC+9.
-      await expect(page.getByTestId("quiet-hours")).toHaveText(
-        "06:00 to 15:00 your time (Asia/Tokyo) · 21:00 to 06:00 UTC",
-      );
+      await expect(page.getByTestId("quiet-hours")).toHaveText("06:00 to 15:00 your time (Asia/Tokyo)");
+      await expect(page.getByTestId("quiet-hours-utc")).toHaveText("21:00 to 06:00 UTC");
+      // The pickers read 24 h like the lines above them, in half-hour steps, with the app's own chevron.
+      const from = page.getByTestId("rules").getByLabel("From (your time)");
+      await expect(from).toHaveValue("06:00");
+      expect(await from.locator("option").allTextContents()).toContain("23:30");
+      expect(await from.evaluate((el) => getComputedStyle(el).appearance)).toBe("none");
       await expect(page.getByTestId("rules")).toContainText("My % real falls below 60%");
       await expectNoSeriousA11y(page);
       expect(errors).toEqual([]);
@@ -343,14 +349,19 @@ test.describe("watch", () => {
       await tap(page.getByRole("switch", { name: "Alerts for this wallet" }));
       await expect(status).toHaveText("Paused");
       await expect(page.getByRole("button", { name: "Send a test alert" })).toBeDisabled();
+      // Paused: the rule switches read as inactive, like the other states where alerts are off, but still change.
+      const ruleSwitch = page.getByTestId("rules").getByRole("switch", { name: "No buyers for a token I hold" });
+      await expect(ruleSwitch).toBeEnabled();
+      await expect(ruleSwitch).toHaveCSS("opacity", "0.55");
       await tap(page.getByRole("switch", { name: "Alerts for this wallet" }));
+      await expect(ruleSwitch).toHaveCSS("opacity", "1");
       await expect(status).toHaveText("On · we check every 5 minutes");
       const patches = () => api.calls.filter((c) => c.method === "PATCH").map((c) => c.body);
       expect(patches()).toEqual([{ enabled: false }, { enabled: true }]);
 
       const rules = page.getByTestId("rules");
       await tap(rules.getByRole("switch", { name: "Pool drops by half" }));
-      await rules.getByLabel("From (your time)").fill("23:00");
+      await rules.getByLabel("From (your time)").selectOption("23:00");
       // Edits settle, then one PATCH carries them all; quiet hours go back to UTC (23:00 in Tokyo is 14:00 UTC).
       await expect.poll(() => patches().length).toBe(3);
       expect(patches()[2]).toEqual({
@@ -363,9 +374,8 @@ test.describe("watch", () => {
         },
       });
       await expect(note).toHaveText("Rules saved.");
-      await expect(page.getByTestId("quiet-hours")).toHaveText(
-        "23:00 to 15:00 your time (Asia/Tokyo) · 14:00 to 06:00 UTC",
-      );
+      await expect(page.getByTestId("quiet-hours")).toHaveText("23:00 to 15:00 your time (Asia/Tokyo)");
+      await expect(page.getByTestId("quiet-hours-utc")).toHaveText("14:00 to 06:00 UTC");
 
       await page.getByRole("button", { name: "Stop watching" }).click();
       await expect(page.getByTestId("confirm-delete")).toContainText(

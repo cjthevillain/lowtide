@@ -1,7 +1,5 @@
 /**
- * The Sea glass ask box (the hero's; the landing has no second one): "Paste a Solana
- * address…", the chips "Try the example" and "Paste",
- * and the round go button. The app's address rules (ui/address-field.ts): checked in the browser
+ * The Sea glass ask box: "Paste a Solana address…", the chips "Try the example" and "Paste", and the round go button. The app's address rules (ui/address-field.ts): checked in the browser
  * (base58, 32 bytes; an explorer link works too), then /w/<address>, or Check for a token address (known-mint.ts).
  * Nothing is stored; the address is sent nowhere until the page asks the server (and, for an address this tab does not
  * know, the public Solana RPC is asked whether it is a token).
@@ -14,10 +12,12 @@ import { openAddress } from "@/components/app/data/known-mint";
 import { ArrowIcon } from "./SeaParts";
 import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 
-export function AskBox({ id, className = "" }: { id: string; className?: string }) {
+/** `hint`: one line under the box on where to find an address; an error takes its place while it shows. */
+export function AskBox({ id, className = "", hint }: { id: string; className?: string; hint?: string }) {
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const errId = `${id}-err`;
+  const hintId = `${id}-hint`;
   const field = useAddressField("wallet", input);
   const error = field.error ?? "";
   useSlashFocus(input);
@@ -69,7 +69,7 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
             value={field.value}
             onChange={(e) => field.change(e.target.value)}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errId : undefined}
+            aria-describedby={error ? errId : hint ? hintId : undefined}
             aria-keyshortcuts="/"
           />
           <SlashHint className="sg-slash" />
@@ -86,6 +86,11 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
           </button>
         </div>
       </form>
+      {hint && !error ? (
+        <p id={hintId} className="sg-ask-hint">
+          {hint}
+        </p>
+      ) : null}
       <p id={errId} className="sg-ask-err" role="alert">
         {error}
       </p>

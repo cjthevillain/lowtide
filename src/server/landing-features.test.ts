@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FEATURE_SNAPSHOT } from "@/contracts/feature-facts";
 import type { Engine } from "@/engine/engine";
 import { roundTrip, tokenDetail, walletReport } from "../../e2e/support/app-data";
-import { KEEP_MS, REFRESH_MS, createLandingFeatures, featureFactsOf } from "./landing-features";
+import { FEATURE_SYMBOL, KEEP_MS, REFRESH_MS, createLandingFeatures, featureFactsOf, mintOf } from "./landing-features";
 
 /** TEST DATA: the Delia page from the screen tests' wallet, marked as the example basket, and a $100 check. */
 function example() {
@@ -17,6 +17,7 @@ describe("the landing's feature cards from the example's token page and Check", 
     const f = featureFactsOf(d, c)!;
     expect(f.live).toBe(true);
     expect(f.token.symbol).toBe("DELIA");
+    expect(f.token.mint).toBe(d.token.mint);
     expect(f.token.priceUsd).toBe(d.price.usd.value);
     expect(f.token.status).toBe(d.holding.status);
     expect(f.token.pctReal).toBe(d.holding.pctReal.value);
@@ -30,6 +31,11 @@ describe("the landing's feature cards from the example's token page and Check", 
     // The footnote names the older of the two quote times.
     const older = Math.min(Date.parse((d.curve as { at: string }).at), Date.parse(c.snapshotAt));
     expect(Date.parse(f.at)).toBe(older);
+  });
+
+  it("the dated snapshot's token is the feature token, so the chapter links and the card never disagree", () => {
+    expect(FEATURE_SNAPSHOT.token.mint).toBe(mintOf(FEATURE_SYMBOL));
+    expect(FEATURE_SNAPSHOT.token.symbol).toBe(FEATURE_SYMBOL);
   });
 
   it("gives nothing (so the dated snapshot shows) without the example, a curve, a price or every Check amount", () => {

@@ -12,12 +12,14 @@ import { Thumb } from "./Thumb";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet" | "ghost";
 const BTN_BASE =
-  "inline-flex select-none items-center justify-center gap-2 rounded-pill font-semibold transition-[background-color,filter,transform] duration-150 active:scale-[0.985] disabled:pointer-events-none";
+  "inline-flex select-none items-center justify-center gap-2 rounded-pill font-semibold transition-[background-color,filter,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none";
 const BTN: Record<ButtonVariant, string> = {
   primary: "bg-fg-1 text-on-light hover:brightness-95 active:bg-pressed disabled:bg-surface-2 disabled:text-fg-3",
-  secondary: "bg-surface-3 text-fg-1 hover:brightness-125 disabled:bg-surface-2 disabled:text-fg-3",
-  quiet: "bg-surface-2 text-fg-1 hover:bg-surface-3 disabled:text-fg-3",
-  ghost: "text-accent hover:bg-surface-2 disabled:text-fg-3",
+  // Pressed reads on a phone too, where there is no hover: a step darker (secondary) or a step up (quiet, ghost).
+  secondary:
+    "bg-surface-3 text-fg-1 hover:brightness-125 active:brightness-90 disabled:bg-surface-2 disabled:text-fg-3",
+  quiet: "bg-surface-2 text-fg-1 hover:bg-surface-3 active:bg-surface-3 disabled:text-fg-3",
+  ghost: "text-accent hover:bg-surface-2 active:bg-surface-3 disabled:text-fg-3",
 };
 /**
  * control: 56 high. chip: 44 high. Watch's "Pick a wallet" card: field, 52 high beside its 52 px text field, and pair,
@@ -164,14 +166,18 @@ export function Toggle({
   onChange,
   label,
   disabled,
+  dim = false,
   showState = true,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
   disabled?: boolean;
+  /** Drawn like a disabled switch (the thing it belongs to is paused) while it can still be changed. */
+  dim?: boolean;
   showState?: boolean;
 }) {
+  const quiet = disabled || dim;
   return (
     <span className="flex shrink-0 items-center gap-3">
       {showState ? (
@@ -186,11 +192,11 @@ export function Toggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-55 ${checked && !disabled ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
+        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-55 ${dim ? "opacity-55" : ""} ${checked && !quiet ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
       >
         <span
           aria-hidden
-          className={`absolute size-6 rounded-pill transition-transform duration-200 ${checked ? "translate-x-6" : "translate-x-1"} ${checked && !disabled ? "bg-on-light" : "bg-fg-2"}`}
+          className={`absolute size-6 rounded-pill transition-transform duration-200 ${checked ? "translate-x-6" : "translate-x-1"} ${checked && !quiet ? "bg-on-light" : "bg-fg-2"}`}
         />
       </button>
     </span>
@@ -262,7 +268,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, o.value)}
             // 36 tall in a 44 track: the hit area takes in the track's 4 px above and below, so a finger gets 44.
-            className={`relative z-[1] flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1 disabled:text-fg-3 ${on ? "font-semibold text-fg-1" : "font-regular text-fg-2 hover:text-fg-1"}`}
+            className={`relative z-[1] flex flex-1 items-center justify-center gap-1.5 rounded-pill text-callout transition-colors duration-200 after:absolute after:inset-x-0 after:-inset-y-1 disabled:text-fg-3 ${on ? "font-semibold text-fg-1" : "font-regular text-fg-2 hover:text-fg-1 active:bg-surface-3"}`}
           >
             {o.icon}
             {o.label}

@@ -48,7 +48,7 @@ export function ExampleSwitch({ address, className = "grid" }: { address: Exampl
             data-value={a}
             data-label={EXAMPLE_NAMES[a]}
             onKeyDown={(e) => onKey(e, i)}
-            className={`flex h-10 flex-col items-center justify-center rounded-pill px-4 text-callout transition-colors duration-200 after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-regular text-fg-2 hover:text-fg-1"}`}
+            className={`relative flex h-10 flex-col items-center justify-center rounded-pill px-4 text-callout before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-[''] transition-colors duration-200 after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] ${on ? "bg-surface-3 font-semibold text-fg-1" : "font-regular text-fg-2 hover:text-fg-1"}`}
           >
             {EXAMPLE_NAMES[a]}
           </Link>

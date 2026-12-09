@@ -14,6 +14,8 @@ export type FeatureFacts = {
   /** The quote time the footnote names (the older of the two cards' quotes). */
   at: string;
   token: {
+    /** The card's token, for the chapter links to its token page and to Check. */
+    mint: string;
     name: string;
     symbol: string;
     priceUsd: number;
@@ -39,6 +41,7 @@ export const FEATURE_SNAPSHOT: FeatureFacts = {
   live: false,
   at: "2026-12-03T15:48:00.000Z",
   token: {
+    mint: "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
     name: "Delia",
     symbol: "DELIA",
     priceUsd: 0.00005544,

@@ -33,6 +33,12 @@ type Width = {
    * raised answer, 40 apart where they stack. S5's chapters sit on the page, 128 apart with 96 under the head (72
    * and 48 below 1024), their cards shown whole. S6's Clean-up tile leads a bento from 1024: 1208 at 1440. S7 and S8
    * lose their wrapper boxes (S7 keeps its 560 stage on desktop).
+   *
+   * Then the landing fix spec. S1 gains the hint line under the ask box: 32 more from 1024 px (1054 at 1440), 29 on
+   * phones (1083 at 390), none at 768, where the peek card sets the height. Each S5 chapter ends in a link: on phones
+   * the words stack over the card, so S5 grows (2263 at 390); beside the card it adds nothing. The token card's
+   * footnote time is in the visitor's clock ("3 Dec, 16:48"), shorter than the UTC date and time, so at 768 it fits
+   * one line: S5 1693.
    */
   heights: number[];
   /** Height of the S4 tab row in the design, which the build leaves out. */
@@ -48,7 +54,7 @@ type Width = {
 const WIDTHS: Width[] = [
   {
     width: 1440,
-    heights: [1022, 1140, 766, 1064, 2268, 1208, 728, 756, 987],
+    heights: [1054, 1140, 766, 1064, 2268, 1208, 728, 756, 987],
     tabRow: 98,
     faq: [32, 14, "1.8px"],
     shareCard: "rgba(16, 17, 20, 0.12) 0px 24px 56px 0px",
@@ -56,7 +62,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 768,
-    heights: [1198, 968, 980, 826, 1709, 721, 578, 877, 917],
+    heights: [1198, 968, 980, 826, 1693, 721, 578, 877, 917],
     tabRow: 74,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",
@@ -64,7 +70,7 @@ const WIDTHS: Width[] = [
   },
   {
     width: 390,
-    heights: [1054, 1388, 1218, 814, 2133, 759, 548, 897, 797],
+    heights: [1083, 1388, 1218, 814, 2263, 759, 548, 897, 797],
     tabRow: 70,
     faq: [28, 12, "2px"],
     shareCard: "rgba(16, 17, 20, 0.1) 0px 16px 40px 0px",

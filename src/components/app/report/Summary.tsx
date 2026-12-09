@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, pctParts, type WalletReport } from "@/contracts/client";
 import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
-import { formatUsd, pctRealLabel, pctRealWhole } from "@/lib/format";
+import { formatLoss, formatUsd, pctRealLabel, pctRealWhole } from "@/lib/format";
 import { barShares, isPendingValue, networkFeePerSale, networkFeeWords } from "../data/report";
 import { sharePct } from "../data/share";
 import { HeroValue } from "../ui/HeroValue";
@@ -89,7 +89,7 @@ export function Summary({
       data-tide={frame.settling ? "moving" : "rest"}
     >
       <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-2 px-2 pb-8 pt-2 lg:p-0">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 px-4 pb-8 pt-2 lg:p-0">
           <div className="flex items-center justify-between gap-3" data-guide="sold-now">
             {/* The label never wraps (seen on an iPhone SE); the status beside it gives way first. */}
             <h2 id="sold-now" className="shrink-0 whitespace-nowrap text-callout text-fg-2">
@@ -124,7 +124,9 @@ export function Summary({
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:mt-auto lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-6">
+      {/* From 1024 px the bar sits 32 px under the figures; when the card is stretched beside the gap card, the spare
+          room goes above the fee line, at the card's foot. */}
+      <div className="flex flex-col gap-4 rounded-card bg-surface-1 p-4 lg:flex-1 lg:rounded-none lg:bg-transparent lg:p-0 lg:pt-8">
         {/* Under 390 (the landing's small-phone rule) Share takes its own full row, 16 under the Vessel, so the words
             beside the Vessel keep two lines instead of five. */}
         <div
@@ -209,7 +211,18 @@ function Breakdown({ report, frame }: { report: WalletReport; frame: SummaryFram
               {label}
             </dt>
             <dd className="text-callout font-regular text-fg-1">
-              {target.available ? (
+              {/* While quotes come in, a loss can still grow: a dash, not a figure that looks final ($0.00). It holds
+                  the figure's box (the widest it can be), so nothing moves when the figure comes. */}
+              {!target.complete ? (
+                <span
+                  className="lt-steady justify-items-end text-fg-3"
+                  data-widest={formatLoss(target.fig.screen)}
+                  data-testid="breakdown-pending"
+                >
+                  <span aria-hidden>–</span>
+                  <span className="sr-only">Still checking</span>
+                </span>
+              ) : target.available ? (
                 <BreakdownValue value={v} widest={target.fig.screen} />
               ) : isPendingValue(t.gap.totalUsd) ? (
                 <Skeleton className="h-5 w-16 rounded-tile" />
@@ -239,7 +252,7 @@ function FeeLine({ report }: { report: WalletReport }) {
     inside.push(`token fees about ${formatUsd(f.transferFeesUsd.value)}`);
   if (perSale === null && !inside.length) return null;
   return (
-    <p className="text-pretty text-footnote text-fg-3" data-testid="fee-line">
+    <p className="text-pretty text-footnote text-fg-3 lg:mt-auto" data-testid="fee-line">
       {perSale !== null ? `Network fee, paid separately: ${perSale} per sale.` : null}
       {perSale !== null && inside.length ? " " : null}
       {inside.length ? `Already inside the quotes: ${inside.join(", ")}.` : null}

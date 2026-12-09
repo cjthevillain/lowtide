@@ -16,7 +16,7 @@ export function WhatWeSeeCard({ report, layout }: { report: WalletReport; layout
     return (
       <section
         aria-labelledby="wws-h"
-        className="flex flex-col rounded-card bg-surface-1 px-5 pb-2 pt-5"
+        className="flex flex-col rounded-card bg-surface-1 px-4 pb-2 pt-4"
         data-testid="what-we-see"
       >
         <h2 id="wws-h" className="text-body font-regular text-fg-1">
@@ -40,11 +40,11 @@ export function WhatWeSeeCard({ report, layout }: { report: WalletReport; layout
   }
   const wide = layout === "wide";
   // From 1024 px the title sits inside the card, as Holdings and "Where the gap comes from" do, inset like the
-  // lines' text; the column dividers start under it.
+  // lines' text; the column dividers start under it and stop 24 px above the card's bottom edge.
   return (
     <section
       aria-labelledby="wws-h"
-      className="flex flex-col gap-2 rounded-card bg-surface-1 pt-6"
+      className={`flex flex-col gap-2 rounded-card bg-surface-1 pt-6 ${wide ? "pb-6" : ""}`}
       data-testid="what-we-see"
     >
       <h2 id="wws-h" className="px-6 text-headline text-fg-1">
@@ -56,7 +56,7 @@ export function WhatWeSeeCard({ report, layout }: { report: WalletReport; layout
             key={s.key}
             className={
               wide
-                ? `flex min-w-0 flex-1 items-start gap-3 px-6 py-5 text-callout text-fg-1 ${i ? "border-l border-hairline" : ""}`
+                ? `flex min-w-0 flex-1 items-start gap-3 px-6 pt-5 text-callout text-fg-1 ${i ? "border-l border-hairline" : ""}`
                 : `flex items-start gap-3 py-4 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`
             }
             data-testid="see-line"

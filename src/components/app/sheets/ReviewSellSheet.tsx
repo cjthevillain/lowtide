@@ -45,9 +45,24 @@ export function ReviewSellSheet({
   const mode = useWalletMode(address);
   if (!review) return null;
   return (
-    <Sheet open={open} onClose={onClose} title="Review sale" testId="review-sell">
-      <div className="flex flex-col">
-        <p className="pb-2 text-footnote text-fg-2">{receiptLead(review.receipt)}</p>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Review sale"
+      sub={receiptLead(review.receipt)}
+      testId="review-sell"
+      footer={
+        mode === "example" ? (
+          <p className="rounded-tile bg-surface-1 p-4 text-center text-callout text-fg-2" data-testid="sell-example">
+            This is the example basket, so there is nothing to sell here.
+          </p>
+        ) : (
+          <SellOnJupiter review={review} />
+        )
+      }
+    >
+      {/* 12 px under the title's line, as the receipt card spaces its lead. */}
+      <div className="-mt-1 flex flex-col">
         <ReceiptRows sale={review.receipt} ctx={ctx} />
         {/* Above the credit, so the CoinGecko credit ends the receipt. */}
         <p className="pb-3 pt-1 text-footnote text-fg-2" data-testid="priority-fee">
@@ -60,13 +75,6 @@ export function ReviewSellSheet({
         yes={["Show you this quote", "Open the same sale on Jupiter"]}
         no={["Ask you to sign", "Move your tokens"]}
       />
-      {mode === "example" ? (
-        <p className="rounded-tile bg-surface-1 p-4 text-center text-callout text-fg-2" data-testid="sell-example">
-          This is the example basket, so there is nothing to sell here.
-        </p>
-      ) : (
-        <SellOnJupiter review={review} />
-      )}
     </Sheet>
   );
 }
@@ -74,7 +82,7 @@ export function ReviewSellSheet({
 /** The last block for a real wallet: Jupiter's swap page with this sale filled in, in a new tab. */
 function SellOnJupiter({ review }: { review: SellReview }) {
   return (
-    <div className="flex flex-col gap-2">
+    <>
       <a
         href={jupiterSellUrl(review.token.mint, review.sizeRaw, review.decimals)}
         target="_blank"
@@ -90,6 +98,6 @@ function SellOnJupiter({ review }: { review: SellReview }) {
       <p className="text-center text-footnote text-fg-2">
         Opens Jupiter in a new tab with this amount. You sign there, in your own wallet.
       </p>
-    </div>
+    </>
   );
 }

@@ -236,7 +236,7 @@ function CheckPage() {
       <SourceHealthSlot />
       {flow.redirectNote ? (
         // As wide as the column under it (the left one from 1024 px).
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
           <p
             className="flex items-start gap-3 text-pretty rounded-tile bg-accent-tint px-4 py-3 text-callout text-fg-1"
             data-testid="mint-note"
@@ -249,7 +249,7 @@ function CheckPage() {
       {start ? (
         startScreen
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
           <section
             aria-label="Amount"
             className={`flex-col gap-6 lg:flex lg:rounded-card lg:bg-surface-1 lg:p-6 ${resultStep ? "hidden" : "flex"}`}

@@ -1,6 +1,6 @@
 /**
  * The token page's pool activity: the biggest pool's trades over the last 24 hours with the CoinGecko credit, left
- * out when the token has no pool of its own, and its table head on narrow phones (the "Buys against sells" head wraps
+ * out when the token has no pool of its own, and its table head on narrow phones (the "Buys vs sells" head wraps
  * inside its row, clear of the first row and of Price, and keeps room for the bars). Every /api answer is a route mock
  * with TEST DATA from app-data.ts (the recorded example basket).
  */

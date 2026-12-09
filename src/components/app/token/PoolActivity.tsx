@@ -6,6 +6,7 @@
  */
 import { COINGECKO_API_URL, NOT_AVAILABLE, type PoolActivity, type PoolTradeWindow } from "@/contracts/client";
 import { formatNumber, formatPctChange } from "@/lib/format";
+import { DotLine } from "@/components/DotLine";
 import { LocalTime } from "../ui/LocalTime";
 import { PricePathBlock } from "./PricePath";
 
@@ -49,7 +50,7 @@ const WINDOWS: ["m5" | "h1" | "h6", string][] = [
 // Phones: narrower columns so the table fits a 320 px screen (below 360 a little narrower still, so the bars keep
 // room); from 640 px the design's widths.
 const COLS =
-  "grid grid-cols-[56px_48px_48px_minmax(0,1fr)_56px] items-center gap-x-2 max-[359px]:grid-cols-[52px_40px_40px_minmax(0,1fr)_52px] max-[359px]:gap-x-1.5 sm:grid-cols-[88px_56px_56px_minmax(0,1fr)_72px] sm:gap-x-4";
+  "grid grid-cols-[56px_48px_48px_minmax(0,1fr)_56px] gap-x-2 max-[359px]:grid-cols-[52px_40px_40px_minmax(0,1fr)_52px] max-[359px]:gap-x-1.5 sm:grid-cols-[88px_56px_56px_minmax(0,1fr)_72px] sm:gap-x-4";
 
 export function PoolActivityCard({
   activity,
@@ -66,24 +67,25 @@ export function PoolActivityCard({
   return (
     <section
       aria-labelledby="pool-activity-h"
-      className={`flex flex-col gap-5 rounded-card p-5 sm:p-6 ${card} ${track}`}
+      className={`flex flex-col gap-5 rounded-card p-5 ${card} ${track}`}
       data-testid="pool-activity"
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="pool-activity-h" className="truncate text-body font-regular text-fg-1">
+      {/* The title shares its row with the chip; the pool line under them takes the card's whole width. */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="pool-activity-h" className="min-w-0 truncate text-body font-regular text-fg-1">
             Pool activity · {name}
           </h2>
-          <p className="text-footnote text-fg-3">
-            Its biggest pool, {activity.pool.name} · <LocalTime iso={activity.at} />
-          </p>
+          <span
+            className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-pill px-3 text-footnote text-fg-2 ${chip}`}
+            data-testid="pool-chip"
+          >
+            Last 24 hours
+          </span>
         </div>
-        <span
-          className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-pill px-3 text-footnote text-fg-2 ${chip}`}
-          data-testid="pool-chip"
-        >
-          Last 24 hours
-        </span>
+        <p className="text-footnote text-fg-3">
+          <DotLine parts={[`Its biggest pool, ${activity.pool.name}`, <LocalTime key="at" iso={activity.at} />]} />
+        </p>
       </div>
 
       {activity.pricePath ? <PricePathBlock path={activity.pricePath} /> : null}
@@ -130,14 +132,15 @@ function PoolTrades({ activity }: { activity: PoolActivity }) {
           </div>
         </div>
         {day.buys + day.sells > 0 ? <SplitBar w={day} height="h-2" gap="gap-1" /> : null}
-        <p className="text-callout text-fg-1" data-testid="pool-sentence">
+        <p className="text-pretty text-callout text-fg-1" data-testid="pool-sentence">
           {poolActivitySentence(day)}
         </p>
       </div>
 
       <div role="table" aria-label={`Trades in ${activity.pool.name} by window`} className="flex flex-col">
-        {/* The head is one line from 640; on a phone "Buys against sells" may take two or three, and the row grows. */}
-        <div role="row" className={`${COLS} min-h-8 border-b border-hairline py-1 text-footnote text-fg-2 sm:py-0`}>
+        {/* The labels sit on the head's bottom line. "Buys vs sells" fits one line from 375 px; on a smaller phone it
+            wraps inside its row, which grows. */}
+        <div role="row" className={`${COLS} min-h-8 items-end border-b border-hairline pb-1.5 text-footnote text-fg-2`}>
           <span role="columnheader">Window</span>
           <span role="columnheader" className="text-right">
             Buys
@@ -145,7 +148,7 @@ function PoolTrades({ activity }: { activity: PoolActivity }) {
           <span role="columnheader" className="text-right">
             Sells
           </span>
-          <span role="columnheader">Buys against sells</span>
+          <span role="columnheader">Buys vs sells</span>
           <span role="columnheader" className="text-right">
             Price
           </span>
@@ -156,7 +159,7 @@ function PoolTrades({ activity }: { activity: PoolActivity }) {
             <div
               key={k}
               role="row"
-              className={`${COLS} h-11 text-callout ${i < WINDOWS.length - 1 ? "border-b border-hairline" : ""}`}
+              className={`${COLS} h-11 items-center text-callout ${i < WINDOWS.length - 1 ? "border-b border-hairline" : ""}`}
               data-testid="pool-window"
             >
               <span role="rowheader" className="text-fg-2">

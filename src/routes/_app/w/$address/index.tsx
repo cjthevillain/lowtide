@@ -104,8 +104,11 @@ function WalletReportPage() {
   }, []);
 
   // While quotes fill in, the progress takes the freshness label's place. A wallet with nothing to price has no
-  // status and nothing to refresh.
-  const freshness = report?.holdings.length ? (
+  // status and nothing to refresh. While the report loads, an empty slot keeps the label's line (1024 to 1279 px),
+  // so the report lands without moving down.
+  const freshness = !report ? (
+    <span aria-hidden />
+  ) : report.holdings.length ? (
     <Suspense fallback={null}>
       <ReportFreshness
         report={report}
@@ -133,11 +136,11 @@ function WalletReportPage() {
           <ReportFooter report={null} />
         </>
       ) : (
-        <ReportSkeleton />
+        <ReportSkeleton example={isExampleAddress(address)} />
       );
   } else {
     body = (
-      <Suspense fallback={<ReportSkeleton />}>
+      <Suspense fallback={<ReportSkeleton example={isExampleAddress(address)} />}>
         <ReportBody
           report={report}
           address={address}

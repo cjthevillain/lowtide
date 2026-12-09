@@ -15,14 +15,12 @@ import { CLEAN_SALE, cleanSaleWords } from "../data/clean-sale";
 const H = 196;
 const TOP = 16;
 const BOTTOM = 160;
-const PAD_L = 24;
+/** The plot starts on the card's content lane. */
+const PAD_L = 0;
 /** The least room right of the grid (the % labels sit there); wider labels ("102.5%") get more, see axisPadRight. */
-const PAD_R = 40;
-/** The same room in the wide card (the token page from 1024 to 1279 px): a 48 px gutter for the % labels. */
-const PAD_R_WIDE = 48;
-const AXIS_GAP_WIDE = 12;
-/** Between the grid's right end and its % labels. */
-const AXIS_GAP = 6;
+const PAD_R = 48;
+/** Between the grid's right end and its % labels: the end dot's radius (5) and 8 px clear of the label. */
+const AXIS_GAP = 13;
 /** Between two x-axis labels. */
 const X_LABEL_GAP = 8;
 const Y_LABEL_SIZE = 12;
@@ -42,8 +40,7 @@ export function labelWidth(text: string, size: number): number {
 export const axisPct = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
 
 /**
- * Room right of the grid for the % labels: the gap and the widest label, never less than `least` (40 px; 48 in the
- * wide card, whose labels sit 12 px from the grid).
+ * Room right of the grid for the % labels: the gap and the widest label, never less than `least` (48 px).
  */
 export function axisPadRight(labels: string[], least = PAD_R, gap = AXIS_GAP): number {
   const widest = Math.max(0, ...labels.map((l) => labelWidth(l, Y_LABEL_SIZE)));
@@ -83,8 +80,8 @@ export function pointWords(p: CurvePoint): { size: string; result: string } {
 }
 
 /**
- * Five grid lines with a round step, the top one at 100% or the highest round step under the data. The plot itself
- * reaches 100%, or the data's real maximum when a sale prices above the screen price, never a rounded-up value above it.
+ * Up to five grid lines with a round step, none above 100% (what comes back is read against the screen price). The plot
+ * itself reaches 100%, or the data's real maximum when a sale prices above the screen price, unlabelled above 100%.
  */
 export function yRange(points: CurvePoint[]): { lo: number; hi: number; labels: number[] } {
   const vals = points.map((p) => p.pctReceived).filter((v): v is number => v !== null);
@@ -94,8 +91,10 @@ export function yRange(points: CurvePoint[]): { lo: number; hi: number; labels: 
   const fits = (step: number) => Math.floor(hi / step + 1e-9) * step - 4 * step <= min;
   const step = steps.find(fits) ?? 25;
   const top = Math.floor(hi / step + 1e-9) * step;
-  const labels = [0, 1, 2, 3, 4].map((k) => top - k * step);
-  return { lo: Math.min(labels[4]!, min), hi, labels };
+  const all = [0, 1, 2, 3, 4].map((k) => top - k * step);
+  const labels = all.filter((v) => v <= 100);
+  if (!labels.length) labels.push(100);
+  return { lo: Math.min(all[4]!, min, 100), hi, labels };
 }
 
 /** Two or three round sizes between $0 and the whole bag (the end is labelled on its own). */
@@ -159,8 +158,8 @@ export function ExitDoorChart({
   /** Card background class. */
   card?: string;
   /**
-   * The card of the one-column token page (1024 to 1279 px): padded 24 px all round, the plot from the card's padding,
-   * a 48 px gutter on its right for the % labels, nothing drawn past the padding.
+   * The card of the one-column token page (1024 to 1279 px): a wider gap under the title. Every card is padded 20 px
+   * and draws its plot from that padding.
    */
   wide?: boolean;
 }) {
@@ -170,9 +169,8 @@ export function ExitDoorChart({
   const sorted = points;
   const maxX = Math.max(...sorted.map((p) => p.sizeUsd), 0);
   const { lo, hi, labels: yLabels } = yRange(sorted);
-  const padL = wide ? 0 : PAD_L;
-  const axisGap = wide ? AXIS_GAP_WIDE : AXIS_GAP;
-  const right = width - axisPadRight(yLabels.map(axisPct), wide ? PAD_R_WIDE : PAD_R, axisGap);
+  const padL = PAD_L;
+  const right = width - axisPadRight(yLabels.map(axisPct));
   const x = (v: number) => padL + (maxX > 0 ? (v / maxX) * (right - padL) : 0);
   const y = (v: number) => BOTTOM - ((Math.min(v, hi) - lo) / (hi - lo || 1)) * (BOTTOM - TOP);
 
@@ -258,15 +256,15 @@ export function ExitDoorChart({
 
   return (
     <div
-      className={`flex min-w-0 flex-col rounded-card ${wide ? "gap-4 p-6" : "gap-2 py-4"} ${card}`}
+      className={`flex min-w-0 flex-col rounded-card ${wide ? "gap-4" : "gap-2"} p-5 ${card}`}
       data-testid="exit-chart"
     >
-      <h2 className={`text-callout font-regular text-fg-1 ${wide ? "" : "px-6"}`} id="exit-chart-h">
+      <h2 className="text-callout font-regular text-fg-1" id="exit-chart-h">
         What you keep as you sell more
       </h2>
       <div
         ref={ref}
-        className={`relative min-w-0 rounded-tile focus-visible:outline-offset-0 ${wide ? "" : "mx-2"}`}
+        className="relative min-w-0 rounded-tile focus-visible:outline-offset-0"
         role="slider"
         tabIndex={0}
         aria-labelledby="exit-chart-h"
@@ -291,7 +289,7 @@ export function ExitDoorChart({
           {yLabels.map((v, k) => (
             <g key={k}>
               <line x1={padL} x2={right} y1={y(v)} y2={y(v)} stroke="var(--color-hairline)" />
-              <text x={right + axisGap} y={y(v) + 4} fontSize={Y_LABEL_SIZE} fill="var(--color-fg-3)">
+              <text x={right + AXIS_GAP} y={y(v) + 4} fontSize={Y_LABEL_SIZE} fill="var(--color-fg-3)">
                 {axisPct(v)}
               </text>
             </g>

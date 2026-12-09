@@ -7,7 +7,6 @@ import { Icon } from "@/components/Icon";
 import { formatLoss, formatPctChange, formatPrice, formatTokenAmount, formatUsd } from "@/lib/format";
 import { HeroValue } from "../ui/HeroValue";
 import { StatusPill } from "../ui/primitives";
-import { PctStatusPill } from "../report/Holdings";
 import { pctLabel } from "./sale-steps";
 
 /** "all of it", "half of it", "75% of it", or "$1 worth" for the $1 test sale. */
@@ -61,7 +60,6 @@ export function SaleHero({
   holdHeight = false,
   flag,
   panel,
-  column,
 }: {
   detail: TokenDetail;
   address: string;
@@ -78,7 +76,6 @@ export function SaleHero({
   /** The cross-check flag, with the engine's line when it has one. */
   flag: { text: string | null } | null;
   panel: boolean;
-  column: boolean;
 }) {
   const h = detail.holding;
   const onScreenLine = (
@@ -102,7 +99,8 @@ export function SaleHero({
         <h2 id="sale-h" className="text-callout text-fg-2">
           If you sold {sizeWords(pctOfBag, testSaleUsd)} now
         </h2>
-        {column ? null : <StatusPill status={h.status} />}
+        {/* The same pill, in the same place, at every width. */}
+        <StatusPill status={h.status} />
       </div>
       <HeroValue
         value={received}
@@ -110,15 +108,7 @@ export function SaleHero({
         durationMs={countMs}
         holdHeight={holdHeight}
       />
-      {column ? (
-        // The whole bag's % real and status in one pill, on the right of the On screen line.
-        <div className="flex items-center justify-between gap-4">
-          {onScreenLine}
-          <PctStatusPill h={h} size="lg" />
-        </div>
-      ) : (
-        onScreenLine
-      )}
+      {onScreenLine}
       {flag ? (
         <p className="flex items-start gap-2 pt-1 text-callout text-fg-2" data-testid="cross-check-flag">
           <Icon name="warning" size={18} className="mt-0.5 shrink-0 text-warn" />

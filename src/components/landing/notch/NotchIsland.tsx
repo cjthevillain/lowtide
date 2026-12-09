@@ -242,7 +242,7 @@ export function NotchIsland({
             </nav>
             <div className="nt-menu-end">
               <ThemeButton />
-              <NavConnect className="sg-btn sg-btn-ink" testId="notch-menu-connect" />
+              <NavConnect className="sg-btn sg-btn-line" testId="notch-menu-connect" />
             </div>
           </div>
         </>

@@ -42,13 +42,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="app-page relative lg:pl-sidebar">
         <main
           id="main"
-          className="app-main mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 lg:px-8 lg:pt-6"
+          className="app-main mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-2 sm:max-w-[632px] lg:max-w-[1200px] lg:px-8 lg:pt-6"
         >
           {children}
         </main>
         <AppearanceRow />
       </div>
-      <nav aria-label="Tabs" className="tabbar-pos fixed inset-x-4 z-20 lg:hidden">
+      {/* From 640 px to 1023 px the phone layout keeps a 600 px column, centred, tab bar included. */}
+      <nav aria-label="Tabs" className="tabbar-pos fixed inset-x-4 z-20 mx-auto sm:max-w-[600px] lg:hidden">
         <TabLinks />
       </nav>
     </SourceHealthProvider>

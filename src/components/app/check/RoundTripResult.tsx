@@ -42,7 +42,8 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
         <h2 id="rt-h" className="text-callout text-fg-2">
           Put in {formatUsdWhole(row.putInUsd)} → you could get back out right now
         </h2>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        {/* Below 1024 px the delta sits under the number, never across the row from it. */}
+        <div className="flex flex-col items-start gap-1 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-6 lg:gap-y-2">
           <HeroValue value={back} countKey={`check:${check.token.mint}:${row.putInUsd}`} />
           {/* With no figure the headline already says Not available, so this line says nothing rather than repeat it. */}
           {lost !== null || pct !== null ? (
@@ -67,13 +68,13 @@ export function RoundTripResult({ check }: { check: RoundTripCheck }) {
           <caption className="sr-only">Round trip by amount, {ROUND_TRIP_ASSUMPTION_TEXT}</caption>
           <thead>
             <tr className="h-14 text-left text-callout text-fg-2 lg:h-10 lg:border-b lg:border-hairline lg:text-footnote">
-              <th scope="col" className="pl-6 font-regular lg:pl-0">
+              <th scope="col" className="pl-6 font-regular lg:pl-3">
                 Put in
               </th>
               <th scope="col" className="text-right font-regular">
                 Back out now
               </th>
-              <th scope="col" className="pr-6 text-right font-regular lg:pr-0">
+              <th scope="col" className="pr-6 text-right font-regular lg:pr-3">
                 Comes back
               </th>
             </tr>

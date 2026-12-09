@@ -240,7 +240,7 @@ export function PeekCard({ report: simple, retry }: { report: Live<WalletReport>
   const ref = useRef<HTMLDivElement>(null);
   const [which, setWhich] = useState<ExampleAddress>(EXAMPLE_ADDRESS);
   const [asked, setAsked] = useState(false);
-  const messy = useLiveReport(asked ? EXAMPLE_MESSY_ADDRESS : null);
+  const messy = useLiveReport(asked ? EXAMPLE_MESSY_ADDRESS : null, { recorded: true });
   const pick = useCallback((a: ExampleAddress) => {
     if (a === EXAMPLE_MESSY_ADDRESS) setAsked(true);
     setWhich(a);
@@ -248,6 +248,7 @@ export function PeekCard({ report: simple, retry }: { report: Live<WalletReport>
   const onMessy = which === EXAMPLE_MESSY_ADDRESS;
   const report = onMessy ? messy.report : simple;
   const busy = useLiveBusy(report);
+  const recorded = report.state === "ready" && report.recorded === true;
   return (
     <div
       className="sg-peek sg-live"
@@ -255,7 +256,7 @@ export function PeekCard({ report: simple, retry }: { report: Live<WalletReport>
       data-example={which}
       aria-busy={busy}
       role="group"
-      aria-label="Example basket, live"
+      aria-label={recorded ? "Example basket, recorded" : "Example basket, live"}
       ref={ref}
     >
       <div className="sg-peek-l">

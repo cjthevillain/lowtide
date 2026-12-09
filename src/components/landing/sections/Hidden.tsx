@@ -6,7 +6,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatClockUtc, formatDateUtc, formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
+import { formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
+import { LocalStamp, LocalTime } from "@/components/app/ui/LocalTime";
 import { Credit } from "../CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "../live";
 import { NoScriptLine } from "../NoScript";
@@ -36,9 +37,11 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
           {at && r?.progress.complete ? (
             <>
               <span className="sg-only-d">
-                {formatDateUtc(at)} · {formatClockUtc(at)} UTC
+                <LocalStamp iso={at} />
               </span>
-              <span className="sg-only-m">{formatClockUtc(at)} UTC</span>
+              <span className="sg-only-m">
+                <LocalTime iso={at} />
+              </span>
             </>
           ) : r ? (
             quotesIn(r)
@@ -169,7 +172,7 @@ export function SeaHidden() {
                 </li>
                 <li>
                   <Tick />
-                  Show a quote for you to review
+                  Show sell quotes; any sale happens on Jupiter
                 </li>
               </ul>
             </div>

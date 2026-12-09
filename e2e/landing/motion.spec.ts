@@ -107,7 +107,7 @@ const unsettled = (page: Page) =>
       // notch comes and goes with the scroll by design (shell/notch.spec.ts covers it).
       if (
         !(el instanceof HTMLElement) ||
-        el.closest('[aria-hidden="true"], [hidden], .sg-sr, .sg-qa:not(.is-open) .sg-qa-a, .nt')
+        el.closest('[aria-hidden="true"], [hidden], .sg-sr, .sr-only, .sg-qa:not(.is-open) .sg-qa-a, .nt')
       )
         continue;
       if (still && el.closest(still)) continue;

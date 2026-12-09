@@ -5,7 +5,7 @@
  * the rounded cents, so the receipt adds up to the cent as printed.
  */
 import { NOT_AVAILABLE, type CurvePoint, type Holding, type RouteStep } from "@/contracts/client";
-import { MINUS, aboutUsd, formatSol, formatTokenAmount, formatUsd, toCents } from "@/lib/format";
+import { MINUS, aboutUsd, formatSol, formatTokenAmount, formatUsd, shortAddress, toCents } from "@/lib/format";
 import { isAll, isTestSale, keepsPct, stepAmount, stepName, testSaleUsd } from "./sale-steps";
 
 /** One sale the receipt is for: a quoted size of the curve, or the wallet row's whole-bag quote. */
@@ -102,9 +102,12 @@ export const venueName = (venue: string) => venue.replace(/\b(Amm|Clmm|Cpmm|Dlmm
 export const routeVenues = (route: RouteStep[]) =>
   [...new Set(route.map((s) => venueName(s.venue)))].join(" \u2192\u00a0");
 
-/** The tokens a route goes through, each once: "DELIA → SOL → USDC". */
+/** The tokens a route goes through, each once: "DELIA → SOL → USDC"; a token with no known symbol by its short mint. */
 export function routePath(route: RouteStep[]): string {
-  const names = [route[0]!.inSymbol ?? "?", ...route.map((s) => s.outSymbol ?? "?")];
+  const names = [
+    route[0]!.inSymbol ?? shortAddress(route[0]!.inMint),
+    ...route.map((s) => s.outSymbol ?? shortAddress(s.outMint)),
+  ];
   return names.filter((n, i) => names.indexOf(n) === i).join(" → ");
 }
 

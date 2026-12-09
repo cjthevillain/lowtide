@@ -16,6 +16,7 @@ import {
   OTHER_TOKENS,
   gapRowName,
   gapRows,
+  gapTone,
   groupWords,
   lossOf,
   noRouteWords,
@@ -124,6 +125,12 @@ describe("where the gap comes from", () => {
     expect(rows[0]).toMatchObject({ name: "Ted Crypto", reason: STATUS_LABEL.dead, tone: "down" });
   });
 
+  it("a bar takes the kind of loss, not the pill's colour: red where nothing sells, amber for slips", () => {
+    expect(
+      (["no_buyers", "dead", "price_slips", "sells_in_full", "lookalike"] as Holding["status"][]).map(gapTone),
+    ).toEqual(["down", "down", "warn", "warn", "warn"]);
+  });
+
   it("the example basket: the top three on their own rows, the rest on one, shares adding up to 100", () => {
     const r = example();
     const { rows, gapUsd, anyLoss } = gapRows(r);
@@ -134,7 +141,8 @@ describe("where the gap comes from", () => {
       "Price slips as you sell",
       "Sell in full, small slips",
     ]);
-    expect(rows.map((x) => x.tone)).toEqual(["down", "warn", "warn", "up"]);
+    // Bars by the kind of loss, as the hero splits it: red where nothing sells, amber for slips; the merged row neutral.
+    expect(rows.map((x) => x.tone)).toEqual(["down", "warn", "warn", "neutral"]);
     expect(rows.map((x) => x.merged)).toEqual([false, false, false, true]);
     expect(rows.map((x) => x.kind)).toEqual(["loss", "loss", "loss", "loss"]);
     expect(rows.reduce((a, x) => a + x.sharePct!, 0)).toBe(100);
@@ -270,7 +278,7 @@ describe("where the gap comes from", () => {
     sellsAt(row(m, "Bonk"), 90, "price_slips");
     const merged = gapRows(m).rows.find((x) => x.merged)!;
     expect(merged.reason).toBe("Mostly sell in full");
-    expect(merged.tone).toBe("up");
+    expect(merged.tone).toBe("neutral");
   });
 
   it("a sale that beats the screen is a gain (a negative loss), and a wallet where no row loses has no rows to draw", () => {
@@ -299,7 +307,7 @@ describe("the merged row’s words", () => {
       "Sell in full, above screen price",
       "Sell in full, above screen price",
     ]);
-    expect(groupWords(full, 0)).toEqual({ reason: "Sell in full", tone: "up" });
+    expect(groupWords(full, 0)).toEqual({ reason: "Sell in full" });
     // A mix keeps its words whatever the net.
     expect(groupWords(rows("sells_in_full", "sells_in_full", "no_buyers"), -500).reason).toBe(
       "Mostly sell in full · 1 no buyers",
@@ -307,57 +315,39 @@ describe("the merged row’s words", () => {
   });
 
   it('all the same status keeps its words; all selling in full is "Sell in full, small slips"', () => {
-    expect(groupWords(rows("sells_in_full", "sells_in_full"), 100)).toEqual({
-      reason: "Sell in full, small slips",
-      tone: "up",
-    });
-    expect(groupWords(rows("price_slips", "price_slips"), 100)).toEqual({
-      reason: "Price slips as you sell",
-      tone: "warn",
-    });
-    expect(groupWords(rows("no_buyers", "no_buyers"), 100)).toEqual({ reason: "No buyers right now", tone: "down" });
-    expect(groupWords(rows("dead", "dead"), 100)).toEqual({ reason: "Dead", tone: "down" });
+    expect(groupWords(rows("sells_in_full", "sells_in_full"), 100)).toEqual({ reason: "Sell in full, small slips" });
+    expect(groupWords(rows("price_slips", "price_slips"), 100)).toEqual({ reason: "Price slips as you sell" });
+    expect(groupWords(rows("no_buyers", "no_buyers"), 100)).toEqual({ reason: "No buyers right now" });
+    expect(groupWords(rows("dead", "dead"), 100)).toEqual({ reason: "Dead" });
   });
 
   it("a mix names the majority, then counts each other kind where nothing sells", () => {
     expect(groupWords(rows("sells_in_full", "sells_in_full", "no_buyers"), 100)).toEqual({
       reason: "Mostly sell in full · 1 no buyers",
-      tone: "up",
     });
     expect(groupWords(rows("sells_in_full", "sells_in_full", "sells_in_full", "no_buyers", "dead"), 100)).toEqual({
       reason: "Mostly sell in full · 1 no buyers · 1 dead",
-      tone: "up",
     });
     expect(groupWords(rows("price_slips", "price_slips", "sells_in_full", "dead"), 100)).toEqual({
       reason: "Mostly price slips · 1 dead",
-      tone: "warn",
     });
     expect(groupWords(rows("no_buyers", "no_buyers", "no_buyers", "dead", "sells_in_full"), 100)).toEqual({
       reason: "Mostly no buyers · 1 dead",
-      tone: "down",
     });
     expect(groupWords(rows("dead", "dead", "no_buyers", "no_buyers", "no_buyers", "dead", "dead"), 100)).toEqual({
       reason: "Mostly dead · 3 no buyers",
-      tone: "down",
     });
     // Slips and selling in full are never counted on: only the kinds where nothing sells are.
     expect(groupWords(rows("sells_in_full", "sells_in_full", "price_slips"), 100)).toEqual({
       reason: "Mostly sell in full",
-      tone: "up",
     });
   });
 
   it('no single majority reads "Mixed", with the same counts and no colour of its own', () => {
-    expect(groupWords(rows("sells_in_full", "no_buyers"), 100)).toEqual({
-      reason: "Mixed · 1 no buyers",
-      tone: "neutral",
-    });
+    expect(groupWords(rows("sells_in_full", "no_buyers"), 100)).toEqual({ reason: "Mixed · 1 no buyers" });
     expect(
       groupWords(rows("sells_in_full", "sells_in_full", "price_slips", "price_slips", "no_buyers", "dead"), 100),
-    ).toEqual({
-      reason: "Mixed · 1 no buyers · 1 dead",
-      tone: "neutral",
-    });
+    ).toEqual({ reason: "Mixed · 1 no buyers · 1 dead" });
   });
 
   it('SOL and USDC in a group with one token that has no buyers never read "No buyers right now" (test data)', () => {
@@ -370,7 +360,7 @@ describe("the merged row’s words", () => {
     expect(merged.tokens.map((h) => h.token.name)).toContain("Wrapped SOL");
     expect(merged.tokens.map((h) => h.token.name)).toContain("Ted Crypto");
     expect(merged.reason).toBe("Mostly sell in full · 1 no buyers");
-    expect(merged.tone).toBe("up");
+    expect(merged.tone).toBe("neutral");
   });
 });
 

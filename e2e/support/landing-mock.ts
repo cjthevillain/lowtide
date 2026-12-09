@@ -1,7 +1,7 @@
 /**
  * TEST DATA for the landing's live numbers. The landing reads one snapshot (/api/wallet/example-basket, polled with
- * ?snapshot= while it is partial). In tests it is served from fixtures/example-basket.json, a recording of real quotes
- * kept for tests only (the production build is checked to contain none of it).
+ * ?snapshot= while it is partial). In tests it is served from fixtures/example-basket.json, a recording of real quotes.
+ * The build carries it in one place only: the landing's recorded fallback chunk (live.tsx, checked by hygiene:demo-data).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -11,6 +11,12 @@ import { partialTotalsOf } from "../../src/engine/report-totals";
 
 export const FIXTURE_PATH = path.join(process.cwd(), "fixtures/example-basket.json");
 export const fixture = JSON.parse(fs.readFileSync(FIXTURE_PATH, "utf8")) as WalletReport;
+
+/**
+ * A time on the landing once it is live (LocalTime): the visitor's clock, with the day when it is not today, then the
+ * full UTC time that screen readers hear. As a RegExp source.
+ */
+export const LOCAL_TIME = String.raw`(\d{1,2} [A-Z][a-z]{2}( \d{4})?, )?\d\d:\d\d \(\d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC\)`;
 
 /** How many rows the partial snapshot leaves on their way. */
 export const PENDING_ROWS = 2;

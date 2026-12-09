@@ -14,7 +14,8 @@ import {
   type WalletReport,
 } from "@/contracts/client";
 import { networkFeePerSale, networkFeeWords } from "@/components/app/data/report";
-import { formatClockUtc, formatDayMonthUtc, formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
+import { formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
+import { LocalTime } from "@/components/app/ui/LocalTime";
 import { SourceLine } from "./CreditLine";
 import { quotesIn, useLive, useLiveBusy, type Live } from "./live";
 import { NoScriptLine, NoScriptSwap } from "./NoScript";
@@ -46,18 +47,23 @@ export function ShareIcon({ size = 15 }: { size?: number }) {
 
 /**
  * The fee line under the phone summary, as in the app: "Network fee on top: under $0.01 per sale." While the example
- * loads the fee is not missing, only on its way, so a placeholder stands in for it.
+ * loads the fee is not missing, only on its way, so a placeholder stands in for it. A recording that did not read the
+ * fee says so ("not in this recording") rather than Not available, which would read as a live source failing.
  */
 function FeeLine({ report }: { report: Live<WalletReport> }) {
   const r = report.state === "ready" ? report.data : null;
   const fee = r ? networkFeeWords(networkFeePerSale(r)) : null;
+  const lamports = r?.totals.fees.networkFeePerSaleLamports;
+  const unrecorded = lamports != null && "reason" in lamports && lamports.reason === "not_recorded";
   return (
     <p className="sg-fee sg-only-m" data-testid="s4-fee">
       Network fee on top:{" "}
       {report.state === "loading" ? (
         <span className="sg-skel" style={{ width: 150 }} />
+      ) : fee !== null ? (
+        <>{fee} per sale.</>
       ) : (
-        <>{fee === null ? NOT_AVAILABLE : `${fee} per sale`}.</>
+        <>{unrecorded ? "not in this recording" : NOT_AVAILABLE}.</>
       )}
     </p>
   );
@@ -167,7 +173,8 @@ function WalletView({ report }: { report: Live<WalletReport> }) {
 }
 
 /**
- * "Example basket · real tokens, example sizes · quoted 3 Dec 16:37 UTC" (or how far the quotes are). While it loads,
+ * "Example basket · real tokens, example sizes · quoted 16:37" in the visitor's clock ("recorded 2 Dec, 18:13" for the
+ * recorded example), or how far the quotes are. While it loads,
  * "quoted live"; without JavaScript (it never loads), "quotes load with JavaScript" in its place.
  */
 function sourceText(report: Live<WalletReport>): ReactNode {
@@ -181,8 +188,11 @@ function sourceText(report: Live<WalletReport>): ReactNode {
   if (report.state === "unavailable") return `${head} · ${NOT_AVAILABLE}`;
   const r = report.data;
   if (!r.progress.complete) return `${head} · ${quotesIn(r)}`;
-  const at = quotedAt(r);
-  return `${head} · quoted ${formatDayMonthUtc(at)} ${formatClockUtc(at)} UTC`;
+  return (
+    <>
+      {head} · {report.recorded ? "recorded" : "quoted"} <LocalTime iso={quotedAt(r)} />
+    </>
+  );
 }
 
 export function SeaApp() {

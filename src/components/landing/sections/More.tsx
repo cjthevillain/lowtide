@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { NOT_AVAILABLE } from "@/contracts/client";
 import { formatNumber } from "@/lib/format";
+import { LocalTime } from "@/components/app/ui/LocalTime";
 import { Credit } from "../CreditLine";
 import { useLive } from "../live";
 import { EMPTY_ACCOUNT_SHARE, RESEARCH, RESEARCH_COUNT } from "../research";
@@ -138,7 +139,7 @@ const MORE: {
         <Credit />
         <span className="sg-timed-t">
           <i aria-hidden="true" />
-          17 quotes · 3 Dec 2026, 15:48 UTC
+          17 quotes · <LocalTime iso="2026-12-03T15:48:00Z" utc="3 Dec 2026, 15:48 UTC" />
         </span>
       </div>
     ),

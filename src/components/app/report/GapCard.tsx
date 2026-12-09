@@ -109,7 +109,7 @@ export function GapCard({
     <section
       ref={fadeRef}
       aria-labelledby={`${id}-h`}
-      className={`flex min-w-0 flex-col rounded-card bg-surface-1 ${phone ? "gap-1 p-5" : "p-6"}`}
+      className={`flex min-w-0 flex-col rounded-card bg-surface-1 ${phone ? "gap-1 p-4" : "p-6"}`}
       data-testid="gap-card"
       data-view={view}
     >
@@ -400,19 +400,28 @@ function DeskRow({ row, last, p }: { row: TideRow; last: boolean; p: number }) {
       <span className="min-w-0 flex-1">
         <Bar row={row} track="bg-surface-2" height="h-1.5" p={p} />
       </span>
-      {/* At least 84 px; a large amount widens its column and the bar gives way. */}
-      <span className="flex min-w-[84px] shrink-0 justify-end text-right">
-        <Amount row={row} p={p} />
-      </span>
-      {/* A share's digits re-flow inside this fixed box as quotes come in (data-count: nothing else moves). */}
-      <span
-        className="w-10 shrink-0 text-right text-footnote text-fg-3"
-        style={shareStyle(p)}
-        data-testid="gap-share"
-        data-count
-      >
-        <Share row={row} />
-      </span>
+      {row.checking ? (
+        // Checking spans the amount and share columns (84 + 12 + 40) and ends on the % column's edge, as in Holdings.
+        <span className="flex w-[136px] shrink-0 justify-end" data-testid="gap-share">
+          <CheckingChip />
+        </span>
+      ) : (
+        <>
+          {/* At least 84 px; a large amount widens its column and the bar gives way. */}
+          <span className="flex min-w-[84px] shrink-0 justify-end text-right">
+            <Amount row={row} p={p} />
+          </span>
+          {/* A share's digits re-flow inside this fixed box as quotes come in (data-count: nothing else moves). */}
+          <span
+            className="w-10 shrink-0 text-right text-footnote text-fg-3"
+            style={shareStyle(p)}
+            data-testid="gap-share"
+            data-count
+          >
+            <Share row={row} />
+          </span>
+        </>
+      )}
     </li>
   );
 }

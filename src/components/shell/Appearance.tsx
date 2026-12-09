@@ -53,7 +53,7 @@ export function AppearanceControl({ className = "", testId }: { className?: stri
  */
 export function AppearanceRow() {
   return (
-    <footer className="app-foot mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-4 lg:hidden">
+    <footer className="app-foot mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-4 sm:max-w-[632px] lg:hidden">
       <Link
         to="/"
         aria-label="Lowtide home"

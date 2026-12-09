@@ -213,12 +213,31 @@ test.describe("ways in", () => {
     if (!isPhone(page)) expect(Math.round((await credit.boundingBox())!.height)).toBe(32);
     const link = credit.getByRole("button", { name: "Sources" });
     await expect(link).toHaveAttribute("aria-haspopup", "dialog");
-    expect(Math.round((await link.boundingBox())!.height)).toBe(44);
+    // The ring hugs the word (one line tall); a finger still meets 44 px, through the link's ::after.
+    expect(Math.round((await link.boundingBox())!.height)).toBeLessThan(24);
+    const reach = await link.evaluate((el) => {
+      // In the middle of the window, so both reach points are on screen (and clear of the phone's tab bar).
+      el.scrollIntoView({ block: "center" });
+      const r = el.getBoundingClientRect();
+      const at = (dy: number) =>
+        el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy));
+      return at(-21) && at(21);
+    });
+    expect(reach, "44 px for a finger").toBe(true);
     await link.click();
     await expect(sheetOf(page)).toBeVisible();
     await page.mouse.click(4, 4);
     await expect(sheetOf(page)).toBeHidden();
     await expect(link).toBeFocused();
+  });
+
+  test("Holdings page: its credit has Sources too, opening the wallet's sheet", async ({ page }) => {
+    await openWallet(page, TEST_WALLET, liveReport());
+    await page.goto(`/w/${TEST_WALLET}/holdings`);
+    const credit = page.getByTestId("attribution").locator("visible=true").last();
+    await expect(credit).toContainText("Powered by CoinGecko API · Sell quotes: Jupiter · Sources");
+    await credit.getByRole("button", { name: "Sources" }).click();
+    await expect(sheetOf(page)).toBeVisible();
   });
 
   test("Getting fresh quotes is not a button; Recorded … is", async ({ page }) => {

@@ -117,8 +117,14 @@ function TokenPage() {
       className="flex min-w-0 items-baseline gap-2"
       aria-label={detail ? `${detail.token.name} ${detail.token.symbol}` : undefined}
     >
-      <span className="truncate text-body font-semibold text-fg-1">{detail ? detail.token.name : "Token"}</span>
-      {detail ? <span className="shrink-0 text-callout text-fg-2">{detail.token.symbol}</span> : null}
+      {/* The name is what tells two tokens apart, so it gets the room: the ticker takes at most 35% and is cut
+          first; in the panel (from 1280 px) the name can take two lines. */}
+      <span className="truncate text-body font-semibold text-fg-1 xl:line-clamp-2 xl:whitespace-normal">
+        {detail ? detail.token.name : "Token"}
+      </span>
+      {detail ? (
+        <span className="max-w-[35%] shrink-0 truncate text-callout text-fg-2">{detail.token.symbol}</span>
+      ) : null}
     </h1>
   );
   const logo = detail ? <TokenLogo token={detail.token} size={28} /> : null;
@@ -169,7 +175,9 @@ function TokenPage() {
         aria-label={detail ? `${detail.token.name} ${detail.token.symbol}` : undefined}
       >
         <span className="truncate text-headline text-fg-1">{detail ? detail.token.name : "Token"}</span>
-        {detail ? <span className="shrink-0 text-callout text-fg-2">{detail.token.symbol}</span> : null}
+        {detail ? (
+          <span className="max-w-[35%] shrink-0 truncate text-callout text-fg-2">{detail.token.symbol}</span>
+        ) : null}
       </h1>
     </header>
   );

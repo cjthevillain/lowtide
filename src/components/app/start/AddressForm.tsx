@@ -63,7 +63,11 @@ export function AddressForm({ autoFocus = false, onGo }: { autoFocus?: boolean; 
           />
           <SlashHint className="border-hairline text-fg-3" />
         </span>
-        <button type="button" onClick={paste} className={buttonClass("secondary", "chip", "shrink-0")}>
+        <button
+          type="button"
+          onClick={paste}
+          className={buttonClass("secondary", "chip", "shrink-0 focus-visible:outline-offset-[-2px]")}
+        >
           Paste
         </button>
       </div>

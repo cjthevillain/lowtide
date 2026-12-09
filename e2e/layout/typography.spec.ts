@@ -26,7 +26,7 @@ test.describe("typographic apostrophes", () => {
     }
   });
 
-  test("the landing without a key, and the wallet's error states", async ({ page }) => {
+  test("the landing without a key (the recorded example), and the wallet's error states", async ({ page }) => {
     const box = { reply: apiError.keyMissing as unknown };
     await page.route(new RegExp(`/api/wallet/${TEST_WALLET}(\\?.*)?$`), (route) => {
       const r = box.reply as { status: number; body: unknown };
@@ -34,7 +34,8 @@ test.describe("typographic apostrophes", () => {
     });
     await mockLanding(page, "no-key");
     await page.goto("/");
-    await expect(page.getByText("No CoinGecko API key is set, so prices can’t load.").first()).toBeVisible();
+    // Without a key the landing shows the recorded example, labelled as recorded.
+    await expect(page.getByTestId("peek").locator(".sg-sum-meta")).toHaveAttribute("data-state", "recorded");
     expect(await straight(page)).toEqual([]);
     for (const reply of [apiError.keyMissing, apiError.keyRejected, apiError.notAWallet, apiError.tooManyAccounts]) {
       box.reply = reply;

@@ -25,7 +25,7 @@ export function TokenTopBar({ address, mint, report }: { address: string; mint: 
           if (target)
             void navigate({ to: "/w/$address/t/$mint", params: { address, mint: target.token.mint }, replace: true });
         }}
-        className={`flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-1 ${target ? "hover:bg-surface-3" : "cursor-default opacity-40"}`}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-1 ${target ? "hover:bg-surface-3 active:bg-surface-3 active:scale-[0.98]" : "cursor-default opacity-40"}`}
       >
         <Icon name={icon} size={20} />
       </button>
@@ -42,7 +42,7 @@ export function TokenTopBar({ address, mint, report }: { address: string; mint: 
         params={{ address }}
         resetScroll={false}
         onClick={() => restoreWalletScrollNext(address)}
-        className="inline-flex h-11 items-center gap-2 rounded-pill bg-surface-2 pl-3 pr-4 text-fg-1 hover:bg-surface-3"
+        className="inline-flex h-11 items-center gap-2 rounded-pill bg-surface-2 pl-3 pr-4 text-fg-1 hover:bg-surface-3 active:bg-surface-3 active:scale-[0.98]"
       >
         <Icon name="arrow" size={18} className="rotate-180" />
         <span className="text-callout font-regular">All holdings</span>

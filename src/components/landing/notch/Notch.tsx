@@ -111,7 +111,7 @@ function Bar({
           </a>
         ))}
       </div>
-      <NavConnect className="sg-btn sg-btn-ink nt-cta" testId="notch-connect" />
+      <NavConnect className="sg-btn sg-btn-line nt-cta" testId="notch-connect" />
     </nav>
   );
 }

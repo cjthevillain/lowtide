@@ -248,7 +248,7 @@ function WalletChips({
             <button
               type="button"
               onClick={() => onCheck(h.token.mint, START_USD)}
-              className="flex h-10 items-center gap-2 whitespace-nowrap rounded-pill bg-surface-1 pl-2 pr-3.5 text-callout font-regular text-fg-1 hover:bg-surface-2"
+              className="flex h-11 items-center gap-2 whitespace-nowrap rounded-pill bg-surface-1 pl-2 pr-3.5 lg:h-10 text-callout font-regular text-fg-1 hover:bg-surface-2"
               data-testid="wallet-chip"
             >
               <TokenLogo token={h.token} size={24} />

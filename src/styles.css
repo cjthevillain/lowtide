@@ -289,6 +289,23 @@ html[data-pick="dark"] [data-appearance]:not([data-ready]) [data-value="dark"] {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+  /* Text links ring with soft corners (the tile radius), not a square box. */
+  a:focus-visible {
+    border-radius: var(--radius-tile);
+  }
+  /* No lone last words: body text avoids a short last line, headings and centred lines balance theirs. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  h1,
+  h2,
+  h3,
+  figcaption,
+  .text-center {
+    text-wrap: balance;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -524,6 +541,10 @@ html[data-tab-hidden] .lt-mini-wave {
   background: var(--color-scrim, rgb(0 0 0 / 0.72));
   animation: lt-fade 240ms ease-out;
 }
+/* A sheet's pinned action keeps clear of the phone's home bar. */
+.lt-sheet-foot {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
 .lt-sheet-panel {
   width: calc(100% - 16px);
   max-width: 480px;
@@ -589,11 +610,13 @@ html:has(.lt-sheet[open]) {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* Focus rings the thumb only (2 px, 2 px out), clear of the labels around the slider. */
 .lt-sale-box:focus-visible {
   outline: none;
-  box-shadow:
-    0 0 0 2px var(--color-bg),
-    0 0 0 4px var(--color-accent);
+}
+.lt-sale-box:focus-visible [data-testid="sale-thumb"] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 /* The thumb and the fill settle onto their step; never while a finger drags them (data-drag), nor under reduced motion. */
 .lt-sale-box:not([data-drag]) .lt-sale-move {
@@ -608,6 +631,29 @@ html:has(.lt-sheet[open]) {
 /* Placed, not moved: on arrival and on a resize the thumb and the fill are already where they belong. */
 .lt-sale-box[data-still] .lt-sale-move {
   transition: none;
+}
+
+/* DotLine.tsx: parts split by middle dots that never end or start a line. Each part is an inline block (so the line
+   follows the text-align around it), the row is shifted left by one dot (14 px), and it is clipped sideways 4 px
+   outside the text lane (room for a focus ring), so a line's leading dot is never seen. */
+.lt-dots {
+  display: block;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  overflow-x: clip;
+}
+.lt-dots-in {
+  display: block;
+  margin-left: -14px;
+}
+.lt-dots-part {
+  display: inline-block;
+}
+.lt-dot {
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+  white-space: pre;
 }
 
 /* Hide the number spinners on the amount field. */

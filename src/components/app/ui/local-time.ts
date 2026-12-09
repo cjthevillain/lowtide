@@ -63,6 +63,12 @@ export function localDayMonth(iso: string, timeZone?: string): string {
   return `${p.d} ${MONTHS[p.m]}`;
 }
 
+/** "2 Dec 2026", the visitor's day with its year, for a stamp that always says its date. */
+export function localDate(iso: string, timeZone?: string): string {
+  const p = partsOf(iso, timeZone);
+  return `${p.d} ${MONTHS[p.m]} ${p.y}`;
+}
+
 /** Whether two moments fall on the same day in the visitor's clock. */
 export function sameLocalDay(a: string, b: string, timeZone?: string): boolean {
   return sameDay(partsOf(a, timeZone), partsOf(b, timeZone));

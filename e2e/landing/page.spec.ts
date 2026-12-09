@@ -5,7 +5,7 @@ import { NO_SCRIPT_LINE } from "../../src/components/landing/NoScript";
 // @ts-expect-error plain .mjs helper without types
 import { COPY } from "../../scripts/ci/copy-rules.mjs";
 import { TEST_WALLET, expect, expectNoSeriousA11y, hasAxTree, readOut, startWithPick, test } from "../fixtures";
-import { PENDING_ROWS, fixture, mockLanding, unexpected } from "../support/landing-mock";
+import { LOCAL_TIME, PENDING_ROWS, fixture, mockLanding, unexpected } from "../support/landing-mock";
 import { exampleReport, marketLists, roundTrip, shownTotals, tokenInfo } from "../support/app-data";
 import { mockCheck, mockMarketLists, mockTokenInfo } from "../support/app-mock";
 import { mockMintLookup } from "../support/mint-lookup";
@@ -92,7 +92,7 @@ test.describe("landing", () => {
     const peek = page.getByTestId("peek");
     await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
     await expect(peek).toContainText(`On screen ${ON_SCREEN}`);
-    await expect(peek).toContainText(/Example · quoted \d\d:\d\d UTC/);
+    await expect(peek).toContainText(new RegExp(`Example · quoted ${LOCAL_TIME}`));
     await expect(peek).toContainText(`${PCT}% real`);
     await expect(page.getByTestId("app-value")).toHaveText(IF_SOLD);
     const receipt = page.getByTestId("receipt");
@@ -167,7 +167,7 @@ test.describe("landing", () => {
     // Cleared once the numbers are in; the source line reads as before.
     await expect(page.locator(".sg [aria-busy]")).toHaveCount(0);
     await expect(src).toContainText(
-      /^Example basket · real tokens, example sizes · quoted \d{1,2} [A-Z][a-z]{2} \d\d:\d\d UTC · Powered by CoinGecko API/,
+      new RegExp(`^Example basket · real tokens, example sizes · quoted ${LOCAL_TIME} · Powered by CoinGecko API`),
     );
     expect(await src.innerText()).not.toContain("load with JavaScript");
     expect(unexpected(errors)).toEqual([]);
@@ -344,59 +344,9 @@ test.describe("landing", () => {
     expect(asked[0]).toBe("/api/wallet/example-basket");
     await page.unroute(isPoll);
     for (const r of held) await r.fallback();
-    await expect(peek).toContainText(/Example · quoted \d\d:\d\d UTC/);
+    await expect(peek).toContainText(new RegExp(`Example · quoted ${LOCAL_TIME}`));
     await expect(peek).not.toContainText("Checking");
     expect(asked).toContain(`/api/wallet/example-basket?snapshot=${fixture.snapshotId}`);
-  });
-
-  test("when the snapshot fails, every live value says Not available and names the source, never a made-up number", async ({
-    page,
-    errors,
-  }) => {
-    const { set } = await mockLanding(page, "down");
-    await page.goto("/");
-    const peek = page.getByTestId("peek");
-    await expect(peek).toContainText("CoinGecko API is not answering right now.");
-    await expect(page.getByTestId("peek-value")).toHaveText("Not available");
-    await expect(page.getByTestId("app-value")).toHaveText("Not available");
-    await expect(page.getByTestId("receipt")).toContainText("Not available");
-    for (const id of ["peek", "receipt"]) await expect(page.getByTestId(id)).not.toContainText("$0.00");
-    // Failed is not busy: no live slot stays marked.
-    await expect(page.locator(".sg [aria-busy]")).toHaveCount(0);
-    set("ready");
-    await peek.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByTestId("peek-value")).toHaveText(IF_SOLD);
-    expect(unexpected(errors)).toEqual([]);
-  });
-
-  for (const [mode, line] of [
-    // The production build: the setup steps (.env.local, the README) show only in a dev build.
-    ["no-key", "No CoinGecko API key is set, so prices can’t load."],
-    ["bad-key", "CoinGecko didn’t accept the API key, so prices can’t load."],
-  ] as const) {
-    test(`a local run with ${mode === "no-key" ? "no CoinGecko key" : "a key CoinGecko turned down"} says so, with nothing to try again`, async ({
-      page,
-      errors,
-    }) => {
-      await mockLanding(page, mode);
-      await page.goto("/");
-      const peek = page.getByTestId("peek");
-      await expect(peek).toContainText(line);
-      await expect(peek).not.toContainText(/\.env\.local|README/);
-      await expect(peek.getByRole("button", { name: "Try again" })).toHaveCount(0);
-      await expect(page.getByTestId("peek-value")).toHaveText("Not available");
-      await expectNoSeriousA11y(page);
-      expect(unexpected(errors)).toEqual([]);
-    });
-  }
-
-  test("when this connection is over the limit, the page says when to try again", async ({ page, errors }) => {
-    await mockLanding(page, "busy");
-    await page.goto("/");
-    const peek = page.getByTestId("peek");
-    await expect(peek).toContainText("Too many checks from this connection. Try again in 8 seconds.");
-    await expect(peek.getByRole("button", { name: "Try again" })).toBeVisible();
-    expect(unexpected(errors)).toEqual([]);
   });
 
   test("offline, the page says so, and loads the live example by itself when the connection is back", async ({
@@ -404,15 +354,24 @@ test.describe("landing", () => {
     context,
     errors,
   }) => {
-    const { set } = await mockLanding(page, "down");
+    const { set } = await mockLanding(page);
+    // The first ask fails because the connection has just gone: not busy or down, so no recorded example.
+    let first = true;
+    await page.route(
+      (u) => u.pathname === "/api/wallet/example-basket",
+      async (r) => {
+        if (!first) return r.fallback();
+        first = false;
+        await context.setOffline(true);
+        return r.abort("internetdisconnected");
+      },
+    );
+    const offlineFrom = errors.length;
     await page.goto("/");
     const peek = page.getByTestId("peek");
-    await expect(peek.getByRole("button", { name: "Try again" })).toBeVisible();
-    await context.setOffline(true);
-    const offlineFrom = errors.length;
-    await peek.getByRole("button", { name: "Try again" }).click();
     await expect(peek).toContainText("You are offline. Live quotes load again when you reconnect.");
     await expect(peek.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await expect(peek.locator(".sg-sum-meta")).not.toHaveAttribute("data-state", "recorded");
     // A load that fails while the connection is off is what this test asks for, however the browser words it (WebKit:
     // "an internal error").
     const offline = errors.splice(offlineFrom).filter((e) => !e.startsWith("console: Failed to load resource:"));

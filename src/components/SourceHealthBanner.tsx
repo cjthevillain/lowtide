@@ -8,6 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SOURCE_NOUN, worstSource, type SourceHealth } from "@/contracts/client";
 import { formatAgo } from "@/lib/format";
+import { buttonClass } from "./app/ui/primitives";
 
 type Shown = { sources: SourceHealth[]; onRetry: (() => void) | null };
 type Publish = { setSources: (s: SourceHealth[]) => void; setOnRetry: (f: (() => void) | null) => void };
@@ -50,23 +51,28 @@ export function healthWords(h: SourceHealth, now = Date.now()): string {
   return h.showingCachedFrom ? `${said} · showing the last value from ${formatAgo(h.showingCachedFrom, now)}` : said;
 }
 
+/** Whether the banner shows for these sources (a page then leaves the retrying to the banner's Retry). */
+export function bannerShown(sources: SourceHealth[]): boolean {
+  const worst = worstSource(sources);
+  return !!worst && worst.status !== "unknown";
+}
+
 export function SourceHealthBanner({ sources, onRetry }: { sources: SourceHealth[]; onRetry?: (() => void) | null }) {
   const worst = worstSource(sources);
-  if (!worst || worst.status === "unknown") return null;
+  if (!worst || !bannerShown(sources)) return null;
   const tone = worst.status === "slow" ? "bg-warn-tint text-warn" : "bg-down-tint text-down";
   return (
     <div
       className={`flex min-h-chip items-center gap-3 rounded-tile px-4 py-3 text-callout ${tone}`}
       data-testid="source-health-banner"
     >
-      <span aria-hidden className="size-1.5 shrink-0 rounded-pill bg-current" />
-      <p className="flex-1">{healthWords(worst)}</p>
+      {/* The dot sits on the first line's middle ((20 - 6) / 2), however many lines the words take. */}
+      <span className="flex flex-1 items-start gap-3">
+        <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-pill bg-current" />
+        <p className="flex-1 text-balance">{healthWords(worst)}</p>
+      </span>
       {onRetry ? (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="min-h-chip shrink-0 rounded-pill px-3 font-regular text-fg-1 hover:bg-surface-3"
-        >
+        <button type="button" onClick={onRetry} className={buttonClass("secondary", "chip")}>
           Retry
         </button>
       ) : null}

@@ -41,7 +41,7 @@ export function SeaNav({ page = "landing" }: { page?: "landing" | "how" | "share
         )}
         <div className="sg-nav-end">
           {page === "share" ? null : <ThemeButton />}
-          <NavConnect className="sg-btn sg-btn-ink sg-nav-cta" srClass="sg-sr" />
+          <NavConnect className="sg-btn sg-btn-line sg-nav-cta" srClass="sg-sr" />
         </div>
       </nav>
     </header>
@@ -59,7 +59,7 @@ export function SeaHero() {
         <p className="sg-sub">
           <span className="sg-sub-lead">A price isn’t a payout.</span> See what each token would really sell for.
         </p>
-        <AskBox id="sg-ask-hero" />
+        <AskBox id="sg-ask-hero" hint="Your address is under Receive in your wallet app." />
         <p className="sg-hcredit">
           <span className="sg-hcredit-a">Read-only · Nothing to sign · No account</span>
           <span className="sg-hcredit-dot"> · </span>

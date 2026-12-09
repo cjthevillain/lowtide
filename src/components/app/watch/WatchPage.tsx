@@ -18,7 +18,7 @@ import { isExampleAddress, NOT_AVAILABLE, type WatchRules } from "@/contracts/cl
 import { Attribution } from "@/components/Attribution";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { shortAddress } from "@/lib/format";
-import { useSession } from "../data/session";
+import { setWalletInView, useSession } from "../data/session";
 import { put, useResource } from "../data/store";
 import { useWalletResource } from "../data/wallet";
 import { ReportHeader } from "../report/ReportParts";
@@ -76,6 +76,12 @@ export function WatchPage() {
   const config = useResource<WatchConfig>(address ? watchKeys.config : null, (s) => watchApi.config(s));
   const watch = address ? (list.find((w) => w.subscription.address === address) ?? null) : null;
   const others = list.filter((w) => w.subscription.address !== address);
+  // The watched wallet is the one in view: the sidebar shows its switcher (as the phone header does), not "Check a
+  // wallet".
+  const watchedAddress = watch?.subscription.address ?? null;
+  useEffect(() => {
+    if (watchedAddress) setWalletInView(watchedAddress);
+  }, [watchedAddress]);
   const res = useWalletResource(address);
   const device = useDevicePush();
   const now = useNow();
@@ -264,7 +270,7 @@ export function WatchPage() {
     <>
       <ReportHeader address={address} title="Watch" />
       <SourceHealthSlot />
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:max-w-[640px] xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="flex flex-col gap-6">
           <section
             aria-labelledby="watching-h"
@@ -285,7 +291,7 @@ export function WatchPage() {
               )}
               <div className="flex flex-col gap-1">
                 <h2 id="watching-h" className="text-body font-regular text-fg-1">
-                  {watch ? "Watching" : "Watch"} {name}
+                  {watch ? "Watching" : "Watch"} <span className="whitespace-nowrap">{name}</span>
                 </h2>
                 <p className="text-callout text-fg-2">
                   {word
@@ -345,6 +351,7 @@ export function WatchPage() {
             rules={rules}
             onChange={(r) => (watch ? edits.change(watch.watchId, r) : setDraft(r))}
             disabled={!rulesEditable}
+            dim={watch ? !watch.subscription.enabled : false}
             saving={edits.saving}
             hint={
               watch

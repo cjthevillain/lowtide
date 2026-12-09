@@ -23,7 +23,7 @@ import {
   wholeShares,
 } from "@/contracts/client";
 import { formatUsd, formatUsdCompact, pctRealLabel } from "@/lib/format";
-import { listRows, toneOf, type Tone } from "./report";
+import { listRows, type Tone } from "./report";
 
 // ---------------------------------------------------------------- shared rounding
 
@@ -46,10 +46,13 @@ export function statusWords(s: StatusPill): string {
   return STATUS_LABEL[s];
 }
 
-/** The bar colour of a gap row: down for no buyers or dead, warn for slips, up for sells in full. */
+/**
+ * The bar colour of a gap row, by the kind of loss as the hero splits it: down where nothing sells (no buyers, dead),
+ * warn where a quote came back and the loss is slippage (price slips, sells in full, a lookalike). The pill keeps the
+ * status's own colour.
+ */
 export function gapTone(s: StatusPill): Tone {
-  if (s === "no_buyers" || s === "dead") return "down";
-  return toneOf(s);
+  return s === "no_buyers" || s === "dead" ? "down" : "warn";
 }
 
 /** The sale kinds the merged row counts, in its words. Not tradable is No buyers already (its status). */
@@ -69,14 +72,12 @@ const NO_SALE: StatusPill[] = ["no_buyers", "dead"];
  *    a net gain, and "Sell in full" when it nets under a cent either way ($0.00);
  *  - mixed: "Mostly {majority}", or "Mixed" when no status has the most on its own, then each other kind where nothing
  *    sells with its count: "Mostly sell in full · 1 no buyers · 1 dead";
- *  - the bar takes the majority's tone (none for "Mixed": neutral).
+ * The merged row's bar is neutral whatever its mix (gapRows): it holds several kinds of loss.
  */
-export function groupWords(tokens: Holding[], lossCents: number): { reason: string; tone: Tone } {
+export function groupWords(tokens: Holding[], lossCents: number): { reason: string } {
   const first = tokens[0]!.status;
-  if (tokens.every((h) => h.status === "sells_in_full"))
-    return { reason: sellsInFullWords(lossCents), tone: gapTone("sells_in_full") };
-  if (tokens.every((h) => statusWords(h.status) === statusWords(first)))
-    return { reason: statusWords(first), tone: gapTone(first) };
+  if (tokens.every((h) => h.status === "sells_in_full")) return { reason: sellsInFullWords(lossCents) };
+  if (tokens.every((h) => statusWords(h.status) === statusWords(first))) return { reason: statusWords(first) };
   const counts = new Map<StatusPill, number>();
   for (const h of tokens) if (GROUP_KIND[h.status]) counts.set(h.status, (counts.get(h.status) ?? 0) + 1);
   const most = Math.max(0, ...counts.values());
@@ -85,10 +86,7 @@ export function groupWords(tokens: Holding[], lossCents: number): { reason: stri
   const others = NO_SALE.filter((status) => status !== majority && counts.get(status))
     .map((status) => ` · ${counts.get(status)} ${GROUP_KIND[status]}`)
     .join("");
-  return {
-    reason: `${majority ? `Mostly ${GROUP_KIND[majority]}` : "Mixed"}${others}`,
-    tone: majority ? gapTone(majority) : "neutral",
-  };
+  return { reason: `${majority ? `Mostly ${GROUP_KIND[majority]}` : "Mixed"}${others}` };
 }
 
 /** A group where every token sells in full, by its net in cents: a loss slips, a gain sells above, $0.00 sells in full. */
@@ -139,9 +137,8 @@ export function gapRows(report: WalletReport): { rows: GapRow[]; gapUsd: number;
   const { groups, cents, shares, targetCents, topCents } = gapGroups(report);
   const rows = groups.map((g, i): GapRow => {
     const merged = g.length > 1;
-    const { reason, tone } = merged
-      ? groupWords(g, cents[i]!)
-      : { reason: statusWords(g[0]!.status), tone: gapTone(g[0]!.status) };
+    const reason = merged ? groupWords(g, cents[i]!).reason : statusWords(g[0]!.status);
+    const tone: Tone = merged ? "neutral" : gapTone(g[0]!.status);
     return {
       key: merged ? "rest" : g[0]!.token.mint,
       tokens: g,

@@ -50,22 +50,27 @@ export function tileFlag(t: Tile): string | null {
   return f && v !== null && f.is(v) ? f.caption : null;
 }
 
+/**
+ * The tiles' grid, with no hole in its last row: two columns on a phone and in the side panel; in the one-column card
+ * (1024 to 1279 px) four in one row when there are four, else rows of three.
+ */
+export function tileColumns(count: number, layout: "page" | "column" | "panel"): string {
+  if (layout !== "column") return "grid-cols-2";
+  return count === 4 ? "grid-cols-4" : "grid-cols-3";
+}
+
 export function Tiles({ tiles, layout, card }: { tiles: Tile[]; layout: "page" | "column" | "panel"; card: string }) {
   if (!tiles.length) return null;
   const column = layout === "column";
   return (
-    // The engine sends six tiles: two rows of three on the desktop card and panel, three rows of two on a phone.
-    <dl
-      className={`grid gap-2 ${column ? "grid-cols-3" : layout === "panel" ? "grid-cols-2 xl:grid-cols-3" : "grid-cols-2"}`}
-      data-testid="tiles"
-    >
+    <dl className={`grid gap-2 ${tileColumns(tiles.length, layout)}`} data-testid="tiles">
       {tiles.map((t) => {
         const v = tileValue(t);
         const caption = tileFlag(t);
         return (
           <div
             key={t.id}
-            className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-tile px-4 py-3.5" : "rounded-tile p-4"} ${card}`}
+            className={`flex min-w-0 flex-col gap-1 ${column ? "rounded-tile px-5 py-3.5" : "rounded-tile p-5"} ${card}`}
             data-tile={t.id}
           >
             <dt className="text-footnote text-fg-2">{t.label}</dt>

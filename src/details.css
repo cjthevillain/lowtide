@@ -16,8 +16,10 @@
       opacity 120ms cubic-bezier(0.4, 0, 0.2, 1),
       scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  tr[data-mints][data-lit] {
-    background-color: var(--color-surface-2);
+  tr[data-mints] > td {
+    transition: background-color 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  tr[data-mints][data-lit] > td:first-child {
     box-shadow: inset 2px 0 0 var(--color-accent);
   }
   /* The gap row's lit box reaches 12 px past its text on each side. It is drawn behind the row (::before), so the
@@ -130,7 +132,9 @@
 
 /* Press: rows (Holdings, Check's lists, Watch's tokens) darken a step and give way a little while pressed: in over
    80 ms, out over 160 ms. Hover stays surface 2. Under reduced motion only the colour changes. */
-.lt-press {
+.lt-press,
+.lt-trow,
+.lt-trow > td {
   transition:
     background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
     scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -150,7 +154,8 @@ span.lt-nudge {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lt-press:active {
+  .lt-press:active,
+  .lt-trow:active {
     scale: 0.995;
   }
 }
@@ -161,4 +166,33 @@ span.lt-nudge {
   :is(a, button):hover .lt-nudge-up {
     translate: 2px -2px;
   }
+}
+
+/* Holdings table rows (report/Holdings.tsx, a border-separate table): each cell draws its row's rule, and a hovered,
+   pressed or lit row fills its cells, with the 12 px tile corners at both ends and no rule under the fill. */
+.lt-trow > td {
+  border-bottom: 1px solid var(--color-hairline);
+}
+.lt-trow:last-child > td {
+  border-bottom-width: 0;
+}
+.lt-trow:is([data-lit], :active) > td {
+  background-color: var(--color-surface-2);
+  border-bottom-color: transparent;
+}
+@media (hover: hover) {
+  .lt-trow:hover > td {
+    background-color: var(--color-surface-2);
+    border-bottom-color: transparent;
+  }
+}
+/* Pressed comes after hover, so a held row darkens under the pointer too. */
+.lt-trow:active > td {
+  background-color: var(--color-surface-3);
+}
+.lt-trow:is([data-lit], :hover, :active) > td:first-child {
+  border-radius: 12px 0 0 12px;
+}
+.lt-trow:is([data-lit], :hover, :active) > td:last-child {
+  border-radius: 0 12px 12px 0;
 }

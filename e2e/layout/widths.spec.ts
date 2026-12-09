@@ -112,13 +112,17 @@ test.describe("layout from 320 to 1920 px", () => {
         .locator("visible=true")
         .first();
       await expect(share).toBeVisible();
-      // Where the words are drawn (their text, which can run past their own box), against where Share starts.
-      const right = await page.getByText("of the screen price", { exact: true }).evaluate((el) => {
+      // Where the words are drawn (their text, which can run past their own box), against where Share starts. Under
+      // 390 Share has a row of its own below them.
+      const words = await page.getByText("of the screen price", { exact: true }).evaluate((el) => {
         const r = document.createRange();
         r.selectNodeContents(el);
-        return Math.max(...[...r.getClientRects()].map((b) => b.right));
+        const rects = [...r.getClientRects()];
+        return { right: Math.max(...rects.map((b) => b.right)), bottom: Math.max(...rects.map((b) => b.bottom)) };
       });
-      expect(right, `${width} px`).toBeLessThanOrEqual((await share.boundingBox())!.x);
+      const box = (await share.boundingBox())!;
+      if (box.y >= words.bottom) expect(width, "Share below the words only under 390").toBeLessThan(390);
+      else expect(words.right, `${width} px`).toBeLessThanOrEqual(box.x);
     }
   });
 

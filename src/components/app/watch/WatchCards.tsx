@@ -21,11 +21,11 @@ import {
   GONE_TEXT,
   NotConfigured,
   PickWallet,
-  RulesList,
   TurnOn,
   WatchFull,
   dayClockUtc,
 } from "./WatchParts";
+import { RulesList } from "./RulesList";
 import { DEFAULT_RULES, type DevicePush, type GoneWatch, type WatchConfig, type WatchState } from "./watch-api";
 
 /** A 503 from the Watch API: alerts not switched on here after all (push), or Watch full (watch). */
@@ -65,15 +65,15 @@ export function WatchLoading({ credit }: { credit: ReactNode }) {
     <>
       <WatchIntro />
       <div
-        className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]"
+        className="grid grid-cols-1 items-start gap-6 lg:max-w-[640px] xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]"
         aria-busy="true"
         data-testid="watch-loading"
       >
         <div className="flex flex-col gap-6">
-          <Skeleton className="h-[276px] w-full rounded-card sm:h-[200px] lg:h-[248px] xl:h-[200px]" />
-          <Skeleton className="h-[486px] w-full rounded-card sm:h-[320px] lg:h-[546px] xl:h-[320px]" />
+          <Skeleton className="h-[284px] w-full rounded-card sm:h-[200px]" />
+          <Skeleton className="h-[486px] w-full rounded-card sm:h-[320px]" />
         </div>
-        <Skeleton className="h-[440px] w-full rounded-card sm:h-[424px] lg:h-[440px]" />
+        <Skeleton className="h-[440px] w-full rounded-card sm:h-[424px] xl:h-[440px]" />
       </div>
       {/* The server renders this state (the watches live on the device), so the credit is in the first HTML. */}
       <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>
@@ -101,7 +101,7 @@ export function WatchNoWallet({
         <LoadErrorState error={error} what="your watch" onRetry={onRetry} offerExample={false} />
       ) : (
         <div
-          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]"
+          className="grid grid-cols-1 items-start gap-6 lg:max-w-[640px] xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]"
           data-testid="watch-none"
         >
           <div className="flex flex-col gap-6">
@@ -369,12 +369,15 @@ export function RulesCard({
   rules,
   onChange,
   disabled,
+  dim,
   saving,
   hint,
 }: {
   rules: WatchRules;
   onChange: (rules: WatchRules) => void;
   disabled: boolean;
+  /** Alerts paused: the switches read as inactive. */
+  dim?: boolean;
   saving: boolean;
   hint: string;
 }) {
@@ -394,7 +397,7 @@ export function RulesCard({
           </span>
         ) : null}
       </div>
-      <RulesList rules={rules} onChange={onChange} disabled={disabled} />
+      <RulesList rules={rules} onChange={onChange} disabled={disabled} dim={dim} />
       <p className="pt-2 text-footnote text-fg-2">{hint}</p>
     </section>
   );

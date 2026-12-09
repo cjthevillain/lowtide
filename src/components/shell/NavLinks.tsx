@@ -75,7 +75,7 @@ export function TabLinks() {
           <NavLink
             item={item}
             active={active === item.key}
-            className={`flex flex-1 flex-col items-center justify-center gap-1 text-footnote ${active === item.key ? "font-semibold text-fg-1" : "font-regular text-fg-2"}`}
+            className={`flex flex-1 flex-col items-center justify-center gap-1 rounded-pill text-footnote transition-colors focus-visible:outline-offset-[-2px] active:bg-surface-3 ${active === item.key ? "font-semibold text-fg-1" : "font-regular text-fg-2"}`}
           >
             <Icon name={item.icon} />
             {item.label}

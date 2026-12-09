@@ -26,6 +26,8 @@ test.describe("the wallet summary on narrow phones", () => {
         await expect(share, at).toBeVisible();
         // The pill says "Share" (the % is by the Vessel); its name keeps the %.
         await expect(share, at).toHaveText("Share");
+        // One Share on the first screen: the score card's (the header has none below 1024 px).
+        await expect(page.getByRole("button", { name: /^Share/ }).locator("visible=true"), at).toHaveCount(1);
         const [r, b] = [(await row.boundingBox())!, (await share.boundingBox())!];
         const words = row.locator("p").first();
         expect(await sideways(page), at).toBe(0);

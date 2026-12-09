@@ -22,10 +22,10 @@ export function heroStep(chars: number): number | undefined {
 }
 
 /**
- * The CSS font size for `chars` characters: the step, capped by the screen. On a phone the box is the screen less 48 px
- * of padding, and a value takes about half its font size per character, so this only shrinks a long value on a narrow
+ * The CSS font size for `chars` characters: the step, capped by the screen. On a phone the box is the screen less 64 px
+ * (the page's 16 px and the hero's own 16 px on each side, the lane the cards' words share), and a value takes about half its font size per character, so this only shrinks a long value on a narrow
  * screen. Desktop boxes fit every step at full size.
  */
 export function heroFontSize(chars: number): string {
-  return `min(${heroStep(chars) ?? 56}px, calc((100vw - 48px) / ${chars / 2}))`;
+  return `min(${heroStep(chars) ?? 56}px, calc((100vw - 64px) / ${chars / 2}))`;
 }

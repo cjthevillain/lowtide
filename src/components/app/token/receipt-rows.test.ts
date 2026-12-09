@@ -4,8 +4,9 @@
  */
 import { describe, expect, it } from "vitest";
 import type { CurvePoint } from "@/contracts/client";
+import { testMint } from "@/contracts/test-factory";
 import { toCents } from "@/lib/format";
-import { receiptRows, routeVenues, saleOfPoint, type ReceiptContext } from "./receipt-rows";
+import { receiptRows, routePath, routeVenues, saleOfPoint, type ReceiptContext } from "./receipt-rows";
 import { doorStep, keepWords, nearestStep, stepForKey, stepName, stepValueText, ticksOf, zoneOf } from "./sale-steps";
 
 const AT = "2026-12-06T18:10:13.000Z";
@@ -163,6 +164,17 @@ describe("the route's venues", () => {
     const step = (venue: string) => ({ venue }) as Parameters<typeof routeVenues>[0][number];
     expect(routeVenues(["Pump.fun Amm", "Phoenix", "Phoenix", "BisonFi"].map(step))).toBe(
       "Pump.fun AMM \u2192\u00a0Phoenix \u2192\u00a0BisonFi",
+    );
+  });
+});
+
+describe("the route's tokens", () => {
+  it("name a token with no known symbol by its short mint, never a bare ?", () => {
+    const MID = testMint(7);
+    const step = (inSymbol: string | null, outSymbol: string | null, outMint = MID) =>
+      ({ inSymbol, outSymbol, inMint: MID, outMint }) as Parameters<typeof routePath>[0][number];
+    expect(routePath([step("INFINITE", "SOL"), step("SOL", null), step(null, "USDC")])).toBe(
+      "INFINITE → SOL → US51…ELFx → USDC",
     );
   });
 });

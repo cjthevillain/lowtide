@@ -134,9 +134,11 @@ async function pressed(page: Page, row: ReturnType<Page["locator"]>) {
   await page.mouse.down();
   // Read the pressed look once its transition has ended.
   await settled(page);
+  // A table row draws its fill on its cells (so the fill follows the card's rounded ends).
   const look = await row.evaluate((el) => ({
-    bg: getComputedStyle(el).backgroundColor,
+    bg: getComputedStyle(el instanceof HTMLTableRowElement ? el.cells[0]! : el).backgroundColor,
     scale: getComputedStyle(el).scale,
+    filter: getComputedStyle(el).filter,
   }));
   // Off the row before letting go, so the press does not open the token.
   await page.mouse.move(2, 2);
@@ -165,6 +167,18 @@ test.describe("press feedback and arrow nudge", () => {
       const m = await pressed(page, market);
       expect(m.bg).toBe(SURFACE_3.dark);
       expect(m.scale).toBe(reducedMotion === "reduce" ? "none" : "0.995");
+    });
+
+    test(`pill and tab buttons show a pressed look at 390, where there is no hover${reducedMotion === "reduce" ? " (reduced motion)" : ""}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: "dark", reducedMotion });
+      await openWallet(page, 390);
+      const share = page.getByTestId("share-phone");
+      expect(await share.evaluate((el) => getComputedStyle(el).filter)).toBe("none");
+      expect((await pressed(page, share)).filter, "the press darkens the pill").toBe("brightness(0.9)");
+      const tab = page.getByRole("link", { name: "Check", exact: true }).locator("visible=true").first();
+      expect((await pressed(page, tab)).bg, "a tab steps up while pressed").toBe(SURFACE_3.dark);
     });
 
     test(`arrows move 2 px on hover: → right, ↗ up and right${reducedMotion === "reduce" ? "; not under reduced motion" : ""}`, async ({

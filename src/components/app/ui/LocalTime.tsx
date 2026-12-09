@@ -4,8 +4,8 @@
  * follows once the page is live. Times that arrive after that (most of them) are local from their first paint.
  */
 import { useSyncExternalStore } from "react";
-import { formatClockUtc, formatUtc, formatUtcRange } from "@/lib/format";
-import { localRange, localWhen } from "./local-time";
+import { formatClockUtc, formatDateUtc, formatDayMonthUtc, formatUtc, formatUtcRange } from "@/lib/format";
+import { localClock, localDate, localDayMonth, localRange, localWhen } from "./local-time";
 
 const noSubscribe = () => () => {};
 /** False on the server and while React hydrates the server's page; true from then on. */
@@ -31,6 +31,30 @@ export function LocalTime({ iso, utc, seconds = false }: { iso: string; utc?: st
   const live = useHydrated();
   const fallback = utc ?? `${seconds ? new Date(iso).toISOString().slice(11, 19) : formatClockUtc(iso)} UTC`;
   return <Shown iso={iso} local={live ? localWhen(iso, { seconds }) : null} utc={fallback} title={formatUtc(iso)} />;
+}
+
+/** The day alone, "2 Dec", where the clock does not fit. */
+export function LocalDay({ iso }: { iso: string }) {
+  const live = useHydrated();
+  return (
+    <Shown iso={iso} local={live ? localDayMonth(iso) : null} utc={formatDayMonthUtc(iso)} title={formatUtc(iso)} />
+  );
+}
+
+/** The clock alone, "18:13", for a moment that is now or the day is said nearby. */
+export function LocalClock({ iso }: { iso: string }) {
+  const live = useHydrated();
+  return (
+    <Shown iso={iso} local={live ? localClock(iso) : null} utc={`${formatClockUtc(iso)} UTC`} title={formatUtc(iso)} />
+  );
+}
+
+/** A stamp that always says its day, "2 Dec 2026 · 18:13", as a receipt head does. */
+export function LocalStamp({ iso }: { iso: string }) {
+  const live = useHydrated();
+  const utc = `${formatDateUtc(iso)} · ${formatClockUtc(iso)} UTC`;
+  const local = live ? `${localDate(iso)} · ${localClock(iso)}` : null;
+  return <Shown iso={iso} local={local} utc={utc} title={formatUtc(iso)} />;
 }
 
 /** A span of time: "18:11 to 18:14" (with the day when not today). */

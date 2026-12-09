@@ -87,7 +87,7 @@ export function FreshnessLabel({
         <button
           type="button"
           onClick={onRefresh}
-          className="-my-3 ml-1 inline-flex min-h-chip items-center gap-1 rounded-pill px-2 font-semibold text-accent hover:bg-surface-2"
+          className="-my-3 -mr-2 ml-1 inline-flex min-h-chip items-center gap-1 rounded-pill px-2 font-semibold text-accent hover:bg-surface-2"
         >
           <Icon name="refresh" size={14} strokeWidth={2} />
           Refresh
@@ -107,7 +107,7 @@ function SourcesButton({ onSources, name, children }: { onSources?: () => void; 
       aria-haspopup="dialog"
       aria-label={`Where this data came from. ${name}.`}
       data-testid="freshness-sources"
-      className="-my-3.5 -ml-2.5 inline-flex min-h-chip items-center gap-2 rounded-pill px-2.5 hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-0"
+      className="-mx-2.5 -my-3.5 inline-flex min-h-chip items-center gap-2 rounded-pill px-2.5 hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-0"
     >
       {children}
       <Icon name="info" size={14} strokeWidth={2} className="shrink-0 text-fg-2" />

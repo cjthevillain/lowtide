@@ -11,6 +11,7 @@
  */
 import { useId } from "react";
 import { pctRealWhole } from "@/lib/format";
+import { Pill } from "./primitives";
 
 /** The water body's strength under the surface line, the same in light and dark (the number on it stays over 13:1). */
 export const WATER_OPACITY = 0.12;
@@ -162,11 +163,7 @@ export function Wash({ className = "" }: { className?: string }) {
   return <span aria-hidden className={`lt-wash block rounded-pill ${className}`} />;
 }
 
-/** "Checking": 24 high, in the amount's place while a row's quote is on its way. */
+/** "Checking": the Holdings table's own pill (24 high, with its dot) while a row's quote is on its way. */
 export function CheckingChip() {
-  return (
-    <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-surface-2 px-2 text-footnote font-regular text-fg-2">
-      Checking
-    </span>
-  );
+  return <Pill tone="neutral">Checking</Pill>;
 }

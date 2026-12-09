@@ -30,7 +30,7 @@ export function Landing() {
   useMotionSwitch();
   useReveals();
   return (
-    <LiveExampleProvider>
+    <LiveExampleProvider recorded>
       <div className="sg">
         <NoScriptStyle />
         <a href="#main" className="sg-skip">

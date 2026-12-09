@@ -1,12 +1,12 @@
 /**
  * Lines that wrap never leave one word alone on their last line, at 1440, 1024, 390 and 360 px: the token status card,
  * the receipt's "Through …" venues (a wrapped line starts with an arrow), the "% real" definition on /how, Check's
- * "A check stands out when…" note, the Watch intro, the wallet's fee line and Check's "That's a token address" note.
+ * "A check stands out when…" note, the Watch intro, the wallet's fee line, Check's "That's a token address" note and the wallet's error cards.
  * TEST DATA (mocked API answers).
  */
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "../fixtures";
-import { exampleReport, roundTrip, tokenDetail, tokenInfo, watchConfig } from "../support/app-data";
+import { TEST_WALLET, expect, test } from "../fixtures";
+import { apiError, exampleReport, roundTrip, tokenDetail, tokenInfo, watchConfig } from "../support/app-data";
 import { mockCheck, mockTokenInfo, mockToken, mockWallet } from "../support/app-mock";
 import { mockLanding } from "../support/landing-mock";
 import { messyReport } from "../support/messy-data";
@@ -121,6 +121,22 @@ const SPOTS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
       return page.getByTestId("mint-note");
     },
   },
+  {
+    name: "the wallet's busy card",
+    open: async (page) => {
+      await mockWallet(page, TEST_WALLET, apiError.rateLimited);
+      await page.goto(`/w/${TEST_WALLET}`);
+      return page.getByTestId("empty-state").locator("div").first();
+    },
+  },
+  {
+    name: "the wallet's sell-quotes-down card",
+    open: async (page) => {
+      await mockWallet(page, TEST_WALLET, apiError.jupiterDown);
+      await page.goto(`/w/${TEST_WALLET}`);
+      return page.getByTestId("empty-state").locator("div").first();
+    },
+  },
 ];
 
 for (const spot of SPOTS) {
@@ -135,3 +151,34 @@ for (const spot of SPOTS) {
     expect(errors).toEqual([]);
   });
 }
+
+test("About this token: each tile's label stays on one line inside its tile, from 1024 px", async ({
+  page,
+  errors,
+}) => {
+  const info = tokenInfo("JUP");
+  await mockTokenInfo(page, info.token.mint, info);
+  await mockCheck(page, (usd: number) => roundTrip(usd));
+  // Below 1024 the card sits in the token's fold, with the column's full width.
+  for (const width of [1440, 1280, 1279, 1150, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/check?mint=${info.token.mint}&usd=100`);
+    const card = page.getByTestId("token-info").locator("visible=true").first();
+    await expect(card.locator("dt")).toHaveText(["Pools", "Liquidity", "24h volume"]);
+    await page.evaluate(() => document.fonts.ready);
+    for (const dt of await card.locator("dt").all()) {
+      const m = await dt.evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const lines = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+        const tile = el.parentElement!.getBoundingClientRect();
+        const text = r.getBoundingClientRect();
+        return { lines, inside: text.right <= tile.right - 7.5 && text.left >= tile.left + 7.5 };
+      });
+      const where = `"${await dt.textContent()}" at ${width}`;
+      expect(m.lines, `${where}: one line`).toBe(1);
+      expect(m.inside, `${where}: inside its tile's padding`).toBe(true);
+    }
+  }
+  expect(errors).toEqual([]);
+});

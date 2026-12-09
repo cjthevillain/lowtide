@@ -44,7 +44,7 @@ test.describe("wallet: the merged row says its mix", () => {
       const reason = row.getByTestId("gap-reason");
       await expect(reason).toHaveText("Mostly sell in full · 1 no buyers · 1 dead");
       await expect(row).not.toContainText("No buyers right now");
-      // Never cut short: no ellipsis, nothing hidden sideways; two counts wrap to two lines on a phone.
+      // Never cut short: no ellipsis, nothing hidden sideways; two counts fit on one line at 390 and wrap to two at 320.
       const box = await reason.evaluate((el) => ({
         over: el.scrollWidth - el.clientWidth,
         ws: getComputedStyle(el).whiteSpace,
@@ -52,7 +52,7 @@ test.describe("wallet: the merged row says its mix", () => {
       }));
       expect(box.over, `${width} px`).toBeLessThanOrEqual(0);
       expect(box.ws).not.toBe("nowrap");
-      if (width <= 390) expect(box.lines, `${width} px: two lines`).toBe(2);
+      if (width <= 390) expect(box.lines, `${width} px: lines`).toBe(width === 320 ? 2 : 1);
       // The name line above still truncates.
       await expect(row.getByTestId("gap-name")).toHaveText(new RegExp(`^${merged.name}`));
       for (const [property, value] of [
@@ -61,9 +61,9 @@ test.describe("wallet: the merged row says its mix", () => {
         ["white-space", "nowrap"],
       ])
         await expect(row.getByTestId("gap-name")).toHaveCSS(property!, value!);
-      // The bar takes the majority's colour (sell in full: up), never the worst token's.
+      // The merged row holds several kinds of loss, so its bar is neutral, never the worst token's colour.
       const fill = row.getByTestId("gap-track").locator("span.rounded-pill");
-      if (merged.kind === "loss") await expectTokenColor(fill, "background-color", "--color-up");
+      if (merged.kind === "loss") await expectTokenColor(fill, "background-color", "--color-fg-3");
     }
     expect(errors).toEqual([]);
   });

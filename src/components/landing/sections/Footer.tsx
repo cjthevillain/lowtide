@@ -6,14 +6,18 @@
 import { Link } from "@tanstack/react-router";
 import { onCheckWalletClick } from "@/components/app/check-wallet";
 import { Credit } from "../CreditLine";
-import { formatClockUtc, pctRealLabel } from "@/lib/format";
+import { pctRealLabel } from "@/lib/format";
+import { LocalClock, LocalDay } from "@/components/app/ui/LocalTime";
 import { useLive } from "../live";
 import { quotedAt } from "../sea-view";
 
 /**
- * "Low tide now: the example basket is 81% real · 16:37 UTC": the hero's snapshot (no call of its own), the % rounded
- * down. Shown once every quote is in. While it loads, or if it fails or has no %, the line keeps its height at opacity 0
- * and says nothing (never a 0). Without JavaScript it is not shown at all (NoScript.tsx).
+ * "Low tide now: the example basket is 81% real · 16:37" (the visitor's clock, no day: it is now): the hero's snapshot
+ * (no call of its own), the % rounded down. Shown once every quote is in. The recorded example is not now, so it reads
+ * "Recorded 2 Dec: the example basket was 85% real" (its day, in the visitor's clock) with a grey dot, short enough
+ * to share the links' row from 1280 px like the live line.
+ * While it loads, if it fails or has no %, the line keeps its height at opacity 0 and says nothing (never a 0).
+ * Without JavaScript it is not shown at all (NoScript.tsx).
  */
 function TideNow() {
   const { report } = useLive();
@@ -22,12 +26,20 @@ function TideNow() {
   if (!r || p?.value == null)
     return <p className="sg-wl-now" data-state="wait" data-testid="tide-now" aria-hidden="true" />;
   const about = "priceLag" in p ? p.priceLag : false;
+  const pct = `${pctRealLabel(p.value, about)}% real`;
+  const recorded = report.state === "ready" && report.recorded === true;
   return (
-    <p className="sg-wl-now" data-state="ready" data-testid="tide-now">
+    <p className="sg-wl-now" data-state={recorded ? "recorded" : "ready"} data-testid="tide-now">
       <i className="sg-wl-dot" aria-hidden="true" />
-      <span>
-        Low tide now: the example basket is {pctRealLabel(p.value, about)}% real · {formatClockUtc(quotedAt(r))} UTC
-      </span>
+      {recorded ? (
+        <span>
+          Recorded <LocalDay iso={quotedAt(r)} />: the example basket was {pct}
+        </span>
+      ) : (
+        <span>
+          Low tide now: the example basket is {pct} · <LocalClock iso={quotedAt(r)} />
+        </span>
+      )}
     </p>
   );
 }

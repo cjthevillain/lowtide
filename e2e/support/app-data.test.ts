@@ -8,6 +8,7 @@ import type { MarketList } from "../../src/contracts";
 import { TEST_WALLET } from "../../src/contracts/test-factory";
 import {
   apiError,
+  bagShareWords,
   emptyReport,
   exampleReport,
   jupiterSlowReport,
@@ -174,5 +175,22 @@ describe("Check, token info and market lists pass the contract", () => {
 describe("error answers carry the envelope and their code's status", () => {
   it.each(Object.entries(apiError))("%s", (_, reply) => {
     expect(contractIssues(WALLET_URL, reply.status, reply.body)).toEqual([]);
+  });
+});
+
+describe("the bag-share line", () => {
+  it("never prints an unbounded percentage: past 100% the bag is bigger than the pool", () => {
+    expect(bagShareWords(0.42)).toBe("Your bag is about 0.4% of the whole pool.");
+    expect(bagShareWords(11.3)).toBe("Your bag is about 11% of the whole pool.");
+    expect(bagShareWords(100)).toBe("Your bag is about 100% of the whole pool.");
+    expect(bagShareWords(100.4)).toBe("Your bag is bigger than the whole pool.");
+    expect(bagShareWords(109194444380)).toBe("Your bag is bigger than the whole pool.");
+  });
+
+  it("is the line a dead token's page shows, with no number in it", () => {
+    const r = statesReport();
+    const ted = tokenDetail(r, "TED").reasons.map((x) => x.text);
+    expect(ted).toContain("Your bag is bigger than the whole pool.");
+    expect(ted.join(" ")).not.toMatch(/\d{4,}%/);
   });
 });

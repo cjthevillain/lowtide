@@ -5,7 +5,7 @@
  * with the notch showing. The landing's numbers are TEST DATA (landing-mock.ts).
  */
 import { expect, sideways, startWithPick, test } from "../fixtures";
-import { mockLanding } from "../support/landing-mock";
+import { LOCAL_TIME, mockLanding } from "../support/landing-mock";
 
 const DESCRIPTION =
   "A price isn’t a payout. See what each token in a Solana wallet would really sell for now: CoinGecko prices against live Jupiter sell quotes.";
@@ -82,19 +82,21 @@ test.describe("landing copy", () => {
       .locator(":scope > .sg-only-d, :scope > .sg-only-m")
       .locator("visible=true");
     await expect(note).toHaveText(
-      /^Example data(, live: quoted \d\d:\d\d UTC| from \d{1,2} [A-Z][a-z]{2} \d{4})\. (Alert text uses|Alerts use) the app’s wording/,
+      new RegExp(
+        `^Example data(, live: quoted ${LOCAL_TIME}| from \\d{1,2} [A-Z][a-z]{2} \\d{4})\\. (Alert text uses|Alerts use) the app’s wording`,
+      ),
     );
     const token = page.getByTestId("feature-token");
     const check = page.getByTestId("feature-check");
     await expect(token.locator(".sg-uicard-foot")).toHaveText(
-      /^Example: [\d,]+ DELIA · (\d+\squotes|No buyer at any of \d+\ssale sizes), \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC$/,
+      new RegExp(`^Example: [\\d,]+ DELIA · (\\d+\\squotes|No buyer at any of \\d+\\ssale sizes), ${LOCAL_TIME}$`),
     );
     await expect(token.locator(".sg-reasons li")).not.toHaveCount(0);
     await expect(check.locator(".sg-chk-rows li")).toHaveCount(4);
     await expect(check.locator(".sg-chk-rows li.is-on .sg-chk-s")).toHaveText("$100");
-    await expect(check.locator(".sg-chk-k")).toHaveText("$100 in comes back as");
+    await expect(check.locator(".sg-chk-k")).toHaveText("Put in $100 → you could get back");
     await expect(check.locator(".sg-uicard-foot")).toHaveText(
-      /^If the price stays the same · Quoted \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC$/,
+      new RegExp(`^If the price stays the same · Quoted ${LOCAL_TIME}$`),
     );
     // Without live data on this server the cards are the dated snapshot, exactly as read on 3 Dec 2026.
     if ((await note.textContent())!.startsWith("Example data from")) {

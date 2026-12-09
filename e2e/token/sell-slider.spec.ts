@@ -77,6 +77,9 @@ test.describe("sell slider", () => {
     );
     await key(page, "Home");
     await expect(s).toHaveAttribute("aria-valuenow", "0");
+    // Keyboard focus rings the thumb only, not the whole box around the labels.
+    await expect(s).toHaveCSS("box-shadow", "none");
+    await expect(s.getByTestId("sale-thumb")).toHaveCSS("outline-style", "solid");
     await expect(s).toHaveAttribute(
       "aria-valuetext",
       /^\$1 test sale \([\d.]+K DELIA\): you get back \$0\.99, 98\.5% of/,

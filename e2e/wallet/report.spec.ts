@@ -347,6 +347,15 @@ test.describe("wallet report", () => {
     const banner = page.getByTestId("source-health-banner");
     await expect(banner).toContainText("Sell quotes are slow right now");
     await expect(banner).toContainText("showing the last value from");
+    // One way to ask again: the banner's Retry, a 44 px pill; the header has no Refresh while the banner shows.
+    const retry = banner.getByRole("button", { name: "Retry" });
+    expect(Math.round((await retry.boundingBox())!.height)).toBe(44);
+    await expect(visible(page, "freshness")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
+    // The dot sits on the middle of the words' first line.
+    const words = (await banner.locator("p").boundingBox())!;
+    const dot = (await banner.locator("p").locator("xpath=preceding-sibling::span[1]").boundingBox())!;
+    expect(Math.round(dot.y + dot.height / 2 - words.y)).toBe(10);
     // The line sits in a status region, so a screen reader reads it out when it appears.
     await expect(
       page.locator('[role="status"][data-testid="source-health"]').getByTestId("source-health-banner"),
@@ -494,6 +503,12 @@ test.describe("wallet report", () => {
       const state = page.getByTestId("empty-state");
       await expect(state).toContainText(words);
       await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(retry ? 1 : 0);
+      if (retry) {
+        // The standard 44 px secondary pill with a 15 px label, like the other buttons.
+        const again = page.getByRole("button", { name: "Try again" });
+        expect(Math.round((await again.boundingBox())!.height)).toBe(44);
+        await expect(again).toHaveCSS("font-size", "15px");
+      }
       await expect(page.getByTestId("hero-value")).toHaveCount(0);
       await expect(page.getByText("No buyers", { exact: true })).toHaveCount(0);
       await expectNoSeriousA11y(page);
@@ -628,9 +643,25 @@ test.describe("wallet report", () => {
     // The words live on the rows they are about: no note under the hero that would jump away.
     await expect(page.getByTestId("partial-note")).toHaveCount(0);
     await expect(visible(page, "on-screen-line")).toContainText(" so far");
+    // The two loss lines can still grow: a dash each, never a figure that looks final.
+    const legend = visible(page, "summary").locator("dl");
+    await expect(legend.getByTestId("breakdown-pending")).toHaveCount(2);
+    await expect(legend).not.toContainText("$");
     await expect(visible(page, "gap-card").locator('[data-kind="checking"]').first()).toContainText(
       "At screen price for now",
     );
+    if (!info.project.name.startsWith("mobile")) {
+      // One Checking pill, drawn as in Holdings (with its dot), ending on the gap card's % column.
+      const gap = visible(page, "gap-card");
+      const pill = gap.locator('[data-kind="checking"]').first().getByText("Checking", { exact: true });
+      await expect(pill.locator("span[aria-hidden]")).toHaveCount(1);
+      const shareEdge = (await gap
+        .locator('[data-kind]:not([data-kind="checking"]) [data-testid="gap-share"]')
+        .first()
+        .boundingBox())!;
+      const p = (await pill.boundingBox())!;
+      expect(Math.round(p.x + p.width)).toBe(Math.round(shareEdge.x + shareEdge.width));
+    }
     // A partial % real is not shared, and rows still checking are not "not in the total".
     await expect(page.getByRole("button", { name: /^Share/ })).toHaveCount(0);
     await expect(page.getByTestId("out-of-totals")).toHaveCount(0);
@@ -641,6 +672,7 @@ test.describe("wallet report", () => {
     await expect(checking).toHaveCount(0);
     await expect(visible(page, "hero-value")).toContainText(formatUsd(shownTotals(full).ifSoldNow));
     await expect(visible(page, "freshness")).toContainText("Live · updated");
+    await expect(legend.getByTestId("breakdown-pending")).toHaveCount(0);
     expect(urls.length).toBe(2);
     expect(urls[1]).toContain(`?snapshot=${partial.snapshotId}`);
     await expect(

@@ -432,7 +432,7 @@ test.describe("token page from 1024 to 1279 px: one column", () => {
       })
       .map((x) => x.h.token.mint);
 
-  test("the list is hidden, the token is one card, and the pill joins % real and the status", async ({
+  test("the list is hidden, the token is one card, and the status pill sits top right as at other widths", async ({
     page,
     errors,
   }) => {
@@ -448,11 +448,14 @@ test.describe("token page from 1024 to 1279 px: one column", () => {
     const main = (await page.locator("main").boundingBox())!;
     const c = (await card.boundingBox())!;
     expect(Math.round(c.width)).toBe(Math.round(main.width - 64));
-    const h = r.holdings.find((x) => x.token.symbol === "DELIA")!;
-    await expect(page.getByTestId("token-hero").getByTestId("pct-pill")).toHaveText(
-      `${Math.floor(h.pctReal.value!)}% · Price slips`,
-    );
-    // Tiles three across, in equal thirds.
+    // The status pill reads and sits as at every other width: the status alone, top right of the hero.
+    const hero = page.getByTestId("token-hero");
+    await expect(hero.getByTestId("pct-pill")).toHaveCount(0);
+    const pill = hero.getByText("Price slips", { exact: true });
+    const title = (await hero.locator("#sale-h").boundingBox())!;
+    const p = (await pill.boundingBox())!;
+    expect(Math.abs(p.y + p.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(1);
+    // Tiles three across in equal thirds; four tiles go four across, so no hole is left.
     const tiles = await page
       .getByTestId("tiles")
       .locator(":scope > div")
@@ -463,10 +466,11 @@ test.describe("token page from 1024 to 1279 px: one column", () => {
         })),
       );
     expect(tiles.length).toBeGreaterThan(3);
-    expect(new Set(tiles.slice(0, 3).map((t) => t.top)).size).toBe(1);
-    expect(tiles[3]!.top).toBeGreaterThan(tiles[0]!.top);
+    const across = tiles.length === 4 ? 4 : 3;
+    expect(new Set(tiles.slice(0, across).map((t) => t.top)).size).toBe(1);
+    if (tiles.length > across) expect(tiles[across]!.top).toBeGreaterThan(tiles[0]!.top);
     const inner = Math.round(c.width - 2 * 28);
-    for (const t of tiles) expect(Math.abs(t.width - (inner - 16) / 3)).toBeLessThanOrEqual(1);
+    for (const t of tiles) expect(Math.abs(t.width - (inner - 8 * (across - 1)) / across)).toBeLessThanOrEqual(1);
     // The credit and Review sale share the foot.
     const foot = page.getByTestId("token-foot");
     await expect(foot.getByTestId("attribution")).toContainText("Powered by CoinGecko API");
@@ -505,7 +509,7 @@ test.describe("token page from 1024 to 1279 px: one column", () => {
           gutter: Math.round(s.right - Math.max(...lines.map((l) => l.right))),
         };
       });
-      expect(out.pad, `${width} px: card padding`).toBe(24);
+      expect(out.pad, `${width} px: card padding`).toBe(20);
       expect(out.svgInside, `${width} px: the chart inside the padding`).toBe(true);
       expect(out.outside, `${width} px: labels inside the padding`).toEqual([]);
       expect(out.gutter, `${width} px: gutter for the % labels`).toBeGreaterThanOrEqual(48);
@@ -835,6 +839,16 @@ test.describe("token: when a sale would not work", () => {
     await expect(page.getByTestId("status-card")).toContainText("The pool is empty");
     await expect(page.getByTestId("sell-action")).toHaveCount(0);
     await expect(page.getByTestId("alert-buyers")).toHaveCount(0);
+    // The neutral icon chip is one surface above its card, so it never melts into it.
+    const fills = await page
+      .getByTestId("status-card")
+      .locator("visible=true")
+      .first()
+      .evaluate((card) => [
+        getComputedStyle(card).backgroundColor,
+        getComputedStyle(card.firstElementChild!).backgroundColor,
+      ]);
+    expect(fills[1], "the icon chip shows on its card").not.toBe(fills[0]);
   });
 
   test("a failed quote is Not available, never 0 and never no buyers (test data)", async ({ page }) => {

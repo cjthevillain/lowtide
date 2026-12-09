@@ -102,29 +102,19 @@ export function ReportHeader({
 }
 
 /**
- * Share: a round icon button on phones, "Share 72%" from 1024 px. Only with the server's share payload, which comes
- * once every quote is in and % real is known.
+ * Share in the header: "Share 72%" from 1024 px. Below that the score card's Share pill is the one way to share. Only
+ * with the server's share payload, which comes once every quote is in and % real is known.
  */
 export function ShareButton({ report, onClick }: { report: WalletReport; onClick: () => void }) {
   if (!report.share) return null;
   const word = sharePct(report.share);
   return (
-    <>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={`Share ${word}`}
-        className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-1 hover:bg-surface-3 lg:hidden"
-      >
-        <Icon name="share" size={20} />
+    <span className="hidden lg:block">
+      <button type="button" onClick={onClick} className={buttonClass("secondary", "chip", "px-5")}>
+        <Icon name="share" size={18} />
+        Share <SharePct address={report.address}>{word}</SharePct>
       </button>
-      <span className="hidden lg:block">
-        <button type="button" onClick={onClick} className={buttonClass("secondary", "chip", "px-5")}>
-          <Icon name="share" size={18} />
-          Share <SharePct address={report.address}>{word}</SharePct>
-        </button>
-      </span>
-    </>
+    </span>
   );
 }
 

@@ -5,32 +5,35 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useCountUp } from "@/components/app/ui/motion";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { SourceLine } from "../CreditLine";
-import { formatUtc, moneyShown } from "@/lib/format";
+import { moneyShown } from "@/lib/format";
+import { LocalTime } from "@/components/app/ui/LocalTime";
 import { quotesIn, useLive, type Live } from "../live";
-import { ArcGauge, ArrowIcon, Cents, SeaPill, pctRealWords } from "../SeaParts";
+import { ArcGauge, Cents, SeaPill, pctRealWords } from "../SeaParts";
 import { settle, useArmed } from "../sea-motion";
 import { quotedAt, stepRows } from "../sea-view";
 
-/** "3 Dec 2026, 16:37 UTC" for a ready snapshot; how far it is, or "Not available", otherwise. */
-function quotedWords(report: Live<WalletReport>): string {
-  if (report.state === "loading") return "live";
-  if (report.state === "unavailable") return NOT_AVAILABLE;
+/**
+ * "Example basket, quoted 16:37" (the visitor's clock, UTC in its title), "recorded 2 Dec, 18:13" for the recorded
+ * example; how far it is, or "Not available", otherwise.
+ */
+function sourceWords(report: Live<WalletReport>): ReactNode {
+  if (report.state === "loading") return "Example basket, quoted live";
+  if (report.state === "unavailable") return `Example basket, quoted ${NOT_AVAILABLE}`;
   const r = report.data;
-  if (!r.progress.complete) return quotesIn(r);
-  const at = quotedAt(r);
-  return `${formatUtc(at)}`;
+  if (!r.progress.complete) return `Example basket, quoted ${quotesIn(r)}`;
+  return (
+    <>
+      Example basket, {report.recorded ? "recorded" : "quoted"} <LocalTime iso={quotedAt(r)} />
+    </>
+  );
 }
 
 function MiniAsk() {
   return (
     <div className="sg-mini-ask" aria-hidden="true">
-      <span className="sg-mini-ph">Paste a Solana address…</span>
-      <span className="sg-mini-row">
-        <span className="sg-mini-chip">Try the example</span>
-        <span className="sg-mini-chip">Paste</span>
-        <span className="sg-mini-go">
-          <ArrowIcon size={14} />
-        </span>
+      <span className="sg-mini-ph">
+        <i className="sg-mini-caret" />
+        Paste a Solana address…
       </span>
     </div>
   );
@@ -150,7 +153,7 @@ export function SeaHow() {
             body="One number for the wallet, a % real for each token, and the reasons in plain English."
           />
         </ol>
-        <SourceLine className="sg-src sg-src-c">Example basket, quoted {quotedWords(report)}</SourceLine>
+        <SourceLine className="sg-src sg-src-c">{sourceWords(report)}</SourceLine>
       </div>
     </section>
   );

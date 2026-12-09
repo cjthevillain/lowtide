@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { COINGECKO_API_URL, type RouteStep } from "@/contracts/client";
+import { DotLine } from "@/components/DotLine";
 import { Icon } from "@/components/Icon";
 import {
   receiptAnnouncement,
@@ -99,29 +100,28 @@ export function ReceiptRows({
 
 /**
  * The receipt's credit: where the prices and the quotes come from, and that nothing was sold. Where the line is too
- * narrow for all of it (phones), it breaks after a "·", never inside a part.
+ * narrow for all of it (phones), it breaks between its parts, never inside one, and no line ends or starts with a dot.
  */
 export function ReceiptFoot() {
   return (
     <p className="border-t border-hairline pt-3 text-footnote text-fg-3" data-testid="receipt-foot">
-      <span className="whitespace-nowrap" data-part>
-        Prices:{" "}
-        <a
-          href={COINGECKO_API_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-fg-2 underline underline-offset-2 hover:text-fg-1"
-        >
-          CoinGecko API
-        </a>{" "}
-        ·
-      </span>{" "}
-      <span className="whitespace-nowrap" data-part>
-        Sell quotes: Jupiter ·
-      </span>{" "}
-      <span className="whitespace-nowrap" data-part>
-        Nothing was sold
-      </span>
+      <DotLine
+        parts={[
+          <>
+            Prices:{" "}
+            <a
+              href={COINGECKO_API_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-fg-2 underline underline-offset-2 hover:text-fg-1"
+            >
+              CoinGecko API
+            </a>
+          </>,
+          "Sell quotes: Jupiter",
+          "Nothing was sold",
+        ]}
+      />
     </p>
   );
 }

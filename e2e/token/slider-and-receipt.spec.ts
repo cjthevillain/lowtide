@@ -145,9 +145,9 @@ test.describe("sell slider details", () => {
         })),
       );
       expect(parts.map((p) => p.text)).toEqual([
-        "Prices: CoinGecko API ·",
-        "Sell quotes: Jupiter ·",
-        "Nothing was sold",
+        "Prices: CoinGecko API",
+        " · Sell quotes: Jupiter",
+        " · Nothing was sold",
       ]);
       expect(
         parts.filter((p) => p.lines !== 1),

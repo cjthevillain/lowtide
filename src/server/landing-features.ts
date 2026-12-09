@@ -18,7 +18,7 @@ export const KEEP_MS = 2 * 60 * 60_000;
 /** The token page's lines the card shows, in this order. */
 const CARD_LINES = ["full_sale", "exit_door", "pool_age", "top10"] as const;
 
-const mintOf = (symbol: string) => EXAMPLE_BASKET.find((t) => t.symbol === symbol)!.mint;
+export const mintOf = (symbol: string) => EXAMPLE_BASKET.find((t) => t.symbol === symbol)!.mint;
 
 /** The card facts from the example's token page and Check, or null when either lacks what the cards show. */
 export function featureFactsOf(d: TokenDetail, c: RoundTripCheck): FeatureFacts | null {
@@ -36,6 +36,7 @@ export function featureFactsOf(d: TokenDetail, c: RoundTripCheck): FeatureFacts 
     live: true,
     at: new Date(Math.min(Date.parse(d.curve.at), Date.parse(c.snapshotAt))).toISOString(),
     token: {
+      mint: d.token.mint,
       name: d.token.name,
       symbol: d.token.symbol,
       priceUsd: price,

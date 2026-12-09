@@ -4,7 +4,8 @@
  */
 import { type ReactNode } from "react";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
-import { formatClockUtc, formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
+import { formatLoss, moneyShown, pctRealLabel } from "@/lib/format";
+import { LocalDay, LocalTime } from "@/components/app/ui/LocalTime";
 import { quotesIn, type Live } from "./live";
 import { ArcGauge, Cents, GapBar, money, pctRealWords } from "./SeaParts";
 import { barWeights, quotedAt } from "./sea-view";
@@ -13,13 +14,20 @@ import { Vessel } from "@/components/app/ui/Vessel";
 /** The loading words under 390, where the long ones would push "If sold now" onto two lines. */
 const META_LOADING_SHORT = "Example · Getting quotes…";
 
-/** "Example · quoted 16:37 UTC", "Example · 4 of 6 quotes in", or what is going on. */
-export function quoteMeta(report: Live<WalletReport>): string {
+/**
+ * "Example · quoted 16:37" (the visitor's clock), "Example · recorded 2 Dec, 18:13" for the recorded example,
+ * "Example · 4 of 6 quotes in", or what is going on.
+ */
+export function quoteMeta(report: Live<WalletReport>): ReactNode {
   if (report.state === "loading") return "Example · Asking for live sell quotes…";
   if (report.state === "unavailable") return `Example · ${NOT_AVAILABLE}`;
   const r = report.data;
   if (!r.progress.complete) return `Example · ${quotesIn(r)}`;
-  return `Example · quoted ${formatClockUtc(quotedAt(r))} UTC`;
+  return (
+    <>
+      Example · {report.recorded ? "recorded" : "quoted"} <LocalTime iso={quotedAt(r)} />
+    </>
+  );
 }
 
 /**
@@ -48,14 +56,30 @@ export function SummaryHead({
         </span>
         <span
           className="sg-sum-meta"
-          data-state={report.state === "ready" ? (r?.progress.complete ? "live" : "filling") : report.state}
+          data-state={
+            report.state !== "ready"
+              ? report.state
+              : report.recorded
+                ? "recorded"
+                : r?.progress.complete
+                  ? "live"
+                  : "filling"
+          }
         >
           <i aria-hidden="true" />
-          {/* One line: below 390 it ends in an ellipsis where it does not fit, and the loading words are shorter. */}
-          {loading ? (
+          {/* One line: below 390 it ends in an ellipsis where it does not fit, and the loading and recorded words are shorter. */}
+          {loading || (r && report.state === "ready" && report.recorded) ? (
             <>
               <span className="sg-sum-meta-t sg-meta-long">{quoteMeta(report)}</span>
-              <span className="sg-sum-meta-t sg-meta-short">{META_LOADING_SHORT}</span>
+              <span className="sg-sum-meta-t sg-meta-short">
+                {r ? (
+                  <>
+                    Example · recorded <LocalDay iso={quotedAt(r)} />
+                  </>
+                ) : (
+                  META_LOADING_SHORT
+                )}
+              </span>
             </>
           ) : (
             <span className="sg-sum-meta-t">{quoteMeta(report)}</span>

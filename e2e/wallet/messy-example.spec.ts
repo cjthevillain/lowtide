@@ -18,7 +18,7 @@ import {
 } from "../fixtures";
 import { apiError, exampleReport } from "../support/app-data";
 import { mockWallet } from "../support/app-mock";
-import { mockLanding, unexpected } from "../support/landing-mock";
+import { LOCAL_TIME, mockLanding, unexpected } from "../support/landing-mock";
 import { MESSY_FIXTURE_PATH, messyLive, messyReport } from "../support/messy-data";
 import { EXAMPLE_LABEL, EXAMPLE_MESSY_LABEL } from "../../src/engine/example-basket";
 import { formatTokenAmount } from "../../src/lib/format";
@@ -295,7 +295,7 @@ test.describe("landing: the peek switch and the S2 line", () => {
     await expect(peek).toHaveAttribute("data-example", MESSY);
     await settled(page);
     const messy = messyReport();
-    await expect(peek.locator(".sg-sum-meta")).toContainText(/^Example · quoted \d\d:\d\d UTC$/);
+    await expect(peek.locator(".sg-sum-meta")).toContainText(new RegExp(`^Example · quoted ${LOCAL_TIME}$`));
     await expect(peek.getByTestId("peek-value")).toContainText(
       messy.totals.ifSoldNowUsd.value!.toLocaleString("en-US", { maximumFractionDigits: 0 }).split(",")[0]!,
     );

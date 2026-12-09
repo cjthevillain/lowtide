@@ -11,20 +11,27 @@
  * the amount that comes back counts up, the push drops in (sea.css, sea-motion.ts).
  */
 import type { ReactNode } from "react";
-import { getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi } from "@tanstack/react-router";
 import { formatClockUtc, formatDateUtc, formatUtc } from "@/lib/format";
+import { LocalTime } from "@/components/app/ui/LocalTime";
 import { Credit } from "./CreditLine";
 import { useLive } from "./live";
 import { CheckCard, TokenCard, WatchCard } from "./FeatureCards";
-import { CheckIcon } from "./SeaParts";
+import { ArrowIcon, CheckIcon } from "./SeaParts";
 import { chapterAlert } from "./sea-view";
-import type { FeatureFacts } from "@/contracts/client";
+import { EXAMPLE_ADDRESS, type FeatureFacts } from "@/contracts/client";
 
 const landing = getRouteApi("/");
 
-/** "Example data, live: quoted 05:35 UTC", or "Example data from 3 Dec 2026" for the dated snapshot. */
-export const featureNote = (f: Pick<FeatureFacts, "live" | "at">) =>
-  f.live ? `Example data, live: quoted ${formatClockUtc(f.at)} UTC` : `Example data from ${formatDateUtc(f.at)}`;
+/** "Example data, live: quoted 05:35" (the visitor's clock), or "Example data from 3 Dec 2026" for the dated snapshot. */
+export function featureNote(f: Pick<FeatureFacts, "live" | "at">): ReactNode {
+  if (!f.live) return `Example data from ${formatDateUtc(f.at)}`;
+  return (
+    <>
+      Example data, live: quoted <LocalTime iso={f.at} />
+    </>
+  );
+}
 
 function Bullets({ items }: { items: string[] }) {
   return (
@@ -46,6 +53,7 @@ function Chapter({
   body,
   bullets,
   card,
+  link,
   flip = false,
 }: {
   n: string;
@@ -54,6 +62,8 @@ function Chapter({
   body: ReactNode;
   bullets: string[];
   card: ReactNode;
+  /** The one quiet link into the app, at the end of the chapter's words. */
+  link: ReactNode;
   flip?: boolean;
 }) {
   return (
@@ -71,6 +81,7 @@ function Chapter({
           {body}
         </p>
         <Bullets items={bullets} />
+        {link}
       </div>
       <div className="sg-ch-ui" data-ri="0" data-own="phone">
         {card}
@@ -82,12 +93,20 @@ function Chapter({
 export function SeaChapters() {
   const { report } = useLive();
   const { features } = landing.useLoaderData();
+  const mint = features.token.mint;
   const alert = chapterAlert(report.state === "ready" ? report.data : null);
-  // The footnote already names the cards' day, so an alert from that same day shows its time only.
-  const alertAt =
-    alert.live && formatDateUtc(alert.at) !== formatDateUtc(features.at)
-      ? formatUtc(alert.at)
-      : `${formatClockUtc(alert.at)} UTC`;
+  // The footnote already names the cards' day, so before the page is live an alert from that same day shows its time
+  // only; in the visitor's clock it says its day whenever that is not today.
+  const alertAt = (
+    <LocalTime
+      iso={alert.at}
+      utc={
+        alert.live && formatDateUtc(alert.at) !== formatDateUtc(features.at)
+          ? formatUtc(alert.at)
+          : `${formatClockUtc(alert.at)} UTC`
+      }
+    />
+  );
   const note = featureNote(features);
   return (
     <section id="features" className="sg-sec sg-feat" aria-labelledby="sg-feat-title" data-testid="s5">
@@ -125,6 +144,17 @@ export function SeaChapters() {
               "Clean sale: how much sells before the price slips",
             ]}
             card={<TokenCard facts={features.token} />}
+            link={
+              <Link
+                to="/w/$address/t/$mint"
+                params={{ address: EXAMPLE_ADDRESS, mint }}
+                className="sg-link"
+                data-ri="2"
+                data-testid="chapter-link"
+              >
+                See a token explained <ArrowIcon />
+              </Link>
+            }
           />
           <Chapter
             n="2"
@@ -144,6 +174,11 @@ export function SeaChapters() {
             }
             bullets={["Four sizes side by side", "Both legs quoted live by Jupiter", "Any token, held or not"]}
             card={<CheckCard facts={features.check} name={features.token.name} symbol={features.token.symbol} />}
+            link={
+              <Link to="/check" search={{ mint }} className="sg-link" data-ri="2" data-testid="chapter-link">
+                Check a token <ArrowIcon />
+              </Link>
+            }
           />
           <Chapter
             n="3"
@@ -167,6 +202,11 @@ export function SeaChapters() {
               "Each alert says what changed, in plain words",
             ]}
             card={<WatchCard alert={alert.text} />}
+            link={
+              <Link to="/watch" className="sg-link" data-ri="2" data-testid="chapter-link">
+                Watch a wallet <ArrowIcon />
+              </Link>
+            }
           />
         </div>
         <p className="sg-src sg-feat-src" data-testid="feature-note">

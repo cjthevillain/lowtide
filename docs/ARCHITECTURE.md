@@ -321,10 +321,12 @@ address --> [1] Solana RPC ----> balances, mints, programs, fees, frozen and emp
   fixed facts (`src/engine/example-basket.ts`: decimals, program, no transfer-fee extension, mint and freeze authority
   revoked; facts that cannot change once set, read on chain at `EXAMPLE_FACTS_CHECKED_AT` and checked against the
   engine golden recording by a unit test). So with the RPC down it still answers; only the network fee is Not available.
-- The recorded `fixtures/example-basket.json` is for tests and e2e route mocks. It must never be
-  imported from `src/`. The `hygiene:demo-data` step fails the build if its label, snapshot id or file name reaches
-  `.output/`.
-- The same goes for `fixtures/round-trip-check.json`: a real round trip (DELIA at $100) recorded
+- The recorded `fixtures/example-basket.json` and `fixtures/example-messy.json` are for tests and e2e route mocks,
+  with one exception: when the live example is busy, down or has no key, the landing shows the recorded copy instead,
+  labelled "recorded", for the rest of the visit (`src/components/landing/live.tsx`). It loads in a chunk of its own
+  and never goes through the API. The `hygiene:demo-data` step fails the build if a recording's label, snapshot id or
+  file name reaches `.output/` anywhere outside those two chunks.
+- `fixtures/round-trip-check.json` is for tests only: a real round trip (DELIA at $100) recorded
   with `COINGECKO_PRO_API_KEY=... npx tsx scripts/fixtures/record-round-trip.ts`, so e2e tests can show the ready
   state (the landing no longer asks for a round trip). It is what `/api/check`'s own code path makes from the recording, replayed at the recorded clock;
   its test rebuilds it exactly. `--replay` rewrites it from the saved recording after an intended engine change.

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatUtc } from "@/lib/format";
-import { curveCount, curveNoteOf } from "./curve-note";
+import { curveCount, curveCountOf } from "./curve-note";
 
-const AT = "2026-12-07T05:35:00.000Z";
 const of = (...outcomes: ("quoted" | "no_route" | "error")[]) => outcomes.map((outcome) => ({ outcome }));
 
 describe("the token page's quote line", () => {
@@ -19,9 +17,9 @@ describe("the token page's quote line", () => {
     expect(curveCount(of("no_route", "error", "no_route"))).toBe("3\u00a0quotes");
   });
 
-  it("the landing's card keeps its own line, in UTC", () => {
-    expect(curveNoteOf(17, true, AT)).toBe(`No buyer at any of 17\u00a0sale sizes, ${formatUtc(AT)}`);
-    expect(curveNoteOf(3, false, AT)).toBe(`3\u00a0quotes, ${formatUtc(AT)}`);
-    expect(formatUtc(AT)).toBe("7 Dec 2026, 05:35 UTC");
+  it("the landing's card says the same from its count and flag", () => {
+    expect(curveCountOf(17, true)).toBe("No buyer at any of 17\u00a0sale sizes");
+    expect(curveCountOf(3, false)).toBe("3\u00a0quotes");
+    expect(curveCountOf(0, true)).toBe("0\u00a0quotes");
   });
 });

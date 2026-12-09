@@ -163,7 +163,7 @@ export function tideRows(report: WalletReport): TideRow[] {
       ...base,
       checking,
       reason: words ? words.reason : statusWords(h.status),
-      tone: words ? words.tone : gapTone(h.status),
+      tone: words ? "neutral" : gapTone(h.status),
       lossUsd: c / 100,
       kind: c > 0 ? "loss" : c < 0 ? "gain" : "zero",
       sharePct: c > 0 ? shares[i]! : null,

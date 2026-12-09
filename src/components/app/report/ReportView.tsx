@@ -8,6 +8,7 @@ import { useLayoutEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import type { WalletReport } from "@/contracts/client";
 import { EmptyState } from "@/components/EmptyState";
+import { bannerShown } from "@/components/SourceHealthBanner";
 import { QuotedWindow } from "../ui/LocalTime";
 import { takeWalletScroll, type HistoryPoint } from "../data/session";
 import type { LoadError } from "../data/api";
@@ -47,7 +48,8 @@ export function ReportFreshness({
       freshness={report.freshness}
       example={report.example}
       refreshing={refreshing}
-      onRefresh={onRefresh}
+      // The source banner's Retry is the one refresh while it shows.
+      onRefresh={bannerShown(report.sourceHealth) ? undefined : onRefresh}
       onSources={onSources}
     />
   ) : error ? null : (
@@ -122,7 +124,7 @@ export function ReportBody({
         <HoldingsTable report={report} meta={meta} />
       ) : rows.length ? (
         <section aria-labelledby="holdings-h" className="flex flex-col gap-2">
-          <div className="flex flex-col gap-2 px-2 pt-2">
+          <div className="flex flex-col gap-2 px-4 pt-2">
             <div className="flex min-h-chip items-center justify-between">
               <h2 id="holdings-h" className="text-headline text-fg-1">
                 Holdings
@@ -131,7 +133,7 @@ export function ReportBody({
                 <Link
                   to="/w/$address/holdings"
                   params={{ address }}
-                  className="-mr-3 inline-flex min-h-chip items-center rounded-pill px-3 text-callout font-semibold text-accent hover:bg-surface-1"
+                  className="lt-press -mr-3 inline-flex min-h-chip items-center rounded-pill px-3 text-callout font-semibold text-accent hover:bg-surface-1"
                 >
                   See all {rows.length}
                 </Link>

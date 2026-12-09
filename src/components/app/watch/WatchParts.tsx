@@ -5,7 +5,7 @@
  * example alerts show only where no real alert exists, and each pill says "Example".
  */
 import { useId, type FormEvent, type ReactNode } from "react";
-import { EXAMPLE_ADDRESS, type WatchAlert, type WatchAlertKind, type WatchRules } from "@/contracts/client";
+import { EXAMPLE_ADDRESS, type WatchAlert, type WatchAlertKind } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatClockUtc } from "@/lib/format";
 import { ConnectWalletButton } from "../ConnectButton";
@@ -13,9 +13,9 @@ import type { LoadError } from "../data/api";
 import { setWalletInView } from "../data/session";
 import { featureOffWords } from "../report/States";
 import { useAddressField } from "../ui/address-field";
-import { Pill, Spinner, TokenLogo, Toggle, buttonClass, type PillTone } from "../ui/primitives";
+import { Pill, Spinner, TokenLogo, buttonClass, type PillTone } from "../ui/primitives";
 import { LocalTime } from "../ui/LocalTime";
-import { DEFAULT_PCT_REAL_BELOW, DEFAULT_QUIET_LOCAL, localToUtc, utcToLocal, type DevicePush } from "./watch-api";
+import type { DevicePush } from "./watch-api";
 
 const KIND_WORDS: Record<WatchAlertKind, string> = {
   pool_emptied: "Pool emptied",
@@ -71,9 +71,12 @@ export function AlertRow({ alert, first }: { alert: WatchAlert; first: boolean }
         <span className="size-10 shrink-0 rounded-pill bg-surface-3" aria-hidden />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {/* The pill sits in the title row and drops under the title when the row is too narrow (phones). */}
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-          <span className="truncate text-body font-regular text-fg-1">{alert.token?.name ?? "Your wallet"}</span>
+        {/* On phones the pill always sits under the title, so it never jumps between rows; from 640 px it shares the
+            title row. */}
+        <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:gap-y-1.5">
+          <span className="max-w-full truncate text-body font-regular text-fg-1">
+            {alert.token?.name ?? "Your wallet"}
+          </span>
           <Pill tone={KIND_TONE[alert.kind]}>
             {alert.example ? "Example · " : ""}
             {KIND_WORDS[alert.kind]}
@@ -157,7 +160,7 @@ export function PickWallet({ note }: { note: Note | null }) {
   return (
     <section
       aria-labelledby={`${id}-h`}
-      className="flex flex-col gap-3 rounded-card bg-surface-1 p-5 sm:gap-4 sm:p-6"
+      className="flex flex-col gap-3 rounded-card bg-surface-1 p-6 sm:gap-4"
       data-testid="watch-pick"
     >
       <div className="flex items-baseline justify-between gap-4">
@@ -379,169 +382,5 @@ export function TurnOn({ onTap, busy }: { onTap: () => void; busy: boolean }) {
         and this device’s notification address. Stop watching deletes all of it.
       </p>
     </div>
-  );
-}
-
-// ---------------------------------------------------------------- rules
-
-function RuleRow({
-  label,
-  sub,
-  first,
-  children,
-}: {
-  label: string;
-  sub?: ReactNode;
-  first?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <li className={`flex flex-col gap-3 py-3 ${first ? "" : "border-t border-hairline"}`}>
-      <div className="flex min-h-10 items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-col">
-          <span className="text-callout text-fg-1">{label}</span>
-          {sub ? <span className="text-footnote text-fg-2">{sub}</span> : null}
-        </div>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-const PCT_STEPS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
-const zoneName = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
-  } catch {
-    return null;
-  }
-};
-
-const field = "min-h-control rounded-tile border border-control bg-surface-2 px-3 text-callout text-fg-1";
-
-/**
- * The rules, switchable. Quiet hours are kept in UTC (as the server reads them) and shown, and picked, in this
- * device's local time.
- */
-export function RulesList({
-  rules,
-  onChange,
-  disabled,
-}: {
-  rules: WatchRules;
-  onChange: (r: WatchRules) => void;
-  disabled: boolean;
-}) {
-  const q = rules.quietHours;
-  const local = q ? { from: utcToLocal(q.from), to: utcToLocal(q.to) } : null;
-  const zone = zoneName();
-  const setQuiet = (from: string, to: string) =>
-    onChange({ ...rules, quietHours: { from: localToUtc(from), to: localToUtc(to), timeZone: "UTC" } });
-  return (
-    <ul data-testid="rule-list">
-      <RuleRow label="No buyers for a token I hold" first>
-        <Toggle
-          checked={rules.noBuyers}
-          onChange={(v) => onChange({ ...rules, noBuyers: v })}
-          label="No buyers for a token I hold"
-          disabled={disabled}
-        />
-      </RuleRow>
-      <RuleRow label="Pool drops by half">
-        <Toggle
-          checked={rules.poolDropsByHalf}
-          onChange={(v) => onChange({ ...rules, poolDropsByHalf: v })}
-          label="Pool drops by half"
-          disabled={disabled}
-        />
-      </RuleRow>
-      <RuleRow label="Tokens leave this wallet">
-        <Toggle
-          checked={rules.tokensLeave}
-          onChange={(v) => onChange({ ...rules, tokensLeave: v })}
-          label="Tokens leave this wallet"
-          disabled={disabled}
-        />
-      </RuleRow>
-      <RuleRow
-        label={
-          rules.pctRealBelow === null ? "My % real falls below a line" : `My % real falls below ${rules.pctRealBelow}%`
-        }
-      >
-        <Toggle
-          checked={rules.pctRealBelow !== null}
-          onChange={(v) => onChange({ ...rules, pctRealBelow: v ? DEFAULT_PCT_REAL_BELOW : null })}
-          label="My % real falls below a line"
-          disabled={disabled}
-        />
-      </RuleRow>
-      {rules.pctRealBelow !== null ? (
-        <li className="flex items-center justify-between gap-4 pb-3">
-          <label htmlFor="pct-below" className="text-footnote text-fg-2">
-            Alert below
-          </label>
-          <select
-            id="pct-below"
-            className={field}
-            value={rules.pctRealBelow}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...rules, pctRealBelow: Number(e.target.value) })}
-          >
-            {[...new Set([...PCT_STEPS, rules.pctRealBelow])]
-              .sort((a, b) => a - b)
-              .map((n) => (
-                <option key={n} value={n}>
-                  {n}%
-                </option>
-              ))}
-          </select>
-        </li>
-      ) : null}
-      <RuleRow
-        label="Quiet hours"
-        sub={
-          local && q ? (
-            <span data-testid="quiet-hours">
-              {local.from} to {local.to} your time{zone ? ` (${zone})` : ""} · {q.from} to {q.to} UTC
-            </span>
-          ) : (
-            "No alerts at night"
-          )
-        }
-      >
-        <Toggle
-          checked={q !== null}
-          onChange={(v) =>
-            v ? setQuiet(DEFAULT_QUIET_LOCAL.from, DEFAULT_QUIET_LOCAL.to) : onChange({ ...rules, quietHours: null })
-          }
-          label="Quiet hours"
-          disabled={disabled}
-        />
-      </RuleRow>
-      {local ? (
-        <li className="grid grid-cols-2 gap-3 pb-3">
-          <label className="flex min-w-0 flex-col gap-1 text-footnote text-fg-2">
-            From (your time)
-            <input
-              type="time"
-              className={`${field} w-full min-w-0`}
-              value={local.from}
-              disabled={disabled}
-              onChange={(e) => e.target.value && e.target.value !== local.from && setQuiet(e.target.value, local.to)}
-            />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-footnote text-fg-2">
-            To (your time)
-            <input
-              type="time"
-              className={`${field} w-full min-w-0`}
-              value={local.to}
-              disabled={disabled}
-              onChange={(e) => e.target.value && e.target.value !== local.to && setQuiet(local.from, e.target.value)}
-            />
-          </label>
-        </li>
-      ) : null}
-    </ul>
   );
 }

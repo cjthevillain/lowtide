@@ -14,7 +14,7 @@ import { countPills, pctRealText, type CountPill } from "../data/insights";
 import { CLEAN_SALE, cleanSaleWords } from "../data/clean-sale";
 import { isQuotePending, listRows, notInTotalsWords, outRows, sortRows, toneOf, type SortKey } from "../data/report";
 import { setTableSort, useTableSort, type TableSort } from "../data/session";
-import { useIsWide } from "../ui/motion";
+import { useIsDesktop, useIsWide } from "../ui/motion";
 import { Pill, StatusPill, TokenLogo, type PillSize } from "../ui/primitives";
 import { Wash } from "../ui/Vessel";
 import { TransferTax } from "./TransferTax";
@@ -31,14 +31,21 @@ function sellNowText(h: Holding): string {
 
 // ---------------------------------------------------------------- phone rows
 
-export function HoldingRow({ h, address, first }: { h: Holding; address: string; first: boolean }) {
+/**
+ * A list row's corners: the first and last rows of a card take its 20 px corners, so a pressed or hovered row's fill
+ * and its focus ring (drawn inside the row) follow the card's edge.
+ */
+const rowCorners = (i: number, n: number) =>
+  `${i === 0 ? "rounded-t-card" : ""} ${i === n - 1 ? "rounded-b-card" : ""}`;
+
+export function HoldingRow({ h, address, i, n }: { h: Holding; address: string; i: number; n: number }) {
   const pending = isQuotePending(h);
   const dim = h.status === "dead";
   return (
-    <li className={first ? "" : "border-t border-hairline"}>
+    <li className={i === 0 ? "" : "border-t border-hairline"}>
       <Link
         {...tokenLink(address, h.token.mint)}
-        className="lt-press -mx-4 flex min-h-row items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:bg-surface-2"
+        className={`lt-press -mx-4 flex min-h-row items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-offset-[-2px] ${rowCorners(i, n)}`}
         data-testid="holding-row"
         data-status={pending ? "pending" : h.status}
         data-mints={h.token.mint}
@@ -93,7 +100,7 @@ export function HoldingsList({ report, limit }: { report: WalletReport; limit?: 
   return (
     <ul className="rounded-card bg-surface-1 px-4" data-testid="holdings-list">
       {shown.map((h, i) => (
-        <HoldingRow key={h.token.mint} h={h} address={report.address} first={i === 0} />
+        <HoldingRow key={h.token.mint} h={h} address={report.address} i={i} n={shown.length} />
       ))}
     </ul>
   );
@@ -101,6 +108,7 @@ export function HoldingsList({ report, limit }: { report: WalletReport; limit?: 
 
 /** Rows that are not in the totals, each with its reason. Shown under the list on phones and under the table. */
 export function OutOfTotals({ report }: { report: WalletReport }) {
+  const desktop = useIsDesktop();
   const all = outRows(report);
   // Dust (worth under the dust line, not quoted) can run to dozens of rows on a busy wallet: grouped under one line.
   const dust = all.filter(isDust);
@@ -110,26 +118,28 @@ export function OutOfTotals({ report }: { report: WalletReport }) {
   if (!all.length && !unpriced) return null;
   return (
     <section aria-labelledby="not-in-total" className="flex flex-col gap-2" data-testid="out-of-totals">
-      <div className="flex min-h-chip items-center px-2">
+      <div className="flex min-h-chip items-center px-4 lg:px-0">
         <h2 id="not-in-total" className="text-headline text-fg-1">
           Not in the total
         </h2>
       </div>
       {rows.length ? (
-        <ul className="rounded-card bg-surface-1 px-4">
+        // From 1024 px the rows take the table's lanes: 24 px in, 32 px logos and 15 px names, so logos, names and
+        // pills line up with the Holdings table above. On phones the reason takes the row's width (it says the status).
+        <ul className="rounded-card bg-surface-1 px-4 lg:px-6">
           {rows.map((h, i) => (
             <li key={h.token.mint} className={i ? "border-t border-hairline" : ""}>
               <Link
                 {...tokenLink(report.address, h.token.mint)}
-                className="-mx-4 flex min-h-row items-center gap-3 px-4 py-3 hover:bg-surface-2"
+                className={`lt-press -mx-4 flex min-h-row items-center gap-3 px-4 py-3 hover:bg-surface-2 focus-visible:outline-offset-[-2px] lg:-mx-6 lg:px-6 ${rowCorners(i, rows.length)}`}
                 data-testid="out-row"
               >
-                <TokenLogo token={h.token} size={40} />
+                <TokenLogo token={h.token} size={desktop ? 32 : 40} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body font-regular text-fg-1">{h.token.name}</span>
-                  <span className="text-callout text-fg-2">{notInTotalsWords(h)}</span>
+                  <span className="truncate text-body font-regular text-fg-1 lg:text-callout">{h.token.name}</span>
+                  <span className="text-pretty text-callout text-fg-2">{notInTotalsWords(h)}</span>
                 </span>
-                <StatusPill status={h.status} />
+                <StatusPill status={h.status} className="max-sm:hidden" />
               </Link>
             </li>
           ))}
@@ -137,7 +147,7 @@ export function OutOfTotals({ report }: { report: WalletReport }) {
       ) : null}
       {grouped ? <DustGroup rows={dust} address={report.address} /> : null}
       {unpriced ? (
-        <p className="px-2 text-footnote text-fg-2">
+        <p className="px-4 text-footnote text-fg-2 lg:px-0">
           {unpriced === 1 ? "1 more token account has" : `${unpriced} more token accounts have`} no price we can read,
           so {unpriced === 1 ? "it is" : "they are"} not counted.
         </p>
@@ -311,20 +321,22 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: Re
       className="rounded-card bg-surface-1 px-6 pb-2 pt-2"
       data-testid="holdings-table"
     >
-      <div className="flex min-h-control items-center justify-between gap-6">
+      {/* From 1280 px the quote time sits at the end of the title's line; below that, on its own line under it, so a
+          long time never pushes the count pills onto a second line. */}
+      <div className="flex min-h-control flex-col justify-center gap-1 py-2 xl:flex-row xl:items-center xl:justify-between xl:gap-6 xl:py-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <h2 id="holdings-h" className="text-headline text-fg-1">
             Holdings
           </h2>
           <CountPills report={report} />
         </div>
-        {meta ? <p className="shrink-0 text-right text-footnote text-fg-3">{meta}</p> : null}
+        {meta ? <p className="text-footnote text-fg-3 xl:shrink-0 xl:text-right">{meta}</p> : null}
       </div>
       {/* Fits its card at every desktop width (no inside scroll): at 1024 px the fixed columns take 408 of 672 px. It
           reaches 12 px into the card's padding on each side, and the first and last cells take those 12 px back, so the
           text stays in line with the title while a hovered or lit row's fill and its accent line keep clear of the
-          logo and the pill. */}
-      <table className="-mx-3 w-[calc(100%+24px)] table-fixed border-collapse text-callout [&_tr>*:first-child]:pl-3 [&_tr>*:last-child]:pr-3">
+          logo and the pill. The cells draw the rules and the fill (lt-trow), so a row's fill has rounded ends. */}
+      <table className="-mx-3 w-[calc(100%+24px)] table-fixed border-separate border-spacing-0 text-callout [&_tr>*:first-child]:pl-3 [&_tr>*:last-child]:pr-3">
         <caption className="sr-only">Holdings, sorted by {sortWords(sort)}</caption>
         <colgroup>
           {cols.map((c) => (
@@ -332,7 +344,7 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: Re
           ))}
         </colgroup>
         <thead>
-          <tr className="h-10 border-b border-hairline">
+          <tr className="h-10 [&>th]:border-b [&>th]:border-hairline">
             {cols.map((c) => {
               const active = c.key !== null && sort.key === c.key;
               return (
@@ -343,10 +355,12 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: Re
                   className={`text-footnote font-regular ${c.align === "right" ? "text-right" : "text-left"} ${active ? "text-fg-1" : "text-fg-2"}`}
                 >
                   {c.key ? (
+                    // On a right-aligned column the arrow goes before the label, so the label ends on the values' edge
+                    // whether or not its arrow shows.
                     <button
                       type="button"
                       onClick={() => toggle(c.key!)}
-                      className={`-mx-2 inline-flex min-h-chip items-center gap-1 rounded-tile px-2 hover:text-fg-1 ${active ? "font-semibold" : ""}`}
+                      className={`-mx-2 inline-flex min-h-chip items-center gap-1 rounded-tile px-2 hover:text-fg-1 ${c.align === "right" ? "flex-row-reverse" : ""} ${active ? "font-semibold" : ""}`}
                     >
                       {c.label}
                       <Icon
@@ -370,7 +384,7 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: Re
             return (
               <tr
                 key={h.token.mint}
-                className="lt-press relative h-16 border-b border-hairline last:border-b-0 hover:bg-surface-2"
+                className="lt-trow relative h-16"
                 data-testid="holding-row"
                 data-status={pending ? "pending" : h.status}
                 data-mints={h.token.mint}

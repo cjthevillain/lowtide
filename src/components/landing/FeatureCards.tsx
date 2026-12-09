@@ -14,7 +14,8 @@ import {
   splitUsd,
   wholePctDown,
 } from "@/lib/format";
-import { curveNoteOf } from "@/components/app/token/curve-note";
+import { curveCountOf } from "@/components/app/token/curve-note";
+import { LocalTime } from "@/components/app/ui/LocalTime";
 import { useLive } from "./live";
 import { Count, Logo, PillIcon, SeaMark, SeaPill, type CountText } from "./SeaParts";
 import { tokenBySymbol } from "./sea-view";
@@ -56,7 +57,8 @@ export function TokenCard({ facts: t }: { facts: FeatureFacts["token"] }) {
         ))}
       </ul>
       <p className="sg-uicard-foot">
-        Example: {amount} {t.symbol} · {curveNoteOf(t.curve.points, t.curve.noRoute, t.curve.at)}
+        Example: {amount} {t.symbol} · {curveCountOf(t.curve.points, t.curve.noRoute)},{" "}
+        <LocalTime iso={t.curve.at} utc={formatUtc(t.curve.at)} />
       </p>
     </div>
   );
@@ -90,7 +92,7 @@ export function CheckCard({ facts: c, name, symbol }: { facts: FeatureFacts["che
           </span>
         ))}
       </div>
-      <p className="sg-chk-k">{formatUsdWhole(picked.putInUsd)} in comes back as</p>
+      <p className="sg-chk-k">Put in {formatUsdWhole(picked.putInUsd)} → you could get back</p>
       <div className="sg-chk-big">
         <b>
           <Count value={picked.backUsd} format={dollarsCents} />
@@ -116,7 +118,9 @@ export function CheckCard({ facts: c, name, symbol }: { facts: FeatureFacts["che
           </li>
         ))}
       </ul>
-      <p className="sg-uicard-foot">If the price stays the same · Quoted {formatUtc(c.at)}</p>
+      <p className="sg-uicard-foot">
+        If the price stays the same · Quoted <LocalTime iso={c.at} utc={formatUtc(c.at)} />
+      </p>
     </div>
   );
 }

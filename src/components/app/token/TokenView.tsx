@@ -195,7 +195,6 @@ export function TokenView({
         holdHeight={showChart && points.length >= SLIDER_MIN_POINTS}
         flag={flag}
         panel={panel}
-        column={column}
       />
 
       <StatusCard detail={detail} onRetry={onRetry} card={card} poolLine={poolLine?.text ?? null} />
@@ -241,7 +240,7 @@ export function TokenView({
       {layout !== "panel" && detail.poolActivity ? (
         <PoolActivityCard activity={detail.poolActivity} name={detail.token.name} card={card} />
       ) : null}
-      <WhatWeSee reasons={reasons} card={card} inset={!column} />
+      <WhatWeSee reasons={reasons} card={card} inset={!column && !panel} />
 
       {column ? (
         // The credit on the left, the action on the right.

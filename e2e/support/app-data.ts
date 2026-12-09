@@ -780,6 +780,12 @@ function rowFees(report: WalletReport, h: Holding): TokenDetail["fees"] {
   };
 }
 
+/** The bag-share line, never an unbounded percentage: past 100% the bag is simply bigger than the pool. */
+export function bagShareWords(pct: number): string {
+  if (pct > 100) return "Your bag is bigger than the whole pool.";
+  return `Your bag is about ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% of the whole pool.`;
+}
+
 /** TokenDetail for one row of a report, built from the recorded quotes and CoinGecko token info. Test data. */
 export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
   const h = clone(report.holdings.find((x) => x.token.symbol === symbol)!);
@@ -831,15 +837,7 @@ export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
   if (h.quote.kind === "no_route")
     reasons.push(reason("no_route", "bad", `No route to sell ${h.token.symbol} was found.`, "jupiter", at));
   if (bagShare !== null)
-    reasons.push(
-      reason(
-        "bag_share",
-        bagShare > 2 ? "warn" : "good",
-        `Your bag is about ${bagShare < 1 ? bagShare.toFixed(1) : Math.round(bagShare)}% of the whole pool.`,
-        "coingecko",
-        at,
-      ),
-    );
+    reasons.push(reason("bag_share", bagShare > 2 ? "warn" : "good", bagShareWords(bagShare), "coingecko", at));
   if (holders.top10 !== null)
     reasons.push(
       reason(

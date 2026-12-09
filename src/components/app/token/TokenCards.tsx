@@ -36,7 +36,8 @@ export function StatusCard({
 }) {
   const h = detail.holding;
   let icon: IconName = "info";
-  let tone = "bg-surface-2 text-fg-2";
+  // A neutral chip sits one surface above its card, so it shows on the panel's surface-2 cards too.
+  let tone = `${card === "bg-surface-2" ? "bg-surface-3" : "bg-surface-2"} text-fg-2`;
   let title = "";
   let body = "";
   let action: ReactNode = null;
@@ -80,7 +81,7 @@ export function StatusCard({
       return null;
   }
   return (
-    <div className={`flex items-start gap-4 rounded-card p-4 ${card}`} data-testid="status-card">
+    <div className={`flex items-start gap-4 rounded-card p-5 ${card}`} data-testid="status-card">
       <span className={`flex size-12 shrink-0 items-center justify-center rounded-pill ${tone}`}>
         <Icon name={icon} size={24} />
       </span>
@@ -116,7 +117,7 @@ export function CurveUnavailable({ curve, card }: { curve: TokenDetail["curve"];
   if ("points" in curve) return null;
   const why = curve.note ?? UNKNOWN_NOTE[curve.reason];
   return (
-    <div className={`flex items-start gap-3 rounded-card p-4 ${card}`} data-testid="curve-unavailable">
+    <div className={`flex items-start gap-3 rounded-card p-5 ${card}`} data-testid="curve-unavailable">
       <Icon name="info" size={18} className="mt-px shrink-0 text-fg-2" />
       <p className="text-callout text-fg-2">
         <span className="font-regular text-fg-1">What you keep as you sell more: {NOT_AVAILABLE}.</span> {why}
@@ -139,14 +140,17 @@ export function WhatWeSee({ reasons, card, inset }: { reasons: Reason[]; card: s
       <h2 id="wws-h" className={`flex min-h-chip items-center text-headline text-fg-1 ${inset ? "px-2" : ""}`}>
         What we see
       </h2>
-      <ul className={`rounded-card px-4 ${card}`} data-testid="what-we-see">
+      <ul className={`rounded-card px-5 ${card}`} data-testid="what-we-see">
         {reasons.map((r, i) => (
           <li
             key={`${r.code}-${i}`}
-            className={`flex min-h-14 items-center gap-4 py-3 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}
+            className={`flex min-h-14 items-center py-3 text-callout text-fg-1 ${i ? "border-t border-hairline" : ""}`}
           >
-            <span aria-hidden className={`size-2 shrink-0 rounded-pill ${REASON_DOT[r.tone]}`} />
-            {r.text}
+            {/* The dot sits on the first line's middle ((20 - 8) / 2), however many lines the words take. */}
+            <span className="flex items-start gap-4">
+              <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-pill ${REASON_DOT[r.tone]}`} />
+              <span>{r.text}</span>
+            </span>
           </li>
         ))}
       </ul>
@@ -161,19 +165,20 @@ export function TokenSkeleton({ className = "" }: { className?: string }) {
       <p className="sr-only" role="status">
         Getting sell quotes for this token
       </p>
-      <div className="flex flex-col gap-2 px-2">
+      {/* On the hero's lane: 8 px in on the page and in the one column, none in the panel (from 1280 px). */}
+      <div className="flex flex-col gap-2 px-2 xl:px-0">
         <span className="lt-skeleton block h-5 w-56" />
         <span className="lt-skeleton block h-4 w-40" />
       </div>
-      <div className="flex flex-col gap-2 px-2 pt-2">
+      <div className="flex flex-col gap-2 px-2 pt-2 xl:px-0 xl:pt-0">
         <span className="lt-skeleton block h-5 w-40" />
         <span className="lt-skeleton block h-15 w-56" />
         <span className="lt-skeleton block h-4 w-48" />
       </div>
       <span className="lt-skeleton block h-11 w-full rounded-pill" />
-      {/* The chart card's own height once loaded: 256 px (its 196 px chart, title and padding), 280 in the one column
-          from 1024 to 1279 px, where it has more padding. */}
-      <span className="lt-skeleton block h-64 w-full rounded-card lg:h-70 xl:h-64" data-testid="token-loading-chart" />
+      {/* The chart card's own height once loaded: 264 px (its 196 px chart, title and padding), 272 in the one column
+          from 1024 to 1279 px, where the title has more room under it. */}
+      <span className="lt-skeleton block h-66 w-full rounded-card lg:h-68 xl:h-66" data-testid="token-loading-chart" />
     </div>
   );
 }

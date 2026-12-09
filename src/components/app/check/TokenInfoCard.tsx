@@ -52,9 +52,14 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
       <h2 id="ti-h" className="text-callout font-regular text-fg-1">
         About this token
       </h2>
-      <dl className="grid grid-cols-3 gap-2">
+      {/* From 1024 to 1279 the card shares the row with the result: the tiles take 8 px sides and Pools, a short
+          count, gives the other two room, so "24h volume" keeps one line. */}
+      <dl className="grid grid-cols-3 gap-2 lg:grid-cols-[3fr_4fr_4fr] xl:grid-cols-3">
         {stats.map(([k, v]) => (
-          <div key={k} className="flex min-w-0 flex-col gap-1 rounded-tile bg-surface-2 px-3 py-2 lg:bg-surface-3">
+          <div
+            key={k}
+            className="flex min-w-0 flex-col gap-1 rounded-tile bg-surface-2 px-3 py-2 lg:bg-surface-3 lg:px-2 xl:px-3"
+          >
             <dt className="text-footnote text-fg-2">{k}</dt>
             <dd className={v === NOT_AVAILABLE ? "text-footnote text-fg-2" : "text-body font-semibold text-fg-1"}>
               {v}

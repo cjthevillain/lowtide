@@ -49,7 +49,12 @@ const LEARN = ["How we calculate", "What we found", "Questions"];
 const PCT = Math.floor(fixture.totals.pctReal.value!);
 /** The snapshot's quote time in UTC, read straight from the ISO string. */
 const HHMM = (fixture.quotedTo ?? fixture.snapshotAt).slice(11, 16);
-const LIVE_LINE = `Low tide now: the example basket is ${PCT}% real · ${HHMM} UTC`;
+/** The line in the visitor's clock (no day: it is now), then the full UTC time that screen readers hear. */
+const liveLine = (pct: number) =>
+  new RegExp(
+    String.raw`^Low tide now: the example basket is ${pct}% real · \d\d:\d\d \(\d{1,2} [A-Z][a-z]{2} \d{4}, ${HHMM} UTC\)$`,
+  );
+const LIVE_LINE = liveLine(PCT);
 const isFirst = (u: URL) => u.pathname === "/api/wallet/example-basket" && !u.searchParams.has("snapshot");
 const isPoll = (u: URL) => u.pathname === "/api/wallet/example-basket" && u.searchParams.has("snapshot");
 
@@ -380,7 +385,7 @@ test.describe("landing footer: the waterline", () => {
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(report) });
     });
     await page.goto("/");
-    await expect(page.getByTestId("tide-now")).toHaveText(`Low tide now: the example basket is 79% real · ${HHMM} UTC`);
+    await expect(page.getByTestId("tide-now")).toHaveText(liveLine(79));
   });
 
   test("while the snapshot loads the live line keeps its height at opacity 0, and nothing in the footer shifts when it arrives (motion on)", async ({
@@ -467,22 +472,33 @@ test.describe("landing footer: the waterline", () => {
     }
   });
 
-  test("when the snapshot fails, the live line says nothing, keeps its height and never shows a 0", async ({
+  test("when the snapshot fails, the recorded example shows and the line says it is recorded, with its day, at the same height", async ({
     page,
     errors,
+    isMobile,
   }) => {
     await mockLanding(page, "down");
     await page.goto("/");
-    await expect(page.getByTestId("peek")).toContainText("CoinGecko API is not answering right now.");
-    const live = page.getByTestId("tide-now");
-    await expect(live).toHaveAttribute("data-state", "wait");
-    await expect(live).toHaveAttribute("aria-hidden", "true");
-    await expect(live).toBeHidden();
-    await expect(live).toHaveText("");
-    expect((await live.boundingBox())!.height).toBeCloseTo(18, 1);
-    const text = await page.getByTestId("s11").innerText();
-    expect(text).not.toContain("Low tide now");
-    expect(text).not.toMatch(/\d\s*%/);
+    await expect(page.getByTestId("peek").locator(".sg-sum-meta")).toHaveAttribute("data-state", "recorded");
+    const line = page.getByTestId("tide-now");
+    await expect(line).toHaveAttribute("data-state", "recorded");
+    await expect(line).toHaveText(
+      new RegExp(String.raw`^Recorded \d{1,2} [A-Z][a-z]{2} \(.+ UTC\): the example basket was ${PCT}% real$`),
+    );
+    if (!isMobile) {
+      // From 1280 it shares the links' row, on its right edge, like the live line.
+      const footer = page.getByRole("navigation", { name: "Footer" });
+      for (const width of [1440, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [nav, at] = [(await footer.boundingBox())!, (await line.boundingBox())!];
+        expect(Math.abs(at.y + at.height / 2 - (nav.y + nav.height / 2)), `${width}: on the links' row`).toBeLessThan(
+          2,
+        );
+      }
+    }
+    // One line, the height the line keeps for itself while it waits.
+    expect((await line.boundingBox())!.height).toBeCloseTo(18, 1);
+    expect(await page.getByTestId("s11").innerText()).not.toContain("Low tide now");
     expect(unexpected(errors)).toEqual([]);
   });
 
