@@ -99,7 +99,7 @@ function retotal(r: WalletReport) {
 }
 /** The summary card's gap figure and the rows' amounts, both in whole cents as printed. */
 const summaryCents = (r: WalletReport) =>
-  Number(formatLoss(moneyShown(r.totals).gap!).replace(/[$,+]/g, "").replace("−", "-")) * -100;
+  Number(formatLoss(moneyShown(r.totals, r.holdings).gap!).replace(/[$,+]/g, "").replace("−", "-")) * -100;
 const rowCents = (r: WalletReport) =>
   gapRows(r).rows.map((x) => Number(formatLoss(x.lossUsd).replace(/[$,+]/g, "").replace("−", "-")) * -100);
 const sum = (xs: number[]) => Math.round(xs.reduce((a, x) => a + x, 0));
@@ -205,10 +205,10 @@ describe("where the gap comes from", () => {
     const { rows } = gapRows(r);
     expect(rows.map((x) => x.name)).toEqual(["Ted Crypto", "Delia", "FORTNITE INFINITE", "Wrapped SOL"]);
     expect(rows.map((x) => x.kind)).toEqual(["loss", "loss", "zero", "gain"]);
-    // The summary shows $3,123.68 on screen and $2,634.27 if sold now, so its gap is $489.41 (the exact $489.402 alone
-    // would print $489.40): the rows add up to that, the extra cent going to the largest remainder after Delia's.
-    expect(formatLoss(moneyShown(r.totals).gap!)).toBe("−$489.41");
-    expect(rows.map((x) => formatLoss(x.lossUsd))).toEqual(["−$401.75", "−$91.70", "$0.00", "+$4.04"]);
+    // Each token is rounded first, as its Holdings row prints it, then added up: Ted Crypto is −$401.74 here as in
+    // Holdings ($401.74 on screen, $0.00 if sold now), and the summary's gap is the rows' sum.
+    expect(formatLoss(moneyShown(r.totals, r.holdings).gap!)).toBe("−$489.40");
+    expect(rows.map((x) => formatLoss(x.lossUsd))).toEqual(["−$401.74", "−$91.70", "$0.00", "+$4.04"]);
     expect(rows.map((x) => x.sharePct)).toEqual([81, 19, null, null]);
     expect(rows.map((x) => x.fillPct > 0)).toEqual([true, true, false, false]);
     expect(sum(rowCents(r))).toBe(summaryCents(r));
@@ -383,7 +383,7 @@ describe("what we see", () => {
       ["cross_check", "warn"],
     ]);
     // The recording has no pool size for Ted Crypto, so the second sentence is left out.
-    expect(s[0]!.text).toBe("No sell route came back for Ted Crypto.");
+    expect(s[0]!.text).toBe("No buyer came back for Ted Crypto.");
     expect(s[1]!.text).toMatch(
       /^At screen prices, the tokens you hold are down \d+\.\d% from 24 hours ago\. FORTNITE INFINITE makes up 99% of that drop\.$/,
     );
@@ -397,9 +397,9 @@ describe("what we see", () => {
       ted.biggestPoolReserveUsd = { value: v, source: "coingecko", at };
       return whatWeSee(r)[0]!.text;
     };
-    expect(size(0.004)).toBe("No sell route came back for Ted Crypto. Its biggest pool still holds less than a cent.");
-    expect(size(12.4)).toBe("No sell route came back for Ted Crypto. Its biggest pool still holds $12.40.");
-    expect(size(40_400)).toBe("No sell route came back for Ted Crypto. Its biggest pool still holds $40.4K.");
+    expect(size(0.004)).toBe("No buyer came back for Ted Crypto. Its biggest pool still has under $0.01 to sell into.");
+    expect(size(12.4)).toBe("No buyer came back for Ted Crypto. Its biggest pool still has $12.40 to sell into.");
+    expect(size(40_400)).toBe("No buyer came back for Ted Crypto. Its biggest pool still has $40.4K to sell into.");
   });
 
   it("the biggest pool never reads more than the token’s liquidity, the number Check shows (test data)", () => {
@@ -408,10 +408,14 @@ describe("what we see", () => {
     // A pool that counts 213 million unsold tokens at the last price, in a token CoinGecko gives $22.93 of liquidity.
     ted.biggestPoolReserveUsd = { value: 600_695, source: "coingecko", at };
     ted.liquidityUsd = { value: 22.93, source: "coingecko", at };
-    expect(whatWeSee(r)[0]!.text).toBe("No sell route came back for Ted Crypto. Its biggest pool still holds $22.93.");
+    expect(whatWeSee(r)[0]!.text).toBe(
+      "No buyer came back for Ted Crypto. Its biggest pool still has $22.93 to sell into.",
+    );
     // A pool below the token's liquidity keeps its own reserve.
     ted.biggestPoolReserveUsd = { value: 12.4, source: "coingecko", at };
-    expect(whatWeSee(r)[0]!.text).toBe("No sell route came back for Ted Crypto. Its biggest pool still holds $12.40.");
+    expect(whatWeSee(r)[0]!.text).toBe(
+      "No buyer came back for Ted Crypto. Its biggest pool still has $12.40 to sell into.",
+    );
   });
 
   it("a token Jupiter does not trade, and a pool nobody traded, each say so; together, both sentences (test data)", () => {
@@ -430,23 +434,25 @@ describe("what we see", () => {
     expect(whatWeSee(r)[0]).toEqual({
       key: "biggest_gap",
       tone: "down",
-      text: "Jupiter marks Ted Crypto as not tradable, so no sell quote came back. Its biggest pool holds $22.93, and nobody traded there in the last 24 hours.",
+      text: "Jupiter marks Ted Crypto as not tradable, so no sell quote came back. Its biggest pool has $22.93 to sell into, but nobody traded there in the last 24 hours.",
     });
     // Under a cent traded is nobody; from a cent up to the Dead line, the amount.
     ted.biggestPoolVolume24hUsd = { value: 0.004, source: "coingecko", at };
-    expect(noRouteWords(ted)).toMatch(/and nobody traded there in the last 24 hours\.$/);
+    expect(noRouteWords(ted)).toMatch(/but nobody traded there in the last 24 hours\.$/);
     ted.biggestPoolVolume24hUsd = { value: 0.42, source: "coingecko", at };
     expect(noRouteWords(ted)).toMatch(
-      /Its biggest pool holds \$22\.93, and only \$0\.42 traded there in the last 24 hours\.$/,
+      /Its biggest pool has \$22\.93 to sell into, but only \$0\.42 traded there in the last 24 hours\.$/,
     );
     // Idle, with a route that found nothing for this size.
     ted.quote = { ...q, noRouteReason: "no_route" };
     expect(noRouteWords(ted)).toBe(
-      "No sell route came back for Ted Crypto. Its biggest pool holds $22.93, and only $0.42 traded there in the last 24 hours.",
+      "No buyer came back for Ted Crypto. Its biggest pool has $22.93 to sell into, but only $0.42 traded there in the last 24 hours.",
     );
     // Neither: as before, with the pool's figure.
     ted.biggestPoolIdle = false;
-    expect(noRouteWords(ted)).toBe("No sell route came back for Ted Crypto. Its biggest pool still holds $22.93.");
+    expect(noRouteWords(ted)).toBe(
+      "No buyer came back for Ted Crypto. Its biggest pool still has $22.93 to sell into.",
+    );
   });
 
   it("a wallet where every token sells in full: the biggest gap in %, and the test sales within a few %", () => {

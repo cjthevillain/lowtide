@@ -1,6 +1,6 @@
 /**
  * The receipt under the exit-door chart: every row of a sale of the size picked, from that size's own quote, adding
- * up to the cent. Review sell shows the same rows (ReceiptRows) without the card. A quote, not a trade.
+ * up to the cent. Review sale shows the same rows (ReceiptRows) without the card. A quote, not a trade.
  */
 import { useEffect, useState } from "react";
 import { COINGECKO_API_URL, type RouteStep } from "@/contracts/client";
@@ -16,6 +16,7 @@ import {
   type ReceiptSale,
 } from "./receipt-rows";
 import { RouteSteps } from "./RouteSteps";
+import { LocalTime } from "../ui/LocalTime";
 
 function Row({ row, ruled }: { row: ReceiptRow; ruled: boolean }) {
   const size = row.indent ? "text-footnote" : "text-callout";
@@ -36,24 +37,36 @@ function Row({ row, ruled }: { row: ReceiptRow; ruled: boolean }) {
       >
         {row.value}
       </dd>
-      {row.note ? <dd className="col-span-2 text-pretty pt-0.5 text-footnote text-fg-3">{row.note}</dd> : null}
+      {row.note ? (
+        <dd className="col-span-2 text-pretty pt-0.5 text-footnote text-fg-3">
+          {row.at ? (
+            <span className="whitespace-nowrap">
+              {row.note}, <LocalTime iso={row.at} seconds />
+            </span>
+          ) : (
+            row.note
+          )}
+        </dd>
+      ) : null}
     </div>
   );
 }
 
-/** The route row: the venues and the tokens it goes through; opens to the steps. */
+/** How the sale goes: the tokens it passes through, then (smaller) the exchanges it uses; opens to the steps. */
 function RouteRow({ route }: { route: RouteStep[] }) {
   return (
     <details className="group border-t border-hairline" data-testid="receipt-route">
       <summary className="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] gap-x-4 py-2.5 [&::-webkit-details-marker]:hidden">
-        <span className="text-callout text-fg-2">Route</span>
+        <span className="text-callout text-fg-2">How it sells</span>
         <span className="flex items-start justify-end gap-1 text-right text-callout text-fg-1">
           <span className="min-w-0 text-balance break-words" data-testid="receipt-route-value">
-            {routeVenues(route)}
+            {routePath(route)}
           </span>
           <Icon name="down" size={18} className="mt-px shrink-0 text-fg-2 transition-transform group-open:rotate-180" />
         </span>
-        <span className="col-span-2 pt-0.5 text-footnote text-fg-3">{routePath(route)}</span>
+        <span className="col-span-2 text-pretty pt-0.5 text-footnote text-fg-3" data-testid="receipt-venues">
+          Through {routeVenues(route)}
+        </span>
       </summary>
       <RouteSteps route={route} />
     </details>

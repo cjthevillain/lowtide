@@ -133,7 +133,7 @@ test.describe("How we calculate", () => {
   }) => {
     await mockLanding(page);
     await page.goto("/how");
-    const shown = moneyShown(fixture.totals);
+    const shown = moneyShown(fixture.totals, fixture.holdings);
     await expect(page.getByTestId("how-if-sold")).toHaveText(formatUsd(shown.ifSoldNow!));
     expect(await figures(page)).toEqual([
       formatUsd(shown.onScreen!),
@@ -149,7 +149,9 @@ test.describe("How we calculate", () => {
     await expect(
       card.getByText("Mostly Delia and FORTNITE INFINITE: selling a whole bag moves the price.", { exact: false }),
     ).toBeVisible();
-    await expect(card.getByText("Ted Crypto: no sell route came back, but a pool still holds money.")).toBeVisible();
+    await expect(
+      card.getByText("Ted Crypto: no buyer came back, but a pool still has money to sell into."),
+    ).toBeVisible();
     const pct = Math.floor(fixture.totals.pctReal.value!);
     await expect(page.getByTestId("how-gauge")).toContainText(`${pct}% real`);
     await expect(page.getByTestId("how-gauge")).toContainText(
@@ -296,7 +298,7 @@ test.describe("How we calculate", () => {
         { exact: false },
       ),
     ).toBeVisible();
-    await expect(page.getByText(`${CURVE_POINTS_TARGET} quotes per token, for the Exit door`)).toBeVisible();
+    await expect(page.getByText(`${CURVE_POINTS_TARGET} quotes per token, for Clean sale`)).toBeVisible();
     await expect(
       page.getByText(
         `Sell quotes are asked each time you check, unless one is under ${QUOTE_CACHE_SEC}\u00a0seconds old, and prices are read again once ${PRICE_CACHE_SEC}\u00a0seconds old`,

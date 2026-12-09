@@ -20,8 +20,12 @@ export type ErrorWords = {
   another?: boolean;
 };
 
-/** Words for a failed load. `what` is the thing we tried to load ("this wallet", "this token", "the round trip"). */
-export function errorWords(error: LoadError, what: string): ErrorWords {
+/**
+ * Words for a failed load. `what` is the thing we tried to load ("this wallet", "this token", "the round trip").
+ * `pasted`: the address came from Check's token field, so a 404 means it is not a token address at all (a token page's
+ * 404 is the server's own words, such as a token the wallet does not hold).
+ */
+export function errorWords(error: LoadError, what: string, pasted = false): ErrorWords {
   if (error.kind === "network")
     return {
       title: "You seem to be offline",
@@ -89,7 +93,12 @@ export function errorWords(error: LoadError, what: string): ErrorWords {
     case "not_implemented":
       return { title: "Not ready yet", body: `Checking ${what} is not ready yet.`, retry: false, tone: "neutral" };
     case "invalid_address":
-      return { title: "That is not a Solana address", body: "Check it and paste again.", retry: false, tone: "error" };
+      return {
+        title: "That isn’t a Solana address",
+        body: "It should be 32 to 44 letters and numbers, with no spaces.",
+        retry: false,
+        tone: "error",
+      };
     case "not_a_wallet":
       // A token mint goes to Check instead (useMintRedirect); this is any other account a token program owns.
       return {
@@ -101,6 +110,15 @@ export function errorWords(error: LoadError, what: string): ErrorWords {
         another: true,
       };
     case "not_found":
+      // Check's token: a Solana address that is not a token (a wallet, a program, or nothing at all). Say where a
+      // token's address is found, since the field takes no names.
+      if (pasted)
+        return {
+          title: "That’s not a token address",
+          body: "Copy the token’s address from its CoinGecko page, or from its page in your wallet app.",
+          retry: false,
+          tone: "neutral",
+        };
       // The server says what was not found ("This wallet does not hold this token right now, or it has no price.").
       return {
         title: "Nothing found",

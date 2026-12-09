@@ -137,7 +137,7 @@ test.describe("layout from 320 to 1920 px", () => {
     expect(rows.filter((r) => r.over > 0)).toEqual([]);
   });
 
-  test("holdings table at every desktop width: no inside scroll, no Amount column, the Exit door from 1280 px, % and status in one pill", async ({
+  test("holdings table at every desktop width: no inside scroll, no Amount column, the Clean sale column from 1280 px, % and status in one pill", async ({
     page,
   }) => {
     // Built from the recorded example basket: its real token names.
@@ -166,12 +166,14 @@ test.describe("layout from 320 to 1920 px", () => {
         };
       });
       expect(fit.scrollers, `${width} px: no inside scroll`).toBe(0);
-      expect(fit.table, `${width} px: the table fits its card`).toBeLessThanOrEqual(fit.inner);
+      // The table reaches 12 px past the content box on each side, into the card's padding, so a lit row's fill and its
+      // accent line keep clear of the logo while the text stays in line with the title.
+      expect(fit.table, `${width} px: the table fits its card`).toBeLessThanOrEqual(fit.inner + 24);
       const heads = await table.getByRole("columnheader").allTextContents();
       expect(
         heads.map((h) => h.trim()),
         `${width} px: columns`,
-      ).toEqual(["Token", "On screen", "If sold now", ...(wide ? ["Exit door"] : []), "% real"]);
+      ).toEqual(["Token", "On screen", "If sold now", ...(wide ? ["Clean sale"] : []), "% real"]);
       // The Token column: at least 220 px (260 from 1280 px).
       const token = (await table.getByRole("columnheader", { name: "Token" }).boundingBox())!;
       expect(token.width, `${width} px: Token column`).toBeGreaterThanOrEqual(wide ? 260 : 220);

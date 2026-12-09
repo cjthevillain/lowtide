@@ -1,7 +1,7 @@
 /**
  * Copy details on the served pages: typographic apostrophes in what people read (the landing, the wallet report and
  * its error states, How we calculate, Check and Watch), a number kept on one line with its unit, the receipt's
- * balanced labels and Review sell's order, and no sideways scroll at any width in either theme. Every /api
+ * balanced labels and Review sale's order, and no sideways scroll at any width in either theme. Every /api
  * answer is a route mock with TEST DATA (app-data.ts, landing-mock.ts).
  */
 import type { Page } from "@playwright/test";
@@ -109,7 +109,7 @@ test.describe("the receipt's words", () => {
     expect(await loneLastWords(page, sel)).toEqual([]);
   });
 
-  test("Review sell: the priority fee line sits above the credit, which ends the receipt", async ({ page }) => {
+  test("Review sale: the priority fee line sits above the credit, which ends the receipt", async ({ page }) => {
     const data = slider();
     await mockWallet(page, TEST_WALLET, data.report);
     await mockToken(page, data.detail.token.mint, data.detail);
@@ -117,7 +117,7 @@ test.describe("the receipt's words", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/w/${TEST_WALLET}/t/${data.detail.token.mint}`);
       await page.getByTestId("sell-action").locator("visible=true").first().click();
-      const sheet = page.getByRole("dialog", { name: "Review sell" });
+      const sheet = page.getByRole("dialog", { name: "Review sale" });
       const fee = sheet.getByTestId("priority-fee");
       const foot = sheet.getByTestId("receipt-foot");
       await expect(fee).toHaveText("Plus any priority fee your wallet adds.");

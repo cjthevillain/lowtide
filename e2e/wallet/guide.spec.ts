@@ -14,6 +14,7 @@ import {
   exampleReport,
   nothingQuotedReport,
   partialReport,
+  shownTotals,
   tokenDetail,
   walletReport,
   walletSellingAt,
@@ -326,7 +327,7 @@ test.describe("first-visit guide", () => {
     await openWallet(page, report);
     // The page's own reveal (the hero, the Vessel, the bar) comes to rest first: from then on, nothing may move.
     await expect(visible(page, "hero-value").locator("[aria-hidden]")).toHaveText(
-      formatUsd(report.totals.ifSoldNowUsd.value!),
+      formatUsd(shownTotals(report).ifSoldNow),
     );
     await expect(
       page
@@ -433,12 +434,43 @@ test.describe("first-visit guide", () => {
     await expect(atStep(page, 2)).toHaveAccessibleName("Guide, 2 of 3 If sold now");
     await page.keyboard.press("ArrowRight");
     await expectNoSeriousA11y(page);
-    // Tab leaves the card as it would leave any part of the page (it does not trap focus).
-    await page.keyboard.press("Tab");
-    await expect(atStep(page, 3).locator(":focus")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(guide(page)).toHaveCount(0);
     await expect(page.locator("#main h1")).toBeFocused();
+  });
+
+  test("keyboard only: Tab goes round the card's buttons, Enter steps, Esc closes and focus comes back", async ({
+    page,
+    errors,
+  }) => {
+    await openWallet(page);
+    const focused = (card: ReturnType<typeof atStep>, name: string) =>
+      expect(card.getByRole("button", { name, exact: true })).toBeFocused();
+    const one = atStep(page, 1);
+    await focused(one, "Next");
+    // The card sits at the end of the page: Tab stays in it, round its three buttons, both ways.
+    for (const name of ["Close guide", "Skip", "Next", "Close guide"]) {
+      await page.keyboard.press("Tab");
+      await focused(one, name);
+    }
+    await page.keyboard.press("Shift+Tab");
+    await focused(one, "Next");
+    await page.keyboard.press("Shift+Tab");
+    await focused(one, "Skip");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await focused(atStep(page, 2), "Next");
+    await page.keyboard.press("Enter");
+    const three = atStep(page, 3);
+    await focused(three, "Got it");
+    await page.keyboard.press("Shift+Tab");
+    await focused(three, "Back");
+    await page.keyboard.press("Enter");
+    await focused(atStep(page, 2), "Next");
+    await page.keyboard.press("Escape");
+    await expect(guide(page)).toHaveCount(0);
+    await expect(page.locator("#main h1")).toBeFocused();
+    expect(errors).toEqual([]);
   });
 
   test('the wallet menu’s "Show the 3-step guide" starts it at step 1, and Esc gives focus back to the menu button', async ({

@@ -1,5 +1,6 @@
 /**
- * Every environment name the code reads is listed in .env.example, with a comment above it. The names are found in
+ * Every environment name the code reads is listed, with a comment above it: in .env.example when the app reads it at
+ * run or build time (src/), else in .env.test.example (tests, screenshots, lab and CI tooling). The names are found in
  * the tracked source (git ls-files, so an untracked scratch file never changes the answer): `process.env.X`,
  * `import.meta.env.X`, an `env.X` parameter that defaults to process.env, and `env["X"]`. Unit tests are skipped: they
  * set their own names.
@@ -15,7 +16,7 @@ const TEST = /\.test\.(ts|tsx)$/;
 const ROOTS = ["src/", "scripts/", "e2e/"];
 /** Names Vite sets itself on import.meta.env. */
 const VITE_BUILT_IN = new Set(["DEV", "PROD", "MODE", "SSR", "BASE_URL"]);
-/** Names the tools set themselves: .env.example says so in a comment rather than listing them to set. */
+/** Names the tools set themselves: .env.test.example says so in a comment rather than listing them to set. */
 const SET_BY_TOOLS = ["NODE_ENV"];
 const READS = [
   /(?:process\.env|import\.meta\.env|\benv)\??\.([A-Z][A-Z0-9_]*)\b/g,
@@ -51,9 +52,16 @@ function listed(example: string): Map<string, boolean> {
   return out;
 }
 
-describe(".env.example", () => {
+/** Switches src/ reads that are for tests, CI or the lab: they belong in .env.test.example. */
+const TEST_ONLY_IN_SRC = new Set(["LOWTIDE_LAB", "LOWTIDE_OFFLINE", "LOWTIDE_E2E_PUSH_SINK"]);
+/** Settings the built server reads itself (Nitro), not src/. */
+const SERVER_RUNTIME = new Set(["PORT", "HOST"]);
+
+describe(".env.example and .env.test.example", () => {
   const example = fs.readFileSync(path.join(root, ".env.example"), "utf8");
-  const names = listed(example);
+  const testExample = fs.readFileSync(path.join(root, ".env.test.example"), "utf8");
+  const app = listed(example);
+  const names = new Map([...listed(testExample), ...app]);
 
   it("finds the ways the code reads a name", () => {
     expect(
@@ -76,8 +84,18 @@ describe(".env.example", () => {
         else if (!names.get(name)) bare.push(name);
       }
     }
-    expect([...new Set(missing)], "add these to .env.example, with a one-line comment").toEqual([]);
-    expect([...new Set(bare)], "give these a comment in .env.example").toEqual([]);
-    for (const name of SET_BY_TOOLS) expect(example).toMatch(new RegExp(`^# ${name} is set by the tools`, "m"));
+    expect([...new Set(missing)], "add these to .env.example or .env.test.example, with a comment").toEqual([]);
+    expect([...new Set(bare)], "give these a comment").toEqual([]);
+    for (const name of SET_BY_TOOLS) expect(testExample).toMatch(new RegExp(`^# ${name} is set by the tools`, "m"));
+  });
+
+  it(".env.example keeps only what the app reads (a person running it), each name once; the switches are apart", () => {
+    const src = trackedCode().filter((f) => f.startsWith("src/"));
+    const read = new Set(src.flatMap((f) => envNamesIn(fs.readFileSync(path.join(root, f), "utf8"))));
+    const notApp = [...app.keys()].filter((n) => (!read.has(n) && !SERVER_RUNTIME.has(n)) || TEST_ONLY_IN_SRC.has(n));
+    expect(notApp, "move these to .env.test.example").toEqual([]);
+    const both = [...app.keys()].filter((n) => listed(testExample).has(n));
+    expect(both, "listed in both files").toEqual([]);
+    expect([...app.keys()].slice(0, 2)).toEqual(["COINGECKO_PRO_API_KEY", "COINGECKO_DEMO_API_KEY"]);
   });
 });

@@ -555,6 +555,11 @@ html[data-tab-hidden] .lt-mini-wave {
 [data-quiet-focus] :focus-visible {
   outline: none;
 }
+/* A page's heading takes the focus on arrival (route-focus.ts) so screen readers start there; it is not a control, so
+   it draws no ring. */
+#main h1[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 html:has(.lt-sheet[open]) {
   overflow: hidden;
 }

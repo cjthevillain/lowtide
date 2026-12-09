@@ -77,14 +77,14 @@ const SHEETS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
     },
   },
   {
-    name: "Review sell",
+    name: "Review sale",
     open: async (page) => {
       const r = walletReport();
       await mockToken(page, DELIA, tokenDetail(r, "DELIA"));
       await wallet(page);
       await firstVisible(page.getByRole("link", { name: /Delia/ })).click();
       await page.getByTestId("sell-action").click();
-      return page.getByRole("dialog", { name: "Review sell" });
+      return page.getByRole("dialog", { name: "Review sale" });
     },
   },
   {

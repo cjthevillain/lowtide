@@ -65,48 +65,48 @@ const USED = {
   wallet: {
     coingecko: [
       "Token prices",
-      "24 h change",
-      "Pool sizes",
-      "24 h volume",
+      "24h change",
+      "Money in pools",
+      "24h volume",
       "Top pool",
       "USDC price",
       "Top 500 coins (lookalike check)",
     ],
-    jupiter: ["Sell quotes for each whole bag", "Sell routes", "Exit door test sales"],
+    jupiter: ["Sell quotes for each whole bag", "How each sale trades", "Test sales for Clean sale"],
     solana_rpc: ["Balances", "Token accounts", "Token details (decimals, transfer-fee settings)", "Network fee"],
   },
   exampleRpc: ["Token details (decimals, transfer-fee settings)", "Network fee"],
   token: {
     coingecko: [
-      "Price and 24 h change",
-      "Pools on the sell route",
+      "Price and 24h change",
+      "The pools each sale trades through",
       "Pool fee, size, age, volume",
       "Pool price, last 24 hours",
       "Holders",
       "Top 10 share",
-      "Creator share",
+      "Creator holds",
       "Top 500 coins (lookalike check)",
     ],
-    jupiter: ["Sell quote for the whole amount", "Sell route", "Exit door test sales"],
+    jupiter: ["Sell quote for the whole amount", "How each sale trades", "Test sales for Clean sale"],
     solana_rpc: ["Balance", "Token details (decimals, transfer-fee settings)", "Network fee"],
   },
   checkBefore: [
     "Trading now on Solana",
     "New pools on Solana",
-    "Pool size, age, 24 h volume",
+    "Pool size, age, 24h volume",
     "Token name, price and pools, once you paste one",
   ],
   checkAfter: {
     coingecko: [
-      "Token name, price and 24 h change",
+      "Token name, price and 24h change",
       "Pools (first 20, 3 largest shown)",
-      "Liquidity and 24 h volume",
-      "Holders, top 10 and creator share",
+      "Liquidity and 24h volume",
+      "Holders, top 10 and creator",
       "Top 500 coins (lookalike check)",
       "Trending and New lists",
     ],
-    jupiter: ["Buy quote", "Sell-back quote", "Routes"],
-    solana_rpc: ["Token program", "Transfer fee", "Mint and freeze settings"],
+    jupiter: ["Buy quote", "Sell-back quote", "How each buy and sale trades"],
+    solana_rpc: ["Token program", "Token fee", "Token controls"],
   },
 } as const;
 
@@ -246,7 +246,8 @@ test.describe("ways in", () => {
     // The recorded example: the label says when it was recorded, and opens the sheet too.
     await openWallet(page, "example-basket", exampleReport());
     await expect(labelButton(page)).toHaveAccessibleName(
-      /^Where this data came from\. Recorded \d+ Dec 2026, \d\d:\d\d UTC\.$/,
+      // The visitor's clock, then the full UTC time.
+      /^Where this data came from\. Recorded (\d+ Dec, )?\d\d:\d\d \(\d+ Dec 2026, \d\d:\d\d UTC\)\.$/,
     );
     await labelButton(page).click();
     await expect(sheetOf(page).getByTestId("sources-example")).toContainText("Example");
@@ -518,7 +519,7 @@ test.describe("every state", () => {
       page,
       "solana_rpc",
       "Not used yet",
-      "Reads the token program and any transfer fee when you paste a token.",
+      "Reads the token program and any token fee when you paste a token.",
     );
     await expectTokenColor(tile(page, "jupiter").getByTestId("source-pill"), "background-color", "--color-surface-3");
   });

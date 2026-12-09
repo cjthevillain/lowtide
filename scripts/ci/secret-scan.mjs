@@ -13,22 +13,25 @@ const files = [
   ...new Set([...git("ls-files").split("\n"), ...git("ls-files", "--others", "--exclude-standard").split("\n")]),
 ].filter(Boolean);
 const problems = [];
+/** The env files that are committed: names and comments, no values. */
+const EXAMPLES = [".env.example", ".env.test.example"];
 
 // 1. env files and key files must never be tracked
 for (const f of files) {
   const base = path.basename(f);
-  if (/^\.env(\..*)?$/.test(base) && base !== ".env.example") problems.push(`${f}: env file in repository`);
+  if (/^\.env(\..*)?$/.test(base) && !EXAMPLES.includes(base)) problems.push(`${f}: env file in repository`);
   if (/\.(pem|key|p12|pfx)$/i.test(base) || /^id_(rsa|ed25519)$/.test(base))
     problems.push(`${f}: key file in repository`);
 }
 
-// 2. .env.example holds names only: every assignment must be empty.
-if (fs.existsSync(path.join(root, ".env.example"))) {
-  fs.readFileSync(path.join(root, ".env.example"), "utf8")
+// 2. The example env files hold names only: every assignment must be empty.
+for (const name of EXAMPLES) {
+  if (!fs.existsSync(path.join(root, name))) continue;
+  fs.readFileSync(path.join(root, name), "utf8")
     .split("\n")
     .forEach((line, i) => {
       const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/);
-      if (m && m[2].trim() !== "") problems.push(`.env.example:${i + 1}: ${m[1]} has a value (names only)`);
+      if (m && m[2].trim() !== "") problems.push(`${name}:${i + 1}: ${m[1]} has a value (names only)`);
     });
 }
 

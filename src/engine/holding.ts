@@ -133,7 +133,7 @@ function baseOf(snap: WalletSnapshot, r: Row): Base {
             value: null,
             reason: "source_error",
             source: "solana_rpc",
-            note: "The transfer fee in force could not be read.",
+            note: "The token fee in force could not be read.",
           },
     frozen: r.frozen,
     ...poolFieldsOf(r),
@@ -320,8 +320,8 @@ function feesInQuoteOf(r: QuotedRow, full: RouteQuote): NonNullable<Holding["fee
             source: "coingecko",
             // Unknown, never 0: the fee is still paid, inside the quote's out amount.
             note: pf
-              ? "Already inside the sale price. Pools on this route don’t publish their fees."
-              : "The pools on this route could not be read.",
+              ? "Already inside the sale price. The pools it trades through don’t publish their fees."
+              : "The pools it trades through could not be read.",
           },
     poolLegs: { withFee: pf?.withFee ?? 0, total: pf?.total ?? full.legs.length },
   };

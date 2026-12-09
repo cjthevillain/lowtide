@@ -12,7 +12,8 @@ export default defineConfig({
   test: {
     environment: "node",
     // No signing secret from the shell: a test that signs a share link passes its own.
-    env: { SHARE_SECRET: "" },
+    // Times on screen are the visitor's clock: tests read them in UTC.
+    env: { SHARE_SECRET: "", TZ: "UTC" },
     // e2e/support/*.test.ts check the screen tests' own data (its contracts, its alerts); the Playwright specs are *.spec.ts.
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "fixtures/**/*.test.ts", "e2e/**/*.test.ts"],
   },

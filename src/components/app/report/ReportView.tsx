@@ -8,7 +8,7 @@ import { useLayoutEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import type { WalletReport } from "@/contracts/client";
 import { EmptyState } from "@/components/EmptyState";
-import { formatUtcRange } from "@/lib/format";
+import { QuotedWindow } from "../ui/LocalTime";
 import { takeWalletScroll, type HistoryPoint } from "../data/session";
 import type { LoadError } from "../data/api";
 import { listRows } from "../data/report";
@@ -106,8 +106,7 @@ export function ReportBody({
     );
   }
   const rows = listRows(report);
-  const meta =
-    report.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : "";
+  const meta = <QuotedWindow from={report.quotedFrom} to={report.quotedTo} />;
   const layout = wide ? "wide" : desktop ? "strip" : "phone";
   return (
     <>

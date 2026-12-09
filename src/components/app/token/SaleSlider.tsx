@@ -11,6 +11,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEven
 import type { CurvePoint, ExitDoor } from "@/contracts/client";
 import { useReducedMotion } from "../ui/motion";
 import { useMeasure } from "../ui/useMeasure";
+import { CLEAN_SALE } from "../data/clean-sale";
 import {
   doorStep,
   keepWords,
@@ -31,7 +32,7 @@ const INSET = 14;
 const OVERHANG = 3;
 /** Where step `frac` (0 to 1) sits on the rail, as a CSS length. */
 const onRail = (frac: number) => `calc(${OVERHANG}px + ${frac} * (100% - ${2 * OVERHANG}px))`;
-const DOOR_LABEL_HALF = 32;
+const DOOR_LABEL_HALF = 36;
 
 const CHIP: Record<Zone, string> = {
   in: "bg-accent-tint text-accent",
@@ -202,7 +203,7 @@ export function SaleSlider({
               style={{ left: Math.min(Math.max(doorX, DOOR_LABEL_HALF), width - DOOR_LABEL_HALF) }}
               data-testid="exit-door-label"
             >
-              Exit door
+              {CLEAN_SALE}
             </span>
             <span aria-hidden className="absolute top-[18px] h-2 w-px bg-accent-line" style={{ left: doorX }} />
           </>

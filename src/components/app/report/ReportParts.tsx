@@ -4,11 +4,11 @@
  */
 import { HelpLink } from "@/components/shell/HelpLink";
 import { useEffect, type ReactNode } from "react";
-import { isExampleAddress, type SourceHealth, type WalletReport } from "@/contracts/client";
+import { EXAMPLE_ADDRESSES, isExampleAddress, type SourceHealth, type WalletReport } from "@/contracts/client";
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { usePublishSourceHealth } from "@/components/SourceHealthBanner";
-import { formatUtcRange } from "@/lib/format";
+import { QuotedWindow } from "../ui/LocalTime";
 import { WalletChipButton } from "../WalletMenu";
 import { recordCheck, setWalletInView } from "../data/session";
 import { useWalletResource } from "../data/wallet";
@@ -16,6 +16,7 @@ import { buttonClass } from "../ui/primitives";
 import { sharePct } from "../data/share";
 import type { LoadError } from "../data/api";
 import { errorWords } from "../data/error-words";
+import { EXAMPLE_TITLES, exampleTitle } from "../example-names";
 import { ExampleSwitch } from "./ExampleSwitch";
 import { SharePct } from "./SharePct";
 
@@ -35,7 +36,7 @@ export function useWalletReport(address: string) {
   return res;
 }
 
-export const reportTitle = (address: string) => (isExampleAddress(address) ? "Example basket" : "Wallet");
+export const reportTitle = (address: string) => exampleTitle(address) ?? "Wallet";
 
 /**
  * The page header. The h1 is visible from 1024 px; phones show the wallet chip in its place (the h1 stays for screen
@@ -59,13 +60,36 @@ export function ReportHeader({
   return (
     <>
       <header className="flex min-h-14 items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
+        {/* From 1024 to 1279 px the freshness line sits under the title (its line kept from the first paint), so
+            neither wraps inside itself; from 1280 px all three share one line. */}
+        <div className="flex min-w-0 items-center gap-4 lg:grid lg:grid-cols-[auto_auto] lg:justify-start lg:gap-x-4 xl:flex">
           <span className="min-w-0 lg:hidden">
             <WalletChipButton address={address} />
           </span>
-          <h1 className="sr-only text-title text-fg-1 lg:not-sr-only">{title}</h1>
-          {example ? <ExampleSwitch address={example} className="hidden lg:grid" /> : null}
-          {freshness ? <span className="hidden lg:block">{freshness}</span> : null}
+          {/* On an example, the other example's title shares the h1's cell, unseen: switching between them moves
+              nothing beside the title. */}
+          <div className="contents lg:col-start-1 lg:row-start-1 lg:inline-grid">
+            <h1 className="sr-only text-title text-fg-1 lg:not-sr-only lg:col-start-1 lg:row-start-1 lg:whitespace-nowrap">
+              {title}
+            </h1>
+            {example
+              ? EXAMPLE_ADDRESSES.filter((a) => a !== example).map((a) => (
+                  <span
+                    key={a}
+                    aria-hidden
+                    className="invisible hidden whitespace-nowrap text-title lg:col-start-1 lg:row-start-1 lg:block"
+                  >
+                    {EXAMPLE_TITLES[a]}
+                  </span>
+                ))
+              : null}
+          </div>
+          {example ? <ExampleSwitch address={example} className="hidden lg:col-start-2 lg:row-span-2 lg:grid" /> : null}
+          {freshness ? (
+            <span className="hidden whitespace-nowrap lg:col-start-1 lg:row-start-2 lg:block lg:min-h-4 xl:min-h-0">
+              {freshness}
+            </span>
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {trailing}
@@ -106,8 +130,7 @@ export function ShareButton({ report, onClick }: { report: WalletReport; onClick
 
 /** The credit (with Sources, once there is a report) and the quote window ("Quoted 2 Dec 2026, 14:01 to 14:04 UTC"). */
 export function ReportFooter({ report, onSources }: { report: WalletReport | null; onSources?: () => void }) {
-  const note =
-    report?.quotedFrom && report.quotedTo ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}` : undefined;
+  const note = report ? <QuotedWindow from={report.quotedFrom} to={report.quotedTo} /> : undefined;
   return (
     <footer className="mt-auto flex flex-col items-center px-6 pt-8 text-center">
       <Attribution note={note} onSources={report ? onSources : undefined} className="text-center" />

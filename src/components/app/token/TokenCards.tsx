@@ -16,6 +16,9 @@ import { buttonClass } from "../ui/primitives";
 import { notInTotalsWords } from "../data/report";
 import { noRouteWords } from "../data/insights";
 
+/** A Dead token with no pool line: the status rule in plain words (the How page keeps the exact one). */
+const DEAD_WORDS = "No buyer came back, and there is little or no money left to sell into.";
+
 const notTradable = (h: TokenDetail["holding"]) =>
   h.quote.kind === "no_route" && h.quote.noRouteReason === "not_tradable";
 
@@ -48,12 +51,12 @@ export function StatusCard({
     case "dead":
       icon = "warning";
       title = "The pool is empty";
-      body = `${poolLine ? `${notTradable(h) ? NOT_TRADABLE_WORDS.sale(h.token.name) : "No sell route came back."} ${poolLine}` : STATUS_MEANING.dead} The price on screen is the last trade, not an offer.`;
+      body = `${poolLine ? `${notTradable(h) ? NOT_TRADABLE_WORDS.sale(h.token.name) : "No buyer came back."} ${poolLine}` : DEAD_WORDS} The price on screen is the last trade, not an offer.`;
       break;
     case "lookalike":
       icon = "warning";
       tone = "bg-down-tint text-down";
-      title = "Lookalike";
+      title = "Lookalike name";
       body = lookalikeWords(h);
       break;
     case "unavailable":
@@ -83,7 +86,7 @@ export function StatusCard({
       </span>
       <div className="flex flex-col gap-1">
         <h2 className="text-body font-regular text-fg-1">{title}</h2>
-        <p className="text-callout text-fg-2" data-testid="status-body">
+        <p className="text-pretty text-callout text-fg-2" data-testid="status-body">
           {body}
         </p>
         {action}
@@ -108,7 +111,7 @@ function lookalikeWords(h: TokenDetail["holding"]): string {
   return `Same name as ${l.name} (${l.symbol}), a bigger token at a different address. The screen price may belong to the other one.`;
 }
 
-/** The exit-door curve could not be drawn: say why ("Not available" and the engine's note), never an empty chart. */
+/** The sale curve could not be drawn: say why ("Not available" and the engine's note), never an empty chart. */
 export function CurveUnavailable({ curve, card }: { curve: TokenDetail["curve"]; card: string }) {
   if ("points" in curve) return null;
   const why = curve.note ?? UNKNOWN_NOTE[curve.reason];
@@ -116,7 +119,7 @@ export function CurveUnavailable({ curve, card }: { curve: TokenDetail["curve"];
     <div className={`flex items-start gap-3 rounded-card p-4 ${card}`} data-testid="curve-unavailable">
       <Icon name="info" size={18} className="mt-px shrink-0 text-fg-2" />
       <p className="text-callout text-fg-2">
-        <span className="font-regular text-fg-1">Exit door curve: {NOT_AVAILABLE}.</span> {why}
+        <span className="font-regular text-fg-1">What you keep as you sell more: {NOT_AVAILABLE}.</span> {why}
       </p>
     </div>
   );
@@ -152,9 +155,9 @@ export function WhatWeSee({ reasons, card, inset }: { reasons: Reason[]; card: s
 }
 
 /** Loading shape for the token view. */
-export function TokenSkeleton() {
+export function TokenSkeleton({ className = "" }: { className?: string }) {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" data-testid="token-loading">
+    <div className={`flex flex-col gap-6 ${className}`} aria-busy="true" data-testid="token-loading">
       <p className="sr-only" role="status">
         Getting sell quotes for this token
       </p>
@@ -168,9 +171,9 @@ export function TokenSkeleton() {
         <span className="lt-skeleton block h-4 w-48" />
       </div>
       <span className="lt-skeleton block h-11 w-full rounded-pill" />
-      {/* Short enough that the skeleton and the credit fit a 390 x 844 phone over the foot ("How we calculate" and
-          Appearance), so the credit does not move when a short error or empty state replaces the skeleton. */}
-      <span className="lt-skeleton block h-52 w-full rounded-card" />
+      {/* The chart card's own height once loaded: 256 px (its 196 px chart, title and padding), 280 in the one column
+          from 1024 to 1279 px, where it has more padding. */}
+      <span className="lt-skeleton block h-64 w-full rounded-card lg:h-70 xl:h-64" data-testid="token-loading-chart" />
     </div>
   );
 }

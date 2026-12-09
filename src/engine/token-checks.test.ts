@@ -32,8 +32,8 @@ describe("the verdict's checks (test data)", () => {
       ["Top 10 wallets", "Hold 24%"],
       ["Creator", "Holds 0%"],
       ["Lookalike name", "None found"],
-      ["Transfer tax", "None"],
-      ["Mint and freeze", "Both off"],
+      ["Token fee", "None"],
+      ["Token controls", "None left"],
     ]);
     expect(r.lines).toEqual([]);
   });
@@ -80,7 +80,7 @@ describe("the verdict's checks (test data)", () => {
     const hit = { id: "bonk", symbol: "bonk", name: "Bonk", mint: null, rank: 60, matchedOn: "symbol" as const };
     const r = run({ lookalike: read(hit), transferBps: read(250) });
     expect(r.checks[4]).toMatchObject({ value: "Same symbol as Bonk", standsOut: true });
-    expect(r.checks[5]).toMatchObject({ value: "2.5% each transfer", standsOut: true });
+    expect(r.checks[5]).toMatchObject({ value: "2.5% each time", standsOut: true });
     expect(r.lines.map((l) => [l.code, l.tone])).toEqual([
       ["lookalike", "bad"],
       ["transfer_fee", "warn"],
@@ -89,19 +89,21 @@ describe("the verdict's checks (test data)", () => {
 
   it("mint and freeze both on: one check, one line", () => {
     const r = run({ authorities: read({ mint: true, freeze: true }) });
-    expect(r.checks.filter((c) => c.standsOut).map((c) => [c.id, c.value])).toEqual([["authorities", "Both still on"]]);
+    expect(r.checks.filter((c) => c.standsOut).map((c) => [c.id, c.value])).toEqual([
+      ["authorities", "Can make more, can freeze"],
+    ]);
     expect(r.lines.map((l) => [l.code, l.tone, l.text])).toEqual([
-      ["mint_freeze_authority", "warn", "Someone can still mint more of this token and freeze accounts that hold it."],
+      ["mint_freeze_authority", "warn", "Someone can still make more of this token and freeze wallets that hold it."],
     ]);
     const mint = run({ authorities: read({ mint: true, freeze: false }) });
-    expect(mint.checks[6]!.value).toBe("Mint still on");
+    expect(mint.checks[6]!.value).toBe("Can make more");
     expect(mint.lines.map((l) => [l.code, l.text])).toEqual([
-      ["mint_authority", "Someone can still mint more of this token."],
+      ["mint_authority", "Someone can still make more of this token."],
     ]);
     const freeze = run({ authorities: read({ mint: false, freeze: true }) });
-    expect(freeze.checks[6]!.value).toBe("Freeze still on");
+    expect(freeze.checks[6]!.value).toBe("Can freeze wallets");
     expect(freeze.lines.map((l) => [l.code, l.text])).toEqual([
-      ["freeze_authority", "The token issuer can freeze accounts that hold it."],
+      ["freeze_authority", "Someone can still freeze wallets that hold it, so they can’t sell."],
     ]);
   });
 
@@ -144,7 +146,7 @@ describe("the verdict's checks (test data)", () => {
 
   it("the rules sentence names every line", () => {
     expect(TOKEN_CHECK_RULES_TEXT).toBe(
-      "A check stands out when the pool is under 48 hours old, the price moved 50% or more in 24 hours, the top 10 wallets hold 50% or more, the creator holds 10% or more, the name copies a bigger coin, the token has a transfer tax, or someone can still mint or freeze it.",
+      "A check stands out when the pool is under 48 hours old, the price moved 50% or more in 24 hours, the top 10 wallets hold 50% or more, the creator holds 10% or more, the name copies a bigger coin, the token takes its own fee each time it moves, or someone can still make more of it or freeze wallets.",
     );
   });
 });

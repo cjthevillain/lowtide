@@ -73,6 +73,11 @@ test.describe("the Simple | Messy switch", () => {
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(new RegExp(`/w/${MESSY}$`));
     await expect(theSwitch(page).getByRole("radio", { name: "Messy" })).toHaveAttribute("aria-checked", "true");
+    // The messy one is named as itself: the heading (the wallet chip on phones) and the tab title.
+    await expect(page).toHaveTitle(/Messy example · Lowtide$/);
+    await expect(
+      (desktop ? page.getByRole("heading", { level: 1 }) : page.getByTestId("wallet-chip")).first(),
+    ).toContainText("Messy example");
     await expect(theSwitch(page).getByRole("radio", { name: "Messy" })).toBeFocused();
     await page.keyboard.press("Home");
     await expect(page).toHaveURL(new RegExp(`/w/${SIMPLE}$`));
@@ -123,13 +128,21 @@ test.describe("the messy report, from the recorded fixture", () => {
       expect(statuses, s).toContain(s);
     for (const word of ["Lookalike", "No buyers", "Price slips", "Sells in full", "Dead"])
       await expect(rows.filter({ hasText: word }).first()).toBeVisible();
-    // The taxed row: "{amount} ZCAT · 3% transfer tax" (the warn part says the tax; phones say "3% tax").
+    // The taxed row: "{amount} ZCAT · 3% token fee" (the warn part says the fee); on phones "3% token fee" on its own
+    // line under the amount, with no dot.
     const zcat = r.holdings.find((h) => h.token.symbol === "ZCAT")!;
     const pct = `${zcat.transferFeeBps.value! / 100}%`;
     const taxed = rows.filter({ hasText: zcat.token.name });
     const tax = taxed.getByTestId("transfer-tax").locator("visible=true");
     await expect(tax).toHaveCount(1);
-    await expect(tax).toHaveText(desktop ? ` · ${pct} transfer tax` : new RegExp(`^ · ${pct} (transfer )?tax$`));
+    await expect(tax).toHaveText(`· ${pct} token fee`);
+    if (!desktop) {
+      expect(await tax.evaluate((e) => (e as HTMLElement).innerText.trim())).toBe(`${pct} token fee`);
+      const amount = (await taxed.getByText(/ ZCAT$/).boundingBox())!;
+      expect((await tax.boundingBox())!.y, "the fee under the amount").toBeGreaterThanOrEqual(
+        amount.y + amount.height - 1,
+      );
+    }
     if (desktop) await expect(taxed).toContainText(`${formatTokenAmount(zcat.amount.raw, zcat.amount.decimals)} ZCAT`);
     const warn = await tax.evaluate((e) => getComputedStyle(e).color);
     const fg = await taxed.evaluate((e) => getComputedStyle(e).color);
@@ -165,8 +178,9 @@ test.describe("the messy report, from the recorded fixture", () => {
     await expect(menu).toContainText("Messy · Real tokens with example amounts.");
     await menu.getByRole("button", { name: "Open the simple example" }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${SIMPLE}$`));
-    await expect(page.getByTestId("example-label").locator("visible=true").first()).toHaveText(
-      `Example${exampleReport().example!.label}`,
+    // The simple one's words, up to its recording time (shown in the visitor's clock).
+    await expect(page.getByTestId("example-label").locator("visible=true").first()).toContainText(
+      `Example${exampleReport().example!.label.replace(/ \d.*UTC$/, "")}`,
     );
     await page.getByRole("button", { name: /wallet menu/ }).click();
     await expect(page.getByTestId("wallet-menu")).toContainText("Simple · Real tokens with example amounts.");

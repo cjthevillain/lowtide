@@ -2,8 +2,8 @@
  * The figures behind "the tide goes out", as the engine sent them.
  *
  * A complete report: on screen, if sold now and the two parts of the gap, as the summary prints them (moneyShown).
- * While quotes are still coming in, the number is a running tide: the engine's running figures (partialTotals), where
- * the rows still checking count at their screen price until their quote lands.
+ * While quotes are still coming in, the number is a running tide: the engine's running rows (partialTotals), where
+ * the rows still checking count at their screen price until their quote lands, each row rounded first.
  */
 import type { Holding, WalletReport } from "@/contracts/client";
 import { moneyShown, toCents } from "@/lib/format";
@@ -42,7 +42,7 @@ export function tideTarget(report: WalletReport): TideTarget {
   const done = report.progress.rowsDone;
   const total = report.progress.rowsToQuote;
   if (report.progress.complete) {
-    const shown = moneyShown(t);
+    const shown = moneyShown(t, report.holdings);
     const pct = t.pctReal.value;
     const available = shown.onScreen !== null && shown.ifSoldNow !== null && pct !== null && shown.onScreen > 0;
     return {
@@ -61,9 +61,14 @@ export function tideTarget(report: WalletReport): TideTarget {
     };
   }
   const running = report.partialTotals;
-  const shown = moneyShown(t);
-  const screen = running?.onScreenUsd.value ?? null;
-  const sold = running?.ifSoldNowUsd.value ?? null;
+  const shown = moneyShown(t, report.holdings);
+  // The engine's running rows (partialTotalsOf), each rounded first as at the end, so the screen total never moves
+  // by a cent when the last quote lands.
+  const counted = report.holdings.filter((h) => h.onScreenUsd.value !== null && (h.inTotals || isQuotePending(h)));
+  const sumCents = (pick: (h: Holding) => number) => counted.reduce((a, h) => a + toCents(pick(h)), 0) / 100;
+  const known = running?.onScreenUsd.value != null && running.ifSoldNowUsd.value != null;
+  const screen = known ? sumCents((h) => h.onScreenUsd.value!) : null;
+  const sold = known ? sumCents((h) => (h.inTotals ? h.sellNowUsd.value! : h.onScreenUsd.value!)) : null;
   const pct = running?.pctReal.value ?? null;
   return {
     available: screen !== null && sold !== null && pct !== null && screen > 0,

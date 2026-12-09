@@ -22,8 +22,8 @@ function WalletLayout() {
         <EmptyState
           tone="error"
           icon="warning"
-          title="That is not a Solana address"
-          body="Check it and paste again."
+          title="That isn’t a Solana address"
+          body="It should be 32 to 44 letters and numbers, with no spaces."
           action={
             <button type="button" onClick={openCheckWallet} aria-haspopup="dialog" className={pillButton}>
               Check another wallet

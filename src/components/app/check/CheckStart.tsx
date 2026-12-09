@@ -11,7 +11,8 @@
  */
 import { useId } from "react";
 import { STATUS_LABEL, type Holding, type MarketLists as Lists, type WalletReport } from "@/contracts/client";
-import { formatClockUtc, formatTokenAmount, formatUsd, formatUsdWhole, wholePctDown } from "@/lib/format";
+import { formatTokenAmount, formatUsd, formatUsdWhole, wholePctDown } from "@/lib/format";
+import { LocalTime } from "../ui/LocalTime";
 import { listRows, sortRows, toneOf, TONE_FILL } from "../data/report";
 import { useTableSort } from "../data/session";
 import type { ResourceState } from "../data/store";
@@ -21,6 +22,7 @@ import { Foot, MarketLists } from "./MarketLists";
 import { ROW, START_USD } from "./MarketRow";
 import type { TokenChoice } from "./token-choice";
 import { MintForm } from "./TokenPicker";
+import { exampleTitle } from "../example-names";
 import { useRecentChecks, type RecentCheck } from "./recent";
 
 /** The wallet card shows at most this many tokens, like the market lists. */
@@ -120,7 +122,9 @@ function RecentLine({ recent, onCheck }: { recent: RecentCheck[]; onCheck: Start
           </li>
         ))}
       </ul>
-      <p className="text-footnote text-fg-3">{formatClockUtc(recent[0]!.at)} UTC</p>
+      <p className="text-footnote text-fg-3">
+        <LocalTime iso={recent[0]!.at} />
+      </p>
     </div>
   );
 }
@@ -134,7 +138,9 @@ function RecentRows({ recent, onCheck }: { recent: RecentCheck[]; onCheck: Start
         <h2 id={id} className="text-footnote text-fg-2">
           Recently checked
         </h2>
-        <p className="text-footnote text-fg-3">{formatClockUtc(recent[0]!.at)} UTC</p>
+        <p className="text-footnote text-fg-3">
+          <LocalTime iso={recent[0]!.at} />
+        </p>
       </div>
       <ul className="flex flex-col gap-2">
         {recent.map((r) => (
@@ -157,7 +163,7 @@ function RecentRows({ recent, onCheck }: { recent: RecentCheck[]; onCheck: Start
 }
 
 // ---------------------------------------------------------------- the wallet in view
-const walletLabel = (r: WalletReport) => (r.example ? "Example basket" : "This wallet");
+const walletLabel = (r: WalletReport) => exampleTitle(r.address) ?? "This wallet";
 
 function WalletRow({ h, onCheck }: { h: Holding; onCheck: StartProps["onCheck"] }) {
   return (
@@ -209,7 +215,9 @@ function WalletCard({
           </li>
         ))}
       </ul>
-      <Foot>Status from the wallet check, {formatClockUtc(at)} UTC</Foot>
+      <Foot>
+        Status from the wallet check, <LocalTime iso={at} />
+      </Foot>
     </section>
   );
 }

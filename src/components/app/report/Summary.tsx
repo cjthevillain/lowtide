@@ -6,7 +6,7 @@
  * tide that steps down with each poll, and the words say "so far".
  */
 import type { ReactNode } from "react";
-import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, type WalletReport } from "@/contracts/client";
+import { GAP_LABEL, NOT_AVAILABLE, PRICE_LAG_NOTE, pctParts, type WalletReport } from "@/contracts/client";
 import { ExampleLabel } from "@/components/ExampleLabel";
 import { Icon } from "@/components/Icon";
 import { formatUsd, pctRealLabel, pctRealWhole } from "@/lib/format";
@@ -185,10 +185,11 @@ function Breakdown({ report, frame }: { report: WalletReport; frame: SummaryFram
   const t = report.totals;
   const target = frame.target;
   const shares = barShares(t);
-  // The bar's words are the target's: what the drawing comes to rest at.
+  // The bar's words are the target's: what the drawing comes to rest at. The three add up to 100, with % real as shown.
+  const parts = shares ? pctParts(t.pctReal.value ?? shares.kept * 100, shares.slips, shares.noBuyers) : null;
   const barLabel = target.complete
-    ? shares
-      ? `Of the screen price: ${pctRealWhole(shares.kept * 100)}% sells now, ${Math.round(shares.slips * 100)}% lost to price slips, ${Math.round(shares.noBuyers * 100)}% has no buyers.`
+    ? parts
+      ? `Of the screen price: ${parts.kept}% sells now, ${parts.slips}% lost to price slips, ${parts.noBuyers}% has no buyers.`
       : null
     : target.available
       ? `Of the screen price so far: ${pctRealWhole(target.fig.pct)}% sells now.`
@@ -235,11 +236,11 @@ function FeeLine({ report }: { report: WalletReport }) {
   if (f.poolFeesUsd.value !== null && f.poolFeesUsd.value > 0)
     inside.push(`pool fees about ${formatUsd(f.poolFeesUsd.value)}`);
   if (f.transferFeesUsd.value !== null && f.transferFeesUsd.value > 0)
-    inside.push(`token transfer fees about ${formatUsd(f.transferFeesUsd.value)}`);
+    inside.push(`token fees about ${formatUsd(f.transferFeesUsd.value)}`);
   if (perSale === null && !inside.length) return null;
   return (
-    <p className="text-footnote text-fg-3" data-testid="fee-line">
-      {perSale !== null ? `Network fee on top: ${perSale} per sale.` : null}
+    <p className="text-pretty text-footnote text-fg-3" data-testid="fee-line">
+      {perSale !== null ? `Network fee, paid separately: ${perSale} per sale.` : null}
       {perSale !== null && inside.length ? " " : null}
       {inside.length ? `Already inside the quotes: ${inside.join(", ")}.` : null}
     </p>

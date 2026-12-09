@@ -8,7 +8,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESSES, isExampleAddress } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { openCheckWallet } from "./check-wallet";
-import { EXAMPLE_NAMES } from "./example-names";
+import { EXAMPLE_NAMES, exampleTitle } from "./example-names";
 import { MODE_WORD, useWalletMode } from "./wallet-mode";
 import { disconnectWallet, openConnect } from "./wallet/connect";
 import { askForGuide } from "./guide/state";
@@ -43,7 +43,7 @@ export default function WalletMenuSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={mode === "example" ? "Example basket" : "Wallet"}
+      title={exampleTitle(address) ?? "Wallet"}
       sub={example ? `${EXAMPLE_NAMES[example]} · Real tokens with example amounts.` : MODE_WORD[mode]}
       testId="wallet-menu"
     >

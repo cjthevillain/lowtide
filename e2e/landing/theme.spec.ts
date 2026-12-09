@@ -7,6 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, expectNoSeriousA11y, expectNoSeriousA11yWithoutScripts, startWithPick, test } from "../fixtures";
 import { fixture, mockLanding, unexpected } from "../support/landing-mock";
+import { shownTotals } from "../support/app-data";
 
 /** A quiet app page: the shell and its Appearance control, with nothing to load (the address is not one). */
 const APP = "/w/not-a-wallet";
@@ -17,8 +18,7 @@ const PAGE_BG: Record<Theme, string> = { light: "rgb(250, 250, 247)", dark: "rgb
 const APP_BG: Record<Theme, string> = { light: "rgb(250, 250, 247)", dark: "rgb(0, 0, 0)" };
 const BAR: Record<Theme, string> = { light: "#FAFAF7", dark: "#0C0D10" };
 const IF_SOLD =
-  "$" +
-  fixture.totals.ifSoldNowUsd.value!.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  "$" + shownTotals(fixture).ifSoldNow.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const button = (page: Page) => page.getByRole("button", { name: "Dark mode" });
 const appearance = (page: Page) => page.getByRole("radiogroup", { name: "Appearance" });

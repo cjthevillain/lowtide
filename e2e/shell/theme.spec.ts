@@ -287,13 +287,16 @@ test.describe("light and dark", () => {
       await expect(row).toBeVisible();
       await expect(row.getByText("Appearance", { exact: true })).toHaveCSS("font-size", "14px");
       expect(Math.round(box.width)).toBe(240);
-      // After the page's content: "How we calculate" 16 px under its last line (on this long page), the row 4 under it.
+      // After the page's content: the home lockup 16 px under its last line (on this long page), "How we calculate"
+      // 8 px under the lockup, the row 4 under that.
       const main = (await page.locator("#main").boundingBox())!;
       const rowBox = (await row.boundingBox())!;
+      const home = (await page.getByTestId("foot-home").boundingBox())!;
       const how = (await page.getByTestId("foot-how").boundingBox())!;
       const last = (await page.locator("#main > :last-child").boundingBox())!;
-      expect(Math.round(how.y - (main.y + main.height))).toBe(0);
-      expect(Math.round(how.y - (last.y + last.height))).toBe(16);
+      expect(Math.round(home.y - (main.y + main.height))).toBe(0);
+      expect(Math.round(home.y - (last.y + last.height))).toBe(16);
+      expect(Math.round(how.y - (home.y + home.height))).toBe(8);
       expect(Math.round(rowBox.y - (how.y + how.height))).toBe(4);
     }
     const ring = async (name: string, theme: Theme) => {
@@ -429,7 +432,7 @@ test.describe("light and dark", () => {
         const bar = document.querySelector('nav[aria-label="Tabs"]')!.getBoundingClientRect();
         const appFoot = document.querySelector(".app-foot")!;
         const clearance = parseFloat(getComputedStyle(appFoot).paddingBottom);
-        // The foot starts with "How we calculate", 4 px above the row.
+        // The foot starts with the home lockup, then "How we calculate" and the row.
         const top = appFoot.getBoundingClientRect().top;
         return {
           scroll: document.documentElement.scrollHeight - window.innerHeight,

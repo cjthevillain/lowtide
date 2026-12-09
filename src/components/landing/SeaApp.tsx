@@ -65,7 +65,7 @@ function FeeLine({ report }: { report: Live<WalletReport> }) {
 
 function Breakdown({ report }: { report: Live<WalletReport> }) {
   // Price slips + No buyers = the gap in the summary above, to the cent as shown.
-  const shown = report.state === "ready" ? moneyShown(report.data.totals) : null;
+  const shown = report.state === "ready" ? moneyShown(report.data.totals, report.data.holdings) : null;
   const loss = (v: number | null | undefined) => (v == null ? NOT_AVAILABLE : formatLoss(v));
   return (
     <dl className="sg-brk">

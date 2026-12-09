@@ -45,7 +45,7 @@ const label = (t: TokenRef) => t.symbol;
 
 export const ALERT_TEXT = {
   no_buyers: (t: TokenRef, screen: Seen | null) =>
-    `${label(t)}: no buyers right now. A sale of your whole bag finds no route${screen ? `; on screen it shows ${usdWords(screen.value)}` : ""}.`,
+    `${label(t)}: no buyers right now. A sale of your whole bag finds no buyer${screen ? `; on screen it shows ${usdWords(screen.value)}` : ""}.`,
   buyers_returned: (t: TokenRef, gets: Seen) =>
     `${label(t)}: buyers are back. A sale of your whole bag gets about ${usdWords(gets.value)} right now.`,
   pool_down: (t: TokenRef, from: number, to: number, min: number) =>

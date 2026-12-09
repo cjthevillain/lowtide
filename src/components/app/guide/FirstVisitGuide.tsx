@@ -12,7 +12,9 @@
  *
  * The card is a non-modal dialog, in the opposite theme so it stands out in both ("Guide, 1 of 3" plus its title).
  * Focus goes to Next when it opens and to the main button on each step; on close, back to what had it before (or the
- * page title). Esc closes, → is Next, ← is Back, except while a sheet, a field or a set of tabs has the keys.
+ * page title). While it is open, Tab and Shift+Tab go round its own buttons (it sits at the end of the page, so Tab
+ * would otherwise leave it for the page behind). Esc closes, → is Next, ← is Back, except while a sheet, a field or a
+ * set of tabs has the keys.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -212,6 +214,7 @@ export function FirstVisitGuide({
   const wrapRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<SVGSVGElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const before = useRef<Element | null>(null);
   const shownStep = useRef<number | null>(null);
   const goal = useRef<{ y: number; until: number } | null>(null);
@@ -338,8 +341,20 @@ export function FirstVisitGuide({
   useEffect(() => {
     if (!opened) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (document.querySelector("dialog[open]")) return;
+      if (e.key === "Tab") {
+        const buttons = [...(cardRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+        const at = buttons.indexOf(document.activeElement as HTMLElement);
+        // Focus the visitor put on the page behind (a click there) keeps the page's own Tab order.
+        const onPage = at < 0 && document.activeElement && document.activeElement !== document.body;
+        if (!buttons.length || onPage) return;
+        e.preventDefault();
+        const to = at < 0 ? buttons.indexOf(primaryRef.current!) : at + (e.shiftKey ? buttons.length - 1 : 1);
+        buttons[to % buttons.length]!.focus({ preventScroll: true });
+        return;
+      }
+      if (e.shiftKey) return;
       if (e.key === "Escape") {
         e.preventDefault();
         finish();
@@ -387,6 +402,7 @@ export function FirstVisitGuide({
       <div ref={wrapRef} className="pointer-events-auto invisible absolute left-0 top-0">
         <div
           key={step}
+          ref={cardRef}
           role="dialog"
           aria-modal="false"
           aria-labelledby={`${countId} ${titleId}`}

@@ -184,7 +184,7 @@ test.describe("press feedback and arrow nudge", () => {
       await mockToken(page, data.detail.token.mint, data.detail);
       await page.goto(`/w/${TEST_WALLET}/t/${data.detail.token.mint}`);
       await page.getByTestId("sell-action").locator("visible=true").first().click();
-      const sell = page.getByRole("dialog", { name: "Review sell" }).getByTestId("sell-on-jupiter");
+      const sell = page.getByRole("dialog", { name: "Review sale" }).getByTestId("sell-on-jupiter");
       expect(await moved(sell, sell.locator(".lt-nudge-up"))).toBe(reducedMotion === "reduce" ? "none" : "2px -2px");
     });
   }

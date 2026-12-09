@@ -178,7 +178,7 @@
         "value": null,
         "reason": "not_listed",
         "source": "coingecko",
-        "note": "Already inside the sale prices. Pools on these routes don’t publish their fees."
+        "note": "Already inside the sale prices. The pools these sales trade through don’t publish their fees."
       },
       "poolFeeLegs": {
         "withFee": 0,
@@ -317,14 +317,14 @@
         {
           "code": "no_route",
           "tone": "bad",
-          "text": "No route came back for a sale of this size right now.",
+          "text": "No buyer came back for a sale of this size right now.",
           "source": "jupiter",
           "at": "2026-12-07T10:49:50.315Z"
         },
         {
           "code": "pool_size",
           "tone": "neutral",
-          "text": "The biggest pool still holds $1,888.",
+          "text": "Its biggest pool still has $1,888 to sell into.",
           "source": "coingecko",
           "at": "2026-12-07T10:49:50.315Z"
         }
@@ -440,14 +440,14 @@
         {
           "code": "screen_above_pools",
           "tone": "warn",
-          "text": "Your screen value is bigger than all the money in this token’s pools ($0.0000008).",
+          "text": "Your screen value is more than all this token’s pools have to sell into (under $0.01).",
           "source": "coingecko",
           "at": "2026-12-07T10:49:50.315Z"
         },
         {
           "code": "pool_empty",
           "tone": "bad",
-          "text": "The biggest pool holds $0.00000037 and traded under $1.00 in 24 hours.",
+          "text": "Its biggest pool has under $0.01 to sell into, and under $1.00 traded there in 24 hours.",
           "source": "coingecko",
           "at": "2026-12-07T10:49:50.315Z"
         }
@@ -584,7 +584,7 @@
           "value": null,
           "reason": "not_listed",
           "source": "coingecko",
-          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+          "note": "Already inside the sale price. The pools it trades through don’t publish their fees."
         },
         "poolLegs": {
           "withFee": 0,
@@ -731,7 +731,7 @@
           "value": null,
           "reason": "not_listed",
           "source": "coingecko",
-          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+          "note": "Already inside the sale price. The pools it trades through don’t publish their fees."
         },
         "poolLegs": {
           "withFee": 0,
@@ -881,7 +881,7 @@
           "value": null,
           "reason": "not_listed",
           "source": "coingecko",
-          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+          "note": "Already inside the sale price. The pools it trades through don’t publish their fees."
         },
         "poolLegs": {
           "withFee": 0,
@@ -895,7 +895,7 @@
         {
           "code": "transfer_fee",
           "tone": "warn",
-          "text": "This token charges a 3% fee on every transfer. Sell quotes already include it.",
+          "text": "This token takes a 3% fee on every sale. Sell quotes already include it.",
           "source": "solana_rpc",
           "at": "2026-12-07T10:49:50.315Z"
         }
@@ -1031,7 +1031,7 @@
           "value": null,
           "reason": "not_listed",
           "source": "coingecko",
-          "note": "Already inside the sale price. Pools on this route don’t publish their fees."
+          "note": "Already inside the sale price. The pools it trades through don’t publish their fees."
         },
         "poolLegs": {
           "withFee": 0,

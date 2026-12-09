@@ -6,6 +6,7 @@ node_modules/
 .env.*.local
 .env.*
 !.env.example
+!.env.test.example
 # build output
 .output/
 /.nitro/

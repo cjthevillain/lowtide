@@ -29,7 +29,7 @@ function withOneLine(info: TokenInfo): TokenInfo {
     reasons: [{ code: "mint_authority", tone: "warn", text: MINT_LINE, source: "solana_rpc", at }],
     verdict: {
       checks: info.verdict!.checks.map((c) =>
-        c.id === "authorities" ? { ...c, value: "Mint still on", standsOut: true } : c,
+        c.id === "authorities" ? { ...c, value: "Can make more", standsOut: true } : c,
       ),
       standsOut: 1,
     },
@@ -217,3 +217,48 @@ for (const path of [`/check?mint=${DELIA}&step=amount`, `/check?mint=${DELIA}`, 
     expect(errors).toEqual([]);
   });
 }
+
+// The token page's skeleton draws the chart card at the loaded card's height at each layout (the phone page, the one
+// column from 1024 px, the side panel from 1280 px), and the page shifts no more than the budget as the token lands.
+test(`a token page's skeleton chart is the loaded chart's height at 390, 1024, 1280 and 1440, and it shifts at most ${MAX_CLS}`, async ({
+  page,
+  errors,
+}) => {
+  const r = walletReport();
+  const shifts = await trackShifts(page);
+  for (const [width, height] of [
+    [390, 844],
+    [1024, 900],
+    [1280, 900],
+    [1440, 900],
+  ] as const) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await mockWallet(page, TEST_WALLET, r);
+    await mockToken(page, DELIA, tokenDetail(r, "DELIA"));
+    // The token's answer waits until the skeleton is measured, then goes through to the mock above.
+    let release = () => {};
+    const held = new Promise<void>((go) => (release = go));
+    await page.route(`**/api/token/${DELIA}?*`, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.setViewportSize({ width, height });
+    await page.goto(`/w/${TEST_WALLET}/t/${DELIA}`);
+    const block = page.getByTestId("token-loading-chart").locator("visible=true");
+    await expect(block).toBeVisible();
+    const skeleton = (await block.boundingBox())!;
+    release();
+    const chart = page.getByTestId("exit-chart").locator("visible=true");
+    await expect(chart).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const loaded = (await chart.boundingBox())!;
+    console.log(
+      `Token chart at ${width}: skeleton ${Math.round(skeleton.height)}, loaded ${Math.round(loaded.height)}`,
+    );
+    expect(Math.round(skeleton.height), `${width} px: the skeleton chart is the loaded chart's height`).toBe(
+      Math.round(loaded.height),
+    );
+    expect(await shifts(), `${width} px`).toBeLessThanOrEqual(MAX_CLS);
+  }
+  expect(errors).toEqual([]);
+});

@@ -1,5 +1,5 @@
 /**
- * All holdings ("See all 11" on phones): every row in the totals, biggest gap first, then the rows left out.
+ * All holdings ("See all 11" on phones): every row in the totals, in the table's order, then the rows left out.
  * Data: the same wallet report (cached in the tab, or loaded).
  */
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -7,19 +7,22 @@ import { isExampleAddress, isWalletAddress } from "@/contracts/client";
 import { earlyWalletScript } from "@/components/app/data/api";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
-import { shortAddress, formatUtcRange } from "@/lib/format";
+import { shortAddress } from "@/lib/format";
+import { QuotedWindow } from "@/components/app/ui/LocalTime";
 import { listRows } from "@/components/app/data/report";
-import { HoldingsList, HoldingsTable, OutOfTotals } from "@/components/app/report/Holdings";
+import { HoldingsList, HoldingsTable, OutOfTotals, sortWords } from "@/components/app/report/Holdings";
+import { useTableSort } from "@/components/app/data/session";
 import { LoadErrorState, ReportSkeleton } from "@/components/app/report/States";
 import { RefreshError, ReportFooter, useWalletReport } from "@/components/app/report/ReportParts";
 import { ProgressLabel } from "@/components/app/report/Progress";
 import { useIsDesktop } from "@/components/app/ui/motion";
+import { exampleTitle } from "@/components/app/example-names";
 
 export const Route = createFileRoute("/_app/w/$address/holdings")({
   head: ({ params }) => ({
     meta: [
       {
-        title: `Holdings · ${isExampleAddress(params.address) ? "Example basket" : shortAddress(params.address)} · Lowtide`,
+        title: `Holdings · ${exampleTitle(params.address) ?? shortAddress(params.address)} · Lowtide`,
       },
     ],
     scripts: isWalletAddress(params.address) ? [{ children: earlyWalletScript(params.address) }] : [],
@@ -30,6 +33,7 @@ export const Route = createFileRoute("/_app/w/$address/holdings")({
 function HoldingsPage() {
   const { address } = Route.useParams();
   const res = useWalletReport(address);
+  const sort = useTableSort();
   const desktop = useIsDesktop();
   const report = res.data;
   const count = report ? listRows(report).length : null;
@@ -53,7 +57,7 @@ function HoldingsPage() {
         <h1 className="text-title text-fg-1">
           {count === null ? "Holdings" : `${count} ${count === 1 ? "token" : "tokens"}`}
         </h1>
-        <p className="text-callout text-fg-2">Biggest gap first. The value is what a sale pays right now.</p>
+        <p className="text-callout text-fg-2">Sorted by {sortWords(sort)}. The value is what a sale pays right now.</p>
         {report && !report.progress.complete && !res.error ? <ProgressLabel report={report} /> : null}
       </div>
       {report ? (
@@ -62,14 +66,7 @@ function HoldingsPage() {
             <RefreshError error={res.error} onRetry={res.reload} partial={!report.progress.complete} />
           ) : null}
           {desktop ? (
-            <HoldingsTable
-              report={report}
-              meta={
-                report.quotedFrom && report.quotedTo
-                  ? `Quoted ${formatUtcRange(report.quotedFrom, report.quotedTo)}`
-                  : ""
-              }
-            />
+            <HoldingsTable report={report} meta={<QuotedWindow from={report.quotedFrom} to={report.quotedTo} />} />
           ) : (
             <HoldingsList report={report} />
           )}

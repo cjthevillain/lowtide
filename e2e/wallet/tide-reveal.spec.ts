@@ -9,6 +9,7 @@ import { TEST_WALLET, expect, settled, test, visible } from "../fixtures";
 import { exampleReport, tokenDetail, walletReport } from "../support/app-data";
 import { mockToken, mockWallet } from "../support/app-mock";
 import { formatUtc, pctRealWhole } from "../../src/lib/format";
+import { localWhen } from "../../src/components/app/ui/local-time";
 
 const mintOf = (symbol: string) => exampleReport().holdings.find((h) => h.token.symbol === symbol)!.token.mint;
 
@@ -128,29 +129,22 @@ test('while the report loads, the label says "On screen", as the reveal starts',
 test("the example note is dated as the header is, and never breaks inside the date", async ({ page }, info) => {
   const r = exampleReport();
   await mockWallet(page, "example-basket", r);
-  const date = formatUtc(r.example!.recordedAt!); // "2 Dec 2026, 18:12 UTC"
+  const at = r.example!.recordedAt!;
+  const utc = formatUtc(at); // "2 Dec 2026, 18:12 UTC"
+  // Both in the visitor's clock ("2 Dec, 18:12"), with UTC in the tooltip.
+  const local = localWhen(at);
   const widths = info.project.name.startsWith("mobile") ? [320, 360, 390] : [1024, 1440];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/w/example-basket");
-    await expect(visible(page, "freshness")).toHaveText(`Recorded ${date}`);
+    await expect(visible(page, "freshness")).toHaveText(`Recorded ${local}`);
+    await expect(visible(page, "freshness").locator("time")).toHaveAttribute("title", utc);
     const note = page.getByTestId("example-label").locator("span").nth(1);
-    const text = await note.evaluate((el) => el.textContent ?? "");
-    expect(text.replace(/\u00a0/g, " ")).toBe(`Example basket, real quotes recorded ${date}`);
-    // The date ("2 Dec 2026") and "18:12 UTC" each sit on one line.
-    const lines = await note.evaluate((el) => {
-      const node = el.firstChild!;
-      const s = node.textContent!;
-      const linesOf = (part: string) => {
-        const range = document.createRange();
-        const at = s.indexOf(part);
-        range.setStart(node, at);
-        range.setEnd(node, at + part.length);
-        return new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size;
-      };
-      const [day, clock] = s.slice(s.indexOf("recorded ") + 9).split(", ");
-      return { day: linesOf(day!), clock: linesOf(clock!) };
-    });
-    expect(lines, `${width} px`).toEqual({ day: 1, clock: 1 });
+    await expect(note).toContainText(`Example basket, real quotes recorded ${local}`);
+    const time = note.locator("time");
+    await expect(time).toHaveAttribute("title", utc);
+    // The date and time sit on one line.
+    const lines = await time.evaluate((el) => new Set([...el.getClientRects()].map((x) => Math.round(x.top))).size);
+    expect(lines, `${width} px`).toBe(1);
   }
 });

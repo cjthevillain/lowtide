@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CurvePoint } from "@/contracts/client";
 import { toCents } from "@/lib/format";
-import { receiptRows, saleOfPoint, type ReceiptContext } from "./receipt-rows";
+import { receiptRows, routeVenues, saleOfPoint, type ReceiptContext } from "./receipt-rows";
 import { doorStep, keepWords, nearestStep, stepForKey, stepName, stepValueText, ticksOf, zoneOf } from "./sale-steps";
 
 const AT = "2026-12-06T18:10:13.000Z";
@@ -106,26 +106,26 @@ describe("receipt rows", () => {
     );
     expect(known.find((r) => r.id === "swap-fees")).toMatchObject({
       value: "about $0.02",
-      note: "From the fees the pools on this route list",
+      note: "From the fees the pools it trades through list",
     });
     expect(known.find((r) => r.id === "transfer-tax")).toMatchObject({
       value: "about $1.21",
-      note: "2.69% of every transfer",
+      note: "2.69% of every sale",
     });
     const some = receiptRows({ ...s, poolFeeUsd: 0.004, poolFeeLegs: { withFee: 1, total: 2 } }, ctx);
     expect(some.find((r) => r.id === "swap-fees")).toMatchObject({
       value: "under $0.01",
-      note: "From the fees the pools on this route list; some list none",
+      note: "From the fees the pools it trades through list; some list none",
     });
     expect(receiptRows(s, ctx).find((r) => r.id === "swap-fees")).toMatchObject({
       value: "Not available",
       muted: true,
-      note: "Already inside the sale price. Pools on this route don’t publish their fees.",
+      note: "Already inside the sale price. The pools it trades through don’t publish their fees.",
     });
     expect(receiptRows({ ...s, poolFeeLegs: null }, ctx).find((r) => r.id === "swap-fees")?.note).toBeUndefined();
     expect(receiptRows(s, ctx).find((r) => r.id === "transfer-tax")).toMatchObject({
       value: "None",
-      note: "DELIA has no transfer tax",
+      note: "DELIA takes no fee of its own",
     });
     expect(receiptRows(s, { ...ctx, transferBps: null }).find((r) => r.id === "transfer-tax")).toMatchObject({
       value: "Not available",
@@ -135,7 +135,7 @@ describe("receipt rows", () => {
       { ...s, transferFeeUsd: 0.18, transferFeeCapRaw: "5000000000" },
       { ...ctx, transferBps: 500 },
     );
-    expect(capped.find((r) => r.id === "transfer-tax")?.note).toBe("5% of every transfer, capped at 5,000 DELIA");
+    expect(capped.find((r) => r.id === "transfer-tax")?.note).toBe("5% of every sale, capped at 5,000 DELIA");
   });
 
   it("no buyers and a failed quote", () => {
@@ -155,5 +155,14 @@ describe("receipt rows", () => {
     ]);
     expect(failed[4]!.note).toBe("Lowtide is read-only and charges nothing");
     expect(failed[3]!.note).toBe("0.000005 SOL, once per sale. Not in the total.");
+  });
+});
+
+describe("the route's venues", () => {
+  it("each once, in order, with each arrow kept on the line of the venue it leads to", () => {
+    const step = (venue: string) => ({ venue }) as Parameters<typeof routeVenues>[0][number];
+    expect(routeVenues(["Pump.fun Amm", "Phoenix", "Phoenix", "BisonFi"].map(step))).toBe(
+      "Pump.fun AMM \u2192\u00a0Phoenix \u2192\u00a0BisonFi",
+    );
   });
 });

@@ -21,11 +21,12 @@ const requestNonce = createIsomorphicFn()
   .client((): string | undefined => undefined);
 
 /**
- * A share link's leak carries three text parts: t (a token symbol), k (a status letter) and s (a signature). The
- * router reads every query value as JSON by default, so a symbol "1000" or a signature "1234e56789012345" would turn
- * into a number and lose its exact text. These three are read as the link has them, and written back as they are.
+ * A share link's leak carries three text parts: t (a token symbol), k (a status letter) and s (a signature), and
+ * Check's link carries a token address (mint). The router reads every query value as JSON by default, so a symbol
+ * "1000", a signature "1234e56789012345" or an address of digits only ("1111…") would turn into a number and lose its
+ * exact text. These are read as the link has them, and written back as they are.
  */
-const TEXT_KEYS = new Set(["t", "k", "s"]);
+const TEXT_KEYS = new Set(["t", "k", "s", "mint"]);
 
 function parseSearch(str: string): Record<string, unknown> {
   const out: Record<string, unknown> = { ...defaultParseSearch(str) };

@@ -12,6 +12,7 @@ import {
   exampleReport,
   nothingQuotedReport,
   partialReport,
+  shownTotals,
   walletReport,
   walletSellingAt,
   watchConfig,
@@ -127,7 +128,7 @@ test.describe("the tide goes out", () => {
     errors,
   }, info) => {
     const r = walletReport();
-    const shown = moneyShown(r.totals);
+    const shown = moneyShown(r.totals, r.holdings);
     await recordFrames(page);
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
@@ -198,7 +199,7 @@ test.describe("the tide goes out", () => {
     await mockWalletSequence(page, TEST_WALLET, [none, two, four, full], 1100);
     await page.goto(`/w/${TEST_WALLET}`);
     const summary = visible(page, "summary");
-    const screen = formatUsd(moneyShown(full.totals).onScreen!);
+    const screen = formatUsd(moneyShown(full.totals, full.holdings).onScreen!);
 
     await expect(visible(page, "progress")).toContainText("Checking sell quotes · 0 of 6");
     await expect(summary.locator("#sold-now")).toHaveAccessibleName("On screen");
@@ -230,13 +231,13 @@ test.describe("the tide goes out", () => {
     await expect(summary).toHaveAttribute("data-tide", "rest");
     await settled(page);
     await expect(summary.getByTestId("hero-value").locator("[aria-hidden]")).toHaveText(
-      formatUsd(full.totals.ifSoldNowUsd.value!),
+      formatUsd(shownTotals(full).ifSoldNow),
     );
     await expect(summary.getByRole("img", { name: `${pctOf(full)}% real` }).locator("visible=true")).toHaveText(
       String(pctOf(full)),
     );
     await expect(summary.getByTestId("tide-announce")).toHaveText(
-      `If sold now ${formatUsd(full.totals.ifSoldNowUsd.value!)}, ${pctOf(full)}% real.`,
+      `If sold now ${formatUsd(shownTotals(full).ifSoldNow)}, ${pctOf(full)}% real.`,
     );
     await expect(visible(page, "gap-card").getByTestId("gap-row").locator('[data-kind="checking"]')).toHaveCount(0);
 
@@ -255,7 +256,7 @@ test.describe("the tide goes out", () => {
 
   test("reduced motion: the first frame is the final one", async ({ page }) => {
     const r = walletReport();
-    const shown = moneyShown(r.totals);
+    const shown = moneyShown(r.totals, r.holdings);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await recordFrames(page);
     await mockWallet(page, TEST_WALLET, r);

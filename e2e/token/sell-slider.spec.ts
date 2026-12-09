@@ -142,7 +142,7 @@ test.describe("sell slider", () => {
     expect((await framesSince(page, "token-hero")).hero.length, "a key step glides").toBeGreaterThan(1);
   });
 
-  test("the receipt adds up to the cent at every size, and matches the hero and Review sell", async ({ page }) => {
+  test("the receipt adds up to the cent at every size, and matches the hero and Review sale", async ({ page }) => {
     const { detail } = await open(page);
     const pts = pointsOf(detail);
     await key(page, "Home");
@@ -157,7 +157,7 @@ test.describe("sell slider", () => {
       await expect(hero(page)).toHaveText(back!);
     }
     await page.getByTestId("sell-action").click();
-    const sheet = page.getByRole("dialog", { name: "Review sell" });
+    const sheet = page.getByRole("dialog", { name: "Review sale" });
     await expect(sheet.locator('[data-row="back"] [data-value]')).toHaveText(formatUsd(pts.at(-1)!.receivedUsd!));
     await expect(sheet).toContainText("If you sold 13M DELIA (all of it) now");
   });
@@ -166,9 +166,9 @@ test.describe("sell slider", () => {
     await open(page);
     await expect(rowValue(page, "swap-fees")).toHaveText("Not available");
     await expect(receipt(page).locator('[data-row="swap-fees"]')).toContainText(
-      "Already inside the sale price. Pools on this route don’t publish their fees.",
+      "Already inside the sale price. The pools it trades through don’t publish their fees.",
     );
-    await expect(receipt(page).locator('[data-row="transfer-tax"]')).toContainText("NoneDELIA has no transfer tax");
+    await expect(receipt(page).locator('[data-row="transfer-tax"]')).toContainText("NoneDELIA takes no fee of its own");
     // The newer mocks answer first.
     const fees = await open(page, sliderFees());
     const pts = pointsOf(fees.detail);
@@ -176,14 +176,14 @@ test.describe("sell slider", () => {
     const swap = receipt(page).locator('[data-row="swap-fees"]');
     // All: capped.
     await expect(tax.locator("[data-value]")).toHaveText(`about ${formatUsd(pts.at(-1)!.transferFeeUsd!)}`);
-    await expect(tax).toContainText("2.69% of every transfer, capped at 150,000 DELIA");
+    await expect(tax).toContainText("2.69% of every sale, capped at 150,000 DELIA");
     await expect(swap.locator("[data-value]")).toHaveText(`about ${formatUsd(pts.at(-1)!.poolFeeUsd!)}`);
-    await expect(swap).toContainText("From the fees the pools on this route list; some list none");
+    await expect(swap).toContainText("From the fees the pools it trades through list; some list none");
     // 10%: under the cap, its own amounts.
     await key(page, "Home");
     for (let k = 0; k < 6; k++) await page.keyboard.press("ArrowRight");
     await expect(tax.locator("[data-value]")).toHaveText(`about ${formatUsd(pts[6]!.transferFeeUsd!)}`);
-    await expect(tax).toContainText(/^of which token transfer tax.*2\.69% of every transfer$/);
+    await expect(tax).toContainText(/^of which the token fee.*2\.69% of every sale$/);
     await expect(swap.locator("[data-value]")).toHaveText(`about ${formatUsd(pts[6]!.poolFeeUsd!)}`);
     // The $1 test sale: under a cent.
     await page.keyboard.press("Home");
@@ -202,7 +202,7 @@ test.describe("sell slider", () => {
     await expect(page.getByTestId("keep-chip")).toHaveText("No buyers");
     await expect(page.getByTestId("keep-chip")).toHaveAttribute("data-zone", "none");
     await expect(receipt(page).locator('[data-row="slips"]')).toContainText("No buyers at this size");
-    await expect(receipt(page).locator('[data-row="slips"]')).toContainText("Jupiter found no route for this amount.");
+    await expect(receipt(page).locator('[data-row="slips"]')).toContainText("Jupiter found no buyer for this amount.");
     await expect(rowValue(page, "back")).toHaveText("$0.00");
     await expect(receipt(page).locator('[data-row="swap-fees"], [data-row="at-least"]')).toHaveCount(0);
     await page.keyboard.press("ArrowLeft"); // 75%: the quote failed

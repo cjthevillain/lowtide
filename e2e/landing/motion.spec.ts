@@ -13,6 +13,7 @@ import {
   wheel,
 } from "../fixtures";
 import { fixture, mockLanding, unexpected } from "../support/landing-mock";
+import { shownTotals } from "../support/app-data";
 
 /**
  * The landing's motion. What must hold whatever the timing: under reduced motion and without
@@ -21,8 +22,8 @@ import { fixture, mockLanding, unexpected } from "../support/landing-mock";
  * nothing hidden.
  */
 const usd = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const IF_SOLD = usd(fixture.totals.ifSoldNowUsd.value!);
-const ON_SCREEN = usd(fixture.totals.onScreenUsd.value!);
+const IF_SOLD = usd(shownTotals(fixture).ifSoldNow);
+const ON_SCREEN = usd(shownTotals(fixture).onScreen);
 const PCT = String(Math.floor(fixture.totals.pctReal.value!));
 const ARMED = '[data-rv],[data-rvg],[data-rw],[data-play="wait"],[data-play="in"]';
 const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s11"];

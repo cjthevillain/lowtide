@@ -173,7 +173,7 @@ test.describe("notch on phones: the island", () => {
     await page.evaluate(() => window.scrollTo(0, 69));
     const island = page.locator(".nt-isl");
     await expect(island).toBeVisible();
-    await expect(island).toHaveAccessibleName("On this page: On this page");
+    await expect(island).toHaveAccessibleName("On this page");
     await readAt(page, "s2");
     await expect(island).toHaveAccessibleName("On this page: What we found");
     await readAt(page, "s4");

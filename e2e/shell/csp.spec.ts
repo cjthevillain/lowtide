@@ -42,7 +42,7 @@ const INTERACT = {
       .first()
       .fill("not-a-wallet");
     await page.getByRole("button", { name: "See my real value" }).first().click();
-    await expect(page.getByRole("alert").filter({ hasText: "That is not a Solana address." }).first()).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "That isn’t a Solana address." }).first()).toBeVisible();
   },
   // Offline, the report's sources are down: Try again asks the API again from the browser.
   retry: async (page) => {
@@ -53,7 +53,7 @@ const INTERACT = {
   // Check's ask card checks the address in the browser.
   picker: async (page) => {
     const ask = page.getByTestId("ask-card");
-    await ask.getByRole("textbox", { name: "Token address" }).fill("not-a-token");
+    await ask.getByRole("textbox", { name: "Token address" }).fill("this is not a token address at all");
     await ask.getByRole("button", { name: "Check", exact: true }).click();
     await expect(ask.getByTestId("mint-help")).toContainText("isn’t a Solana address");
   },

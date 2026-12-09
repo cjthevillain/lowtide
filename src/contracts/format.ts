@@ -41,6 +41,14 @@ export function formatUsdWhole(n: number): string {
 const usdSig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 2 });
 
 /**
+ * Money in a pool inside a sentence: "under $0.01" below a cent (the tiles say "Under $0.01"), else as usdWords, so
+ * one pool never reads three ways.
+ */
+export function poolUsdWords(v: number): string {
+  return v > 0 && v < 0.01 ? "under $0.01" : usdWords(v);
+}
+
+/**
  * A dollar amount inside a sentence: "$24,816", "$12.50", "$0.0000008". The engine's "What we see" lines, the Watch
  * alerts and the landing's example alert all write amounts this way.
  */

@@ -19,7 +19,7 @@ const FAQ: [string, string][] = [
     "Why is it different from my wallet app?",
     "Wallet apps multiply your tokens by the last price. We ask what you would get if you sold your whole amount, which is often less.",
   ],
-  ["What does “0% · Dead” mean?", "No sell route came back and no pool is worth trading."],
+  ["What does “0% · Dead” mean?", "No buyer came back, and no pool has money worth selling into."],
   [
     "Can Lowtide sell or move anything?",
     "No. It reads public balances and asks for quotes, and never asks you to sign. Sell on Jupiter opens Jupiter’s own site, where any sale happens.",

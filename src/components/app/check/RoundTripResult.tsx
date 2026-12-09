@@ -115,8 +115,8 @@ function RowNote({ row }: { row: RoundTripRow }) {
   let text: string | null = null;
   const notTradable = (q: RoundTripRow["buy"]) => q.kind === "no_route" && q.noRouteReason === "not_tradable";
   if (notTradable(row.buy) || notTradable(row.sell)) text = NOT_TRADABLE_WORDS.row;
-  else if (row.buy.kind === "no_route") text = "No route to buy this token right now.";
-  else if (row.sell.kind === "no_route") text = "You could buy it, but no route sells it back right now.";
+  else if (row.buy.kind === "no_route") text = "No way to buy this token right now.";
+  else if (row.sell.kind === "no_route") text = "You could buy it, but no buyer takes it back right now.";
   else if (row.buy.kind === "error" || row.sell.kind === "error")
     text = "A quote failed just now, so this is not known. This is not the same as no buyers.";
   if (!text) return null;

@@ -131,7 +131,7 @@ describe("no sale: not tradable vs no route, and a pool with money on paper only
     expect(quiet.quote).toMatchObject({ kind: "no_route", noRouteReason: "no_route" });
     expect([paper.status, quiet.status]).toEqual(["no_buyers", "no_buyers"]);
     expect(paper.reasons.find((x) => x.code === "no_route")?.text).toBe(
-      "No route came back for a sale of this size right now.",
+      "No buyer came back for a sale of this size right now.",
     );
   });
 
@@ -143,10 +143,14 @@ describe("no sale: not tradable vs no route, and a pool with money on paper only
     expect(paper.biggestPoolReserveUsd?.value).toBe(600_695);
     expect(paper.liquidityUsd?.value).toBe(22.93);
     expect(paper.biggestPoolIdle).toBe(true);
-    expect(paper.reasons.find((x) => x.code === "pool_size")?.text).toBe("The biggest pool still holds $22.93.");
+    expect(paper.reasons.find((x) => x.code === "pool_size")?.text).toBe(
+      "Its biggest pool still has $22.93 to sell into.",
+    );
     expect(quiet.liquidityUsd?.value).toBe(5010);
     expect(quiet.biggestPoolIdle).toBe(false);
-    expect(quiet.reasons.find((x) => x.code === "pool_size")?.text).toBe("The biggest pool still holds $5,000.");
+    expect(quiet.reasons.find((x) => x.code === "pool_size")?.text).toBe(
+      "Its biggest pool still has $5,000 to sell into.",
+    );
   });
 
   it("Check keeps the reason on its no-route legs", async () => {
@@ -176,7 +180,7 @@ describe("no sale: not tradable vs no route, and a pool with money on paper only
     const i = await engine().tokenInfo(PAPER);
     if (!i.ok) throw new Error(i.error.code);
     expect(i.value.reasons.find((x) => x.code === "pool_idle")?.text).toBe(
-      "Its largest pool holds $22.93, and nobody traded there in the last 24 hours.",
+      "Its largest pool has $22.93 to sell into, but nobody traded there in the last 24 hours.",
     );
     const q = await engine().tokenInfo(QUIET);
     if (!q.ok) throw new Error(q.error.code);

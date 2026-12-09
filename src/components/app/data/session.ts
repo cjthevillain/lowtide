@@ -36,6 +36,9 @@ export function useSession<T>(select: (s: Session) => T): T {
   );
 }
 
+/** The wallet in view right now, outside React (a submit handler). */
+export const walletInViewNow = (): string | null => state.walletInView;
+
 export function setWalletInView(address: string) {
   if (state.walletInView === address) return;
   state = { ...state, walletInView: address };

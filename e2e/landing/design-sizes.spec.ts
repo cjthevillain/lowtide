@@ -1,6 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, expectNear, startWithPick, test } from "../fixtures";
 import { fixture, mockLanding } from "../support/landing-mock";
+import { shownTotals } from "../support/app-data";
 
 /**
  * A few values taken from the landing's design (desktop 1440, tablet 768, phone 390, light and dark), so the landing
@@ -8,7 +9,7 @@ import { fixture, mockLanding } from "../support/landing-mock";
  * them locally); this keeps the key numbers in CI.
  */
 const usd = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const IF_SOLD = usd(fixture.totals.ifSoldNowUsd.value!);
+const IF_SOLD = usd(shownTotals(fixture).ifSoldNow);
 const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const;
 
 type Width = {

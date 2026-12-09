@@ -48,7 +48,7 @@ test.describe("where the gap comes from, what we see, the count pills and the 24
       const see = page.getByTestId("what-we-see");
       await expect(see.getByRole("heading", { name: "What we see" })).toBeVisible();
       await expect(see.getByTestId("see-line")).toHaveText(sentences.map((s) => s.text));
-      await expect(see.getByTestId("see-line").first()).toHaveText("No sell route came back for Ted Crypto.");
+      await expect(see.getByTestId("see-line").first()).toHaveText("No buyer came back for Ted Crypto.");
       await expect(see.getByTestId("see-line").first()).toHaveAttribute("data-tone", "down");
 
       const pills = visible(page, "count-pills");
@@ -283,7 +283,7 @@ test.describe("the gap card's History, from the second check", () => {
       changeSince(b.ifSold, a.ifSold, replies[0]!.snapshotAt).text,
     ]);
     await expect(lines.first()).toHaveText(/ since 10:00$/);
-    await expect(page.getByTestId("history-spark")).toContainText("10:00 → 10:05 UTC");
+    await expect(page.getByTestId("history-spark")).toContainText("10:00 → 10:05");
     await expect(page.getByTestId("history-spark").locator("circle")).toHaveCount(4);
     await stripLayout(page, 1024);
     await expectNoSeriousA11y(page);
@@ -295,7 +295,7 @@ test.describe("the gap card's History, from the second check", () => {
       changeSince(twentieth.onScreen, a.onScreen, replies[0]!.snapshotAt).text,
       changeSince(twentieth.ifSold, a.ifSold, replies[0]!.snapshotAt).text,
     ]);
-    await expect(page.getByTestId("history-spark")).toContainText("10:00 → 11:35 UTC");
+    await expect(page.getByTestId("history-spark")).toContainText("10:00 → 11:35");
     // 21 checks: the count says 21, the spark draws the last 20 (10:05 to 11:40), and the change lines compare with
     // the oldest of those (10:05), not with the first check.
     await refresh(page, 21);
@@ -314,7 +314,7 @@ test.describe("the gap card's History, from the second check", () => {
         replies.slice(1).map((r) => ({ snapshotId: r.snapshotId, at: r.snapshotAt, onScreenUsd: 0, ifSoldNowUsd: 0 })),
       ),
     );
-    await expect(page.getByTestId("history-spark")).toContainText("10:05 → 11:40 UTC");
+    await expect(page.getByTestId("history-spark")).toContainText("10:05 → 11:40");
     // The latest check's dots are the bigger ones.
     const radii = await page
       .getByTestId("history-spark")
@@ -345,7 +345,7 @@ test.describe("the gap card's History, from the second check", () => {
     await expect(page.getByTestId("gap-sub")).toHaveText("On screen and if sold now, check by check");
     await expect(page.getByTestId("history-sub")).toHaveCount(0);
     await expect(page.getByTestId("history-change")).toHaveText([/ since 23:50$/, / since 23:50$/]);
-    await expect(page.getByTestId("history-spark")).toContainText("23:50 → 00:00 UTC");
+    await expect(page.getByTestId("history-spark")).toContainText("23:50 → 00:00");
     const motion = () =>
       page
         .getByTestId("history-spark")

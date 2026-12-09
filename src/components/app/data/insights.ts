@@ -173,9 +173,9 @@ const SEE_TONE: Record<Reason["tone"], SeeTone> = { good: "up", warn: "warn", ba
 /** How many sentences the card holds: one cell each from 1280 px. */
 export const SEE_MAX = 3;
 
-/** "less than a cent", "$12.40", "$40.4K". */
+/** "under $0.01", "$12.40", "$40.4K". */
 function poolMoney(v: number): string {
-  if (v < 0.01) return "less than a cent";
+  if (v < 0.01) return "under $0.01";
   return v >= 1000 ? formatUsdCompact(v) : formatUsd(v);
 }
 
@@ -193,17 +193,17 @@ export function poolForSale(h: Holding): number | null {
  * Why a token with no route sells for nothing, in one or two sentences (the wallet's "What we see" line, the token
  * page's status card):
  *  - Jupiter does not trade it: "Jupiter marks {name} as not tradable, so no sell quote came back.";
- *  - otherwise: "No sell route came back for {name}.";
- *  - then its biggest pool when it did not trade in 24 hours: "Its biggest pool holds $22.93, and nobody traded there
- *    in the last 24 hours." (or "only $0.42 traded there"), or else, for a route that found nothing: "Its biggest pool
- *    still holds $X." (a Dead token's: "holds").
+ *  - otherwise: "No buyer came back for {name}.";
+ *  - then its biggest pool when it did not trade in 24 hours: "Its biggest pool has $22.93 to sell into, but nobody
+ *    traded there in the last 24 hours." (or "only $0.42 traded there"), or else, when no buyer came back: "Its
+ *    biggest pool still has $X to sell into." (a Dead token's: "has").
  * The pool figure is poolForSale, the same number on every screen.
  */
 export function noRouteWords(h: Holding): string {
   const name = h.token.name;
   const notTradable = h.quote.kind === "no_route" && h.quote.noRouteReason === "not_tradable";
   const pool = poolForSale(h);
-  const first = notTradable ? NOT_TRADABLE_WORDS.sale(name) : `No sell route came back for ${name}.`;
+  const first = notTradable ? NOT_TRADABLE_WORDS.sale(name) : `No buyer came back for ${name}.`;
   let second: string | null = null;
   if (pool !== null && h.biggestPoolIdle) {
     const volume = h.biggestPoolVolume24hUsd?.value ?? null;
@@ -213,7 +213,7 @@ export function noRouteWords(h: Holding): string {
       volume !== null && volume >= IDLE_NOBODY_BELOW_USD ? formatUsd(volume) : null,
     );
   } else if (pool !== null && !notTradable) {
-    second = `Its biggest pool ${h.status === "dead" ? "holds" : "still holds"} ${poolMoney(pool)}.`;
+    second = `Its biggest pool ${h.status === "dead" ? "has" : "still has"} ${poolMoney(pool)} to sell into.`;
   }
   return second ? `${first} ${second}` : first;
 }

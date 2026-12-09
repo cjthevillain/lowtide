@@ -473,7 +473,14 @@ function testDetail(): TokenDetailT {
       points: [point(10, 5, 4.9), point(50, 25, 20), point(100, 50, 30)],
       at: T1,
     },
-    tiles: [{ id: "pool_size", label: "Pool size", value: { value: 36500, source: "coingecko", at: T0 }, unit: "usd" }],
+    tiles: [
+      {
+        id: "pool_size",
+        label: "Money to sell into",
+        value: { value: 36500, source: "coingecko", at: T0 },
+        unit: "usd",
+      },
+    ],
     reasons: [],
     freshness: report.freshness,
     sourceHealth: [],
@@ -487,7 +494,7 @@ describe("TokenDetail", () => {
     d.tiles = [
       {
         id: "pool_size",
-        label: "Pool size",
+        label: "Money to sell into",
         value: { value: 22.93, source: "coingecko", at: T0 },
         unit: "usd",
         idle: true,
@@ -730,7 +737,7 @@ describe("TokenInfo", () => {
     const checks = ids.map((id) => ({
       id,
       label: id,
-      value: id === "authorities" ? "Both still on" : "calm",
+      value: id === "authorities" ? "Can make more, can freeze" : "calm",
       standsOut: id === "authorities",
       source: id === "authorities" ? "solana_rpc" : "coingecko",
     }));

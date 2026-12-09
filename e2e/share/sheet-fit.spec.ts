@@ -108,7 +108,7 @@ test.describe("the share sheet fits and holds still", () => {
         const box = await panelBox(page);
         expect(box.top, `${width}x${height} ${shape}: the panel starts on screen`).toBeGreaterThanOrEqual(0);
         expect(box.bottom, `${width}x${height} ${shape}: the panel ends on screen`).toBeLessThanOrEqual(height);
-        await expect(sheet.getByRole("button", { name: "Share", exact: true })).toBeVisible();
+        await expect(sheet.getByRole("button", { name: /^(Share|Copy link)$/ })).toBeVisible();
       }
       await page.keyboard.press("Escape");
     }

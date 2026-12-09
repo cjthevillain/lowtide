@@ -2,10 +2,10 @@
  * A shared result: "/s/72" shows "My wallet is 72% real." with its share card as the social image. The link holds one
  * whole number from 0 to 100, at most two yes/no marks (the example basket, "≈100") and, when the sharer left it on,
  * the biggest leak, signed by the server: the same facts as the server's share payload and nothing else. The server
- * checks the leak's signature; a forged or broken one shows the plain page. Anything else in the number goes to the
- * landing page.
+ * checks the leak's signature; a forged or broken one shows the plain page. "sq=1" makes the square card the social
+ * image. Anything else in the number is the site's 404 page (a 404 status).
  */
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import seaCss from "@/components/landing/sea.css?url";
 import shareCss from "@/components/landing/share.css?url";
 import { SharePage } from "@/components/landing/SharePage";
@@ -30,7 +30,7 @@ const DESCRIPTION = `What’s yours? ${ASK}`;
  * as it was shared. The leak's parts keep their own form: g and r whole numbers, t, k and s text (the router reads and
  * writes those three as plain text, see router.tsx).
  */
-type Search = { example?: 1; about?: 1; t?: string; g?: number; k?: string; r?: number; s?: string };
+type Search = { example?: 1; about?: 1; t?: string; g?: number; k?: string; r?: number; s?: string; sq?: 1 };
 
 const text = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : undefined);
 const pctNum = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 100 ? v : undefined);
@@ -45,11 +45,13 @@ export const Route = createFileRoute("/s/$pct")({
     return {
       ...(m.example ? { example: 1 as const } : {}),
       ...(m.about ? { about: 1 as const } : {}),
+      // The square card was picked in the share sheet: the social image is the square one.
+      ...(q.sq === 1 || q.sq === "1" ? { sq: 1 as const } : {}),
       ...(leak.s ? Object.fromEntries(Object.entries(leak).filter(([, v]) => v !== undefined)) : {}),
     };
   },
   beforeLoad: ({ params }) => {
-    if (parseSharePct(params.pct) === null) throw redirect({ to: "/" });
+    if (parseSharePct(params.pct) === null) throw notFound();
   },
   loaderDeps: ({ search }) => search,
   loader: async ({ params, deps }) => {
@@ -57,13 +59,14 @@ export const Route = createFileRoute("/s/$pct")({
     const plain: ShareFacts = { pct, ...parseShareMarks(pct, deps), leak: null };
     // Only a link with a leak asks the server; a failed check is the plain page, never an error.
     const facts = deps.s ? await fetchShareFacts({ data: { pct, query: deps } }).catch(() => plain) : plain;
-    return { origin: siteOrigin(), facts };
+    return { origin: siteOrigin(), facts, square: deps.sq === 1 };
   },
   head: ({ loaderData }) => {
-    const origin = loaderData?.origin ?? "";
-    const facts: ShareFacts = loaderData?.facts ?? { pct: 0, example: false, about: false };
+    // No share here (a number that is not one): the site's 404 keeps its own title and no social image.
+    if (!loaderData) return {};
+    const { origin, facts, square } = loaderData;
     const title = `${shareHeadline(facts).replace(/\.$/, "")} · Lowtide`;
-    const image = `${origin}${shareHref(facts, "/api/og/share/")}`;
+    const image = `${origin}${shareHref(facts, square ? "/api/og/share-square/" : "/api/og/share/")}`;
     const leak = shareLeakSentence(facts);
     const description = leak ? `${shareHeadline(facts)} ${leak} ${DESCRIPTION}` : DESCRIPTION;
     const alt = `Lowtide: ${shareSentences(facts)} What’s your wallet really worth?`;
@@ -78,10 +81,10 @@ export const Route = createFileRoute("/s/$pct")({
         { property: "og:description", content: description },
         { property: "og:image", content: image },
         { property: "og:image:type", content: "image/png" },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
+        { property: "og:image:width", content: square ? "1080" : "1200" },
+        { property: "og:image:height", content: square ? "1080" : "630" },
         { property: "og:image:alt", content: alt },
-        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:card", content: square ? "summary" : "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
         { name: "twitter:image", content: image },

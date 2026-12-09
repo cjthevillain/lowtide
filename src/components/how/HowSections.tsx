@@ -79,9 +79,13 @@ const NUMBERS: [string, string, string][] = [
     "What a live sell quote pays out for your whole amount, after the price slips and swap fees.",
     "Jupiter",
   ],
-  ["% real", "If sold now divided by On screen.", "From the two above"],
   [
-    "Exit door",
+    "% real",
+    "If sold now divided by On screen. % real is rounded down, so we never overstate what’s there.",
+    "From the two above",
+  ],
+  [
+    "Clean sale",
     `The largest amount you can sell and still keep about ${SELLS_IN_FULL_LINE}% of the screen price. We ask for ${CURVE_POINTS_TARGET} sell quotes, from ${usd(CROSS_CHECK_PROBE_USD)} to the whole amount.`,
     "Jupiter",
   ],
@@ -95,7 +99,8 @@ export function NumbersSection() {
         {NUMBERS.map(([term, text, source]) => (
           <div key={term} className="hw-num-row">
             <dt>{term}</dt>
-            <dd className="hw-num-text">{text}</dd>
+            {/* Only "% real" wraps by balance: on every row it would leave "Read-only." alone at 360 px. */}
+            <dd className={term === "% real" ? "hw-num-text text-pretty" : "hw-num-text"}>{text}</dd>
             <dd className="hw-num-src">
               <span className="sg-sr">From: </span>
               <span className="hw-src-chip">{source}</span>
@@ -114,8 +119,8 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
     name: "CoinGecko API",
     sub: "Prices and pools",
     items: [
-      "Token prices and 24\u00a0h change",
-      "Pools: size, 24\u00a0h volume and age",
+      "Token prices and 24h change",
+      "Pools: size, 24h volume and age",
       "Token details, such as holders",
       "Trending and new pools, for Check",
       "The coin list, to spot lookalikes",
@@ -128,18 +133,18 @@ const SOURCES: { name: string; sub: string; items: string[]; feeds: string; cred
     sub: "Sell quotes",
     items: [
       "A sell quote for each whole amount",
-      `${CURVE_POINTS_TARGET}\u00a0quotes per token, for the Exit door`,
+      `${CURVE_POINTS_TARGET}\u00a0quotes per token, for Clean sale`,
       `A ${usd(CROSS_CHECK_PROBE_USD)} test sale, to check the screen price`,
-      "The route each sale would take",
+      "The pools each sale goes through",
     ],
-    feeds: "Feeds If sold now, Exit door, Price slips and No buyers",
+    feeds: "Feeds If sold now, Clean sale, Price slips and No buyers",
   },
   {
     name: "Solana RPC",
     sub: "Balances",
     items: [
       "Token balances, read-only",
-      "Token-2022 transfer fees",
+      "Token fees (Token-2022)",
       "Frozen and empty accounts",
       "The network fee: base fee plus the recent priority fee",
     ],
@@ -256,7 +261,7 @@ function DeadOrNoBuyers() {
         Dead or No buyers?
       </h3>
       <div className="hw-flow">
-        <Step q="No sell route came back" />
+        <Step q="No buyer came back" />
         <Go />
         <Step q="Does CoinGecko list a pool for it?" out="No" />
         <Go label="Yes" />
@@ -373,7 +378,7 @@ export function LimitsSection() {
           "Crypto moves every second. This is an estimate at the time shown, not exact and not advice.",
           "A quote is not a promise. The amount you receive is set when you sign in your wallet.",
           `“At least” is the least a sale would accept: the quote minus ${pct(QUOTE_SLIPPAGE_BPS / 100)} for price moves while it goes through.`,
-          `Swap and transfer fees are already inside each quote. The network fee is paid on top, in SOL: an estimate from the base fee and the recent priority fee for ${formatNumber(SALE_COMPUTE_UNITS_ASSUMED)} compute units (a sale usually needs fewer).`,
+          `Swap fees and token fees are already inside each quote. The network fee is paid on top, in SOL: an estimate from the base fee and the recent priority fee for ${formatNumber(SALE_COMPUTE_UNITS_ASSUMED)} compute units (a sale usually needs fewer).`,
         ]}
       />
     </Section>

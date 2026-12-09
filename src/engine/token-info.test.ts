@@ -188,7 +188,7 @@ describe('token info for "Check before you buy" (test data)', () => {
       ["creator", "Holds 12%", true],
       ["lookalike", "None found", false],
       ["transfer_tax", "None", false],
-      ["authorities", "Both off", false],
+      ["authorities", "None left", false],
     ]);
     expect(calls.some((u) => u.includes("jup.test"))).toBe(false);
   });
@@ -213,8 +213,8 @@ describe('token info for "Check before you buy" (test data)', () => {
       ["top10", null, false],
       ["creator", null, false],
       ["lookalike", "Same symbol as Bitcoin", true],
-      ["transfer_tax", "1.5% each transfer", true],
-      ["authorities", "Mint still on", true],
+      ["transfer_tax", "1.5% each time", true],
+      ["authorities", "Can make more", true],
     ]);
     expect(t.holders!.top10Pct).toMatchObject({ value: null, reason: "not_listed" });
   });

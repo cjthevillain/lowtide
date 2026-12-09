@@ -24,12 +24,13 @@ import { useIsDesktop } from "@/components/app/ui/motion";
 import { preloadable, useMountedOnce, whenIdle } from "@/components/app/ui/lazy";
 import { useGuide } from "@/components/app/guide/state";
 import { useWalletTab } from "@/components/app/ui/tab";
+import { exampleTitle } from "@/components/app/example-names";
 
 export const Route = createFileRoute("/_app/w/$address/")({
   head: ({ params }) => ({
     meta: [
       {
-        title: `${isExampleAddress(params.address) ? "Example basket" : `Wallet ${shortAddress(params.address)}`} · Lowtide`,
+        title: `${exampleTitle(params.address) ?? `Wallet ${shortAddress(params.address)}`} · Lowtide`,
       },
     ],
     // Ask for the report from the HTML itself, while the app's code loads (see earlyWalletScript).

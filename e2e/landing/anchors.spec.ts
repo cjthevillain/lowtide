@@ -93,7 +93,7 @@ test.describe("anchor jumps clear the notch", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await expect(page.locator(".nt-isl")).toHaveAttribute("aria-label", "On this page: On this page");
+    await expect(page.locator(".nt-isl")).toHaveAttribute("aria-label", "On this page");
     // One section a frame, back up and down again, as a fling would: each swap overtakes the last mid-way.
     await page.evaluate(async () => {
       for (const hash of ["#share", "", "#how-it-works", "#features", "", "#faq"]) {

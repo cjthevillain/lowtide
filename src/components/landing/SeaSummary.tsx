@@ -38,7 +38,7 @@ export function SummaryHead({
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
   // On screen − If sold now = the gap, to the cent as shown.
-  const shown = t ? moneyShown(t) : null;
+  const shown = t ? moneyShown(t, r?.holdings) : null;
   const loading = report.state === "loading";
   return (
     <div className="sg-sum-head">
@@ -74,11 +74,11 @@ export function SummaryHead({
               <Cents usd={drain} />
             </span>
             <span className="sg-sr">
-              <Cents usd={t?.ifSoldNowUsd.value ?? null} />
+              <Cents usd={shown?.ifSoldNow ?? null} />
             </span>
           </>
         ) : (
-          <Cents usd={t?.ifSoldNowUsd.value ?? null} />
+          <Cents usd={shown?.ifSoldNow ?? null} />
         )}
       </p>
       <p className="sg-sum-line">

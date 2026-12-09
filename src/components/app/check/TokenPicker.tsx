@@ -6,7 +6,7 @@ import { NOT_AVAILABLE } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatPctChange, formatPrice, shortAddress } from "@/lib/format";
 import { Sheet } from "../ui/Sheet";
-import { ADDRESS_INVALID, addressFrom } from "../ui/address-field";
+import { addressFrom, tokenFieldError } from "../ui/address-field";
 import { TokenLogo } from "../ui/primitives";
 import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 import type { TokenChoice } from "./token-choice";
@@ -49,9 +49,7 @@ export function TokenCard({ choice, onOpen }: { choice: TokenChoice; onOpen: () 
   );
 }
 
-/** The words under the address field when what is there is not an address (shown after Check or Enter only). */
-export const NOT_AN_ADDRESS = "That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.";
-const MINT_HINT = "The token’s address on Solana, also called its mint. Press Enter or Check.";
+const MINT_HINT = "Paste the token’s address on Solana, then press Enter or Check.";
 /** While the token is looked up (its token info: name, CoinGecko price and pools; no quotes yet). */
 export const CHECKING_WORDS = "Getting the token’s name, price and pools…";
 
@@ -96,7 +94,6 @@ export function MintForm({
 }) {
   const [value, setValue] = useState(invalid ?? "");
   const [touched, setTouched] = useState(Boolean(invalid));
-  const [fromLink, setFromLink] = useState(Boolean(invalid));
   const field = useRef<HTMLInputElement>(null);
   useSlashFocus(field);
   // Text typed or pasted before the page's script has loaded (a slow phone) is taken up when the page comes alive,
@@ -107,7 +104,6 @@ export function MintForm({
     if (!early || early === drawn.current) return;
     setValue(early);
     setTouched(false);
-    setFromLink(false);
   }, []);
   const text = value.trim();
   const picked = addressFrom(value, "token");
@@ -148,7 +144,6 @@ export function MintForm({
               setValue(e.target.value);
               // The error goes as soon as the address is edited; it comes back only on the next Check or Enter.
               setTouched(false);
-              setFromLink(false);
             }}
             autoComplete="off"
             autoCapitalize="off"
@@ -192,7 +187,7 @@ export function MintForm({
         className={`text-footnote leading-[18px] ${error ? "text-down" : "text-fg-2"} ${busy || found || (compact && !error) ? "sr-only" : ""}`}
         data-testid="mint-help"
       >
-        {error ? (fromLink ? ADDRESS_INVALID : NOT_AN_ADDRESS) : MINT_HINT}
+        {error ? tokenFieldError(value) : MINT_HINT}
       </p>
     </form>
   );

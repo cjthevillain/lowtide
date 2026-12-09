@@ -126,7 +126,7 @@ describe("no buyers / buyers back", () => {
     expect(a.from).toMatchObject({ value: 640, source: "lowtide", at: iso(at(0)) });
     expect(a.to).toEqual({ value: 0, source: "jupiter", at: iso(at(2)) });
     expect(a.text).toBe(
-      "DELIA: no buyers right now. A sale of your whole bag finds no route; on screen it shows $1,520.",
+      "DELIA: no buyers right now. A sale of your whole bag finds no buyer; on screen it shows $1,520.",
     );
   });
 

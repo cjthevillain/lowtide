@@ -1,9 +1,10 @@
 /**
  * The route Jupiter found for one measured sale size, step by step ("JUP → SOL · Whirlpool · 60%"), from that size's
- * own quote (`CurvePoint.route`); nothing is worked out here. The receipt's Route row opens to these steps.
+ * own quote (`CurvePoint.route`); nothing is worked out here. The receipt's "How it sells" row opens to these steps.
  */
 import type { RouteStep } from "@/contracts/client";
 import { formatNumber, shortAddress } from "@/lib/format";
+import { venueName } from "./receipt-rows";
 
 const pctWords = (n: number) => `${formatNumber(n, 2)}%`;
 
@@ -27,7 +28,7 @@ export function RouteSteps({ route }: { route: RouteStep[] }) {
             </span>
           </span>
           <span className="shrink-0 text-right text-callout text-fg-2">
-            {s.venue}
+            {venueName(s.venue)}
             {s.percent !== null && s.percent < 100 ? ` · ${pctWords(Math.round(s.percent * 10) / 10)}` : ""}
           </span>
         </li>

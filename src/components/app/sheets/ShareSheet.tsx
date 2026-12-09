@@ -1,7 +1,9 @@
 /**
  * Share: the card (square 1080 and wide 1200 x 630) from the server's share payload (`WalletReport.share`), scaled to
  * fit the sheet. It is the same card the share page's social image draws (ShareCardArt), so the sheet shows exactly
- * what gets posted. Sharing sends the sentence and the link to its share page ("/s/72").
+ * what gets posted. Sharing sends the sentence and the link to its share page ("/s/72"); the link carries the shape
+ * ("sq=1" for square), so the page's social image is the card picked here. Where the browser can share (phones), the
+ * buttons are Share and Copy text; elsewhere Copy link (the link alone) and Copy text (the sentence and the link).
  *
  * When the payload names the biggest leak, a switch under the preview adds it ("TED is 90% of the missing 25%."): on
  * by default, "off" remembered on this device. Toggling cross-fades the card and the shared text. Percentages and at
@@ -112,17 +114,19 @@ export function ShareSheet({
   // The shared link opens the share page for this percentage (its card is the social image): the same facts only.
   // `||`, not `??`: a VITE_SITE_URL built in as "" (an empty line in .env.local) must fall back to the page's origin.
   const link = () =>
-    `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload, named)}`;
-  const copy = async () => {
+    `${(import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "")}${shareLinkPath(payload, named, shape === "square")}`;
+  const copy = async (what: "text" | "link" = "text") => {
     try {
-      await navigator.clipboard.writeText(`${text} ${link()}`);
-      setNote("Copied. Paste it anywhere.");
+      await navigator.clipboard.writeText(what === "link" ? link() : `${text} ${link()}`);
+      setNote(what === "link" ? "Link copied. Paste it anywhere." : "Copied. Paste it anywhere.");
     } catch {
       setNote("Copying is blocked here. Select the sentence and copy it.");
     }
   };
+  // The sheet only opens in the browser, so this reads the browser's own share support.
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const share = async () => {
-    if (typeof navigator.share !== "function") return copy();
+    if (!canShare) return copy("link");
     try {
       await navigator.share({ title: "Lowtide", text, url: link() });
     } catch (e) {
@@ -208,10 +212,10 @@ export function ShareSheet({
       </div>
       <div className="flex flex-col gap-3">
         <button type="button" onClick={share} className={buttonClass("primary", "control", "w-full")}>
-          <Icon name="share" size={20} strokeWidth={2} />
-          Share
+          <Icon name={canShare ? "share" : "link"} size={20} strokeWidth={2} />
+          {canShare ? "Share" : "Copy link"}
         </button>
-        <button type="button" onClick={copy} className={buttonClass("secondary", "control", "w-full")}>
+        <button type="button" onClick={() => copy("text")} className={buttonClass("secondary", "control", "w-full")}>
           <Icon name="copy" size={20} />
           Copy text
         </button>

@@ -5,6 +5,7 @@ import { IDLE_POOL_LABEL, NOT_AVAILABLE, poolMoneyForSale, type Reason, type Tok
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { formatUsdCompact, formatUtc } from "@/lib/format";
+import { LocalTime } from "../ui/LocalTime";
 import { poolFigure } from "../data/insights";
 
 /** The dot before a "What we see" line, by its tone (here and on the round-trip result). */
@@ -102,7 +103,14 @@ export function TokenInfoCard({ info }: { info: TokenInfo }) {
           </p>
         </details>
       ) : null}
-      <Attribution quotes={false} note={`Price and pools as of ${formatUtc(info.at)}`} />
+      <Attribution
+        quotes={false}
+        note={
+          <>
+            Price and pools as of <LocalTime iso={info.at} utc={formatUtc(info.at)} />
+          </>
+        }
+      />
     </section>
   );
 }

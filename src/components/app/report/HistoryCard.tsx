@@ -10,7 +10,9 @@
  * latest values. HistoryStrip is the strip on its own (board C1), title block and divider included.
  */
 import type { ReactNode } from "react";
-import { formatClockUtc, formatUsdWhole } from "@/lib/format";
+import { formatUsdWhole, formatUtc } from "@/lib/format";
+import { LocalTime } from "../ui/LocalTime";
+import { localClock } from "../ui/local-time";
 import { changeLines, pathOf, sparkCaption, sparkOf, sparkWindow, stripSub, type ChangeLine } from "../data/history";
 import type { HistoryPoint } from "../data/session";
 import { chartSvgBox, useMeasure } from "../ui/useMeasure";
@@ -41,7 +43,9 @@ export function HistoryBody({ points, layout }: { points: HistoryPoint[]; layout
             point={last}
             className={layout === "phone" ? "flex flex-wrap gap-x-8 gap-y-4" : "flex flex-col gap-4"}
           />
-          <p className="text-footnote text-fg-3">{formatClockUtc(last.at)} UTC</p>
+          <p className="text-footnote text-fg-3">
+            <LocalTime iso={last.at} />
+          </p>
         </>
       ) : null}
       {table}
@@ -101,7 +105,9 @@ function StripOne({
             point={last}
             className={`flex min-w-0 flex-1 items-center gap-7 ${lead ? "border-l border-hairline pl-6" : ""}`}
           />
-          <p className="shrink-0 text-footnote text-fg-3">{formatClockUtc(last.at)} UTC</p>
+          <p className="shrink-0 text-footnote text-fg-3">
+            <LocalTime iso={last.at} />
+          </p>
         </>
       ) : null}
       {table}
@@ -263,7 +269,9 @@ function ChecksTable({ points }: { points: HistoryPoint[] }) {
         <tbody>
           {points.map((p) => (
             <tr key={p.snapshotId}>
-              <td>{formatClockUtc(p.at)} UTC</td>
+              <td>
+                <LocalTime iso={p.at} />
+              </td>
               <td>{formatUsdWhole(p.onScreenUsd)}</td>
               <td>{formatUsdWhole(p.ifSoldNowUsd)}</td>
             </tr>
@@ -326,11 +334,13 @@ function Chart({ points, width }: { points: HistoryPoint[]; width: number }) {
         );
       })}
       <text x={x(0)} y={BASE + 20} textAnchor="middle" fontSize={13} fill="var(--color-fg-3)">
-        {formatClockUtc(first.at)} UTC
+        {localClock(first.at)}
+        <title>{formatUtc(first.at)}</title>
       </text>
       {points.length > 1 ? (
         <text x={x(points.length - 1)} y={BASE + 20} textAnchor="middle" fontSize={13} fill="var(--color-fg-3)">
-          {formatClockUtc(last.at)} UTC
+          {localClock(last.at)}
+          <title>{formatUtc(last.at)}</title>
         </text>
       ) : null}
     </svg>

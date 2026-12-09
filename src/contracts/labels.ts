@@ -36,8 +36,8 @@ export const STATUS_TONE: Record<StatusPill, "up" | "warn" | "down" | "neutral">
 export const STATUS_MEANING: Record<StatusPill, string> = {
   sells_in_full: "A full sale keeps 95% or more of the screen price.",
   price_slips: "A full sale keeps less than 95%. The price moves as you sell.",
-  no_buyers: "We asked for a sell quote and no route came back, but a pool still holds money.",
-  dead: `No route came back, and there is no pool, or the best pool holds under $${DEAD_RESERVE_USD} and traded under $${DEAD_VOLUME_24H_USD} in 24 hours.`,
+  no_buyers: "We asked for a sell quote and no buyer came back, but a pool still has money to sell into.",
+  dead: `No buyer came back, and there is no pool, or the best pool has under $${DEAD_RESERVE_USD} and traded under $${DEAD_VOLUME_24H_USD} in 24 hours.`,
   lookalike:
     "Same name or symbol as a bigger token at a different address, or as a big coin with no Solana address at all.",
   unavailable: "We could not get a quote just now. This is not the same as no buyers.",
@@ -67,15 +67,15 @@ export const IDLE_NOBODY_BELOW_USD = 0.01;
 
 /**
  * A pool that claims money but did not trade (an idle pool: PoolSummary.idle, Holding.biggestPoolIdle), with the
- * figure already capped at the token's liquidity: "Its biggest pool holds $22.93, and nobody traded there in the last
- * 24 hours." `volume` is the 24h volume in words, or null when it is under IDLE_NOBODY_BELOW_USD.
+ * figure already capped at the token's liquidity: "Its biggest pool has $22.93 to sell into, but nobody traded
+ * there in the last 24 hours." `volume` is the 24h volume in words, or null when it is under IDLE_NOBODY_BELOW_USD.
  */
 export function idlePoolWords(which: "biggest" | "largest", pool: string, volume: string | null): string {
-  return `Its ${which} pool holds ${pool}, and ${volume === null ? "nobody" : `only ${volume}`} traded there in the last 24 hours.`;
+  return `Its ${which} pool has ${pool} to sell into, but ${volume === null ? "nobody" : `only ${volume}`} traded there in the last 24 hours.`;
 }
 
 /** The second line under an idle pool's figure (the token page's Pool size tile, Check's largest pools). */
-export const IDLE_POOL_LABEL = "No trades in 24\u00a0h";
+export const IDLE_POOL_LABEL = "No trades in 24h";
 
 export const EXIT_DOOR_LABEL: Record<ExitDoor["kind"], string> = {
   whole_bag: "Whole bag",

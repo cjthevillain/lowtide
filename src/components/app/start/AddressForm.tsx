@@ -1,5 +1,5 @@
 /**
- * Paste an address, check it, open the report. A bad address turns the field red with one plain line; the button
+ * Paste an address, check it, open the report (or Check, for a token address: known-mint.ts). A bad address turns the field red with one plain line; the button
  * looks off until the field holds an address, and a submit (the button or Enter) says what is missing instead of doing
  * nothing. The example basket placeholder is accepted too, and so is an explorer link (ui/address-field.ts). It is the
  * Check a wallet dialog's form (CheckWalletDialog.tsx): `autoFocus` marks the field for the dialog to focus on opening,
@@ -9,6 +9,7 @@ import { useId, useRef, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Icon } from "@/components/Icon";
 import { useAddressField } from "../ui/address-field";
+import { openAddress } from "../data/known-mint";
 import { buttonClass } from "../ui/primitives";
 import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 
@@ -24,10 +25,8 @@ export function AddressForm({ autoFocus = false, onGo }: { autoFocus?: boolean; 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const address = field.submit();
-    if (address) {
-      onGo?.();
-      void navigate({ to: "/w/$address", params: { address } });
-    } else document.getElementById(inputId)?.focus();
+    if (address) void openAddress(navigate, address, onGo);
+    else document.getElementById(inputId)?.focus();
   };
   const paste = async () => {
     try {
@@ -40,7 +39,7 @@ export function AddressForm({ autoFocus = false, onGo }: { autoFocus?: boolean; 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3" aria-label="Check a wallet">
       <div
-        className={`flex h-control items-center rounded-pill border bg-surface-1 pl-5 pr-1.5 transition-colors focus-within:border-fg-2 ${showError ? "border-down" : "border-control"}`}
+        className={`flex h-control items-center rounded-pill border bg-surface-1 pl-5 pr-1.5 transition-colors ${showError ? "border-down focus-within:border-down" : "border-control focus-within:border-fg-2"}`}
       >
         <span className="lt-slash-field relative flex min-w-0 flex-1 self-stretch">
           <input

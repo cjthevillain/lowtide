@@ -8,6 +8,7 @@
  */
 import { useSyncExternalStore, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { Logo } from "./Logo";
 import { Icon } from "@/components/Icon";
 import { currentPick, setThemePick, subscribePick, type ThemePick } from "@/lib/theme";
 import { Segmented } from "../app/ui/primitives";
@@ -43,8 +44,9 @@ export function AppearanceControl({ className = "", testId }: { className?: stri
 }
 
 /**
- * Below 1024 px: the foot of every app page, after <main> and over the tab bar's clearance: "How we calculate" (the "?"
- * in the corner from 1024 px), then 4 px, then the Appearance row. On a short page it sits at the
+ * Below 1024 px: the foot of every app page, after <main> and over the tab bar's clearance: the lockup as a home link
+ * (phones show it nowhere else), 8 px, "How we calculate" (the "?" in the header from 1024 px), then 4 px, then the
+ * Appearance row. On a short page it sits at the
  * foot of the screen, 16 px under the credit; while the page loads it waits out of sight, so a page settling after it
  * loads never moves it on screen (see .app-page in styles.css). A footer landmark, so nothing on the page sits outside
  * one.
@@ -52,6 +54,14 @@ export function AppearanceControl({ className = "", testId }: { className?: stri
 export function AppearanceRow() {
   return (
     <footer className="app-foot mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-4 lg:hidden">
+      <Link
+        to="/"
+        aria-label="Lowtide home"
+        className="mb-1 inline-flex min-h-11 items-center self-start"
+        data-testid="foot-home"
+      >
+        <Logo height={28} />
+      </Link>
       <Link
         to="/"
         hash="how-we-calculate"

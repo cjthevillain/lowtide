@@ -6,7 +6,6 @@
  */
 import { useEffect } from "react";
 import {
-  isExampleAddress,
   pctRealLabel,
   shareSymbol,
   type PctRealOrUnknown,
@@ -14,13 +13,14 @@ import {
   type WalletReport,
 } from "@/contracts/client";
 import { shortAddress } from "@/lib/format";
+import { exampleTitle } from "../example-names";
 
 export const FAVICON_HREF = "/brand/favicon.svg?v=3";
 const ICON = 'link[rel="icon"][type="image/svg+xml"]';
 
 /** The route's own titles (as the route heads write them). */
 export const walletBaseTitle = (address: string) =>
-  `${isExampleAddress(address) ? "Example basket" : `Wallet ${shortAddress(address)}`} · Lowtide`;
+  `${exampleTitle(address) ?? `Wallet ${shortAddress(address)}`} · Lowtide`;
 export const tokenBaseTitle = (mint: string) => `Token ${shortAddress(mint)} · Lowtide`;
 
 const pctLabel = (p: PctRealOrUnknown) => (p.value === null ? null : pctRealLabel(p.value, p.priceLag));

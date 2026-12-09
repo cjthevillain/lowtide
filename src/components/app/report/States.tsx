@@ -62,15 +62,18 @@ export function LoadErrorState({
   onRetry,
   extra,
   offerExample = true,
+  pasted = false,
 }: {
   error: LoadError;
   what: string;
+  /** The address came from Check's token field (see errorWords). */
+  pasted?: boolean;
   onRetry?: () => void;
   extra?: ReactNode;
   /** Link to the example basket when the API is not ready (not on the example itself). */
   offerExample?: boolean;
 }) {
-  const w = errorWords(error, what);
+  const w = errorWords(error, what, pasted);
   // Busy for a few seconds: try again once that time is up (the server said when).
   useEffect(() => {
     if (!onRetry || !autoRetries(error) || error.kind !== "api" || error.error.code !== "rate_limited") return;

@@ -327,7 +327,7 @@ describe("a wallet report from fake sources (test data)", () => {
     expect(h.inTotals).toBe(true);
     expect(h.reasons.find((x) => x.code === "screen_above_pools")).toMatchObject({
       tone: "warn",
-      text: "Your screen value is bigger than all the money in this token’s pools ($1,500).",
+      text: "Your screen value is more than all this token’s pools have to sell into ($1,500).",
       source: "coingecko",
     });
     expect(row(r, BEHIND).reasons.map((x) => x.code)).not.toContain("screen_above_pools");
@@ -337,7 +337,7 @@ describe("a wallet report from fake sources (test data)", () => {
     const r = await report();
     // IDLE: the named top pool holds $10 and traded nothing, but another listed pool holds $5,000: No buyers.
     expect(row(r, IDLE_TOP).status).toBe("no_buyers");
-    expect(row(r, IDLE_TOP).reasons.map((x) => x.text)).toContain("The biggest pool still holds $5,000.");
+    expect(row(r, IDLE_TOP).reasons.map((x) => x.text)).toContain("Its biggest pool still has $5,000 to sell into.");
     // DRY: no listed pool holds money: Dead.
     expect(row(r, DRY).status).toBe("dead");
   });

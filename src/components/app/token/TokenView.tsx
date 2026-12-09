@@ -13,7 +13,8 @@ import { networkFeePerSale } from "../data/report";
 import type { SellReview } from "../sheets/ReviewSellSheet";
 import { useMountedOnce } from "../ui/lazy";
 import { buttonClass } from "../ui/primitives";
-import { curveNote } from "./curve-note";
+import { curveCount } from "./curve-note";
+import { LocalTime } from "../ui/LocalTime";
 import { ExitDoorChart } from "./ExitDoorChart";
 import { PoolActivityCard } from "./PoolActivity";
 import { Receipt } from "./Receipt";
@@ -24,7 +25,7 @@ import { CurveUnavailable, StatusCard, WhatWeSee } from "./TokenCards";
 import { HoldingLines, SaleHero } from "./TokenHero";
 import { Tiles } from "./TokenTiles";
 
-// The review sheet loads on the first tap of Review sell, or when the finger reaches it.
+// The review sheet loads on the first tap of Review sale, or when the finger reaches it.
 const loadReview = () => import("../sheets/ReviewSellSheet");
 const ReviewSellSheet = lazy(() => loadReview().then((m) => ({ default: m.ReviewSellSheet })));
 
@@ -99,7 +100,7 @@ export function TokenView({
   const testSale = shown !== null && isTestSale(points, shownIndex) ? testSaleUsd(points[shownIndex]!) : null;
 
   // The receipt for the size shown, from that size's own quote; for the whole bag with the hero's own figures. With no
-  // curve, Review sell still gets the wallet row's whole-bag quote.
+  // curve, Review sale still gets the wallet row's whole-bag quote.
   const decimals = h.amount.decimals;
   const symbol = detail.token.symbol;
   const receiptSale = showChart
@@ -140,15 +141,23 @@ export function TokenView({
       !(noRoute && (POOL_LINES.includes(r.code) || r.code === "no_route")),
   );
 
-  const quoteNote = curve
-    ? curveNote(points, curve.at)
+  const quoteAt = curve ? curve.at : h.quote.kind === "not_quoted" ? null : h.quote.at;
+  const quoteWords = curve
+    ? `${curveCount(points)}, `
     : h.quote.kind === "no_route"
-      ? `Quote tried ${formatUtc(h.quote.at)}`
+      ? "Quote tried "
       : h.quote.kind === "quoted"
-        ? `Quoted ${formatUtc(h.quote.at)}`
+        ? "Quoted "
         : h.quote.kind === "error"
-          ? `Quote failed ${formatUtc(h.quote.at)}`
-          : undefined;
+          ? "Quote failed "
+          : null;
+  const quoteNote =
+    quoteWords !== null && quoteAt ? (
+      <>
+        {quoteWords}
+        <LocalTime iso={quoteAt} utc={formatUtc(quoteAt)} />
+      </>
+    ) : undefined;
 
   // Inside a desktop card (the one column or the panel): no side padding of its own.
   const panel = layout !== "page";
@@ -290,7 +299,7 @@ function BottomAction({
       className={buttonClass("primary", "control", className)}
       data-testid="sell-action"
     >
-      Review sell
+      Review sale
     </button>
   );
 }

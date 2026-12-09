@@ -18,6 +18,11 @@ let redirected: string | null = null;
 /** The token Check was just sent to from a wallet URL, if any: Check shows its note for it on that visit. */
 export const mintRedirectedTo = (): string | null => redirected;
 
+/** A wallet field found a token address and opens Check with it: Check says why, as after a redirect. */
+export function markMintRedirect(mint: string) {
+  redirected = mint;
+}
+
 /** Check has picked up the redirect: a later visit to the same token is an ordinary one. */
 export function clearMintRedirect() {
   redirected = null;

@@ -156,7 +156,7 @@ function TokensLab() {
             type="button"
             className="h-control rounded-pill bg-fg-1 px-6 text-body font-semibold text-on-light active:bg-pressed"
           >
-            Review sell
+            Review sale
           </button>
           <button type="button" className="h-control rounded-pill bg-surface-3 px-6 text-body font-semibold">
             Share 72%

@@ -86,6 +86,18 @@ export function marketRowsOf(
   return rows;
 }
 
+/**
+ * Trading now: CoinGecko’s six trending tokens, highest 24h volume first, as the column it heads says. A volume
+ * CoinGecko did not give goes last; ties keep CoinGecko’s order.
+ */
+export function byVolume(rows: MarketListRow[]): MarketListRow[] {
+  const v = (r: MarketListRow) => r.volume24hUsd.value ?? -1;
+  return rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => v(b.r) - v(a.r) || a.i - b.i)
+    .map((x) => x.r);
+}
+
 function listOf(
   kind: MarketListKind,
   r: CallResult<CgMarketList>,
@@ -99,11 +111,12 @@ function listOf(
       source: "coingecko",
       note: "CoinGecko’s list could not be read just now.",
     };
+  const rows = marketRowsOf(r.value.pools, r.value.at, index, transferFee);
   return {
     kind,
     source: "coingecko",
     at: iso(r.value.at),
-    rows: marketRowsOf(r.value.pools, r.value.at, index, transferFee),
+    rows: kind === "trending" ? byVolume(rows) : rows,
   };
 }
 

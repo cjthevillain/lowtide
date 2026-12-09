@@ -20,7 +20,7 @@ import { mockCheck, mockMarketLists, mockTokenInfo, mockWallet } from "../suppor
 import { formatPrice, formatUsd, formatUsdCompact } from "../../src/lib/format";
 
 /** The design's words, exactly. */
-const NOT_AN_ADDRESS = "That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.";
+import { ADDRESS_INVALID as NOT_AN_ADDRESS, TOKEN_NAME_TYPED } from "../../src/components/app/ui/address-field";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const DELIA = exampleReport().holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
@@ -52,7 +52,7 @@ test.describe("check before you buy", () => {
     const check = ask.getByRole("button", { name: "Check", exact: true });
     const help = ask.getByTestId("mint-help");
     // Empty: the hint, and Check is there to tap (secondary).
-    await expect(help).toHaveText("The token’s address on Solana, also called its mint. Press Enter or Check.");
+    await expect(help).toHaveText("Paste the token’s address on Solana, then press Enter or Check.");
     await expect(check).toBeEnabled();
     await expect(check).toHaveAttribute("data-state", "secondary");
     await field.fill("not-a-token");
@@ -61,8 +61,9 @@ test.describe("check before you buy", () => {
     await field.blur();
     await expect(field).toHaveAttribute("aria-invalid", "false");
     await expect(help).not.toContainText("isn’t");
+    // A short word reads as a token's name: say to paste the address, and where to find it.
     await field.press("Enter");
-    await expect(help).toHaveText(NOT_AN_ADDRESS);
+    await expect(help).toHaveText(TOKEN_NAME_TYPED);
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(field).toHaveAttribute("aria-describedby", "ask-mint-error");
     await expectNoSeriousA11y(page);
@@ -71,8 +72,12 @@ test.describe("check before you buy", () => {
     await expect(help).not.toContainText("isn’t");
     await expect(field).toHaveAttribute("aria-invalid", "false");
     await check.click();
-    await expect(help).toHaveText(NOT_AN_ADDRESS);
+    await expect(help).toHaveText(TOKEN_NAME_TYPED);
     await expect(page).toHaveURL(/\/check$/);
+    // Something address-like that is not one gets the address rule, the same words as every address field.
+    await field.fill("this text is far too long to be a token name at all");
+    await check.click();
+    await expect(help).toHaveText(NOT_AN_ADDRESS);
 
     // A real address is checked: the ask card says so until the token info is here, then the page shows it.
     const info = tokenInfo("DELIA");
@@ -157,8 +162,8 @@ test.describe("check before you buy", () => {
 
   test("token info that fails says why and offers another token, with no amount step", async ({ page }) => {
     const cases: [string, unknown, RegExp][] = [
-      ["404", apiError.notAToken, /That address is not a token\./],
-      ["400", apiError.badAddress, /That is not a Solana address/],
+      ["404", apiError.notAToken, /That’s not a token address/],
+      ["400", apiError.badAddress, /That isn’t a Solana address/],
       ["429", apiError.rateLimited, /Busy right now/],
       ["503", apiError.coingeckoDown, /Prices are down right now.*This is not the same as no buyers/s],
     ];
@@ -172,6 +177,23 @@ test.describe("check before you buy", () => {
     }
     await page.getByRole("button", { name: "Pick another token" }).click();
     await expect(page.getByRole("dialog", { name: "Pick a token" })).toBeVisible();
+  });
+
+  test("an address that is not a token, even one of digits only, says so and where to find a token's address", async ({
+    page,
+    errors,
+  }) => {
+    // A valid Solana address that is no token (the system program's): the router keeps it as text, not a number.
+    const SYSTEM_PROGRAM = "11111111111111111111111111111111";
+    await mockTokenInfo(page, SYSTEM_PROGRAM, apiError.notAToken);
+    await page.goto(`/check?mint=${SYSTEM_PROGRAM}`);
+    const state = page.getByTestId("empty-state");
+    await expect(state).toContainText("That’s not a token address");
+    await expect(state).toContainText(
+      "Copy the token’s address from its CoinGecko page, or from its page in your wallet app.",
+    );
+    await expect(page).toHaveURL(new RegExp(`/check\\?mint=${SYSTEM_PROGRAM}(&|$)`));
+    expect(errors).toEqual([]);
   });
 
   test("tap a held token: Check at $100 straight away; then set the amount and see the round trip", async ({
@@ -242,6 +264,28 @@ test.describe("check before you buy", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Check again with the amount already shown: fresh quotes, and the button says so while they come", async ({
+    page,
+    errors,
+  }, info) => {
+    test.skip(info.project.name.startsWith("mobile"), "the amount and the result side by side from 1024 px");
+    await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
+    const asked = await mockCheck(page, (usd: number) => roundTrip(usd), 600);
+    await page.goto(`/check?mint=${DELIA}&usd=100`);
+    const result = page.getByTestId("round-trip");
+    await expect(result.getByRole("heading", { level: 2 }).first()).toContainText("Put in $100");
+    const check = page.getByTestId("review");
+    await expect(check).toHaveText("Check");
+    await check.click();
+    await expect(check).toHaveText("Checking…");
+    await expect(check).toBeDisabled();
+    await expect(check).toHaveText("Check");
+    await expect(check).toBeEnabled();
+    expect(asked).toEqual([`/api/check?mint=${DELIA}&usd=100`, `/api/check?mint=${DELIA}&usd=100`]);
+    await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}&usd=100$`));
+    expect(errors).toEqual([]);
+  });
+
   test("a failed check says why, never a 0", async ({ page }) => {
     await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
     await mockCheck(page, apiError.notAToken);
@@ -286,7 +330,7 @@ test.describe("check before you buy", () => {
     await expect(page.getByTestId("same-as-base").locator("visible=true")).toHaveText(
       "The round trip buys with USDC, so USDC has none to check.",
     );
-    await expect(page.getByRole("button", { name: "Review" })).toHaveCount(0);
+    await expect(page.getByTestId("review")).toHaveCount(0);
     // Sources: Jupiter is not used for USDC at all, and says why, though no round trip was asked for.
     await page.getByRole("button", { name: "Sources", exact: true }).locator("visible=true").first().click();
     const jup = page.getByRole("dialog", { name: "Where this data came from" }).getByTestId("source-jupiter");
@@ -338,7 +382,7 @@ test.describe("check before you buy", () => {
       {
         code: "pool_idle",
         tone: "warn",
-        text: "Its largest pool holds $22.93, and nobody traded there in the last 24 hours.",
+        text: "Its largest pool has $22.93 to sell into, but nobody traded there in the last 24 hours.",
         source: "coingecko",
         at: info.at,
       },
@@ -362,9 +406,9 @@ test.describe("check before you buy", () => {
         value: null,
         reason: "not_applicable",
         source: "jupiter",
-        note: "No route to buy this token right now.",
+        note: "No way to buy this token right now.",
       },
-      comesBackPct: { value: null, reason: "not_applicable", note: "No route to buy this token right now." },
+      comesBackPct: { value: null, reason: "not_applicable", note: "No way to buy this token right now." },
       lossUsd: { value: null, reason: "not_applicable", note: "What comes back is not known." },
     }));
     rt.reasons = [
@@ -391,13 +435,13 @@ test.describe("check before you buy", () => {
     await expect(idle).toHaveCount(1);
     await expect(idle.getByTestId("pool-figure")).toHaveText("$22.93");
     await expect(idle.getByTestId("pool-idle")).toHaveText(
-      first!.dex ? `${first!.dex} · No trades in 24 h` : "No trades in 24 h",
+      first!.dex ? `${first!.dex} · No trades in 24h` : "No trades in 24h",
     );
     await expectTokenColor(idle.getByTestId("pool-idle").locator("span"), "color", "--color-warn");
     // The other pools keep their own figures, and the note stays.
     await expect(card.getByTestId("pool-size-note")).toBeVisible();
     await expect(page.getByTestId("verdict-lines").locator("visible=true")).toContainText(
-      "Its largest pool holds $22.93, and nobody traded there in the last 24 hours.",
+      "Its largest pool has $22.93 to sell into, but nobody traded there in the last 24 hours.",
     );
     await expect(card).not.toContainText("$601K");
     await expectNoSeriousA11y(page);
@@ -414,7 +458,7 @@ test.describe("check before you buy", () => {
     await expect(field).toHaveValue("not-an-address");
     await expect(field).toHaveAttribute("aria-invalid", "true");
     const help = page.getByTestId("ask-card").getByTestId("mint-help");
-    await expect(help).toHaveText("That is not a Solana address. Check it and paste again.");
+    await expect(help).toHaveText(TOKEN_NAME_TYPED);
     await expect(help).toBeVisible();
     await expectTokenColor(help, "color", "--color-down");
     await expect(page.getByTestId("token-info")).toHaveCount(0);

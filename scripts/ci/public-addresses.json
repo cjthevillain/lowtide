@@ -8,6 +8,7 @@
   "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6": "mint: DELIA (example basket, thin pool)",
   "daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or": "mint: INFINITE (example basket, thin pool)",
   "AXZohNbw1YC1R17kE7NCSAQmnRgaW5qHCR4Gchm13z5Z": "mint: TED (example basket, no route at record time)",
+  "11111111111111111111111111111111": "program: System Program (owns every plain wallet; not a token)",
   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA": "program: SPL Token",
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "program: Token-2022",
   "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx": "generated test key: 32 bytes of 7, not a wallet",

@@ -28,6 +28,7 @@ import bs58 from "bs58";
 import { pctRealOf, sumKnown } from "../../src/contracts/invariants";
 import { exampleFacts } from "../../src/engine/example-basket";
 import { tokenChecksOf } from "../../src/engine/token-checks";
+import { moneyShown } from "../../src/contracts/money-shown";
 import { marketListsOf } from "../../src/engine/market-lists";
 import { sharePayloadOf } from "../../src/engine/share";
 import { candlesOf, listedPoolsOf, tokensMultiOf } from "../../src/engine/sources/coingecko";
@@ -86,6 +87,15 @@ const lowtide = (at: string, from: ("coingecko" | "jupiter" | "solana_rpc" | "ex
   at,
   from,
 });
+
+/**
+ * A report's On screen and If sold now as every screen prints them: each token rounded to the cent first, then added
+ * up (moneyShown with the rows), so they can be a cent off the report's exact totals.
+ */
+export function shownTotals(r: WalletReport): { onScreen: number; ifSoldNow: number } {
+  const s = moneyShown(r.totals, r.holdings);
+  return { onScreen: s.onScreen!, ifSoldNow: s.ifSoldNow! };
+}
 
 /**
  * Recompute what the engine works out from the rows (the same rules the contract checks): each row's loss, the
@@ -242,7 +252,7 @@ export function walletReport(agoSec = 5): WalletReport {
       value: null,
       reason: "not_listed",
       source: "coingecko",
-      note: "Already inside the sale prices. Pools on these routes don’t publish their fees.",
+      note: "Already inside the sale prices. The pools these sales trade through don’t publish their fees.",
     },
     poolFeeLegs: { withFee: 0, total: 0 },
     inIfSoldNow: false,
@@ -254,7 +264,7 @@ export function walletReport(agoSec = 5): WalletReport {
         value: null,
         reason: "not_listed",
         source: "coingecko",
-        note: "Already inside the sale price. Pools on this route don’t publish their fees.",
+        note: "Already inside the sale price. The pools it trades through don’t publish their fees.",
       };
       h.feesInQuote.poolLegs = { withFee: 0, total: h.feesInQuote.poolLegs.total };
     }
@@ -591,7 +601,7 @@ export function partialReport(done = 2): WalletReport {
     value: null,
     reason: "pending",
     source: "coingecko",
-    note: "Already inside the sale prices. Pools on these routes don’t publish their fees.",
+    note: "Already inside the sale prices. The pools these sales trade through don’t publish their fees.",
   };
   return retotal(r);
 }
@@ -781,7 +791,12 @@ export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
   const shift = Date.parse(report.quotedTo ?? at) - Date.parse(exampleReport().quotedTo!);
   const points = recordedCurve.map((p) => ({ ...p, at: new Date(Date.parse(p.at) + shift).toISOString() }));
   const tiles: Tile[] = [
-    { id: "pool_size", label: "Pool size", value: { value: pool.reserve, source: "coingecko", at }, unit: "usd" },
+    {
+      id: "pool_size",
+      label: "Money to sell into",
+      value: { value: pool.reserve, source: "coingecko", at },
+      unit: "usd",
+    },
     { id: "volume_24h", label: "24h volume", value: { value: pool.volume, source: "coingecko", at }, unit: "usd" },
     holders.top10 === null
       ? {
@@ -799,13 +814,13 @@ export function tokenDetail(report: WalletReport, symbol: string): TokenDetail {
     holders.creator === null
       ? {
           id: "creator_share",
-          label: "Creator share",
+          label: "Creator holds",
           value: { value: null, reason: "not_listed", source: "coingecko" },
           unit: "pct",
         }
       : {
           id: "creator_share",
-          label: "Creator share",
+          label: "Creator holds",
           value: { value: holders.creator, source: "coingecko", at },
           unit: "pct",
         },
@@ -1021,7 +1036,7 @@ export function roundTrip(selectedUsd = 500): RoundTripCheck {
       reason(
         "buy_share",
         "warn",
-        `A $${selectedUsd} buy is about ${((selectedUsd / pool.reserve) * 100).toFixed(1)}% of the pool.`,
+        `A $${selectedUsd.toLocaleString("en-US")} buy is about ${((selectedUsd / pool.reserve) * 100).toFixed(1)}% of the pool.`,
         "coingecko",
         at,
       ),
@@ -1201,7 +1216,7 @@ export function watchAlerts(): WatchAlert[] {
       changePct: null,
       windowMinutes: 10,
       at: isoAt(t0 + 10 * MIN),
-      text: `TED: no buyers right now. A sale of your whole bag finds no route; on screen it shows $${ted.onScreenUsd.value!.toFixed(2)}.`,
+      text: `TED: no buyers right now. A sale of your whole bag finds no buyer; on screen it shows $${ted.onScreenUsd.value!.toFixed(2)}.`,
       source: "jupiter",
     },
   ];
@@ -1390,9 +1405,9 @@ export function roundTripNoRoute(
           value: null,
           reason: "not_applicable" as const,
           source: "jupiter" as const,
-          note: "No route to buy this token right now.",
+          note: "No way to buy this token right now.",
         },
-        comesBackPct: { value: null, reason: "not_applicable" as const, note: "No route to buy this token right now." },
+        comesBackPct: { value: null, reason: "not_applicable" as const, note: "No way to buy this token right now." },
         lossUsd: { value: null, reason: "not_applicable" as const, note: "What comes back is not known." },
       };
     }
@@ -1415,8 +1430,8 @@ export function roundTripNoRoute(
   });
   const text =
     leg === "buy"
-      ? "No route to buy this token right now."
-      : "Nothing comes back: no route to sell it straight back right now.";
+      ? "No way to buy this token right now."
+      : "Nothing comes back: no buyer takes it straight back right now.";
   return RoundTripContract.parse({
     ...rt,
     token: { ...row.token, tokenProgram: "spl_token" },

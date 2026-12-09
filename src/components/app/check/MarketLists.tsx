@@ -4,7 +4,7 @@
  */
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { COINGECKO_API_URL, type MarketList, type MarketLists as Lists } from "@/contracts/client";
-import { formatClockUtc } from "@/lib/format";
+import { LocalTime } from "../ui/LocalTime";
 import type { ResourceState } from "../data/store";
 import { Thumb } from "../ui/Thumb";
 import { MarketRow, SkeletonRows, Unavailable } from "./MarketRow";
@@ -29,7 +29,12 @@ const CgLink = () => (
 );
 
 function listFoot(kind: "trending" | "new", list: MarketList | null): ReactNode {
-  const time = list ? ` · ${formatClockUtc(list.at)} UTC` : "";
+  const time = list ? (
+    <>
+      {" · "}
+      <LocalTime iso={list.at} />
+    </>
+  ) : null;
   return kind === "trending" ? (
     <>
       Listed by <CgLink />

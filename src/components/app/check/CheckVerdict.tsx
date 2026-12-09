@@ -13,6 +13,7 @@ import { NOT_AVAILABLE, TOKEN_CHECK_COUNT, TOKEN_CHECK_RULES_TEXT, type TokenInf
 import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { formatUtc } from "@/lib/format";
+import { LocalTime } from "../ui/LocalTime";
 
 /** "Nothing stands out", "1 thing stands out", "3 things stand out". */
 export function verdictHeadline(n: number): string {
@@ -92,9 +93,16 @@ export function CheckVerdict({
             </div>
           ))}
         </dl>
-        <p className="pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
+        <p className="text-pretty pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
       </details>
-      <Attribution quotes={false} note={`Token settings: Solana · as of ${formatUtc(settingsAt)}`} />
+      <Attribution
+        quotes={false}
+        note={
+          <>
+            Token settings: Solana · as of <LocalTime iso={settingsAt} utc={formatUtc(settingsAt)} />
+          </>
+        }
+      />
     </section>
   );
 }
@@ -141,7 +149,7 @@ export function CheckVerdictSkeleton({
             {open ? (
               <>
                 {Array.from({ length: TOKEN_CHECK_COUNT - 1 }, (_, i) => row(i, true))}
-                <p className="pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
+                <p className="text-pretty pt-2 text-footnote text-fg-2">{TOKEN_CHECK_RULES_TEXT}</p>
               </>
             ) : null}
           </div>

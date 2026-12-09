@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { RESEARCH_USD } from "../../src/components/landing/research";
 import { expect, expectNear, startWithPick, test } from "../fixtures";
 import { fixture, mockLanding } from "../support/landing-mock";
+import { shownTotals } from "../support/app-data";
 
 /**
  * The landing's composition, in dark (where the raised surface shows): one display size for the headline, S2's
@@ -9,7 +10,7 @@ import { fixture, mockLanding } from "../support/landing-mock";
  * as the only raised step, and S6's Clean-up tile leading on desktop. Desktop 1440, tablet 768 and phone 390.
  */
 const usd = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const IF_SOLD = usd(fixture.totals.ifSoldNowUsd.value!);
+const IF_SOLD = usd(shownTotals(fixture).ifSoldNow);
 const SECTIONS = ["s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"] as const;
 /** The tank's bands, top to bottom: no buyers, price slips, then the water. */
 const BANDS = [RESEARCH_USD.noRoute, RESEARCH_USD.priceImpact, RESEARCH_USD.ifSoldNow];

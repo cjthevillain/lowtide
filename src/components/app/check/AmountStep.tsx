@@ -19,11 +19,16 @@ export function pressKey(cur: string, key: string): string {
   return Number(next) > ROUND_TRIP_MAX_USD ? cur : next;
 }
 
-export function amountText(s: string): string {
-  if (!s) return "$0";
+/** The typed amount with thousands commas, as the field shows it: "1000.5" -> "1,000.5"; "" stays "". */
+export function groupedAmount(s: string): string {
+  if (!s) return "";
   const [whole, dec] = s.split(".");
   const w = formatNumber(Number(whole || "0"));
-  return dec !== undefined ? `$${w}.${dec}` : `$${w}`;
+  return dec !== undefined ? `${w}.${dec}` : w;
+}
+
+export function amountText(s: string): string {
+  return `$${groupedAmount(s) || "0"}`;
 }
 
 export function AmountStep({
@@ -35,6 +40,7 @@ export function AmountStep({
   amount: string;
   setAmount: (s: string) => void;
   onReview: () => void;
+  /** Quotes for this amount are on their way (a new amount, or the same one asked again): the button says so. */
   busy: boolean;
 }) {
   const n = Number(amount);
@@ -53,7 +59,7 @@ export function AmountStep({
             className="lt-amount w-full min-w-0 bg-transparent text-display text-fg-1 outline-none placeholder:text-fg-dim focus-visible:outline-none"
             inputMode="decimal"
             autoComplete="off"
-            value={amount}
+            value={groupedAmount(amount)}
             placeholder="0"
             onChange={(e) => {
               const v = e.target.value.replace(/[^0-9.]/g, "");
@@ -112,14 +118,17 @@ export function AmountStep({
         ))}
       </div>
       <div className="flex flex-col gap-3">
+        {/* "Check", as on the starting screen. While its quotes come in it says "Checking…" and stays put, so a second
+            press of the same amount (fresh quotes beside the result already shown) visibly does something. */}
         <button
           type="button"
           onClick={onReview}
           disabled={!valid || busy}
+          aria-busy={busy || undefined}
           className={buttonClass("primary", "control", "w-full")}
           data-testid="review"
         >
-          Review
+          {busy ? "Checking…" : "Check"}
         </button>
         <p className="text-center text-footnote text-fg-2">Quotes only. Nothing is bought or signed here.</p>
       </div>

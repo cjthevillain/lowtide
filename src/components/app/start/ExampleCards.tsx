@@ -100,7 +100,7 @@ export function ExampleCards({ onOpen }: { onOpen?: () => void }) {
   return (
     <section aria-labelledby="examples-h" className="flex flex-col gap-3" data-testid="example-cards">
       {/* On narrow phones the note drops under the heading as one line, rather than both sides wrapping. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 id="examples-h" className="whitespace-nowrap text-callout font-semibold text-fg-1">
           Or open an example
         </h3>

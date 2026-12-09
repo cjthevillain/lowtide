@@ -14,12 +14,12 @@ import { ageWords, changeWords, cleanLabel, pctWords } from "./words";
 
 export const top10Words = (pct: number) => `The top 10 wallets hold ${pctWords(pct)} of the supply.`;
 export const creatorWords = (pct: number) => `The creator holds ${pctWords(pct)} of the supply.`;
-export const MINT_LINE = "Someone can still mint more of this token.";
-export const FREEZE_LINE = "The token issuer can freeze accounts that hold it.";
+export const MINT_LINE = "Someone can still make more of this token.";
+export const FREEZE_LINE = "Someone can still freeze wallets that hold it, so they can’t sell.";
 /** Both authorities on: one check, so one line, and the count above the lines matches them. */
-export const MINT_FREEZE_LINE = "Someone can still mint more of this token and freeze accounts that hold it.";
+export const MINT_FREEZE_LINE = "Someone can still make more of this token and freeze wallets that hold it.";
 export const transferTaxWords = (bps: number) =>
-  `This token charges a ${pctWords(bps / 100)} fee on every transfer, so it is paid on the way in and again on the way out.`;
+  `This token takes a ${pctWords(bps / 100)} fee on every sale and every buy, so you pay it on the way in and again on the way out.`;
 
 /** A fact the checks read, with when it was read; null when it could not be read. */
 type Read<V> = { value: V; at: number } | null;
@@ -94,13 +94,19 @@ export function tokenChecksOf(f: TokenCheckFacts): TokenChecks {
       value: hit ? `Same ${hit.matchedOn} as ${cleanLabel(hit.name, 60) ?? "a bigger coin"}` : "None found",
       lines: hit ? [line("lookalike", "bad", lookalikeWords(hit), "coingecko", at)] : [],
     })),
-    checkOf("transfer_tax", "Transfer tax", "solana_rpc", f.transferBps, (bps, at) => ({
-      value: bps > 0 ? `${pctWords(bps / 100)} each transfer` : "None",
+    checkOf("transfer_tax", "Token fee", "solana_rpc", f.transferBps, (bps, at) => ({
+      value: bps > 0 ? `${pctWords(bps / 100)} each time` : "None",
       lines: bps > 0 ? [line("transfer_fee", "warn", transferTaxWords(bps), "solana_rpc", at)] : [],
     })),
-    checkOf("authorities", "Mint and freeze", "solana_rpc", f.authorities, (a, at) => ({
+    checkOf("authorities", "Token controls", "solana_rpc", f.authorities, (a, at) => ({
       value:
-        a.mint && a.freeze ? "Both still on" : a.mint ? "Mint still on" : a.freeze ? "Freeze still on" : "Both off",
+        a.mint && a.freeze
+          ? "Can make more, can freeze"
+          : a.mint
+            ? "Can make more"
+            : a.freeze
+              ? "Can freeze wallets"
+              : "None left",
       lines:
         a.mint && a.freeze
           ? [line("mint_freeze_authority", "warn", MINT_FREEZE_LINE, "solana_rpc", at)]

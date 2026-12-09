@@ -16,6 +16,7 @@ import { Attribution } from "@/components/Attribution";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot } from "@/components/SourceHealthBanner";
 import { formatUtc } from "@/lib/format";
+import { LocalTime } from "@/components/app/ui/LocalTime";
 import { AmountStep } from "@/components/app/check/AmountStep";
 import { CheckVerdict, CheckVerdictSkeleton } from "@/components/app/check/CheckVerdict";
 import { RoundTripResult, SameAsBase } from "@/components/app/check/RoundTripResult";
@@ -37,7 +38,9 @@ type Search = { mint?: string; usd?: number; step?: "amount" };
 
 export const Route = createFileRoute("/_app/check")({
   validateSearch: (s: Record<string, unknown>): Search => {
-    const mint = typeof s.mint === "string" && s.mint.trim() ? s.mint.trim().slice(0, 100) : undefined;
+    // An older link wrote the address JSON-quoted ("%22…%22"): the same address.
+    const text = typeof s.mint === "string" ? s.mint.trim().replace(/^"(.*)"$/, "$1") : "";
+    const mint = text ? text.slice(0, 100) : undefined;
     const token = !!mint && isSolanaAddress(mint);
     const n = Number(s.usd);
     const usd = token && n > 0 && n <= ROUND_TRIP_MAX_USD ? Math.round(n * 100) / 100 : undefined;
@@ -81,6 +84,7 @@ function CheckPage() {
     <LoadErrorState
       error={info.error}
       what="this token"
+      pasted
       onRetry={info.reload}
       offerExample={false}
       extra={
@@ -111,8 +115,17 @@ function CheckPage() {
   // A quote time only when a quote came back: USDC's round trip asks Jupiter for nothing, and a round trip whose
   // quotes all failed has nothing quoted to date.
   const anyQuoted = !!check && !roundTripNothingToCheck(check) && check.rows.some((r) => r.backOutUsd.value !== null);
-  const quoted = anyQuoted ? ` · Quoted ${formatUtc(check!.snapshotAt)}` : "";
-  const note = `Buy and sell quotes: Jupiter${quoted}`;
+  const note = (
+    <>
+      Buy and sell quotes: Jupiter
+      {anyQuoted ? (
+        <>
+          {" · Quoted "}
+          <LocalTime iso={check!.snapshotAt} utc={formatUtc(check!.snapshotAt)} />
+        </>
+      ) : null}
+    </>
+  );
   const credit = (
     <Attribution quotes={false} note={note} onSources={openSources} className="text-center lg:text-right" />
   );
@@ -225,11 +238,11 @@ function CheckPage() {
         // As wide as the column under it (the left one from 1024 px).
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
           <p
-            className="flex items-start gap-3 rounded-tile bg-accent-tint px-4 py-3 text-callout text-fg-1"
+            className="flex items-start gap-3 text-pretty rounded-tile bg-accent-tint px-4 py-3 text-callout text-fg-1"
             data-testid="mint-note"
           >
             <Icon name="info" size={20} className="mt-0.5 shrink-0 text-accent" />
-            That’s a token address, not a wallet, so here it is in Check.
+            That’s a token address, so it opened in Check.
           </p>
         </div>
       ) : null}
@@ -251,20 +264,29 @@ function CheckPage() {
               // the round-trip card on the right says it.
               <SameAsBase className="lg:hidden" />
             ) : flow.known ? (
-              <AmountStep amount={flow.amount} setAmount={flow.setAmount} onReview={flow.review} busy={false} />
+              <AmountStep
+                amount={flow.amount}
+                setAmount={flow.setAmount}
+                onReview={flow.review}
+                busy={flow.result.status === "loading" || flow.result.refreshing}
+              />
             ) : null}
           </section>
           {infoFailed ? null : (
             <div className={`flex-col gap-6 lg:flex ${resultStep ? "flex" : "hidden"}`}>
               {verdict("tall")}
               {verdict("short")}
-              <section aria-label="Round trip" className="lg:rounded-card lg:bg-surface-1 lg:p-6">
+              <section
+                aria-label="Round trip"
+                aria-busy={flow.result.refreshing || undefined}
+                className="lg:rounded-card lg:bg-surface-1 lg:p-6"
+              >
                 {resultBody ??
                   (sameAsBase ? (
                     <SameAsBase />
                   ) : (
                     <p className="text-center text-callout text-fg-2">
-                      Pick an amount and press Review to see what comes back, if the price stays the same.
+                      Pick an amount and press Check to see what comes back, if the price stays the same.
                     </p>
                   ))}
               </section>

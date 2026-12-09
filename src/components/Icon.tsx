@@ -24,6 +24,10 @@ const PATHS = {
     </>
   ),
   share: <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />,
+  // Lucide "link" (ISC licence).
+  link: (
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  ),
   back: <path d="M15 5l-7 7 7 7" />,
   forward: <path d="M9 5l7 7-7 7" />,
   down: <path d="m6 9 6 6 6-6" />,
@@ -103,6 +107,7 @@ export function Icon({
       aria-hidden={title ? undefined : true}
       role={title ? "img" : undefined}
       focusable="false"
+      data-icon={name}
       {...rest}
     >
       {title ? <title>{title}</title> : null}

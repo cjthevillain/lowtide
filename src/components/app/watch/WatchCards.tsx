@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { HelpLink } from "@/components/shell/HelpLink";
+import { Attribution } from "@/components/Attribution";
 import { Link } from "@tanstack/react-router";
 import type { WalletReport, WatchAlert, WatchRules } from "@/contracts/client";
 import { formatAgo, shortAddress } from "@/lib/format";
@@ -12,6 +13,7 @@ import type { LoadError } from "../data/api";
 import type { ResourceState } from "../data/store";
 import { LoadErrorState } from "../report/States";
 import { Skeleton, Spinner, StatusPill, TokenLogo, Toggle, buttonClass } from "../ui/primitives";
+import { LocalTime } from "../ui/LocalTime";
 import {
   AlertRow,
   DeviceBlocked,
@@ -30,17 +32,26 @@ import { DEFAULT_RULES, type DevicePush, type GoneWatch, type WatchConfig, type 
 export type WatchOff = { feature: "push" | "watch"; retryAfterSec: number | null };
 export type WatchBusy = null | "subscribe" | "enabled" | "test" | "delete";
 
+/**
+ * The title row as on Wallet and Check (the title alone, centred in 56 px; from 1024 px the credit on the right), then
+ * what Watch does. Below 1024 px the credit is the page's footer.
+ */
 function WatchIntro() {
   return (
-    <header className="flex min-h-14 items-start justify-between gap-4 px-2 lg:px-0">
-      <div className="flex flex-col justify-center gap-1">
+    <>
+      <header className="flex min-h-14 items-center justify-between gap-6 px-2 lg:px-0">
         <h1 className="text-title text-fg-1">Watch</h1>
-        <p className="text-callout text-fg-2">
-          We tell you when a pool you hold empties, drops or gets buyers again, and when tokens leave this wallet.
-        </p>
-      </div>
-      <HelpLink />
-    </header>
+        <div className="flex items-center gap-4">
+          <Attribution className="hidden text-right lg:block" />
+          <HelpLink />
+        </div>
+      </header>
+      {/* A subtitle: 12 px under the title (the header's own room under it), 24 above the cards. */}
+      <p className="-mt-6 text-pretty px-2 text-callout text-fg-2 lg:px-0" data-testid="watch-intro">
+        We tell you when a token you hold loses its buyers or gets them back, when its pool drops by half, and when
+        tokens leave this wallet.
+      </p>
+    </>
   );
 }
 
@@ -65,7 +76,7 @@ export function WatchLoading({ credit }: { credit: ReactNode }) {
         <Skeleton className="h-[440px] w-full rounded-card sm:h-[424px] lg:h-[440px]" />
       </div>
       {/* The server renders this state (the watches live on the device), so the credit is in the first HTML. */}
-      <footer className="mt-auto pt-6">{credit}</footer>
+      <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>
     </>
   );
 }
@@ -135,7 +146,7 @@ export function WatchNoWallet({
           </section>
         </div>
       )}
-      <footer className="mt-auto pt-6">{credit}</footer>
+      <footer className="mt-auto pt-6 lg:hidden">{credit}</footer>
     </>
   );
 }
@@ -275,11 +286,18 @@ export function AlertsCard({ watch, alerts, now }: { watch: WatchState | null; a
           Recent alerts
         </h2>
         <span className="text-footnote text-fg-2" data-testid="last-checked">
-          {watch
-            ? watch.lastCheckedAt
-              ? `Last checked ${dayClockUtc(watch.lastCheckedAt)} UTC (${formatAgo(watch.lastCheckedAt, now || Date.parse(watch.lastCheckedAt))})`
-              : "Not checked yet"
-            : "None yet"}
+          {watch ? (
+            watch.lastCheckedAt ? (
+              <>
+                Last checked <LocalTime iso={watch.lastCheckedAt} utc={`${dayClockUtc(watch.lastCheckedAt)} UTC`} /> (
+                {formatAgo(watch.lastCheckedAt, now || Date.parse(watch.lastCheckedAt))})
+              </>
+            ) : (
+              "Not checked yet"
+            )
+          ) : (
+            "None yet"
+          )}
         </span>
       </div>
       {alerts.length ? (

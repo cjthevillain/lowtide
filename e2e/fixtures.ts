@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import axe from "axe-core";
+import { answerMintLookup, isMintLookup } from "./support/mint-lookup";
 
 /** A generated 32-byte key (all bytes 7), not anybody's wallet (src/contracts/test-wallet.json). */
 export { TEST_WALLET } from "../src/contracts/test-factory";
@@ -19,12 +20,16 @@ export const test = base.extend<{ errors: string[]; page: Page }>({
   page: async ({ page, errors }, provide) => {
     // On the context, not the page: a test that clears its own mocks with page.unrouteAll() keeps this block, so a
     // token logo never goes out to the real network (where a network blip once failed a test).
+    // The mint lookup a wallet field makes (support/mint-lookup.ts) is answered "nothing there", so the field opens the
+    // wallet page as before; a test that types a token address answers it itself (mockMintLookup).
     await page
       .context()
       .route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) =>
-        route.request().resourceType() === "image"
-          ? route.fulfill({ status: 200, contentType: "image/png", body: PNG })
-          : route.abort(),
+        isMintLookup(route)
+          ? answerMintLookup(route, () => null)
+          : route.request().resourceType() === "image"
+            ? route.fulfill({ status: 200, contentType: "image/png", body: PNG })
+            : route.abort(),
       );
     page.on("console", (m) => {
       if (m.type() !== "error") return;

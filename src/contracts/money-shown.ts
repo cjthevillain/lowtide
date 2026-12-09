@@ -54,25 +54,82 @@ export type MoneyShown = {
   noBuyers: number | null;
 };
 
+/** The parts of a row that money-shown reads (a wallet report's holding). */
+export type ShownRow = {
+  inTotals: boolean;
+  onScreenUsd: Usd;
+  sellNowUsd: Usd;
+  quote: { kind: string };
+};
+
+/**
+ * One row's money in whole cents, as the Holdings table, the token panel and page print it: On screen and If sold now
+ * each rounded once, and the row's gap their difference. Null when the row is not in the totals or a figure is unknown.
+ */
+export function rowCents(h: ShownRow): { onScreen: number; ifSoldNow: number; gap: number } | null {
+  if (!h.inTotals || h.onScreenUsd.value === null || h.sellNowUsd.value === null) return null;
+  const onScreen = toCents(h.onScreenUsd.value);
+  const ifSoldNow = toCents(h.sellNowUsd.value);
+  return { onScreen, ifSoldNow, gap: onScreen - ifSoldNow };
+}
+
 /**
  * A wallet's money as every screen shows it (the wallet summary and its gap rows, the landing's hero, app window and
- * receipt), so the figures on screen always add up to the cent. One rule, here only:
- *  - On screen and If sold now are each rounded once, as formatUsd prints them anyway: they never move;
- *  - the gap is On screen − If sold now as shown (shownGap);
- *  - Price slips and No buyers share that gap by largest remainder (centsAddingUpTo).
- * Every figure is within a cent of its exact value; unknown stays null ("Not available").
+ * receipt), so the figures on screen always add up to the cent. One rule, here only: each token's figures are rounded
+ * first, as its own row prints them (rowCents), then added up:
+ *  - On screen and If sold now are the sums of the rows' printed figures;
+ *  - the gap is On screen − If sold now as shown, and each token's part of it is its row's own difference;
+ *  - Price slips is the gap of the rows that sold, No buyers the On screen of the rows with no route.
+ * So a token reads the same number of cents on every screen. Without the rows (or with rows that do not make up the
+ * totals) each figure is rounded once and the parts share the gap by largest remainder. Unknown stays null.
  */
-export function moneyShown(t: {
-  onScreenUsd: Usd;
-  ifSoldNowUsd: Usd;
-  gap: { totalUsd: Usd; priceSlipsUsd: Usd; noBuyersUsd: Usd };
-}): MoneyShown {
+export function moneyShown(
+  t: {
+    onScreenUsd: Usd;
+    ifSoldNowUsd: Usd;
+    gap: { totalUsd: Usd; priceSlipsUsd: Usd; noBuyersUsd: Usd };
+  },
+  rows?: readonly ShownRow[],
+): MoneyShown {
   const on = t.onScreenUsd.value;
   const sold = t.ifSoldNowUsd.value;
   const gap = t.gap.totalUsd.value;
   const slips = t.gap.priceSlipsUsd.value;
   const none = t.gap.noBuyersUsd.value;
   const once = (v: number | null) => (v === null ? null : shownFrom(v, toCents(v)));
+  const counted = rows?.filter((h) => h.inTotals) ?? [];
+  const perRow = counted.map(rowCents);
+  if (on !== null && sold !== null && counted.length && perRow.every((c) => c !== null)) {
+    const sum = (pick: (c: NonNullable<ReturnType<typeof rowCents>>, i: number) => number) =>
+      perRow.reduce((a, c, i) => a + pick(c!, i), 0);
+    const onC = sum((c) => c.onScreen);
+    const soldC = sum((c) => c.ifSoldNow);
+    const kind = (i: number) => counted[i]!.quote.kind;
+    // Exact sums for the "<$0.01" rule: a part that is not 0 but rounds to 0 cents still says so.
+    const exactOf = (pick: (h: ShownRow) => number, only?: string) =>
+      counted.reduce((a, h) => a + (only && h.quote.kind !== only ? 0 : pick(h)), 0);
+    const slipsC = sum((c, i) => (kind(i) === "quoted" ? c.gap : 0));
+    const noneC = sum((c, i) => (kind(i) === "no_route" ? c.onScreen : 0));
+    return {
+      onScreen: shownFrom(on, onC),
+      ifSoldNow: shownFrom(sold, soldC),
+      gap: gap === null ? null : shownFrom(on - sold, onC - soldC),
+      priceSlips:
+        slips === null
+          ? null
+          : shownFrom(
+              exactOf((h) => h.onScreenUsd.value! - h.sellNowUsd.value!, "quoted"),
+              slipsC,
+            ),
+      noBuyers:
+        none === null
+          ? null
+          : shownFrom(
+              exactOf((h) => h.onScreenUsd.value!, "no_route"),
+              noneC,
+            ),
+    };
+  }
   const gapShown = gap === null ? null : (shownGap(on, sold) ?? once(gap));
   // The parts share the gap only when they are its parts (they always are in a report; anything else rounds once each).
   if (gap === null || gapShown === null || slips === null || none === null || Math.abs(slips + none - gap) >= 0.005) {

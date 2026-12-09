@@ -59,7 +59,9 @@ test.describe("Check: what we see", () => {
     await expect(card.getByTestId("verdict-checks").locator("dd")).toHaveText(facts.map((c) => c.value!));
     await expect(fold).toContainText(TOKEN_CHECK_RULES_TEXT);
     await expect(card.getByTestId("attribution")).toContainText("Powered by CoinGecko API");
-    await expect(card.getByTestId("attribution")).toContainText("Token settings: Solana · as of 2 Dec 2026, ");
+    await expect(card.getByTestId("attribution")).toContainText(
+      /Token settings: Solana · as of (\d+ Dec, )?\d\d:\d\d \(2 Dec 2026, \d\d:\d\d UTC\)/,
+    );
     // The lines left About this token: the verdict replaces them.
     await expect(shown(page, "token-info")).toBeVisible();
     await expect(page.getByTestId("token-info-reasons")).toHaveCount(0);
@@ -128,7 +130,7 @@ test.describe("Check: what we see", () => {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await mockTokenInfo(page, DELIA, apiError.notAToken);
     await page.goto(`/check?mint=${DELIA}`);
-    await expect(shown(page, "empty-state")).toContainText("That address is not a token.");
+    await expect(shown(page, "empty-state")).toContainText("That’s not a token address");
     await expect(page.getByTestId("check-verdict")).toHaveCount(0);
     await expect(page.getByTestId("check-verdict-loading")).toHaveCount(0);
   });

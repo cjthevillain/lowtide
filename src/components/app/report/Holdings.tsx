@@ -5,30 +5,15 @@
  * still on its way (a partial report) sit in the list with a placeholder for the value and their pill (Checking), and
  * fill in on the next poll.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  DUST_LINE_USD,
-  EXIT_DOOR_LABEL,
-  NOT_AVAILABLE,
-  STATUS_LABEL,
-  type Holding,
-  type WalletReport,
-} from "@/contracts/client";
+import { DUST_LINE_USD, NOT_AVAILABLE, STATUS_LABEL, type Holding, type WalletReport } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
-import { formatPctChange, formatTokenAmount, formatTokenAmountShort, formatUsd, formatUsdWhole } from "@/lib/format";
+import { formatPctChange, formatTokenAmount, formatTokenAmountShort, formatUsd } from "@/lib/format";
 import { countPills, pctRealText, type CountPill } from "../data/insights";
-import {
-  TONE_FILL,
-  isQuotePending,
-  listRows,
-  notInTotalsWords,
-  outRows,
-  sortRows,
-  toneOf,
-  type SortKey,
-} from "../data/report";
-import { setTableSort, useTableSort } from "../data/session";
+import { CLEAN_SALE, cleanSaleWords } from "../data/clean-sale";
+import { isQuotePending, listRows, notInTotalsWords, outRows, sortRows, toneOf, type SortKey } from "../data/report";
+import { setTableSort, useTableSort, type TableSort } from "../data/session";
 import { useIsWide } from "../ui/motion";
 import { Pill, StatusPill, TokenLogo, type PillSize } from "../ui/primitives";
 import { Wash } from "../ui/Vessel";
@@ -42,28 +27,6 @@ const tokenLink = (address: string, mint: string) => ({
 /** What the row sells for now, or "Not available" (never 0 for an unknown). */
 function sellNowText(h: Holding): string {
   return h.sellNowUsd.value === null ? NOT_AVAILABLE : formatUsd(h.sellNowUsd.value);
-}
-
-/** The exit door in the table: a measured part of the bag is its amount (whole dollars), else "Whole bag", "Part of bag" or "None". */
-export function exitDoorText(h: Holding): string {
-  const d = h.exitDoor;
-  if (d.kind === "part_of_bag" && d.measured) return formatUsdWhole(d.measured.usd);
-  return EXIT_DOOR_LABEL[d.kind];
-}
-
-/** The 32 x 4 meter: how much of the screen price a full sale keeps. */
-function Meter({ h }: { h: Holding }) {
-  const v = h.pctReal.value;
-  return (
-    <span aria-hidden className="relative block h-1 w-8 shrink-0 overflow-hidden rounded-pill bg-surface-3">
-      {v !== null && v > 0 ? (
-        <span
-          className={`absolute inset-y-0 left-0 rounded-pill ${TONE_FILL[toneOf(h.status)]}`}
-          style={{ width: `${Math.max(8, v)}%` }}
-        />
-      ) : null}
-    </span>
-  );
 }
 
 // ---------------------------------------------------------------- phone rows
@@ -81,10 +44,16 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
         data-mints={h.token.mint}
       >
         <TokenLogo token={h.token} size={40} className={dim ? "opacity-60" : ""} />
+        {/* Names and amounts are never cut: a long name wraps, and on phones a token fee note has its own line. */}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className={`truncate text-body font-regular ${dim ? "text-fg-2" : "text-fg-1"}`}>{h.token.name}</span>
-          <span className="flex min-w-0 text-callout text-fg-2">
-            <span className="truncate">
+          <span
+            className={`break-words text-pretty text-body font-regular ${dim ? "text-fg-2" : "text-fg-1"}`}
+            data-testid="row-name"
+          >
+            {h.token.name}
+          </span>
+          <span className="break-words text-callout text-fg-2" data-testid="row-amount">
+            <span className="whitespace-nowrap">
               {formatTokenAmountShort(h.amount.raw, h.amount.decimals)} {h.token.symbol}
             </span>
             <TransferTax h={h} phone />
@@ -104,10 +73,9 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
               >
                 {sellNowText(h)}
               </span>
-              <span className="flex items-center gap-2">
-                <Meter h={h} />
-                <StatusPill status={h.status} />
-              </span>
+              {/* The pill carries the % and the status (no meter beside it). Under 375 px its dot goes: the colour still
+                  says the status, and the name and amount keep the room. */}
+              <PctStatusPill h={h} dotClassName="max-[374px]:hidden" />
             </>
           )}
         </span>
@@ -116,9 +84,10 @@ export function HoldingRow({ h, address, first }: { h: Holding; address: string;
   );
 }
 
-/** Phone list: the rows in the totals (engine order, biggest gap first), then rows still checking; the first `limit`. */
+/** Phone list: the rows in the totals and those still checking, in the table's order (sortWords); the first `limit`. */
 export function HoldingsList({ report, limit }: { report: WalletReport; limit?: number }) {
-  const rows = listRows(report);
+  const sort = useTableSort();
+  const rows = sortRows(listRows(report), sort.key, sort.dir);
   const shown = limit ? rows.slice(0, limit) : rows;
   if (!shown.length) return null;
   return (
@@ -232,18 +201,23 @@ function DustGroup({ rows, address }: { rows: Holding[]; address: string }) {
 
 type Col = { key: SortKey | null; label: string; width: number | null; align: "left" | "right" };
 
+const SORT_LABEL: Record<SortKey, string> = { onScreen: "On screen", sellNow: "If sold now", pctReal: "% real" };
+/** "% real, lowest first": the order the table and the phone list share, in the same words at every size. */
+export const sortWords = (s: TableSort) =>
+  `${SORT_LABEL[s.key]}, ${s.dir === "asc" ? "lowest first" : "highest first"}`;
+
 /**
  * The columns: the Token column takes the rest (at least 220 px at 1024, 264 there in fact; 260 or more from 1280
- * px). The Exit door shows from 1280 px; below that it is on the token page only. % real and the status share one pill.
+ * px). The Clean sale column shows from 1280 px; below that it is on the token page only. % real and the status share one pill.
  */
 function columns(wide: boolean): Col[] {
   const w = wide ? 128 : 116;
   return [
     { key: null, label: "Token", width: null, align: "left" },
-    { key: "onScreen", label: "On screen", width: w, align: "right" },
-    { key: "sellNow", label: "If sold now", width: w, align: "right" },
-    ...(wide ? [{ key: null, label: "Exit door", width: 128, align: "right" } as Col] : []),
-    { key: "pctReal", label: "% real", width: wide ? 190 : 176, align: "right" },
+    { key: "onScreen", label: SORT_LABEL.onScreen, width: w, align: "right" },
+    { key: "sellNow", label: SORT_LABEL.sellNow, width: w, align: "right" },
+    ...(wide ? [{ key: null, label: CLEAN_SALE, width: 128, align: "right" } as Col] : []),
+    { key: "pctReal", label: SORT_LABEL.pctReal, width: wide ? 202 : 188, align: "right" },
   ];
 }
 
@@ -251,11 +225,21 @@ function columns(wide: boolean): Col[] {
  * One pill for % real and the status ("92% · Price slips"), so a % is never shown in colour only. A row with no % (still
  * checking, not checked, not available) shows the status alone.
  */
-export function PctStatusPill({ h, size = "md", className }: { h: Holding; size?: PillSize; className?: string }) {
+export function PctStatusPill({
+  h,
+  size = "md",
+  className,
+  dotClassName,
+}: {
+  h: Holding;
+  size?: PillSize;
+  className?: string;
+  dotClassName?: string;
+}) {
   const label = STATUS_LABEL[h.status];
   const pct = pctRealText(h);
   return (
-    <Pill tone={toneOf(h.status)} size={size} className={className} data-testid="pct-pill">
+    <Pill tone={toneOf(h.status)} size={size} className={className} dotClassName={dotClassName} data-testid="pct-pill">
       {pct === null ? label : `${pct} · ${label}`}
     </Pill>
   );
@@ -310,7 +294,7 @@ function OnScreenCell({ h }: { h: Holding }) {
   );
 }
 
-export function HoldingsTable({ report, meta }: { report: WalletReport; meta: string }) {
+export function HoldingsTable({ report, meta }: { report: WalletReport; meta: ReactNode }) {
   const wide = useIsWide();
   const sort = useTableSort();
   const rows = sortRows(listRows(report), sort.key, sort.dir);
@@ -336,12 +320,12 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
         </div>
         {meta ? <p className="shrink-0 text-right text-footnote text-fg-3">{meta}</p> : null}
       </div>
-      {/* Fits its card at every desktop width (no inside scroll): at 1024 px the fixed columns take 408 of 672 px. */}
-      <table className="w-full table-fixed border-collapse text-callout">
-        <caption className="sr-only">
-          Holdings, sorted by {cols.find((c) => c.key === sort.key)?.label},{" "}
-          {sort.dir === "asc" ? "lowest first" : "highest first"}
-        </caption>
+      {/* Fits its card at every desktop width (no inside scroll): at 1024 px the fixed columns take 408 of 672 px. It
+          reaches 12 px into the card's padding on each side, and the first and last cells take those 12 px back, so the
+          text stays in line with the title while a hovered or lit row's fill and its accent line keep clear of the
+          logo and the pill. */}
+      <table className="-mx-3 w-[calc(100%+24px)] table-fixed border-collapse text-callout [&_tr>*:first-child]:pl-3 [&_tr>*:last-child]:pr-3">
+        <caption className="sr-only">Holdings, sorted by {sortWords(sort)}</caption>
         <colgroup>
           {cols.map((c) => (
             <col key={c.label} style={c.width ? { width: c.width } : undefined} />
@@ -431,7 +415,7 @@ export function HoldingsTable({ report, meta }: { report: WalletReport; meta: st
                     >
                       {sellNowText(h)}
                     </td>
-                    {wide ? <td className="truncate pl-2 text-right text-fg-2">{exitDoorText(h)}</td> : null}
+                    {wide ? <td className="truncate pl-2 text-right text-fg-2">{cleanSaleWords(h.exitDoor)}</td> : null}
                   </>
                 )}
                 <td className="text-right">

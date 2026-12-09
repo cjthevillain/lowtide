@@ -18,7 +18,7 @@ function Receipt({ report }: { report: Live<WalletReport> }) {
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
   // On screen − Price slips − No buyers = If sold now, to the cent as shown.
-  const shown = t ? moneyShown(t) : null;
+  const shown = t ? moneyShown(t, r?.holdings) : null;
   const loading = report.state === "loading";
   // The placeholders: 80 wide; below 390 the three money rows take 64, close to the loaded values, so the labels
   // wrap the same way loading and loaded.

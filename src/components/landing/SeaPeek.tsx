@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useCountUp } from "@/components/app/ui/motion";
+import { moneyShown } from "@/lib/format";
 import { EXAMPLE_ADDRESS, EXAMPLE_MESSY_ADDRESS, type ExampleAddress, type WalletReport } from "@/contracts/client";
 import { useLiveBusy, useLiveReport, type Live } from "./live";
 import { PeekSwitch } from "./PeekSwitch";
@@ -189,8 +190,10 @@ function Draining({
   onDone: () => void;
 }) {
   const t = report.data.totals;
-  const sold = t.ifSoldNowUsd.value ?? 0;
-  const [on] = useState(() => t.onScreenUsd.value ?? sold);
+  // The figures as the page prints them once at rest (each token rounded first, then added up).
+  const atRest = moneyShown(t, report.data.holdings);
+  const sold = atRest.ifSoldNow ?? 0;
+  const [on] = useState(() => atRest.onScreen ?? sold);
   const pct = t.pctReal.value ?? 100;
   const shown = useCountUp(going ? sold : on, DRAIN_MS, undefined, { from: on, ease: settle });
   const p = on > sold ? Math.min(1, Math.max(0, (on - shown) / (on - sold))) : 1;

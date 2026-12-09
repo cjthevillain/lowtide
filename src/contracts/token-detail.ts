@@ -118,7 +118,7 @@ export const Tile = z
     /**
      * Pool size only: the pool claims money but did not trade in 24 hours (classify.ts, idlePool). Its value is then
      * the money a sale could reach, never more than the token's liquidity (the figure the wallet and Check show), and
-     * the tile says "No trades in 24 h".
+     * the tile says "No trades in 24h".
      */
     idle: z.boolean().optional(),
   })

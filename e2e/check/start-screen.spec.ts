@@ -134,7 +134,7 @@ test.describe("the starting screen", () => {
     const look = rows.nth(1).getByTestId("lookalike-flag");
     const fee = rows.nth(2).getByTestId("transfer-fee-flag");
     await expect(look).toHaveText("Lookalike");
-    await expect(fee).toHaveText("Transfer fee 2.5%");
+    await expect(fee).toHaveText("Token fee 2.5%");
     // A pill, never a filter: every row stays; only the flagged rows carry one.
     await expect(page.getByTestId("market-trending").getByTestId("lookalike-flag")).toHaveCount(1);
     await expect(page.getByTestId("market-trending").getByTestId("transfer-fee-flag")).toHaveCount(1);

@@ -64,7 +64,7 @@ describe("the tide figures", () => {
   it("a complete report: the summary as it prints it", () => {
     const r = example();
     const t = tideTarget(r);
-    const shown = moneyShown(r.totals);
+    const shown = moneyShown(r.totals, r.holdings);
     expect(t.available && t.complete).toBe(true);
     expect(t.fig).toEqual({
       screen: shown.onScreen,

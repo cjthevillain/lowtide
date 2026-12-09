@@ -106,7 +106,7 @@ export function WorkedExample() {
   const r = report.state === "ready" ? report.data : null;
   const t = r?.totals;
   // On screen − Price slips − No buyers = If sold now, to the cent as shown.
-  const shown = t ? moneyShown(t) : null;
+  const shown = t ? moneyShown(t, r?.holdings) : null;
   const loss = (x: number | null | undefined) => (x == null ? NOT_AVAILABLE : formatLoss(x));
   const p = t?.pctReal;
   const pct = p?.value ?? null;

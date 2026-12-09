@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useCountUp } from "@/components/app/ui/motion";
 import { NOT_AVAILABLE, type WalletReport } from "@/contracts/client";
 import { SourceLine } from "../CreditLine";
-import { formatUtc } from "@/lib/format";
+import { formatUtc, moneyShown } from "@/lib/format";
 import { quotesIn, useLive, type Live } from "../live";
 import { ArcGauge, ArrowIcon, Cents, SeaPill, pctRealWords } from "../SeaParts";
 import { settle, useArmed } from "../sea-motion";
@@ -89,7 +89,7 @@ function StepGauge({ report }: { report: Live<WalletReport> }) {
           {report.state === "loading" ? (
             <span className="sg-skel" style={{ width: 110 }} />
           ) : (
-            <Cents usd={r?.totals.ifSoldNowUsd.value ?? null} />
+            <Cents usd={r ? moneyShown(r.totals, r.holdings).ifSoldNow : null} />
           )}
         </b>
         <span>if sold now · {report.state === "loading" ? "…" : pctRealWords(pct, about)}</span>

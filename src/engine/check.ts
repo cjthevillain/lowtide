@@ -22,7 +22,7 @@ import { errorReason, iso } from "./sourced";
 import { noRouteReasonOf, type Jupiter, type QuoteOptions, type QuoteResult, type RouteQuote } from "./sources/jupiter";
 import { USDC_DECIMALS, newSnapshotId } from "./snapshot";
 import { formatComesBackPct, usdWords } from "@/contracts/format";
-import { pctWords } from "./words";
+import { transferTaxWords } from "./token-checks";
 
 export const CHECK_PRIORITY = 1e14;
 
@@ -104,7 +104,7 @@ async function roundTripRowOf(
   if (buyQ.kind !== "route" || buyQ.outAmount === 0n) {
     const reason = buyQ.kind === "error" ? errorReason(buyQ.error) : "not_applicable";
     const note =
-      buyQ.kind === "error" ? "The buy quote did not come back just now." : "No route to buy this token right now.";
+      buyQ.kind === "error" ? "The buy quote did not come back just now." : "No way to buy this token right now.";
     return {
       putInUsd,
       buy,
@@ -179,20 +179,20 @@ function checkLinesOf(sel: RoundTripRow, inp: CheckInputs, at: string): Reason[]
   // Jupiter's TOKEN_NOT_TRADABLE says it does not trade the token at all, not that it found no route for this size.
   const notTradable = (q: QuoteOutcome) => q.kind === "no_route" && q.noRouteReason === "not_tradable";
   if (sel.buy.kind === "no_route") {
-    const text = notTradable(sel.buy) ? NOT_TRADABLE_WORDS.buy : "No route to buy this token right now.";
+    const text = notTradable(sel.buy) ? NOT_TRADABLE_WORDS.buy : "No way to buy this token right now.";
     reasons.push({ code: "no_buy_route", tone: "bad", text, source: "jupiter", at });
   }
   if (sel.sell.kind === "no_route") {
     const text = notTradable(sel.sell)
       ? NOT_TRADABLE_WORDS.sellBack
-      : "Nothing comes back: no route to sell it straight back right now.";
+      : "Nothing comes back: no buyer takes it straight back right now.";
     reasons.push({ code: "no_sell_route", tone: "bad", text, source: "jupiter", at });
   }
   if (inp.transferBps && inp.transferBps > 0) {
     reasons.push({
       code: "transfer_fee",
       tone: "warn",
-      text: `This token charges a ${pctWords(inp.transferBps / 100)} fee on every transfer, so it is paid on the way in and again on the way out.`,
+      text: transferTaxWords(inp.transferBps),
       source: "solana_rpc",
       at: iso(inp.factsAt),
     });

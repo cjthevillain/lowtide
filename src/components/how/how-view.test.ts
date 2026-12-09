@@ -34,19 +34,19 @@ describe("the worked example notes", () => {
 
   it("says which token got no sell route, and its status", () => {
     expect(bySymbol(report, "TED").status).toBe("no_buyers");
-    expect(noBuyersNote(report)).toBe("Ted Crypto: no sell route came back, but a pool still holds money.");
+    expect(noBuyersNote(report)).toBe("Ted Crypto: no buyer came back, but a pool still has money to sell into.");
     const r = clone();
     bySymbol(r, "TED").status = "dead";
-    expect(noBuyersNote(r)).toBe("Ted Crypto: no sell route came back, and it is Dead.");
+    expect(noBuyersNote(r)).toBe("Ted Crypto: no buyer came back, and it is Dead.");
   });
 
   it("names several no-route tokens together, and says so when every token got a route", () => {
     const r = clone();
     bySymbol(r, "JUP").quote = { kind: "no_route" } as never;
-    expect(noBuyersNote(r)).toBe("Ted Crypto and Jupiter: no sell route came back.");
+    expect(noBuyersNote(r)).toBe("Ted Crypto and Jupiter: no buyer came back.");
     const none = clone();
     bySymbol(none, "TED").quote = { kind: "quoted" } as never;
-    expect(noBuyersNote(none)).toBe("Every token got a sell route back.");
+    expect(noBuyersNote(none)).toBe("Every token found a buyer.");
   });
 
   it("joins names in plain English", () => {

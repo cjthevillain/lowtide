@@ -2,6 +2,7 @@
  * CoinGecko credit. Shown wherever CoinGecko data appears, inside the screen (design rule). The text and link come
  * from the contracts so the API payloads and the UI say the same thing.
  */
+import type { ReactNode } from "react";
 import { COINGECKO_API_URL, type COINGECKO_ATTRIBUTION_TEXT } from "@/contracts/client";
 
 /** The credit line, word for word (the attribution check looks for this text in every page's imports). */
@@ -22,8 +23,8 @@ export function Attribution({
 }: {
   /** Add "· Sell quotes: Jupiter", or these words for the quotes instead. */
   quotes?: boolean | string;
-  /** A second line, e.g. "Quoted 2 Dec 2026, 14:01 to 14:04 UTC". */
-  note?: string;
+  /** A second line, e.g. "Quoted 18:11 to 18:14" (LocalTime). */
+  note?: ReactNode;
   /** Add "· Sources", which opens "Where this data came from". Its 44 px hit area does not grow the line. */
   onSources?: () => void;
   size?: keyof typeof SIZE;

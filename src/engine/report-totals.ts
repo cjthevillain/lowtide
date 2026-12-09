@@ -64,7 +64,7 @@ export function feeEstimatesOf(snap: WalletSnapshot, inT: Holding[], pending: bo
     networkFeePerSaleUsd: usd(1),
     transferFeesUsd:
       transfer === null
-        ? { value: null, reason: "source_error", source: "solana_rpc", note: "A transfer fee in force is not known." }
+        ? { value: null, reason: "source_error", source: "solana_rpc", note: "A token fee in force is not known." }
         : derived(transfer, ["solana_rpc", "coingecko"]),
     poolFeesUsd:
       pool === null
@@ -72,7 +72,7 @@ export function feeEstimatesOf(snap: WalletSnapshot, inT: Holding[], pending: bo
             value: null,
             reason: pending ? "pending" : "not_listed",
             source: "coingecko",
-            note: "Already inside the sale prices. Pools on these routes don’t publish their fees.",
+            note: "Already inside the sale prices. The pools these sales trade through don’t publish their fees.",
           }
         : derived(pool, ["jupiter", "coingecko"]),
     poolFeeLegs: legs,

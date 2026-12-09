@@ -73,9 +73,9 @@
     "transferFeeBps": 0,
     "inTotals": true,
     "reasons": [
-     "Your screen value is bigger than all the money in this token’s pools ($0.0000008).",
-     "No route came back for a sale of this size right now.",
-     "The biggest pool still holds $0.00000037."
+     "Your screen value is more than all this token’s pools have to sell into (under $0.01).",
+     "No buyer came back for a sale of this size right now.",
+     "Its biggest pool still has under $0.01 to sell into."
     ],
     "lostUsd": 401.7428116358519
    },
@@ -586,7 +586,7 @@
    ],
    "reasons": [
     "$100.00 in comes back as $0 (0.0%), if the price stays the same.",
-    "Nothing comes back: no route to sell it straight back right now."
+    "Nothing comes back: no buyer takes it straight back right now."
    ]
   },
   {
@@ -700,7 +700,7 @@
      ],
      [
       "authorities",
-      "Both off",
+      "None left",
       false
      ]
     ]
@@ -772,7 +772,7 @@
      ],
      [
       "authorities",
-      "Both off",
+      "None left",
       false
      ]
     ]

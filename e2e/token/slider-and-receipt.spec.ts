@@ -2,7 +2,7 @@
  * The sell slider's and the receipt's finer points: the thumb and the fill are already in place on arrival and on a
  * resize (they never glide there), the rail reaches past the first and the last step so no dot sits on its end caps,
  * the receipt's foot breaks only after a "·" (each part stays on one line) and its notes keep no lone last word, and
- * Review sell carries the same CoinGecko credit. Every /api answer is TEST DATA (sell-slider-data.ts).
+ * Review sale carries the same CoinGecko credit. Every /api answer is TEST DATA (sell-slider-data.ts).
  */
 import type { Page } from "@playwright/test";
 import { TEST_WALLET, expect, settled, sideways, startWithPick, test } from "../fixtures";
@@ -174,12 +174,12 @@ test.describe("sell slider details", () => {
     }
   });
 
-  test("Review sell carries the CoinGecko credit under the route, and nothing scrolls sideways", async ({ page }) => {
+  test("Review sale carries the CoinGecko credit under the route, and nothing scrolls sideways", async ({ page }) => {
     await open(page);
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.getByTestId("sell-action").locator("visible=true").first().click();
-      const sheet = page.getByRole("dialog", { name: "Review sell" });
+      const sheet = page.getByRole("dialog", { name: "Review sale" });
       const foot = sheet.getByTestId("receipt-foot");
       await expect(foot).toHaveText(FOOT);
       await expect(foot.getByRole("link", { name: "CoinGecko API" })).toHaveAttribute("href", COINGECKO_API_URL);

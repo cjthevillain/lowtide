@@ -79,7 +79,7 @@ export function WatchPage() {
   const res = useWalletResource(address);
   const device = useDevicePush();
   const now = useNow();
-  const credit = <Attribution note="Alert times in UTC" className="text-center" />;
+  const credit = <Attribution className="text-center" />;
 
   const [draft, setDraft] = useState<WatchRules>(DEFAULT_RULES);
   const [busy, setBusy] = useState<WatchBusy>(null);

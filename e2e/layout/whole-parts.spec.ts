@@ -1,6 +1,6 @@
 /**
  * Short phrases that read as one part stay on one line on narrow phones: the line may wrap around them, never inside
- * them. At 390 and 320 px: Review sell's "Jupiter quote · <date, time> UTC", the clean-up "about $x back" on the card
+ * them. At 390 and 320 px: Review sale's "Jupiter quote · <date, time> UTC", the clean-up "about $x back" on the card
  * and in the sheet, and "· Token-2022" on an empty account's row, each clear of what is beside it. Every /api answer is a route mock with TEST DATA
  * from app-data.ts (the recorded example basket; a made-up SOL price for the rent in dollars).
  */
@@ -53,7 +53,7 @@ const atWidth = (page: Page, width: number) => page.setViewportSize({ width, hei
 test.describe("narrow phones: short parts are never split across lines", () => {
   test.skip(({ isMobile }) => !isMobile, "phone widths");
 
-  test('Review sell: "Jupiter sell quote, <time> UTC" stays together', async ({ page, errors }) => {
+  test('Review sale: "Jupiter sell quote, <time>" stays together', async ({ page, errors }) => {
     const r = walletReport();
     const mint = r.holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
     await mockWallet(page, TEST_WALLET, r);
@@ -63,10 +63,10 @@ test.describe("narrow phones: short parts are never split across lines", () => {
       await page.goto(`/w/${TEST_WALLET}/t/${mint}`);
       await page.getByTestId("sell-action").click();
       const note = page
-        .getByRole("dialog", { name: "Review sell" })
+        .getByRole("dialog", { name: "Review sale" })
         .locator('[data-row="back"] dd')
         .filter({ hasText: "Jupiter sell quote" });
-      const quote = (await note.textContent())!.match(/Jupiter sell quote, .+ UTC/)![0];
+      const quote = (await note.textContent())!.match(/Jupiter sell quote, \d\d:\d\d:\d\d/)![0];
       await expectWhole(note, quote, width);
       await page.keyboard.press("Escape");
     }

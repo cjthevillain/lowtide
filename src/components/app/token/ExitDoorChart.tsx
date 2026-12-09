@@ -10,6 +10,7 @@ import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import type { CurvePoint, ExitDoor } from "@/contracts/client";
 import { formatComesBackPct, formatUsdWhole } from "@/lib/format";
 import { chartSvgBox, useMeasure } from "../ui/useMeasure";
+import { CLEAN_SALE, cleanSaleWords } from "../data/clean-sale";
 
 const H = 196;
 const TOP = 16;
@@ -188,16 +189,7 @@ export function ExitDoorChart({
 
   const doorX =
     door.kind === "whole_bag" ? right : door.kind === "part_of_bag" && door.measured ? x(door.measured.usd) : null;
-  const doorText =
-    door.kind === "whole_bag"
-      ? "The whole bag"
-      : door.kind === "part_of_bag" && door.measured
-        ? `Up to about ${formatUsdWhole(door.measured.usd)}`
-        : door.kind === "part_of_bag"
-          ? "Part of the bag"
-          : door.kind === "none"
-            ? "None at these sizes"
-            : null;
+  const doorText = door.kind === "unknown" ? null : cleanSaleWords(door);
   const sel = sorted[selected];
   const selWords = sel ? pointWords(sel) : null;
   const xAxis = xAxisLabels(
@@ -323,7 +315,7 @@ export function ExitDoorChart({
           {doorText ? (
             <text x={padL + 10} y={labelY} fontSize={13}>
               <tspan fill="var(--color-accent)" fontWeight={600}>
-                Exit door
+                {CLEAN_SALE}
               </tspan>
               <tspan x={padL + 10} dy={18} fill="var(--color-fg-2)">
                 {doorText}

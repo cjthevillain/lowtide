@@ -6,8 +6,9 @@
  */
 import type { Page } from "@playwright/test";
 import { TEST_WALLET, expect, expectNoSeriousA11y, firstVisible, test, visible } from "../fixtures";
-import { exampleReport, marketLists, walletReport } from "../support/app-data";
-import { mockMarketLists, mockWallet } from "../support/app-mock";
+import { exampleReport, marketLists, roundTrip, tokenInfo, walletReport } from "../support/app-data";
+import { mockCheck, mockMarketLists, mockTokenInfo, mockWallet } from "../support/app-mock";
+import { mockMintLookup } from "../support/mint-lookup";
 import { mockLanding } from "../support/landing-mock";
 import { messyLive } from "../support/messy-data";
 
@@ -112,7 +113,7 @@ test.describe("Check a wallet", () => {
     await field(page).press("Enter");
     await expect(dialog(page).getByRole("alert")).toHaveText("Paste a Solana address first.");
     await field(page).fill("0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl");
-    await expect(dialog(page).getByRole("alert")).toHaveText(/That is not a Solana address/);
+    await expect(dialog(page).getByRole("alert")).toHaveText(/That isn’t a Solana address/);
     await expect(field(page)).toHaveAttribute("aria-invalid", "true");
     await expect(go).toBeDisabled();
     await expectNoSeriousA11y(page);
@@ -123,6 +124,28 @@ test.describe("Check a wallet", () => {
     await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
     await expect(visible(page, "hero-value")).toBeVisible();
     await expect(dialog(page)).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test("a token address opens Check with that token, with no wallet page on the way (test data)", async ({
+    page,
+    errors,
+  }) => {
+    await landing(page);
+    const delia = exampleReport().holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
+    await mockMintLookup(page, [delia]);
+    await mockTokenInfo(page, delia, tokenInfo("DELIA"));
+    await mockMarketLists(page, marketLists());
+    await mockCheck(page, (usd: number) => roundTrip(usd));
+    const walletAsks: string[] = [];
+    page.on("request", (r) => r.url().includes(`/api/wallet/${delia}`) && walletAsks.push(r.url()));
+    await page.goto("/w");
+    await field(page).fill(delia);
+    await dialog(page).getByRole("button", { name: "Check wallet" }).click();
+    await expect(page).toHaveURL(new RegExp(`/check\\?mint=${delia}&usd=100$`));
+    await expect(page.getByTestId("mint-note")).toBeVisible();
+    await expect(dialog(page)).toBeHidden();
+    expect(walletAsks).toEqual([]);
     expect(errors).toEqual([]);
   });
 

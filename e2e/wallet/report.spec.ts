@@ -20,13 +20,14 @@ import {
   apiError,
   emptyReport,
   exampleReport,
+  jupiterSlowReport,
   marketLists,
   nothingQuotedReport,
   partialReport,
   rentAtSolPrice,
   retotal,
   roundTrip,
-  jupiterSlowReport,
+  shownTotals,
   staleReport,
   statesReport,
   tokenDetail,
@@ -44,7 +45,8 @@ import {
 import { mockLanding } from "../support/landing-mock";
 import { messyLive } from "../support/messy-data";
 import { acrossDesktopLine, framesSince, watchCountedNumbers } from "../support/app-motion";
-import { formatUsd, formatUsdWhole, pctRealWhole } from "../../src/lib/format";
+import { formatUsd, formatUsdWhole, formatUtc, pctRealWhole } from "../../src/lib/format";
+import { localWhen } from "../../src/components/app/ui/local-time";
 import type { WalletReport } from "../../src/contracts";
 import { FRESHNESS_TTL_SEC } from "../../src/contracts/rules";
 import { NO_SCRIPT_LINE } from "../../src/components/landing/NoScript";
@@ -81,7 +83,7 @@ test.describe("addresses that are not wallets", () => {
       );
       await expect(page.getByTestId("empty-state")).toHaveCount(0);
       // On the redirected visit only: why this is Check, under the title, not announced.
-      await expect(note).toHaveText("That’s a token address, not a wallet, so here it is in Check.");
+      await expect(note).toHaveText("That’s a token address, so it opened in Check.");
       await expect(note).not.toHaveAttribute("role");
       await expect(note).not.toHaveAttribute("aria-live");
     };
@@ -207,9 +209,9 @@ test.describe("wallet report", () => {
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
     const summary = visible(page, "summary");
-    await expect(summary.getByTestId("hero-value")).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await expect(summary.getByTestId("hero-value")).toContainText(formatUsd(shownTotals(r).ifSoldNow));
     await expect(summary.getByTestId("on-screen-line")).toContainText(
-      `On screen ${formatUsd(r.totals.onScreenUsd.value!)}`,
+      `On screen ${formatUsd(shownTotals(r).onScreen)}`,
     );
     // The gap is a loss, written with a real minus sign.
     await expect(summary.getByTestId("on-screen-line")).toContainText("−$");
@@ -221,7 +223,7 @@ test.describe("wallet report", () => {
     ).toBeVisible();
     await expect(summary).toContainText("Price slips as you sell");
     await expect(summary).toContainText("No buyers right now");
-    await expect(summary.getByTestId("fee-line")).toContainText("Network fee on top: under $0.01 per sale.");
+    await expect(summary.getByTestId("fee-line")).toContainText("Network fee, paid separately: under $0.01 per sale.");
     await expect(visible(page, "freshness")).toHaveAttribute("data-state", "live");
     await expect(visible(page, "freshness")).toContainText("Live · updated");
     await expect(page.getByTestId("example-label")).toHaveCount(0);
@@ -292,9 +294,13 @@ test.describe("wallet report", () => {
     const r = exampleReport();
     await mockWallet(page, "example-basket", r);
     await page.goto("/w/example-basket");
-    await expect(page.getByTestId("example-label")).toContainText(r.example!.label);
+    // The label's recording time is the visitor's clock, as in the header; UTC is its tooltip.
+    const utc = formatUtc(r.example!.recordedAt!);
+    const label = page.getByTestId("example-label");
+    await expect(label).toContainText(`${r.example!.label.slice(0, -utc.length)}${localWhen(r.example!.recordedAt!)}`);
+    await expect(label.locator("time")).toHaveAttribute("title", utc);
     await expect(visible(page, "freshness")).toContainText("Recorded");
-    await expect(visible(page, "hero-value")).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(shownTotals(r).ifSoldNow));
     await expectNoSeriousA11y(page);
   });
 
@@ -331,7 +337,7 @@ test.describe("wallet report", () => {
     const rows = page.getByTestId("holding-row").locator("visible=true");
     await expect(rows.filter({ hasText: "FORTNITE INFINITE" })).toHaveAttribute("data-status", "lookalike");
     await expect(rows.filter({ hasText: "Ted Crypto" })).toHaveAttribute("data-status", "dead");
-    await expect(visible(page, "hero-value")).toContainText(formatUsd(r.totals.ifSoldNowUsd.value!));
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(shownTotals(r).ifSoldNow));
     await expectNoSeriousA11y(page);
   });
 
@@ -633,7 +639,7 @@ test.describe("wallet report", () => {
     fillIn();
     await expect(page.getByTestId("progress")).toHaveCount(0);
     await expect(checking).toHaveCount(0);
-    await expect(visible(page, "hero-value")).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(shownTotals(full).ifSoldNow));
     await expect(visible(page, "freshness")).toContainText("Live · updated");
     expect(urls.length).toBe(2);
     expect(urls[1]).toContain(`?snapshot=${partial.snapshotId}`);
@@ -653,7 +659,11 @@ test.describe("wallet report", () => {
     await mockWalletSequence(page, TEST_WALLET, [none, "hang"]);
     await page.goto(`/w/${TEST_WALLET}`);
     await expect(visible(page, "progress")).toContainText("Checking sell quotes · 0 of 6");
-    const screen = none.holdings.filter((h) => h.status === "checking").reduce((a, h) => a + h.onScreenUsd.value!, 0);
+    // Each row's screen value to the cent, then added up, as the summary adds them.
+    const screen =
+      none.holdings
+        .filter((h) => h.status === "checking")
+        .reduce((a, h) => a + Math.round(h.onScreenUsd.value! * 100), 0) / 100;
     await expect(visible(page, "hero-value").locator("[aria-hidden]")).toHaveText(formatUsd(screen));
     await expect(page.locator("#sold-now").locator("visible=true")).toHaveAccessibleName("On screen");
     await expect(page.getByTestId("hero-pending")).toHaveCount(0);
@@ -691,7 +701,7 @@ test.describe("wallet report", () => {
     ).toBeVisible();
     await stopped.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByTestId("refresh-error")).toHaveCount(0);
-    await expect(visible(page, "hero-value")).toContainText(formatUsd(full.totals.ifSoldNowUsd.value!));
+    await expect(visible(page, "hero-value")).toContainText(formatUsd(shownTotals(full).ifSoldNow));
     // Try again picks up the same snapshot.
     expect(urls.at(-1)).toContain(`?snapshot=${partial.snapshotId}`);
   });
@@ -742,7 +752,7 @@ test.describe("wallet report", () => {
     page,
   }) => {
     const r = walletReport();
-    const sold = formatUsd(r.totals.ifSoldNowUsd.value!);
+    const sold = formatUsd(shownTotals(r).ifSoldNow);
     const pct = String(pctRealWhole(r.totals.pctReal.value!));
     await watchCountedNumbers(page);
     await mockWallet(page, TEST_WALLET, r);
@@ -799,7 +809,7 @@ test.describe("wallet report", () => {
     await expect(visible(page, "summary").getByTestId("hero-value")).toBeVisible();
     await settled(page);
     expect(await framesSince(page, "summary")).toEqual({
-      hero: [formatUsd(r.totals.ifSoldNowUsd.value!)],
+      hero: [formatUsd(shownTotals(r).ifSoldNow)],
       gauge: [String(pctRealWhole(r.totals.pctReal.value!))],
     });
   });
@@ -837,6 +847,18 @@ test.describe("wallet report", () => {
         `^My wallet is ${r.share!.pctReal}% real\\. Check yours on Lowtide\\. https?://[^/]+/s/${r.share!.pctReal}$`,
       ),
     );
+    // Where the browser has no share menu (desktop here), the first button copies the link alone: a different job.
+    if (!test.info().project.use.isMobile) {
+      // A link icon, not the share (upload) arrow: this button copies, it does not open a share menu.
+      await expect(sheet.getByRole("button", { name: "Copy link" }).locator("svg")).toHaveAttribute(
+        "data-icon",
+        "link",
+      );
+      await sheet.getByRole("button", { name: "Copy link" }).click();
+      await expect(sheet).toContainText("Link copied.");
+      expect(await copiedText(page)).toMatch(new RegExp(`^https?://[^/]+/s/${r.share!.pctReal}$`));
+      await expect(sheet.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
+    }
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
   });
@@ -883,7 +905,7 @@ test.describe("wallet report", () => {
     };
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
-    await expect(visible(page, "fee-line")).toContainText("Network fee on top: about $0.03 per sale.");
+    await expect(visible(page, "fee-line")).toContainText("Network fee, paid separately: about $0.03 per sale.");
     const money = `$${((Number(c.closableLamports) / 1e9) * 200).toFixed(2)}`;
     // The card and its sheet count what a plain close can close (the account holding fees is left out).
     await expect(page.getByTestId("cleanup-card")).toContainText(`About ${money} back`);
@@ -897,7 +919,7 @@ test.describe("wallet report", () => {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await mockWallet(page, TEST_WALLET, sol);
     await page.reload();
-    await expect(visible(page, "fee-line")).toContainText("Network fee on top: about 0.000005 SOL per sale.");
+    await expect(visible(page, "fee-line")).toContainText("Network fee, paid separately: about 0.000005 SOL per sale.");
     await expect(page.getByTestId("cleanup-card")).toContainText("SOL back");
   });
 

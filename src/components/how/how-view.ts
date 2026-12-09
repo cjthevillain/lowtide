@@ -2,10 +2,10 @@
  * What the worked example on How we calculate says, worked out from the example-basket snapshot (the landing's read,
  * live.tsx). Pure functions, so they are unit-tested. Unknown stays null, and the page prints "Not available".
  */
-import { type WalletReport } from "@/contracts/client";
+import { pctParts, type WalletReport } from "@/contracts/client";
 import { listRows } from "@/components/app/data/report";
 import { barWeights } from "@/components/landing/sea-view";
-import { pctRealLabel, pctRealWhole } from "@/lib/format";
+import { pctRealLabel } from "@/lib/format";
 
 /** "Delia", "Delia and FORTNITE INFINITE", "A, B and C". */
 export function nameList(names: string[]): string {
@@ -39,21 +39,21 @@ export function slipsNote(r: WalletReport | null): string {
 }
 
 /**
- * The note under "No buyers right now": "Ted Crypto: no sell route came back, and it is Dead." One token says its
+ * The note under "No buyers right now": "Ted Crypto: no buyer came back, and it is Dead." One token says its
  * status; several are named together.
  */
 export function noBuyersNote(r: WalletReport | null): string {
   const rows = r ? listRows(r).filter((h) => h.quote.kind === "no_route") : [];
-  if (!r) return "No sell route came back for these tokens.";
-  if (!rows.length) return "Every token got a sell route back.";
+  if (!r) return "No buyer came back for these tokens.";
+  if (!rows.length) return "Every token found a buyer.";
   const names = rows.map((h) => h.token.name || h.token.symbol);
   if (rows.length === 1) {
     const only = rows[0]!;
     return only.status === "dead"
-      ? `${names[0]}: no sell route came back, and it is Dead.`
-      : `${names[0]}: no sell route came back, but a pool still holds money.`;
+      ? `${names[0]}: no buyer came back, and it is Dead.`
+      : `${names[0]}: no buyer came back, but a pool still has money to sell into.`;
   }
-  return `${nameList(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)}: no sell route came back.`;
+  return `${nameList(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)}: no buyer came back.`;
 }
 
 /**
@@ -66,19 +66,8 @@ export function legendPcts(r: WalletReport | null): { kept: string; slips: numbe
   const p = r?.totals.pctReal;
   if (!w || !p || p.value === null) return null;
   const kept = pctRealLabel(p.value, "priceLag" in p ? p.priceLag : false);
-  const lost = w.slips + w.noBuyers;
-  const rest = 100 - pctRealWhole(p.value);
-  if (!(lost > 0)) return { kept, slips: 0, noBuyers: 0 };
-  const exact = [(w.slips / lost) * rest, (w.noBuyers / lost) * rest];
-  const floors = exact.map(Math.floor);
-  let left = rest - floors[0]! - floors[1]!;
-  const order = [0, 1].sort((a, b) => exact[b]! - floors[b]! - (exact[a]! - floors[a]!));
-  for (const i of order) {
-    if (left <= 0) break;
-    floors[i]! += 1;
-    left -= 1;
-  }
-  return { kept, slips: floors[0]!, noBuyers: floors[1]! };
+  const parts = pctParts(p.value, w.slips, w.noBuyers);
+  return { kept, slips: parts.slips, noBuyers: parts.noBuyers };
 }
 
 /** "60 seconds", "an hour", "a day", "2 hours": how long a cache keeps a fact, from its seconds. */

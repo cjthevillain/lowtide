@@ -94,7 +94,7 @@ const MORE: {
 }[] = [
   {
     kind: "door",
-    title: "Exit door",
+    title: "Clean sale",
     body: "How much of each token you can sell before the price slips away.",
     art: () => <ExitDoorArt />,
   },

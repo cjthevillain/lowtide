@@ -355,7 +355,7 @@ describe("the watcher", () => {
       to: { value: 0, source: "jupiter" },
     });
     expect(alert.text).toBe(
-      "TST1: no buyers right now. A sale of your whole bag finds no route; on screen it shows $1,520.",
+      "TST1: no buyers right now. A sale of your whole bag finds no buyer; on screen it shows $1,520.",
     );
     // The watch with the rule off got nothing.
     expect((await getResult(s2.watchId, "ip", deps)).ok && (await getResult(s2.watchId, "ip", deps))).toMatchObject({

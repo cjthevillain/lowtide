@@ -5,7 +5,8 @@
  * out when the page has no pool activity; never placeholder numbers.
  */
 import { COINGECKO_API_URL, NOT_AVAILABLE, type PoolActivity, type PoolTradeWindow } from "@/contracts/client";
-import { formatClockUtc, formatNumber, formatPctChange } from "@/lib/format";
+import { formatNumber, formatPctChange } from "@/lib/format";
+import { LocalTime } from "../ui/LocalTime";
 import { PricePathBlock } from "./PricePath";
 
 const count = (n: number) => formatNumber(n);
@@ -74,7 +75,7 @@ export function PoolActivityCard({
             Pool activity · {name}
           </h2>
           <p className="text-footnote text-fg-3">
-            Its biggest pool, {activity.pool.name} · {formatClockUtc(activity.at)} UTC
+            Its biggest pool, {activity.pool.name} · <LocalTime iso={activity.at} />
           </p>
         </div>
         <span
@@ -170,7 +171,8 @@ function PoolTrades({ activity }: { activity: PoolActivity }) {
               <span role="cell" className="min-w-0">
                 <SplitBar w={w} height="h-1.5" gap="gap-[3px]" />
                 <span className="sr-only">
-                  {count(w.buys)} buys against {count(w.sells)} sells
+                  {count(w.buys)} {w.buys === 1 ? "buy" : "buys"} against {count(w.sells)}{" "}
+                  {w.sells === 1 ? "sell" : "sells"}
                 </span>
               </span>
               <span role="cell" className="text-right">

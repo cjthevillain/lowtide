@@ -106,7 +106,8 @@ test.describe("the share card's biggest leak", () => {
     await catchCopies(page);
     await sheet.getByRole("button", { name: "Copy text" }).click();
     const named = await copiedText(page);
-    expect(named).toMatch(new RegExp(`/s/${pct}\\?t=TED&g=${leak.gapSharePct}&k=n&r=0&s=${leak.sig}$`));
+    // Square is picked (the default), so the link names the square card as its social image.
+    expect(named).toMatch(new RegExp(`/s/${pct}\\?t=TED&g=${leak.gapSharePct}&k=n&r=0&s=${leak.sig}&sq=1$`));
 
     // Off: the plain card, today's words and link, and it stays off on this device.
     await sw.click();
@@ -116,7 +117,7 @@ test.describe("the share card's biggest leak", () => {
     await expect(sheet.getByTestId("share-text")).toHaveText(`My wallet is ${pct}% real. Check yours on Lowtide.`);
     await expect(preview.locator("[data-active] [data-testid=share-card-leak]")).toHaveCount(0);
     await sheet.getByRole("button", { name: "Copy text" }).click();
-    expect(await copiedText(page)).toMatch(new RegExp(`/s/${pct}$`));
+    expect(await copiedText(page)).toMatch(new RegExp(`/s/${pct}\\?sq=1$`));
     expect(await page.evaluate(() => localStorage.getItem("lowtide:share-leak"))).toBe("off");
     await page.keyboard.press("Escape");
     // A new page load (openSheet opens the wallet page afresh) reads the choice back from the device.
@@ -174,6 +175,24 @@ test.describe("the share card's biggest leak", () => {
       await expect(page.getByTestId("share-leak")).toHaveCount(0);
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/api\/og\/share\/21$/);
     }
+    expect(errors).toEqual([]);
+  });
+
+  test("a link with sq=1 names the square card as its social image; without it, the wide one", async ({
+    page,
+    errors,
+  }) => {
+    await page.goto("/s/72?sq=1");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("My wallet is 72% real.");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/api\/og\/share-square\/72$/);
+    await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1080");
+    await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "1080");
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary");
+    await expect(page).toHaveURL(/\/s\/72\?sq=1$/);
+    await page.goto("/s/72");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/api\/og\/share\/72$/);
+    await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200");
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
     expect(errors).toEqual([]);
   });
 

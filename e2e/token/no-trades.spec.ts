@@ -40,9 +40,13 @@ function deadTed(
     said(
       "screen_above_pools",
       "warn",
-      "Your screen value is bigger than all the money in this token’s pools ($0.0000008).",
+      "Your screen value is more than all this token’s pools have to sell into ($0.0000008).",
     ),
-    said("pool_empty", "bad", "The biggest pool holds $0.0000008 and traded under $1.00 in 24 hours."),
+    said(
+      "pool_empty",
+      "bad",
+      "Its biggest pool has $0.0000008 to sell into, and under $1.00 traded there in 24 hours.",
+    ),
   ];
   d.reasons = [
     ...h.reasons,
@@ -51,12 +55,12 @@ function deadTed(
     said("creator_share", "warn", "The creator holds 95% of the supply."),
   ];
   d.tiles = [
-    tile("pool_size", "Pool size", 0.0000008, "usd"),
+    tile("pool_size", "Money to sell into", 0.0000008, "usd"),
     tile("volume_24h", "24h volume", 0, "usd"),
     tile("pool_age", "Pool age", flags.age, "hours"),
     tile("holders", "Holders", 21, "count"),
     tile("top10_holders", "Top 10 holders", flags.top10, "pct"),
-    tile("creator_share", "Creator share", flags.creator, "pct"),
+    tile("creator_share", "Creator holds", flags.creator, "pct"),
   ];
   // The recorded TED / SOL pool, with no trades in any window.
   d.poolActivity = {
@@ -121,11 +125,11 @@ test.describe("no trades, no repeats", () => {
   }) => {
     await openToken(page, deadTed(walletReport()));
     await expect(page.getByTestId("status-body")).toHaveText(
-      "No sell route came back. The biggest pool holds $0.0000008 and traded under $1.00 in 24 hours. The price on screen is the last trade, not an offer.",
+      "No buyer came back. Its biggest pool has $0.0000008 to sell into, and under $1.00 traded there in 24 hours. The price on screen is the last trade, not an offer.",
     );
     const see = page.getByTestId("what-we-see");
     await expect(see).toContainText(
-      "Your screen value is bigger than all the money in this token’s pools ($0.0000008).",
+      "Your screen value is more than all this token’s pools have to sell into ($0.0000008).",
     );
     for (const gone of [
       "The pool opened",
@@ -144,12 +148,12 @@ test.describe("no trades, no repeats", () => {
     const d = deadTed(r);
     d.holding.status = "no_buyers";
     d.holding.reasons = [
-      said("no_route", "bad", "No route came back for a sale of this size right now.", "jupiter"),
-      said("pool_size", "neutral", "The biggest pool still holds $12,000."),
+      said("no_route", "bad", "No buyer came back for a sale of this size right now.", "jupiter"),
+      said("pool_size", "neutral", "Its biggest pool still has $12,000 to sell into."),
       said(
         "small_sale_routes",
         "neutral",
-        "A smaller sale, 1% of the bag, does find a route: it pays $3.90.",
+        "A smaller sale, 1% of the bag, does find a buyer: it pays $3.90.",
         "jupiter",
       ),
     ];
@@ -158,11 +162,11 @@ test.describe("no trades, no repeats", () => {
     await openToken(page, d, r);
     await expect(page.getByTestId("status-card")).toContainText("No buyers right now");
     await expect(page.getByTestId("status-body")).toHaveText(
-      "No sell route came back for Ted Crypto. Its biggest pool still holds $12K. The price on screen is the last trade, not an offer.",
+      "No buyer came back for Ted Crypto. Its biggest pool still has $12K to sell into. The price on screen is the last trade, not an offer.",
     );
     const see = page.getByTestId("what-we-see");
     await expect(see.getByRole("listitem")).toHaveText([
-      "A smaller sale, 1% of the bag, does find a route: it pays $3.90.",
+      "A smaller sale, 1% of the bag, does find a buyer: it pays $3.90.",
     ]);
   });
 
@@ -217,15 +221,15 @@ function paperTed(): { r: WalletReport; d: TokenDetail } {
   h.biggestPoolIdle = true;
   h.biggestPoolVolume24hUsd = { value: 0, source: "coingecko", at: r.snapshotAt };
   h.reasons = [
-    said("no_route", "bad", "No route came back for a sale of this size right now.", "jupiter"),
-    said("pool_size", "neutral", "The biggest pool still holds $22.93."),
+    said("no_route", "bad", "No buyer came back for a sale of this size right now.", "jupiter"),
+    said("pool_size", "neutral", "Its biggest pool still has $22.93 to sell into."),
   ];
   const d = tokenDetail(r, "TED");
   d.reasons = [...d.holding.reasons];
   d.tiles = [
     {
       id: "pool_size",
-      label: "Pool size",
+      label: "Money to sell into",
       value: { value: 22.93, source: "coingecko", at: AT },
       unit: "usd",
       idle: true,
@@ -234,13 +238,13 @@ function paperTed(): { r: WalletReport; d: TokenDetail } {
     tile("pool_age", "Pool age", 900, "hours"),
     tile("holders", "Holders", 21, "count"),
     tile("top10_holders", "Top 10 holders", 40, "pct"),
-    tile("creator_share", "Creator share", 2, "pct"),
+    tile("creator_share", "Creator holds", 2, "pct"),
   ];
   return { r, d };
 }
 
 const PAPER_WORDS =
-  "Jupiter marks Ted Crypto as not tradable, so no sell quote came back. Its biggest pool holds $22.93, and nobody traded there in the last 24 hours.";
+  "Jupiter marks Ted Crypto as not tradable, so no sell quote came back. Its biggest pool has $22.93 to sell into, but nobody traded there in the last 24 hours.";
 
 test.describe("a token Jupiter does not trade, with a pool nobody traded", () => {
   test("the wallet line, the status card and the Pool size tile say it with one figure", async ({
@@ -262,16 +266,16 @@ test.describe("a token Jupiter does not trade, with a pool nobody traded", () =>
     );
     const size = page.getByTestId("tiles").locator('[data-tile="pool_size"]');
     await expect(size.locator("dd").first()).toHaveText("$22.93");
-    await expect(size.getByTestId("tile-idle")).toHaveText("No trades in 24 h");
+    await expect(size.getByTestId("tile-idle")).toHaveText("No trades in 24h");
     await expect(size.getByTestId("tile-idle")).toHaveCSS("font-size", "13px");
     // The paper figure is nowhere, and neither is the row's own "no route" or pool line.
     await expect(page.locator("main")).not.toContainText("$601K");
     await expect(page.locator("main")).not.toContainText("600,6");
-    await expect(page.locator("main")).not.toContainText("No route came back");
+    await expect(page.locator("main")).not.toContainText("No buyer came back for");
     if (info.project.name.startsWith("mobile")) {
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
-        // Two lines at most for "No trades in 24 h" in the three-column tiles, and the tiles keep one height.
+        // Two lines at most for "No trades in 24h" in the three-column tiles, and the tiles keep one height.
         expect((await size.getByTestId("tile-idle").boundingBox())!.height).toBeLessThanOrEqual(33);
         // The tiles in its row keep one height.
         const row = await page
@@ -299,7 +303,7 @@ test.describe("a token Jupiter does not trade, with a pool nobody traded", () =>
     d.holding.biggestPoolVolume24hUsd = h.biggestPoolVolume24hUsd;
     await openToken(page, d, r);
     await expect(page.getByTestId("status-body")).toContainText(
-      "Its biggest pool holds $22.93, and only $0.42 traded there in the last 24 hours.",
+      "Its biggest pool has $22.93 to sell into, but only $0.42 traded there in the last 24 hours.",
     );
   });
 });

@@ -26,7 +26,7 @@ import type { CgInfo, CgPoolMeta, CgPrice, CgToken, Lookup } from "./sources/coi
 import type { MintFacts } from "./sources/rpc";
 import type { CallResult } from "./upstream";
 import { poolMoneyForSale } from "@/contracts/rules";
-import { usdWords } from "@/contracts/format";
+import { poolUsdWords, usdWords } from "@/contracts/format";
 import { tokenChecksOf, type TokenChecks } from "./token-checks";
 import { cleanLabel, poolAgeHours } from "./words";
 
@@ -100,7 +100,7 @@ export function tokenInfoOf(inp: TokenInfoInput, sourceHealth: SourceHealth[], n
             value: null,
             reason: "source_error",
             source: "solana_rpc",
-            note: "The transfer fee in force could not be read.",
+            note: "The token fee in force could not be read.",
           },
     holders: holdersOf(inp.info),
     reasons: [...others, ...checks.lines].slice(0, INFO_REASONS_MAX),
@@ -223,7 +223,7 @@ function otherLinesOf(inp: TokenInfoInput, view: PoolView, now: number): Reason[
     const vol = biggest.volume24hUsd;
     const traded = vol !== null && vol >= IDLE_NOBODY_BELOW_USD ? usdWords(vol) : null;
     if (pool !== null)
-      say("pool_idle", "warn", idlePoolWords("largest", usdWords(pool), traded), "coingecko", biggest.at);
+      say("pool_idle", "warn", idlePoolWords("largest", poolUsdWords(pool), traded), "coingecko", biggest.at);
   }
   return reasons;
 }

@@ -52,13 +52,13 @@ describe("history inside the gap card: values and drawing only", () => {
 
   it("1024 to 1279 px with 3 checks: the two value stacks with their change lines, then the spark and its caption", () => {
     expect(seen(body(BOARD, "strip"))).toBe(
-      "On screen $2,554 −$92 since 19:35 If sold now $2,054 −$71 since 19:35 19:35 → 20:28 UTC",
+      "On screen $2,554 −$92 since 19:35 If sold now $2,054 −$71 since 19:35 19:35 → 20:28",
     );
   });
 
   it("21 checks: the change lines and the caption start at the oldest check the spark shows (10:05)", () => {
     expect(seen(body(MANY, "strip"))).toBe(
-      "On screen $1,060 +$57 since 10:05 If sold now $840 +$38 since 10:05 10:05 → 11:40 UTC",
+      "On screen $1,060 +$57 since 10:05 If sold now $840 +$38 since 10:05 10:05 → 11:40",
     );
   });
 
@@ -73,7 +73,7 @@ describe("the strip on its own: board C1, unchanged", () => {
   it("2 or more checks: title block, divider, values with change lines, spark", () => {
     const html = strip(BOARD);
     expect(seen(html)).toBe(
-      "On screen vs if sold now Today · 3 checks On screen $2,554 −$92 since 19:35 If sold now $2,054 −$71 since 19:35 19:35 → 20:28 UTC",
+      "On screen vs if sold now Today · 3 checks On screen $2,554 −$92 since 19:35 If sold now $2,054 −$71 since 19:35 19:35 → 20:28",
     );
     expect(html).toContain("w-[196px]");
     expect(html).toContain('data-testid="history-divider"');

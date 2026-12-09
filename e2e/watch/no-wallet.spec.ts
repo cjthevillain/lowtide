@@ -9,7 +9,7 @@ import { exampleReport, walletReport, watchConfig } from "../support/app-data";
 import { mockWallet } from "../support/app-mock";
 import { mockWatchApi } from "../support/watch-mock";
 
-const BAD_ADDRESS = "That is not a Solana address. Check it and paste again.";
+import { ADDRESS_INVALID as BAD_ADDRESS } from "../../src/components/app/ui/address-field";
 const top = async (page: Page, testId: string) => (await page.getByTestId(testId).boundingBox())!;
 
 test.describe("watch with no wallet in view", () => {
@@ -37,6 +37,11 @@ test.describe("watch with no wallet in view", () => {
           await top(page, "alerts"),
           await top(page, "rules"),
         ];
+        // The intro reads as the title's subtitle: 12 px under it, 24 above the first card.
+        const title = (await page.locator("#main h1").boundingBox())!;
+        const intro = await top(page, "watch-intro");
+        expect(Math.round(intro.y - (title.y + title.height)), `${at}: intro under the title`).toBe(12);
+        expect(Math.round(pick.y - (intro.y + intro.height)), `${at}: intro above the cards`).toBe(24);
         if (width >= 1024) {
           // The in-view page's grid: pick and alerts on the left, the rules on the right, both columns from the top.
           expect(rules.x, at).toBeGreaterThan(pick.x + pick.width);

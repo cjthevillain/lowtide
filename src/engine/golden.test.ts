@@ -31,7 +31,7 @@ import { sharePayloadOf } from "./report";
 import { parseMint } from "./sources/rpc";
 import { replayFetch, requestKey, type Exchange } from "./transport";
 import { pctRealText, whatWeSee } from "@/components/app/data/insights";
-import { formatHours, pctRealWhole, usdWords } from "@/contracts/format";
+import { formatHours, pctRealWhole, poolUsdWords } from "@/contracts/format";
 
 const dir = newestEngineRecording();
 const { manifest, exchanges, expected } = loadEngineRecording(dir);
@@ -171,14 +171,16 @@ describe(`engine golden run (${path.basename(dir)})`, () => {
       ages++;
     }
     expect(ages).toBeGreaterThan(0);
-    const usdIn = (text: string) => Number(/\(\$([\d.,]+)\)/.exec(text)![1]!.replace(/,/g, ""));
+    // "$1,888" or "under $0.01" (a pool under a cent): the figure after the dollar sign.
+    const usdOf = (words: string) => Number(/\$([\d.,]+)/.exec(words)![1]!.replace(/,/g, ""));
+    const usdIn = (text: string) => usdOf(/\(([^)]*\$[\d.,]+)\)/.exec(text)![1]!);
     let compared = 0;
     for (const h of [...run.wallet.holdings, ...run.tokens.map((t) => t.holding)]) {
       const all = h.reasons.find((r) => r.code === "screen_above_pools");
       const pool = h.biggestPoolReserveUsd?.value ?? null;
       if (!all || pool === null) continue;
       // Both are worded to two significant figures; the total is never the smaller one.
-      expect(usdIn(all.text)).toBeGreaterThanOrEqual(Number(usdWords(pool).slice(1).replace(/,/g, "")));
+      expect(usdIn(all.text)).toBeGreaterThanOrEqual(usdOf(poolUsdWords(pool)));
       compared++;
     }
     expect(compared).toBeGreaterThan(0);

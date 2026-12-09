@@ -73,12 +73,15 @@ export function Pill({
   children,
   className = "",
   size = "sm",
+  dotClassName = "",
   "data-testid": testId,
 }: {
   tone: PillTone;
   children: ReactNode;
   className?: string;
   size?: PillSize;
+  /** Extra classes for the 6 px dot (the phone holdings row hides it under 375 px). */
+  dotClassName?: string;
   "data-testid"?: string;
 }) {
   return (
@@ -86,7 +89,7 @@ export function Pill({
       data-testid={testId}
       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill text-footnote font-regular ${PILL_SIZE[size]} ${PILL[tone]} ${className}`}
     >
-      <span aria-hidden className="size-1.5 rounded-pill bg-current" />
+      <span aria-hidden className={`size-1.5 rounded-pill bg-current ${dotClassName}`} />
       {children}
     </span>
   );
@@ -183,11 +186,11 @@ export function Toggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-55 ${checked ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
+        className={`relative inline-flex h-8 w-13 shrink-0 items-center rounded-pill border transition-colors duration-200 disabled:opacity-55 ${checked && !disabled ? "border-accent bg-accent" : "border-control bg-surface-3"}`}
       >
         <span
           aria-hidden
-          className={`absolute size-6 rounded-pill transition-transform duration-200 ${checked ? "translate-x-6 bg-on-light" : "translate-x-1 bg-fg-2"}`}
+          className={`absolute size-6 rounded-pill transition-transform duration-200 ${checked ? "translate-x-6" : "translate-x-1"} ${checked && !disabled ? "bg-on-light" : "bg-fg-2"}`}
         />
       </button>
     </span>

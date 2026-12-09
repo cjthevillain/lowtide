@@ -57,7 +57,7 @@ test.describe("shell routes", () => {
 
   test("bad wallet address shows the plain error state", async ({ page, isMobile }) => {
     await page.goto("/w/not-a-wallet");
-    await expect(page.getByText("That is not a Solana address")).toBeVisible();
+    await expect(page.getByText("That isn’t a Solana address")).toBeVisible();
     await expect(page.getByRole("button", { name: "Check another wallet" })).toBeVisible();
     // The Wallet tab never points at an address that is not one: with no wallet opened yet, it opens Check a wallet.
     const wallet = page.getByRole("button", { name: "Wallet", exact: true }).locator("visible=true").first();

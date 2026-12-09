@@ -13,7 +13,7 @@ async function hydrated(page: Page) {
   const form = page.locator("#check-yours");
   await form.getByRole("textbox").fill("not-a-wallet");
   await form.getByRole("button", { name: "See my real value" }).click();
-  await expect(form.getByRole("alert").filter({ hasText: "That is not a Solana address." })).toBeVisible();
+  await expect(form.getByRole("alert").filter({ hasText: "That isn’t a Solana address." })).toBeVisible();
 }
 
 test.describe("share link query", () => {

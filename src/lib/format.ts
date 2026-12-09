@@ -29,6 +29,7 @@ export {
   centsAddingUpTo,
   shownGap,
   moneyShown,
+  rowCents,
   type MoneyShown,
 } from "@/contracts/client";
 

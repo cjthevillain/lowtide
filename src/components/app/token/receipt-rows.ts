@@ -46,6 +46,8 @@ export type ReceiptRow = {
   label: string;
   value: string;
   note?: string;
+  /** When the note's quote came back: shown after it in the visitor's clock, to the second. */
+  at?: string;
   /** An "of which" row, inside the row above it. */
   indent?: boolean;
   /** The total line ("You get back"). */
@@ -87,13 +89,18 @@ export function receiptLead(s: ReceiptSale): string {
   return `If you sold ${s.amount} (${part}) now`;
 }
 
-/** "18:10:13 UTC". */
-const clock = (iso: string) => `${new Date(iso).toISOString().slice(11, 19)} UTC`;
 const bpsWords = (bps: number) => `${(bps / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
 const usdOrUnder = (v: number) => aboutUsd(v) ?? formatUsd(v);
 
-/** The venues of a route, each once, in order: "Pump.fun Amm → BisonFi". */
-export const routeVenues = (route: RouteStep[]) => [...new Set(route.map((s) => s.venue))].join(" → ");
+/** A venue's name with its acronym in capitals, as the exchanges write it: Jupiter's "Pump.fun Amm" is "Pump.fun AMM". */
+export const venueName = (venue: string) => venue.replace(/\b(Amm|Clmm|Cpmm|Dlmm)\b/g, (m) => m.toUpperCase());
+
+/**
+ * The venues of a route, each once, in order: "Pump.fun AMM → BisonFi". A no-break space after each arrow keeps it with
+ * the venue it leads to, so a wrapped line starts with an arrow instead of ending with one.
+ */
+export const routeVenues = (route: RouteStep[]) =>
+  [...new Set(route.map((s) => venueName(s.venue)))].join(" \u2192\u00a0");
 
 /** The tokens a route goes through, each once: "DELIA → SOL → USDC". */
 export function routePath(route: RouteStep[]): string {
@@ -123,7 +130,7 @@ function feeRows(s: ReceiptSale, ctx: ReceiptContext): ReceiptRow[] {
           id: "swap-fees",
           label: "of which swap fees",
           value: usdOrUnder(pool),
-          note: `From the fees the pools on this route list${legs && legs.withFee < legs.total ? "; some list none" : ""}`,
+          note: `From the fees the pools it trades through list${legs && legs.withFee < legs.total ? "; some list none" : ""}`,
         }
       : {
           id: "swap-fees",
@@ -132,7 +139,9 @@ function feeRows(s: ReceiptSale, ctx: ReceiptContext): ReceiptRow[] {
           muted: true,
           // Only when the pools were read and none lists a fee: the fee is still paid, inside the quote. A pool that
           // could not be read says nothing.
-          note: legs ? "Already inside the sale price. Pools on this route don’t publish their fees." : undefined,
+          note: legs
+            ? "Already inside the sale price. The pools it trades through don’t publish their fees."
+            : undefined,
         };
   const bps = ctx.transferBps;
   const fee = s.transferFeeUsd ?? null;
@@ -141,18 +150,18 @@ function feeRows(s: ReceiptSale, ctx: ReceiptContext): ReceiptRow[] {
     bps === 0
       ? {
           id: "transfer-tax",
-          label: "of which token transfer tax",
+          label: "of which the token fee",
           value: "None",
           muted: true,
-          note: `${ctx.symbol} has no transfer tax`,
+          note: `${ctx.symbol} takes no fee of its own`,
         }
       : bps === null || fee === null
-        ? { id: "transfer-tax", label: "of which token transfer tax", value: NOT_AVAILABLE, muted: true }
+        ? { id: "transfer-tax", label: "of which the token fee", value: NOT_AVAILABLE, muted: true }
         : {
             id: "transfer-tax",
-            label: "of which token transfer tax",
+            label: "of which the token fee",
             value: usdOrUnder(fee),
-            note: `${bpsWords(bps)} of every transfer${cap ? `, capped at ${formatTokenAmount(cap, ctx.decimals)} ${ctx.symbol}` : ""}`,
+            note: `${bpsWords(bps)} of every sale${cap ? `, capped at ${formatTokenAmount(cap, ctx.decimals)} ${ctx.symbol}` : ""}`,
           };
   return [
     { ...swap, indent: true },
@@ -176,7 +185,7 @@ export function receiptRows(s: ReceiptSale, ctx: ReceiptContext): ReceiptRow[] {
         id: "slips",
         label: "No buyers at this size",
         value: slipWords(c.screen),
-        note: "Jupiter found no route for this amount.",
+        note: "Jupiter found no buyer for this amount.",
         down: true,
       },
       { id: "back", label: "You get back", value: cents(0), total: true },
@@ -205,7 +214,8 @@ export function receiptRows(s: ReceiptSale, ctx: ReceiptContext): ReceiptRow[] {
         id: "back",
         label: "You get back",
         value: cents(c.back),
-        note: `Jupiter sell quote, ${clock(s.at)}`,
+        note: "Jupiter sell quote",
+        at: s.at,
         total: true,
       },
     );
@@ -220,10 +230,10 @@ export function receiptRows(s: ReceiptSale, ctx: ReceiptContext): ReceiptRow[] {
   const lamports = ctx.networkFeeLamports;
   rows.push(
     lamports === null
-      ? { id: "network-fee", label: "Network fee, paid on top", value: NOT_AVAILABLE, muted: true }
+      ? { id: "network-fee", label: "Network fee, paid separately", value: NOT_AVAILABLE, muted: true }
       : {
           id: "network-fee",
-          label: "Network fee, paid on top",
+          label: "Network fee, paid separately",
           value: aboutUsd(ctx.networkFeeUsd) ?? `about ${formatSol(lamports)}`,
           note: `${formatSol(lamports)}, once per sale. Not in the total.`,
         },

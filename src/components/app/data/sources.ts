@@ -57,31 +57,23 @@ const TOP_500 = "Top 500 coins (lookalike check)";
 /** "Used here for", per screen and source, in chip form. */
 export const USED_FOR = {
   wallet: {
-    coingecko: [
-      "Token prices",
-      "24\u00a0h change",
-      "Pool sizes",
-      "24\u00a0h volume",
-      "Top pool",
-      "USDC price",
-      TOP_500,
-    ],
-    jupiter: ["Sell quotes for each whole bag", "Sell routes", "Exit door test sales"],
+    coingecko: ["Token prices", "24h change", "Money in pools", "24h volume", "Top pool", "USDC price", TOP_500],
+    jupiter: ["Sell quotes for each whole bag", "How each sale trades", "Test sales for Clean sale"],
     solana_rpc: ["Balances", "Token accounts", TOKEN_DETAILS, "Network fee"],
     exampleRpc: [TOKEN_DETAILS, "Network fee"],
   },
   token: {
     coingecko: [
-      "Price and 24\u00a0h change",
-      "Pools on the sell route",
+      "Price and 24h change",
+      "The pools each sale trades through",
       "Pool fee, size, age, volume",
       "Pool price, last 24 hours",
       "Holders",
       "Top 10 share",
-      "Creator share",
+      "Creator holds",
       TOP_500,
     ],
-    jupiter: ["Sell quote for the whole amount", "Sell route", "Exit door test sales"],
+    jupiter: ["Sell quote for the whole amount", "How each sale trades", "Test sales for Clean sale"],
     solana_rpc: ["Balance", TOKEN_DETAILS, "Network fee"],
     exampleRpc: [TOKEN_DETAILS, "Network fee"],
   },
@@ -89,28 +81,28 @@ export const USED_FOR = {
     coingecko: [
       "Trading now on Solana",
       "New pools on Solana",
-      "Pool size, age, 24\u00a0h volume",
+      "Pool size, age, 24h volume",
       "Token name, price and pools, once you paste one",
     ],
   },
   checkAfter: {
     coingecko: [
-      "Token name, price and 24\u00a0h change",
+      "Token name, price and 24h change",
       "Pools (first 20, 3 largest shown)",
-      "Liquidity and 24\u00a0h volume",
-      "Holders, top 10 and creator share",
+      "Liquidity and 24h volume",
+      "Holders, top 10 and creator",
       TOP_500,
       "Trending and New lists",
     ],
-    jupiter: ["Buy quote", "Sell-back quote", "Routes"],
-    solana_rpc: ["Token program", "Transfer fee", "Mint and freeze settings"],
+    jupiter: ["Buy quote", "Sell-back quote", "How each buy and sale trades"],
+    solana_rpc: ["Token program", "Token fee", "Token controls"],
   },
 } as const;
 
 /** What a source not read yet on Check is for. */
 export const NOT_USED = {
   jupiter: "Buy and sell quotes come when you check a token. The wallet list shows the last wallet check.",
-  solana_rpc: "Reads the token program and any transfer fee when you paste a token.",
+  solana_rpc: "Reads the token program and any token fee when you paste a token.",
 } as const;
 
 export const EXAMPLE_RPC_NOTE = "amounts are fixed examples, so no balances were read";

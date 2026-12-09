@@ -9,7 +9,7 @@ import { poolMoneyOf } from "./classify";
 import type { LookalikeHit } from "./lookalike";
 import type { Row } from "./rows";
 import { iso } from "./sourced";
-import { usdWords } from "@/contracts/format";
+import { poolUsdWords, usdWords } from "@/contracts/format";
 import { cleanLabel, higherWords, moreWords, pctWords, saleSizeWords } from "./words";
 
 /** The most lines one wallet row carries (the contract's limit). */
@@ -55,11 +55,11 @@ function rowLines(r: Row): Reason[] {
   // A screen value no sale could ever reach: more than every pool of the token holds (it stays "On screen").
   const poolMoney = poolMoneyOf(r);
   if (r.onScreenCg !== null && r.onScreenCg >= DUST_LINE_USD && poolMoney && r.onScreenCg > poolMoney.usd) {
-    const text = `Your screen value is bigger than all the money in this token’s pools (${usdWords(poolMoney.usd)}).`;
+    const text = `Your screen value is more than all this token’s pools have to sell into (${poolUsdWords(poolMoney.usd)}).`;
     lines.push(line("screen_above_pools", "warn", text, "coingecko", poolMoney.at));
   }
   if (r.transfer && r.transfer.bps > 0) {
-    const text = `This token charges a ${pctWords(r.transfer.bps / 100)} fee on every transfer. Sell quotes already include it.`;
+    const text = `This token takes a ${pctWords(r.transfer.bps / 100)} fee on every sale. Sell quotes already include it.`;
     lines.push(line("transfer_fee", "warn", text, "solana_rpc", r.factsAt));
   }
   if (r.frozenPartRaw > 0n) {
@@ -115,19 +115,19 @@ function noRouteLines(r: Row, sale: Extract<SaleView, { kind: "no_route" }>): Re
   if (!sale.hasPool)
     lines.push(line("no_pool", "bad", "CoinGecko lists no pool for this token.", "coingecko", r.price.at));
   else if (sale.dead) {
-    const text = `The biggest pool holds ${usdWords(sale.poolMoney ?? 0)} and traded under ${usdWords(DEAD_VOLUME_24H_USD)} in 24 hours.`;
+    const text = `Its biggest pool has ${poolUsdWords(sale.poolMoney ?? 0)} to sell into, and under ${usdWords(DEAD_VOLUME_24H_USD)} traded there in 24 hours.`;
     lines.push(line("pool_empty", "bad", text, "coingecko", r.price.at));
   } else {
     // TOKEN_NOT_TRADABLE is a no-route answer too; quote.noRouteReason keeps it apart.
-    lines.push(line("no_route", "bad", "No route came back for a sale of this size right now.", "jupiter", sale.at));
+    lines.push(line("no_route", "bad", "No buyer came back for a sale of this size right now.", "jupiter", sale.at));
     if (sale.poolMoney !== null) {
-      const text = `The biggest pool still holds ${usdWords(sale.poolMoney)}.`;
+      const text = `Its biggest pool still has ${poolUsdWords(sale.poolMoney)} to sell into.`;
       lines.push(line("pool_size", "neutral", text, "coingecko", r.price.at));
     }
   }
   const small = sale.smallSale;
   if (small) {
-    const text = `A smaller sale, ${pctWords(small.pctOfBag)} of the bag, does find a route: it pays ${usdWords(small.usd)}.`;
+    const text = `A smaller sale, ${pctWords(small.pctOfBag)} of the bag, does find a buyer: it pays ${usdWords(small.usd)}.`;
     lines.push(line("small_sale_routes", "neutral", text, "jupiter", small.at));
   }
   return lines;

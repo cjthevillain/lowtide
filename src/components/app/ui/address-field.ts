@@ -7,7 +7,17 @@ import { useEffect, useState, type RefObject } from "react";
 import { isExampleAddress, isSolanaAddress } from "@/contracts/client";
 
 export const ADDRESS_EMPTY = "Paste a Solana address first.";
-export const ADDRESS_INVALID = "That is not a Solana address. Check it and paste again.";
+export const ADDRESS_INVALID =
+  "That isn’t a Solana address. It should be 32 to 44 letters and numbers, with no spaces.";
+/** Check's field, when what was typed reads as a token's name: search by name is not offered, so say where to look. */
+export const TOKEN_NAME_TYPED =
+  "Paste the token’s address, not its name. Find it on the token’s CoinGecko page, or on its page in your wallet app.";
+
+/** The error under a token field: a name typed (short, no address-like run) gets where to find the address. */
+export const tokenFieldError = (text: string) =>
+  text.trim().length > 0 && text.trim().length < 32 && !/[1-9A-HJ-NP-Za-km-z]{32,}/.test(text)
+    ? TOKEN_NAME_TYPED
+    : ADDRESS_INVALID;
 
 /** A wallet (or the example basket), or a token's mint. */
 export type AddressKind = "wallet" | "token";

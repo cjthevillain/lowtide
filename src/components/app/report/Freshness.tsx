@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { REPORT_TTL_MS, type FreshnessBySource, type ExampleInfo } from "@/contracts/client";
 import { Icon } from "@/components/Icon";
 import { formatAgo, formatUtc } from "@/lib/format";
+import { localWhen } from "../ui/local-time";
 import { shownFreshness, worstFreshness } from "../data/report";
 import { useNow } from "../ui/motion";
 import { Spinner } from "../ui/primitives";
@@ -49,12 +50,16 @@ export function FreshnessLabel({
     );
   }
   if (example?.recordedAt) {
-    const text = `Recorded ${formatUtc(example.recordedAt)}`;
+    // Shown only after mount (now is set then), so the visitor’s own clock from the first paint; UTC in the name.
+    const utc = formatUtc(example.recordedAt);
+    const text = `Recorded ${localWhen(example.recordedAt, { now })}`;
     return (
       <span className={`flex items-center gap-2 text-footnote text-fg-2 ${className}`} data-testid="freshness">
-        <SourcesButton onSources={onSources} name={text}>
+        <SourcesButton onSources={onSources} name={`${text} (${utc})`}>
           <span aria-hidden className="size-2 rounded-pill bg-fg-3" />
-          {text}
+          <time dateTime={example.recordedAt} title={utc}>
+            {text}
+          </time>
         </SourcesButton>
       </span>
     );

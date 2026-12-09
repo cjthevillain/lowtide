@@ -2,8 +2,8 @@
  * The money on screen adds up to the cent: On screen − If sold now = the gap, Price slips + No buyers = the gap, and the
  * gap rows add up to it, on the wallet page; the same on the landing's hero peek, app window (S4) and receipt (S8).
  * TEST DATA: the recorded example basket with made-up sell ratios (FORTNITE INFINITE at 100%, Wrapped SOL at 102%,
- * Jupiter and Bonk left out), picked because each figure rounded on its own would be a cent out there: $3,123.68 on
- * screen and $2,634.27 if sold now, with an exact gap of $489.402 that alone prints $489.40.
+ * Jupiter and Bonk left out), picked because the totals rounded on their own would be a cent out there: $3,123.68 on
+ * screen and $2,634.27 if sold now. Each token rounded first and then added up gives $2,634.28 and a gap of $489.40.
  */
 import type { Locator } from "@playwright/test";
 import { GAP_LABEL, type Holding, type WalletReport } from "../../src/contracts/client";
@@ -51,7 +51,7 @@ test.describe("money adds up to the cent as shown", () => {
     await mockWallet(page, TEST_WALLET, r);
     await page.goto(`/w/${TEST_WALLET}`);
     const line = firstVisible(page.getByTestId("on-screen-line"));
-    await expect(line).toHaveText("On screen $3,123.68 · −$489.41");
+    await expect(line).toHaveText("On screen $3,123.68 · −$489.40");
     const [onScreen, gap] = (await line.innerText()).replace("On screen ", "").split(" · ") as [string, string];
     const part = (label: string) =>
       firstVisible(
@@ -80,7 +80,7 @@ test.describe("money adds up to the cent as shown", () => {
       (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(r) }),
     );
     await page.goto("/");
-    await expect(page.getByTestId("peek-value")).toHaveText("$2,634.27");
+    await expect(page.getByTestId("peek-value")).toHaveText("$2,634.28");
     const text = async (l: Locator) => ((await l.textContent()) ?? "").trim();
     const summaryLine = async (scope: Locator) => {
       const [onScreen, gap] = (await text(scope.locator(".sg-sum-line").first()))
@@ -94,7 +94,7 @@ test.describe("money adds up to the cent as shown", () => {
     const brk = s4.locator(".sg-brk dd");
     const peekLine = await summaryLine(peek);
     const s4Line = await summaryLine(s4);
-    expect(peekLine).toEqual({ onScreen: "$3,123.68", gap: "−$489.41" });
+    expect(peekLine).toEqual({ onScreen: "$3,123.68", gap: "−$489.40" });
     addsUp("S4 app window", {
       ...s4Line,
       ifSoldNow: await text(page.getByTestId("app-value")),
@@ -114,7 +114,7 @@ test.describe("money adds up to the cent as shown", () => {
       cents(onScreen) - lost(slips) - lost(noBuyers),
       JSON.stringify({ onScreen, slips, noBuyers, ifSoldNow }),
     ).toBe(cents(ifSoldNow));
-    expect(ifSoldNow).toBe("$2,634.27");
+    expect(ifSoldNow).toBe("$2,634.28");
     expect(errors).toEqual([]);
   });
 });

@@ -14,6 +14,7 @@ import { setWalletInView } from "../data/session";
 import { featureOffWords } from "../report/States";
 import { useAddressField } from "../ui/address-field";
 import { Pill, Spinner, TokenLogo, Toggle, buttonClass, type PillTone } from "../ui/primitives";
+import { LocalTime } from "../ui/LocalTime";
 import { DEFAULT_PCT_REAL_BELOW, DEFAULT_QUIET_LOCAL, localToUtc, utcToLocal, type DevicePush } from "./watch-api";
 
 const KIND_WORDS: Record<WatchAlertKind, string> = {
@@ -80,9 +81,9 @@ export function AlertRow({ alert, first }: { alert: WatchAlert; first: boolean }
           </Pill>
         </div>
         <span className="text-callout text-fg-2">{alert.text}</span>
-        <time dateTime={alert.at} className="text-footnote text-fg-2">
-          {dayClockUtc(alert.at)} UTC
-        </time>
+        <span className="text-footnote text-fg-2">
+          <LocalTime iso={alert.at} utc={`${dayClockUtc(alert.at)} UTC`} />
+        </span>
       </div>
     </li>
   );
@@ -97,7 +98,7 @@ const TINT: Record<PillTone, string> = {
 };
 const EXAMPLES: { kind: WatchAlertKind; text: string }[] = [
   { kind: "pool_down", text: "The money in its pools fell by half or more within the hour." },
-  { kind: "buyers_returned", text: "Buyers are back. A sale of your whole bag finds a route again." },
+  { kind: "buyers_returned", text: "Buyers are back. A sale of your whole bag finds a buyer again." },
   { kind: "token_left", text: "It left this wallet. We show what the last check saw." },
 ];
 

@@ -308,7 +308,7 @@ test.describe("watch", () => {
       await expect(rows.first()).toContainText("its pools are almost empty, from $21,476 to $63.40 in 40 minutes");
       await expect(rows.nth(1)).toContainText("Pool down 52%");
       await expect(page.getByTestId("example-alert")).toHaveCount(0);
-      await expect(page.getByTestId("last-checked")).toContainText("Last checked 3 Dec, 10:38 UTC");
+      await expect(page.getByTestId("last-checked")).toContainText("Last checked 3 Dec, 19:38 (3 Dec 2026, 10:38 UTC)");
       // Stored as 21:00 to 06:00 UTC; Tokyo is UTC+9.
       await expect(page.getByTestId("quiet-hours")).toHaveText(
         "06:00 to 15:00 your time (Asia/Tokyo) · 21:00 to 06:00 UTC",
@@ -404,14 +404,15 @@ test.describe("watch", () => {
       await expect(rows.nth(0)).toContainText("Your wallet");
       await expect(rows.nth(0)).toContainText("Wallet empty");
       await expect(rows.nth(0)).toContainText(empty.text);
-      await expect(rows.nth(0)).toContainText("2 Dec, 18:42 UTC");
+      // In Tokyo time, with the full UTC time after it for screen readers.
+      await expect(rows.nth(0)).toContainText("3 Dec, 03:42 (2 Dec 2026, 18:42 UTC)");
       await expect(rows.nth(1)).toHaveAttribute("data-kind", "token_left");
       await expect(rows.nth(1)).toContainText(left.token!.name);
       await expect(rows.nth(1)).toContainText("Left wallet");
       await expect(rows.nth(1)).toContainText(
         "DELIA left this wallet. The last check that saw it found 13M DELIA, about $1,520 on screen; now there is none.",
       );
-      await expect(rows.nth(1)).toContainText("2 Dec, 18:22 UTC");
+      await expect(rows.nth(1)).toContainText("3 Dec, 03:22 (2 Dec 2026, 18:22 UTC)");
       // Their own pill colour: accent text on the accent tint (design tokens, 10% of the accent over whatever is
       // behind), not the market alerts' up, down or warn.
       for (const r of [rows.nth(0), rows.nth(1)]) {

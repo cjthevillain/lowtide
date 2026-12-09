@@ -39,6 +39,15 @@ export function shareHref(f: ShareFacts, base = "/s/"): string {
   return `${base}${f.pct}${q ? `?${q}` : ""}`;
 }
 
+/**
+ * The link with the card shape picked in the share sheet: "sq=1" for the square card (its page then names the square
+ * image as the social image, 1080 x 1080); no mark for wide, the page's own image. Not part of the signed facts.
+ */
+export function shareHrefShaped(f: ShareFacts, square: boolean): string {
+  const href = shareHref(f);
+  return square ? `${href}${href.includes("?") ? "&" : "?"}sq=1` : href;
+}
+
 /** "My wallet is 72% real." or "This example basket is 33% real." */
 export const shareHeadline = (f: ShareFacts) =>
   `${f.example ? "This example basket is" : "My wallet is"} ${pctRealLabel(f.pct, f.about)}% real.`;

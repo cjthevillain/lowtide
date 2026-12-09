@@ -4,8 +4,8 @@
  * and prints them with formatUsd and formatLoss. Here the printed text is read back as cents and checked:
  *  - On screen − If sold now = the gap; Price slips + No buyers = the gap; On screen − both parts = If sold now;
  *  - the gap-by-token rows add up to the gap; the token page's On screen − its hero = its gap;
- *  - On screen and If sold now print exactly as before (the totals never move), and every figure is within a cent of
- *    its exact value.
+ *  - each token is rounded first, then added up: the totals are the sums of the Holdings rows as they print, and each
+ *    token's gap row is its Holdings row's On screen − If sold now, to the cent, so one token reads the same everywhere.
  * Over the recorded fixtures (the example basket, the engine's golden run on recorded answers) and 400 generated
  * reports. The generated ones are TEST DATA: random raw amounts (BigInt, as the engine reads them), prices and sell
  * quotes, valued and summed the way the engine does (usdOf, then the same sums as report.ts).
@@ -18,6 +18,7 @@ import { T1, testHolding, testReport } from "@/contracts/test-factory";
 import { gapRows } from "@/components/app/data/insights";
 import { usdOf } from "@/engine/amounts";
 import { FIXTURE_PATH } from "../../scripts/fixtures/build-example-basket";
+import { MESSY_FIXTURE_PATH } from "../../scripts/fixtures/example-messy";
 import {
   loadEngineRecording,
   newestEngineRecording,
@@ -42,7 +43,7 @@ type Case = { name: string; report: WalletReport };
 
 function checkWallet({ name, report }: Case): void {
   const t = report.totals;
-  const s = moneyShown(t);
+  const s = moneyShown(t, report.holdings);
   if (t.onScreenUsd.value === null || t.ifSoldNowUsd.value === null || t.gap.totalUsd.value === null) return;
   const on = printedCents(formatUsd(s.onScreen!));
   const sold = printedCents(formatUsd(s.ifSoldNow!));
@@ -51,32 +52,40 @@ function checkWallet({ name, report }: Case): void {
   const none = lossCents(partText(s.noBuyers!));
   const at = `${name}: on ${t.onScreenUsd.value}, sold ${t.ifSoldNowUsd.value}, slips ${t.gap.priceSlipsUsd.value}, no buyers ${t.gap.noBuyersUsd.value}`;
 
-  // The totals never move: they print exactly as they always did, the hero at rest too.
-  expect(formatUsd(s.onScreen!), at).toBe(formatUsd(t.onScreenUsd.value));
-  expect(formatUsd(s.ifSoldNow!), at).toBe(formatUsd(t.ifSoldNowUsd.value));
-  const hero = splitUsd(toCents(t.ifSoldNowUsd.value) / 100);
-  expect(hero.whole + hero.decimals, at).toBe(formatUsd(t.ifSoldNowUsd.value));
+  // Each token first, then added up: the totals are the Holdings rows as they print, summed (the hero at rest too).
+  const counted = report.holdings.filter((h) => h.inTotals);
+  const printedRow = (v: number | null) => printedCents(formatUsd(v!));
+  expect(on, at).toBe(counted.reduce((a, h) => a + printedRow(h.onScreenUsd.value), 0));
+  expect(sold, at).toBe(counted.reduce((a, h) => a + printedRow(h.sellNowUsd.value), 0));
+  const hero = splitUsd(s.ifSoldNow!);
+  expect(hero.whole + hero.decimals, at).toBe(formatUsd(s.ifSoldNow!));
 
   // The summary, the landing's hero peek and app window: On screen − If sold now = the gap; the parts add up to it.
   expect(on - sold, at).toBe(gap);
   expect(slips + none, at).toBe(gap);
   // The receipt: On screen − Price slips − No buyers = If sold now.
   expect(on - slips - none, at).toBe(sold);
-  // Each figure stays within a cent of its exact value.
+  // Each figure stays within half a cent per token of its exact value.
   for (const [cents, exact] of [
+    [on, t.onScreenUsd.value],
+    [sold, t.ifSoldNowUsd.value],
     [gap, t.gap.totalUsd.value],
     [slips, t.gap.priceSlipsUsd.value!],
     [none, t.gap.noBuyersUsd.value!],
   ] as const) {
-    expect(Math.abs(cents - exact * 100), at).toBeLessThan(1);
+    expect(Math.abs(cents - exact * 100), at).toBeLessThanOrEqual(counted.length + 0.01);
   }
 
-  // The gap-by-token rows add up to the gap shown above them.
+  // The gap-by-token rows add up to the gap shown above them, and each is its tokens' Holdings rows as they print.
   const rows = gapRows(report).rows;
   expect(
     rows.reduce((a, r) => a + lossCents(formatLoss(r.lossUsd)), 0),
     at,
   ).toBe(gap);
+  for (const r of rows)
+    expect(lossCents(formatLoss(r.lossUsd)), `${at} / ${r.name}`).toBe(
+      r.tokens.reduce((a, h) => a + printedRow(h.onScreenUsd.value) - printedRow(h.sellNowUsd.value), 0),
+    );
 
   // The share payload carries no money at all (a percentage, a count, logos and a time).
   if (report.share) expect(JSON.stringify(report.share)).not.toMatch(/usd|\$/i);
@@ -165,6 +174,13 @@ describe("money adds up to the cent as shown", () => {
     checkWallet({
       name: "example basket",
       report: WalletReport.parse(JSON.parse(fs.readFileSync(FIXTURE_PATH, "utf8"))),
+    });
+  });
+
+  it("the recorded messy example", () => {
+    checkWallet({
+      name: "messy example",
+      report: WalletReport.parse(JSON.parse(fs.readFileSync(MESSY_FIXTURE_PATH, "utf8"))),
     });
   });
 

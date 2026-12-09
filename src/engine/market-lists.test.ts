@@ -19,7 +19,7 @@ import {
 } from "@/contracts";
 import { testMint } from "@/contracts/test-factory";
 import { createEngine } from "./engine";
-import { listedSide, marketListsOf, marketRowsOf } from "./market-lists";
+import { byVolume, listedSide, marketListsOf, marketRowsOf } from "./market-lists";
 import { CgPoolList, CgTokensMulti } from "./sources/schemas";
 import {
   listedPoolsOf,
@@ -219,6 +219,17 @@ describe("the recorded trending and new lists", () => {
     expect("rows" in lists.trending && lists.trending.rows.length).toBe(MARKET_LIST_ROWS);
     expect("rows" in lists.new && lists.new.kind).toBe("new");
     expect(lists.attribution.text).toBe("Powered by CoinGecko API");
+  });
+
+  it("Trading now runs by 24h volume, the column it heads; New pools keeps CoinGecko’s newest-first order", () => {
+    const at = (vol: number | null, m: string, s: string) => ({ ...pool(m, s), volume24hUsd: vol });
+    const pools = [at(5, JUP, "TA"), at(null, BONK, "TB"), at(900, DELIA, "TC"), at(5, INFINITE, "TD")];
+    expect(byVolume(marketRowsOf(pools, AT)).map((r) => r.token.symbol)).toEqual(["TC", "TA", "TD", "TB"]);
+    const res = { ok: true as const, value: { pools, at: AT }, at: AT, ms: 0 };
+    const lists = MarketLists.parse(marketListsOf(res, res, [], AT));
+    const symbols = (l: typeof lists.new) => ("rows" in l ? l.rows.map((r) => r.token.symbol) : []);
+    expect(symbols(lists.trending)).toEqual(["TC", "TA", "TD", "TB"]);
+    expect(symbols(lists.new)).toEqual(["TA", "TB", "TC", "TD"]);
   });
 
   it("a list CoinGecko could not give is Unknown (the screen says Not available right now), never sample rows", () => {

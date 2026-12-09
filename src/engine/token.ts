@@ -220,18 +220,18 @@ function tilesOf(
   const poolSize: Tile = idle
     ? {
         id: "pool_size",
-        label: "Pool size",
+        label: "Money to sell into",
         value: poolValue(poolMoneyForSale(pool!.reserveUsd, liquidityUsd)),
         unit: "usd",
         idle: true,
       }
-    : { id: "pool_size", label: "Pool size", value: poolValue(pool?.reserveUsd ?? null), unit: "usd" };
+    : { id: "pool_size", label: "Money to sell into", value: poolValue(pool?.reserveUsd ?? null), unit: "usd" };
   return [
     poolSize,
     { id: "volume_24h", label: "24h volume", value: poolValue(pool?.volume24hUsd ?? null), unit: "usd" },
     { id: "pool_age", label: "Pool age", value: poolValue(ageHours), unit: "hours" },
     { id: "holders", label: "Holders", value: cg(info?.holders ?? null, info?.at), unit: "count" },
     { id: "top10_holders", label: "Top 10 holders", value: cg(info?.top10Pct ?? null, info?.at), unit: "pct" },
-    { id: "creator_share", label: "Creator share", value: cg(info?.creatorPct ?? null, info?.at), unit: "pct" },
+    { id: "creator_share", label: "Creator holds", value: cg(info?.creatorPct ?? null, info?.at), unit: "pct" },
   ];
 }

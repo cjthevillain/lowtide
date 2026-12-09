@@ -1,5 +1,5 @@
 /**
- * Review sell: the live quote for the size picked on the token page, laid out for a decision. Its rows are the token
+ * Review sale: the live quote for the size picked on the token page, laid out for a decision. Its rows are the token
  * page's receipt rows (ReceiptRows), from the same quote, so the page and the sheet never disagree: on screen, the
  * slip and the fees already inside it (shown, never taken off again), what comes back, the least it returns, the
  * network fee on top, "Lowtide fee: None" and the route, then the receipt's own credit line (the sheet covers the
@@ -45,7 +45,7 @@ export function ReviewSellSheet({
   const mode = useWalletMode(address);
   if (!review) return null;
   return (
-    <Sheet open={open} onClose={onClose} title="Review sell" testId="review-sell">
+    <Sheet open={open} onClose={onClose} title="Review sale" testId="review-sell">
       <div className="flex flex-col">
         <p className="pb-2 text-footnote text-fg-2">{receiptLead(review.receipt)}</p>
         <ReceiptRows sale={review.receipt} ctx={ctx} />

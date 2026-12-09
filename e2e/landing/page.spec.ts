@@ -6,16 +6,17 @@ import { NO_SCRIPT_LINE } from "../../src/components/landing/NoScript";
 import { COPY } from "../../scripts/ci/copy-rules.mjs";
 import { TEST_WALLET, expect, expectNoSeriousA11y, hasAxTree, readOut, startWithPick, test } from "../fixtures";
 import { PENDING_ROWS, fixture, mockLanding, unexpected } from "../support/landing-mock";
-import { apiError, exampleReport, marketLists, roundTrip, tokenInfo } from "../support/app-data";
-import { mockCheck, mockMarketLists, mockTokenInfo, mockWallet } from "../support/app-mock";
+import { exampleReport, marketLists, roundTrip, shownTotals, tokenInfo } from "../support/app-data";
+import { mockCheck, mockMarketLists, mockTokenInfo } from "../support/app-mock";
+import { mockMintLookup } from "../support/mint-lookup";
 
 const isPoll = (u: URL) => u.pathname === "/api/wallet/example-basket" && u.searchParams.has("snapshot");
 /** There is no S10: S9 runs straight into the S11 footer. */
 const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s11"];
 /** "$3,144.40": how the landing prints a dollar value. */
 const usd = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const IF_SOLD = usd(fixture.totals.ifSoldNowUsd.value!);
-const ON_SCREEN = usd(fixture.totals.onScreenUsd.value!);
+const IF_SOLD = usd(shownTotals(fixture).ifSoldNow);
+const ON_SCREEN = usd(shownTotals(fixture).onScreen);
 const PCT = Math.floor(fixture.totals.pctReal.value!);
 /** The page colour of each scheme (design tokens). */
 const PAGE_BG = { light: "rgb(250, 250, 247)", dark: "rgb(12, 13, 16)" } as const;
@@ -101,7 +102,7 @@ test.describe("landing", () => {
     // The chapter 3 push is the app's own "no buyers" alert, filled from the snapshot.
     const ted = fixture.holdings.find((h) => h.token.symbol === "TED")!;
     await expect(page.getByTestId("push")).toContainText(
-      `TED: no buyers right now. A sale of your whole bag finds no route; on screen it shows ${usd(ted.onScreenUsd.value!)}.`,
+      `TED: no buyers right now. A sale of your whole bag finds no buyer; on screen it shows ${usd(ted.onScreenUsd.value!)}.`,
     );
     // Every block with CoinGecko data credits it, with the link.
     for (const id of ["s1", "s2", "s3", "s4", "s5", "s7", "s8", "s11"]) {
@@ -269,13 +270,20 @@ test.describe("landing", () => {
     expect(unexpected(errors).filter((e) => !e.includes("/w/"))).toEqual([]);
   });
 
-  test("a token address in the ask box opens Check with that token (test data)", async ({ page }) => {
+  test("a token address in the ask box goes straight to Check: no wallet page on the way, no error (test data)", async ({
+    page,
+    errors,
+  }, info) => {
     await mockLanding(page);
     const delia = exampleReport().holdings.find((h) => h.token.symbol === "DELIA")!.token.mint;
-    await mockWallet(page, delia, apiError.notAWallet);
+    await mockMintLookup(page, [delia]);
     await mockTokenInfo(page, delia, tokenInfo("DELIA"));
     await mockMarketLists(page, marketLists());
     await mockCheck(page, (usd: number) => roundTrip(usd));
+    const visited: string[] = [];
+    page.on("framenavigated", (f) => f === page.mainFrame() && visited.push(new URL(f.url()).pathname));
+    const walletAsks: string[] = [];
+    page.on("request", (r) => r.url().includes(`/api/wallet/${delia}`) && walletAsks.push(r.url()));
     await page.goto("/");
     const form = page.getByTestId("s1").getByRole("search", { name: "Check a wallet" });
     await form.getByLabel("Solana address").fill(delia);
@@ -285,9 +293,32 @@ test.describe("landing", () => {
     await expect(page.getByTestId("round-trip").getByRole("heading", { level: 2 }).first()).toContainText(
       "Put in $100",
     );
-    await expect(page.getByTestId("mint-note")).toHaveText(
-      "That’s a token address, not a wallet, so here it is in Check.",
-    );
+    await expect(page.getByTestId("mint-note")).toHaveText("That’s a token address, so it opened in Check.");
+    expect(visited.filter((p) => p.startsWith("/w/"))).toEqual([]);
+    expect(walletAsks).toEqual([]);
+    // A mouse click put the visitor here, so no focus ring shows. From 1024 px the page's heading has the focus for
+    // screen readers; a phone's result step hides that header (its own bar shows the token), so nothing takes it.
+    if (info.project.name === "desktop") {
+      const heading = page.locator("#main h1");
+      await expect(heading).toBeFocused();
+    }
+    const ring = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a && a !== document.body ? getComputedStyle(a).outlineStyle : "none";
+    });
+    expect(ring).toBe("none");
+    expect(errors).toEqual([]);
+  });
+
+  test("a wallet address in the ask box asks once whether it is a token, then opens the wallet", async ({ page }) => {
+    await mockLanding(page);
+    const asked = await mockMintLookup(page, []);
+    await page.goto("/");
+    const form = page.getByTestId("s1").getByRole("search", { name: "Check a wallet" });
+    await form.getByLabel("Solana address").fill(TEST_WALLET);
+    await form.getByRole("button", { name: "See my real value" }).click();
+    await expect(page).toHaveURL(new RegExp(`/w/${TEST_WALLET}$`));
+    expect(asked).toEqual([TEST_WALLET]);
   });
 
   test('"Try the example" in the hero ask box opens the example basket', async ({ page }) => {
@@ -562,10 +593,18 @@ test.describe("share", () => {
     }
   });
 
-  test("a share link with anything but 0 to 100 goes to the landing page", async ({ page }) => {
+  test("a share link with anything but 0 to 100 is the site's 404 page", async ({ page }) => {
     await mockLanding(page);
-    await page.goto("/s/9901");
-    await expect(page).toHaveURL(/\/$/);
+    for (const path of ["/s/9901", "/s/abc", "/s/150"]) {
+      const res = await page.goto(path);
+      expect(res?.status(), path).toBe(404);
+      // The server's page is the 404 itself: its title, and no share card as a social image.
+      const html = await res!.text();
+      expect(html, path).toContain("<title>Page not found · Lowtide</title>");
+      expect(html, path).not.toContain('property="og:image"');
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(page).toHaveTitle("Page not found · Lowtide");
+    }
   });
 });
 

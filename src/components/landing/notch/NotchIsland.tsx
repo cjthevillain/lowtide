@@ -160,7 +160,8 @@ export function NotchIsland({
         className="nt-isl nt-glass"
         aria-expanded={open}
         aria-controls="nt-menu"
-        aria-label={`On this page: ${z.label}`}
+        // The hero's zone is itself called "On this page": said once, not "On this page: On this page".
+        aria-label={z.label === NO_ZONE.label ? z.label : `On this page: ${z.label}`}
         onClick={() => {
           setClosing(false);
           setOpen(true);

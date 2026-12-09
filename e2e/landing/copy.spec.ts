@@ -87,7 +87,7 @@ test.describe("landing copy", () => {
     const token = page.getByTestId("feature-token");
     const check = page.getByTestId("feature-check");
     await expect(token.locator(".sg-uicard-foot")).toHaveText(
-      /^Example: [\d,]+ DELIA · (\d+\squotes|No route at any of \d+\ssale sizes), \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC$/,
+      /^Example: [\d,]+ DELIA · (\d+\squotes|No buyer at any of \d+\ssale sizes), \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d UTC$/,
     );
     await expect(token.locator(".sg-reasons li")).not.toHaveCount(0);
     await expect(check.locator(".sg-chk-rows li")).toHaveCount(4);

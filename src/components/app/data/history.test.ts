@@ -21,7 +21,7 @@ const BOARD = [
 ];
 
 describe("history strip (two or more checks)", () => {
-  it("the subtitle: Today, or Since {d Mon} when the checks span midnight UTC", () => {
+  it("the subtitle: Today, or Since {d Mon} when the checks span midnight (the visitor’s; UTC here)", () => {
     expect(stripSub(BOARD)).toBe("Today · 3 checks");
     expect(stripSub(BOARD.slice(0, 2))).toBe("Today · 2 checks");
     const late = [pt("2026-12-02T23:50:00Z", 100, 90), pt("2026-12-03T00:10:00Z", 100, 91)];
@@ -53,7 +53,7 @@ describe("history strip (two or more checks)", () => {
     for (let i = 0; i < BOARD.length; i++) expect(s.onScreen[i]![1]).toBeLessThan(s.ifSoldNow[i]![1]);
     expect(s.band.startsWith("M4 ")).toBe(true);
     expect(s.band.endsWith(" Z")).toBe(true);
-    expect(sparkCaption(BOARD)).toBe("19:35 → 20:28 UTC");
+    expect(sparkCaption(BOARD)).toBe("19:35 → 20:28");
   });
 
   it("20 checks at most on the spark (the latest), all of them in the count", () => {
@@ -63,7 +63,7 @@ describe("history strip (two or more checks)", () => {
     const shown = many.slice(-SPARK_MAX_CHECKS);
     expect(shown).toHaveLength(20);
     expect(stripSub(many)).toBe("Today · 27 checks");
-    expect(sparkCaption(shown)).toBe("11:10 → 14:20 UTC");
+    expect(sparkCaption(shown)).toBe("11:10 → 14:20");
     expect(sparkOf(shown, 160, 40).onScreen).toHaveLength(20);
   });
 
@@ -91,7 +91,7 @@ describe("history strip (two or more checks)", () => {
     const twenty = series(20);
     expect(sparkWindow(twenty)[0]).toBe(twenty[0]);
     expect(changeLines(twenty)!.onScreen.text).toBe("+$57 since 10:00");
-    expect(sparkCaption(sparkWindow(twenty))).toBe("10:00 → 13:10 UTC");
+    expect(sparkCaption(sparkWindow(twenty))).toBe("10:00 → 13:10");
     // 21 checks: the spark starts at the second check (10:10), and so do the change lines and the caption.
     const many = series(21);
     const shown = sparkWindow(many);
@@ -101,7 +101,7 @@ describe("history strip (two or more checks)", () => {
       onScreen: { text: "+$57 since 10:10", tone: "up" },
       ifSoldNow: { text: "+$38 since 10:10", tone: "up" },
     });
-    expect(sparkCaption(shown)).toBe("10:10 → 13:20 UTC");
+    expect(sparkCaption(shown)).toBe("10:10 → 13:20");
     // 30 checks: the oldest of the last 20 is the 11th (11:40).
     const thirty = series(30);
     expect(changeLines(thirty)!.ifSoldNow.text).toBe("+$38 since 11:40");
@@ -109,14 +109,14 @@ describe("history strip (two or more checks)", () => {
     expect(stripSub(thirty)).toBe("Today · 30 checks");
   });
 
-  it("the subtitle names the day of the window: Since {d Mon} only when the spark’s first and last checks fall on different UTC days", () => {
+  it("the subtitle names the day of the window: Since {d Mon} only when the spark’s first and last checks fall on different days (the visitor’s; UTC in tests)", () => {
     // TEST DATA: 25 checks, every 10 minutes from 2 Dec 23:00; the first six are on 2 Dec, the spark starts at 23:50.
     const across = Array.from({ length: 25 }, (_, i) =>
       pt(new Date(Date.parse("2026-12-02T23:00:00Z") + i * 600_000).toISOString(), 100, 90, i),
     );
     expect(sparkWindow(across)[0]!.at).toBe("2026-12-02T23:50:00.000Z");
     expect(stripSub(across)).toBe("Since 2 Dec · 25 checks");
-    expect(sparkCaption(sparkWindow(across))).toBe("23:50 → 03:00 UTC");
+    expect(sparkCaption(sparkWindow(across))).toBe("23:50 → 03:00");
     // 26 checks: the spark starts at 00:00 on 3 Dec, so the window is one day (the history before it is not drawn).
     const later = [...across, pt("2026-12-03T03:10:00Z", 100, 90, 26)];
     expect(sparkWindow(later)[0]!.at).toBe("2026-12-03T00:00:00.000Z");

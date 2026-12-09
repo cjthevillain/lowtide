@@ -43,17 +43,17 @@ function ListAvatar({ row }: { row: MarketListRow }) {
   );
 }
 
-/** "Pool $40.4K · 26 days old". */
+/** "Pool $40.4K · 26 days old", "Pool under $0.01". */
 function poolLine(row: MarketListRow, now: number): string {
   const size =
     row.pool.reserveUsd.value === null
       ? `size ${NOT_AVAILABLE.toLowerCase()}`
-      : formatUsdCompact(row.pool.reserveUsd.value);
+      : formatUsdCompact(row.pool.reserveUsd.value).replace(/^Under/, "under");
   const hours = row.pool.createdAt ? (now - Date.parse(row.pool.createdAt)) / 3_600_000 : null;
   return `Pool ${size}${hours !== null && hours >= 0 ? ` · ${formatHours(hours)} old` : ""}`;
 }
 
-/** A small warn pill after the symbol: "Lookalike", "Transfer fee 2.5%". */
+/** A small warn pill after the symbol: "Lookalike", "Token fee 2.5%". */
 function Flag({ children, id }: { children: ReactNode; id: string }) {
   return (
     <span
@@ -88,7 +88,7 @@ export function MarketRow({
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-callout font-regular text-fg-1">{row.token.symbol}</span>
           {row.lookalike ? <Flag id="lookalike-flag">Lookalike</Flag> : null}
-          {fee !== null ? <Flag id="transfer-fee-flag">Transfer fee {feePct(fee)}%</Flag> : null}
+          {fee !== null ? <Flag id="transfer-fee-flag">Token fee {feePct(fee)}%</Flag> : null}
         </span>
         <span className="truncate text-footnote text-fg-3">{poolLine(row, Date.parse(at))}</span>
       </span>

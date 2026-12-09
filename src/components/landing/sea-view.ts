@@ -154,12 +154,12 @@ export function barWeights(r: WalletReport): { kept: number; slips: number; noBu
 
 /** The app's "no buyers" alert, word for word (the server's ALERT_TEXT.no_buyers; a unit test keeps them equal). */
 export function noBuyersAlert(symbol: string, screenUsd: number | null): string {
-  return `${symbol}: no buyers right now. A sale of your whole bag finds no route${screenUsd !== null ? `; on screen it shows ${usdWords(screenUsd)}` : ""}.`;
+  return `${symbol}: no buyers right now. A sale of your whole bag finds no buyer${screenUsd !== null ? `; on screen it shows ${usdWords(screenUsd)}` : ""}.`;
 }
 
 /** The chapter 3 push as designed (example basket at 16:37 UTC, 3 Dec 2026). */
 export const EXAMPLE_ALERT =
-  "TED: no buyers right now. A sale of your whole bag finds no route; on screen it shows $401.74.";
+  "TED: no buyers right now. A sale of your whole bag finds no buyer; on screen it shows $401.74.";
 export const EXAMPLE_ALERT_AT = "2026-12-03T16:37:00.000Z";
 
 /**

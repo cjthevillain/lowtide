@@ -18,7 +18,7 @@ import { Attribution } from "@/components/Attribution";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { SourceHealthSlot, usePublishSourceHealth } from "@/components/SourceHealthBanner";
-import { formatUsd, shortAddress } from "@/lib/format";
+import { formatUsd, moneyShown, shortAddress } from "@/lib/format";
 import { api, keys } from "@/components/app/data/api";
 import { setWalletInView } from "@/components/app/data/session";
 import { peek, useResource } from "@/components/app/data/store";
@@ -37,6 +37,7 @@ import { useIsDesktop, useIsWide } from "@/components/app/ui/motion";
 import { useMountedOnce } from "@/components/app/ui/lazy";
 import { Skeleton, TokenLogo } from "@/components/app/ui/primitives";
 import { useTokenTab } from "@/components/app/ui/tab";
+import { exampleTitle } from "@/components/app/example-names";
 
 export const Route = createFileRoute("/_app/w/$address/t/$mint")({
   head: ({ params }) => ({ meta: [{ title: `Token ${shortAddress(params.mint)} · Lowtide` }] }),
@@ -145,7 +146,11 @@ function TokenPage() {
     </>
   ) : (
     <>
-      <TokenSkeleton />
+      {/* Below 1024 px the skeleton keeps the loaded page's sizes and runs past the screen, so its box takes only the
+          room the page leaves above the credit and clips the rest. */}
+      <div className="relative flex-1 overflow-hidden lg:flex-none lg:overflow-visible">
+        <TokenSkeleton className="absolute inset-x-0 top-0 lg:static" />
+      </div>
       {/* The credit is in the server HTML too: the token's numbers are CoinGecko's from the first paint on. At the foot,
           as in the settled states, so it stays put when an error or an empty state replaces the skeleton. */}
       <Attribution className="mt-auto text-center" />
@@ -232,7 +237,7 @@ function TokenPage() {
       </header>
       <header className="hidden min-h-14 items-center justify-between gap-4 lg:flex">
         <div className="flex items-center gap-4">
-          <p className="text-title text-fg-1">{isExampleAddress(address) ? "Example basket" : "Wallet"}</p>
+          <p className="text-title text-fg-1">{exampleTitle(address) ?? "Wallet"}</p>
           {report && !report.progress.complete ? (
             <ProgressLabel report={report} />
           ) : report ? (
@@ -249,7 +254,10 @@ function TokenPage() {
         <div className="flex shrink-0 items-center gap-4">
           {report && report.progress.complete && report.totals.ifSoldNowUsd.value !== null ? (
             <p className="text-callout text-fg-2">
-              If sold now <span className="font-semibold text-fg-1">{formatUsd(report.totals.ifSoldNowUsd.value)}</span>
+              If sold now{" "}
+              <span className="font-semibold text-fg-1">
+                {formatUsd(moneyShown(report.totals, report.holdings).ifSoldNow ?? report.totals.ifSoldNowUsd.value)}
+              </span>
               {pctWord(report) ? ` · ${pctWord(report)} real` : null}
             </p>
           ) : null}

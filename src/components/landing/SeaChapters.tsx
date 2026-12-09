@@ -122,7 +122,7 @@ export function SeaChapters() {
             bullets={[
               "A % real for every token",
               "Reasons from live quotes and CoinGecko pool data",
-              "The exit door: how much sells before the price slips",
+              "Clean sale: how much sells before the price slips",
             ]}
             card={<TokenCard facts={features.token} />}
           />

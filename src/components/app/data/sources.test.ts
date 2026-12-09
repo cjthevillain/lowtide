@@ -175,7 +175,7 @@ describe("Check", () => {
 describe("Used here for, phone sentence", () => {
   it("lower case, acronyms kept, joined, with a full stop", () => {
     expect(usedForSentence(USED_FOR.wallet.coingecko)).toBe(
-      "token prices, 24\u00a0h change, pool sizes, 24\u00a0h volume, top pool, USDC price, top 500 coins (lookalike check).",
+      "token prices, 24h change, money in pools, 24h volume, top pool, USDC price, top 500 coins (lookalike check).",
     );
   });
 });

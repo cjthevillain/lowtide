@@ -6,7 +6,8 @@
  * One window for everything: the spark draws the last 20 checks, and the change lines, the "Since {d Mon}" subtitle
  * and the caption all start at the oldest of those (with 20 checks or fewer, the first check).
  */
-import { formatClockUtc, formatDayMonthUtc, formatUsdWhole } from "@/lib/format";
+import { formatUsdWhole } from "@/lib/format";
+import { localClock, localDayMonth, sameLocalDay } from "../ui/local-time";
 import type { HistoryPoint } from "./session";
 
 /** The spark shows at most this many checks (the latest ones). */
@@ -15,15 +16,13 @@ export const SPARK_MAX_CHECKS = 20;
 /** The checks the spark shows: the latest 20, oldest first. */
 export const sparkWindow = (points: HistoryPoint[]): HistoryPoint[] => points.slice(-SPARK_MAX_CHECKS);
 
-const utcDay = (iso: string) => new Date(iso).toISOString().slice(0, 10);
-
-/** "Today · 3 checks"; "Since 2 Dec · 25 checks" when the spark's first and last checks fall on different UTC days. */
+/** "Today · 3 checks"; "Since 2 Dec · 25 checks" when the spark's first and last checks fall on different days (the visitor's). */
 export function stripSub(points: HistoryPoint[]): string {
   const n = points.length;
   const shown = sparkWindow(points);
   const first = shown[0];
   const last = shown[shown.length - 1];
-  const when = first && last && utcDay(first.at) !== utcDay(last.at) ? `Since ${formatDayMonthUtc(first.at)}` : "Today";
+  const when = first && last && !sameLocalDay(first.at, last.at) ? `Since ${localDayMonth(first.at)}` : "Today";
   return `${when} · ${n} ${n === 1 ? "check" : "checks"}`;
 }
 
@@ -43,14 +42,14 @@ export function changeLines(points: HistoryPoint[]): { onScreen: ChangeLine; ifS
 /** "−$92 since 19:35" against an earlier check; under $1 either way: "No change since 19:35". */
 export function changeSince(latest: number, first: number, firstAt: string): ChangeLine {
   const d = latest - first;
-  const at = formatClockUtc(firstAt);
+  const at = localClock(firstAt);
   if (!(Math.abs(d) >= 1)) return { text: `No change since ${at}`, tone: "none" };
   return { text: `${d < 0 ? formatUsdWhole(d) : `+${formatUsdWhole(d)}`} since ${at}`, tone: d < 0 ? "down" : "up" };
 }
 
-/** "19:35 → 20:28 UTC": the first and last check the spark shows. */
+/** "19:35 → 20:28" (the visitor's clock): the first and last check the spark shows. */
 export function sparkCaption(shown: HistoryPoint[]): string {
-  return `${formatClockUtc(shown[0]!.at)} → ${formatClockUtc(shown[shown.length - 1]!.at)} UTC`;
+  return `${localClock(shown[0]!.at)} → ${localClock(shown[shown.length - 1]!.at)}`;
 }
 
 export type Spark = { onScreen: [number, number][]; ifSoldNow: [number, number][]; band: string };

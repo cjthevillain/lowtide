@@ -2,13 +2,15 @@
  * The Sea glass ask box (the hero's; the landing has no second one): "Paste a Solana
  * address…", the chips "Try the example" and "Paste",
  * and the round go button. The app's address rules (ui/address-field.ts): checked in the browser
- * (base58, 32 bytes; an explorer link works too), then /w/<address>. Nothing is stored or sent until the wallet page
- * asks the server for its report.
+ * (base58, 32 bytes; an explorer link works too), then /w/<address>, or Check for a token address (known-mint.ts).
+ * Nothing is stored; the address is sent nowhere until the page asks the server (and, for an address this tab does not
+ * know, the public Solana RPC is asked whether it is a token).
  */
 import { useRef, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { EXAMPLE_ADDRESS } from "@/contracts/client";
 import { useAddressField } from "@/components/app/ui/address-field";
+import { openAddress } from "@/components/app/data/known-mint";
 import { ArrowIcon } from "./SeaParts";
 import { SlashHint, useSlashFocus } from "@/components/SlashKey";
 
@@ -27,7 +29,7 @@ export function AskBox({ id, className = "" }: { id: string; className?: string 
       input.current?.focus();
       return;
     }
-    void navigate({ to: "/w/$address", params: { address } });
+    void openAddress(navigate, address);
   }
 
   async function paste() {
