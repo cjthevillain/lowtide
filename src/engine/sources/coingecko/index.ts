@@ -11,8 +11,8 @@
  *  - candles.ts: networks/solana/pools/{pool}/ohlcv/minute?aggregate=15&limit=96, the token page pool's 24-hour
  *    price path (5 min)
  *  - coin-index.ts: coins/list?include_platform=true and coins/markets, the lookalike reference (24 h)
- *  - market-lists.ts: networks/solana/trending_pools and new_pools (include=base_token, first page), Check's market
- *    lists (60 s)
+ *  - market-lists.ts: networks/solana/trending_pools and new_pools (include=base_token,quote_token, first page),
+ *    Check's market lists (60 s)
  * Every endpoint, parameter and field used here is on the Demo plan too (CoinGecko's Demo API reference, 4 Dec 2026).
  * The request itself is in http.ts, the caching rules in caching.ts, and client.ts ties them together. This file is
  * the one way in for the rest of the engine.

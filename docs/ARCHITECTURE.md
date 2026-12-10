@@ -47,7 +47,8 @@ src/
   server-entry.ts  Per-request CSP nonce, the preview gate, /media/, unknown /api paths, headers and compression.
 e2e/             Playwright specs, by surface: landing/, wallet/, token/, check/, watch/, share/, api/, shell/,
                  layout/, motion/, a11y/, how/; shared mocks and helpers in support/.
-fixtures/        Recorded real responses for tests: the example baskets, the engine golden run, one round trip.
+fixtures/        Recorded real responses: the example baskets (also the landing's fallback), the engine golden run,
+                 one round trip.
 scripts/ci/      The local CI runner and its checks. scripts/fixtures/: the recorders.
 research/        The 2 Dec wallet study's anonymised data (docs/RESEARCH.md).
 ```
@@ -65,7 +66,7 @@ if it reaches the client entry.
 | `/w` | Not a page: a server redirect (307) to `/?dialog=check` |
 | `/w/$address` | The wallet report. `example-basket` (Simple) and `example-messy` (Messy) are the labelled examples |
 | `/w/$address/holdings` | Every holding of the report ("See all" on phones) |
-| `/w/$address/t/$mint` | The token page: what a full sale pays, the exit door, the sell slider, the route, pool activity, the 24 h price path, "What we see", Review sell and Sell on Jupiter |
+| `/w/$address/t/$mint` | The token page: what a full sale pays, the sell slider and Clean sale (the exit door), the route, pool activity, the 24 h price path, "What we see", Review sale and Sell on Jupiter |
 | `/check` | Check before you buy. `?mint=` checks a token; `?mint=&usd=` runs the round trip. A link with no amount opens at $100 |
 | `/watch` | Watch: alerts by web push |
 | `/how` | How we calculate: every rule, printed from the same constants the engine uses |
@@ -73,8 +74,9 @@ if it reaches the client entry.
 | `/lab/tokens` | Design token swatches; 404 in production unless `LOWTIDE_LAB=1` |
 
 The app pages share one shell: a tab bar on phones (Wallet, Check, Watch) and a sidebar from 1024 px. From 1024 px "How
-we calculate" is a "?" at the right of each page header; below that it's a link at the foot of the page. The theme is
-dark on a first visit; Light, Dark and Auto (follows the device) are a stored pick. Share pages are always dark.
+we calculate" is a "?" at the right of each page header; below that it's a link at the foot of the page. Both open the
+home page's How we calculate section, which links on to `/how`. The theme is dark on a first visit; Light, Dark and Auto
+(follows the device) are a stored pick. Share pages are always dark.
 
 ### API
 
@@ -90,11 +92,12 @@ dark on a first visit; Light, Dark and Auto (follows the device) are a stored pi
 | `GET /api/og/site`, `/api/og/site-square`, `/api/og/share/$pct`, `/api/og/share-square/$pct` | Social and Blink images |
 | `GET /actions.json`, `/api/actions/**` | The Blink (see Share links and the Blink) |
 
-Errors are always `{ error: ApiError }` with `cache-control: no-store`: 400 `invalid_address` / `invalid_request`, 404
-`not_found`, 405 `method_not_allowed` (with `Allow`), 429 `rate_limited`, 503 `upstream_unavailable` (with the source,
-`retryAfterSec` and, for CoinGecko, `keyStatus`), 503 `service_unavailable` (Watch is off or full), 500 `internal`.
-"No buyers" is never an error: it's a normal answer whose row has `quote.kind = 'no_route'`. Any `/api` path or method
-with no route gets a JSON 404 or 405 before anything renders (`src/server/api-routes.ts`).
+Errors are always `{ error: ApiError }` with `cache-control: no-store`: 400 `invalid_address` / `invalid_request`, 422
+`not_a_wallet` (a token mint or another account, not a wallet) / `too_many_accounts` (more token accounts than one
+report reads), 404 `not_found`, 405 `method_not_allowed` (with `Allow`), 429 `rate_limited`, 503 `upstream_unavailable`
+(with the source, `retryAfterSec` and, for CoinGecko, `keyStatus`), 503 `service_unavailable` (Watch is off or full),
+500 `internal`. "No buyers" is never an error: it's a normal answer whose row has `quote.kind = 'no_route'`. Any `/api`
+path or method with no route gets a JSON 404 or 405 before anything renders (`src/server/api-routes.ts`).
 
 Page loaders call the engine through server functions (`src/server/fns.ts`) with the same answers and limits, so
 server rendering never calls its own HTTP API.
@@ -171,8 +174,9 @@ worth less). "On screen" is always the CoinGecko price; the cross-check never ch
 - $1 gets more than 10% above CoinGecko (`quote_above`): the screen price is behind. A full sale that beats it shows %
   real as "≈100" (capped, `priceLag`) with a note.
 - A bag worth under $1 on screen is never flagged: its whole sale is the probe.
-- When a row's on-screen value is bigger than CoinGecko's total reserve for the token, "What we see" adds "Your screen
-  value is bigger than all the money in this token's pools ($X)."
+- When a row's on-screen value is more than all the money in the token's pools (the larger of CoinGecko's total reserve
+  and the sum of the pools it lists), "What we see" adds "Your screen value is more than all this token’s pools have to
+  sell into ($X)."
 
 **Attribution.** Every screen, card and Blink description with CoinGecko data says "Powered by CoinGecko API", linked to
 <https://www.coingecko.com/en/api>. `npm run hygiene:attribution` fails the build if a page loses it.
@@ -197,8 +201,8 @@ marked `hasWithheldFees`: a plain close fails until those fees are harvested to 
 `src/engine/sources/jupiter.ts`, keyless `https://lite-api.jup.ag` by default (`JUPITER_BASE_URL` changes it). Three
 answers are kept apart: a route (`outAmount` already nets pool fees, price impact and Token-2022 transfer fees), no
 route (a real 0: "No buyers"), and an error (unknown: "Not available", left out of the totals). The token page samples
-17 sizes for the exit door (`CURVE_SIZES_PCT` plus the probe). Check quotes USDC to the token for $50, $100, $500,
-$1,000 and the amount asked, then sells exactly what comes out back to USDC; USDC itself isn't quoted there
+17 sizes for Clean sale, the exit door (`CURVE_SIZES_PCT` plus the probe). Check quotes USDC to the token for $50, $100,
+$500, $1,000 and the amount asked, then sells exactly what comes out back to USDC; USDC itself isn't quoted there
 (`same_as_base`). Sell on Jupiter (`src/lib/jupiter-link.ts`) only opens jup.ag with the token, USDC and the amount
 filled in; Lowtide never builds a transaction.
 
@@ -217,13 +221,13 @@ Every number lives in `src/contracts/rules.ts`; the words in `src/contracts/labe
 | Checking | The quote is still on its way |
 | Not checked | Worth under $0.01 on screen, or the account is frozen |
 
-A failed quote is always Not available; otherwise a lookalike is always Lookalike. **Exit door:** the largest sampled
-size that keeps 95%. The wallet report samples two sizes, so it can say "part of the bag"; the token page places the
-door.
+A failed quote is always Not available; otherwise a lookalike is always Lookalike. **Exit door** ("Clean sale" in the
+app): the largest sampled size that keeps 95%. The wallet report samples two sizes, so it can say "Part of bag"; the
+token page places it ("Up to $300").
 
-**Check's verdict** runs seven checks (pool age, 24 h price move, top 10 wallets, creator share, lookalike name,
-transfer tax, mint and freeze), each with one line when it stands out. A check that couldn't be read says Not
-available and never stands out.
+**Check's verdict** runs seven checks (pool age, 24 h price move, top 10 wallets, creator share, lookalike name, token
+fee (a Token-2022 transfer tax), and token controls (whether someone can still mint more or freeze accounts)), each with
+one line when it stands out. A check that couldn't be read says Not available and never stands out.
 
 **Contracts.** The schemas run their invariants in `superRefine`: rows in the totals add up to `onScreenUsd` and
 `ifSoldNowUsd`, the gap's two parts add up to the gap, status counts match the rows, every row shares the snapshot id,
@@ -250,9 +254,15 @@ wallet (`src/engine/example-basket.ts`). **Simple** (`example-basket`): SOL, JUP
 to sell to hard. **Messy** (`example-messy`): ZCAT, PEPE, DEV, Rabbit, JUP, TED, picked for the hard cases (a transfer
 tax, a lookalike, no buyers, a dead token). Their amounts are fixed, so they need no balances. When the RPC can't give
 Simple's mint facts, it uses fixed facts that can't change on chain; Messy has no such fallback (one of its tokens
-still has a mint authority). The recorded `fixtures/example-basket.json` and `fixtures/example-messy.json` are for
-tests only; `hygiene:demo` fails the build if they reach `.output/`. The home page's feature cards read the server's
-cached example answers, with a dated snapshot as the fallback.
+still has a mint authority). A token CoinGecko no longer prices isn't a row: on 10 Dec TED had no price, so Simple
+showed five tokens and Messy no Dead token.
+
+The recorded `fixtures/example-basket.json` (2 Dec) and `fixtures/example-messy.json` (7 Dec) are for tests, and the
+home page also falls back on them when the live example can't come (busy, down, a key problem or an error; not when
+offline). They're labelled "recorded" with their own date and loaded with a dynamic import, so each ships as a chunk of
+its own (`example-basket-<hash>.js`, `example-messy-<hash>.js`). `hygiene:demo` fails the build if recorded or test data
+shows up anywhere else in `.output/`, and `.dockerignore` keeps only these two fixtures for the image. The home page's
+feature cards read the server's cached example answers, with a dated snapshot as the fallback.
 
 ## Caching and freshness
 
@@ -373,7 +383,10 @@ leaves the server. One server instance only: two would check and push twice.
 | `TRUSTED_PROXY_HOPS` | Proxies in front of the server (default 1) | No |
 | `LOWTIDE_DATA_DIR`, `LOWTIDE_WATCH_EVERY_MINUTES`, `LOWTIDE_WATCH_MAX_WALLETS` | Watch storage, interval, capacity | No |
 | `PORT`, `HOST` | Production server address (default port 3000) | No |
-| `LOWTIDE_OFFLINE` | `1` makes no outside calls (CI) | No |
+| `PREVIEW_PASSWORD` | A password for a private preview (see Security) | No |
+| `VITE_SOLANA_RPC_URL` | Another Solana RPC origin the browser may call (added to the CSP) | No |
+| `SOURCE_COMMIT`, `GIT_COMMIT`, `COMMIT_SHA` | The commit `/api/health` shows (deploy platforms set one) | No |
+| `LOWTIDE_OFFLINE` | `1` makes no outside calls (CI; in `.env.test.example`) | No |
 
 **Docker** (no key is built into the image):
 
@@ -388,15 +401,16 @@ The `/data` volume keeps the watches across restarts.
 **Tests and CI.** Everything runs offline (`LOWTIDE_OFFLINE=1`), with no key. `npm run ci` (`scripts/ci/run-all.mjs`)
 runs 16 steps and prints a PASS/FAIL summary: lint, format, typecheck (two passes: server and browser code), unit tests,
 the secret scan, forbidden words, the no-wallet-addresses check, the CoinGecko credit check, the typography check, the
-design check, the build, no example data in the build, the bundle budget (170 KB gzip first load), the Chromium
-install, Playwright e2e on a phone (390x844) and a desktop (1440x900) with axe, and Lighthouse budgets. The e2e suite
-has no fixed waits and runs with no retries. Its servers use ports 4310 to 4314 (`LOWTIDE_PORTS` picks another range).
+design check, the build, no recorded or test data in the build (apart from the two labelled example recordings, each in
+its own chunk), the bundle budget (170 KB gzip first load), the Chromium install, Playwright e2e on a phone (390x844)
+and a desktop (1440x900) with axe, and Lighthouse budgets. The e2e suite has no fixed waits and runs with no retries.
+Its servers use ports 4310 to 4314 (`LOWTIDE_PORTS` picks another range).
 
 | Command | What it does |
 | --- | --- |
 | `npm test` | Unit tests (Vitest), including the engine's golden run on recorded responses |
 | `npm run lint`, `npm run typecheck` | ESLint, TypeScript |
-| `npm run hygiene` | The hygiene checks; its last step (no example data in the build) needs `npm run build` first |
+| `npm run hygiene` | The hygiene checks; its last step (no recorded or test data in the build) needs `npm run build` first |
 | `npm run e2e`, `npm run lighthouse` | One CI step each; both need `npm run build` first |
 | `npm run e2e:webkit` | Optional: the phone tests on WebKit (`npx playwright install webkit` first) |
 | `npm run smoke:live [-- <url>]` | Read-only checks against a running server |
@@ -425,8 +439,8 @@ set. The e2e route mocks (`e2e/support/app-mock.ts`) are checked against the sam
   split is often unknown (`fees.poolFeeLegs` says how many legs were covered). The quotes include pool fees either way.
 - **Lookalikes** are matched on name and symbol, so an honest small token sharing a big coin's symbol is flagged too.
 - **Watch** fits 12 wallets at 5 minutes on one server instance.
-- **Fixture age.** The examples were recorded in early December; `npm run fixture:record`, `fixture:build` and
-  `fixture:messy` re-record them.
+- **Fixture age.** The examples were recorded on 2 and 7 Dec, and the home page's recorded fallback shows those dates;
+  `npm run fixture:record`, `fixture:build` and `fixture:messy` re-record them.
 
 ## Token-2022 transfer fees (checked 2 Dec 2026)
 

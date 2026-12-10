@@ -10,16 +10,16 @@ checked, $1.00 on screen would have paid 34¢ if sold.** ([How I measured it](do
 - **Live app:** <https://lowtide.cjv.app>
 - **Demo video:** <https://iframe.mediadelivery.net/play/838409/57ee4301-02de-4dfc-944c-bd4d98011fcd>
 - **Try it:** press **Try the example** on the home page, or open [Simple](https://lowtide.cjv.app/w/example-basket)
-  (six real tokens, from easy to sell to hard) or [Messy](https://lowtide.cjv.app/w/example-messy) (real tokens picked
+  (well-known real tokens, mostly easy to sell) or [Messy](https://lowtide.cjv.app/w/example-messy) (real tokens picked
   for the hard cases). Or paste any Solana address. Nothing to sign, no account.
 
 Built for Long Tail (CoinGecko API x Superteam, Solana), Consumer Apps track, December 2026.
 
 | Home page | Wallet report (phone) |
 | --- | --- |
-| ![Home page: paste any Solana address](docs/screenshots/landing-desktop.webp) | ![Wallet report: if sold now, % real and the holdings](docs/screenshots/wallet-phone.webp) |
-| **Token page with the exit door** | **Check before you buy (phone)** |
-| ![Token page: what a full sale pays, the exit door and the route](docs/screenshots/token-desktop.webp) | ![Check: $50 to $1,000 in, what comes back](docs/screenshots/check-phone.webp) |
+| ![Home page: paste any Solana address, or try the example](docs/screenshots/landing-desktop.webp) | ![Wallet report: if sold now, % real and where the gap comes from](docs/screenshots/wallet-phone.webp) |
+| **Token page with the Clean sale** | **Check before you buy (phone)** |
+| ![Token page: what a full sale pays, the sell slider and the Clean sale](docs/screenshots/token-desktop.webp) | ![Check: $50 to $1,000 in, what comes back, and the seven checks](docs/screenshots/check-phone.webp) |
 
 ## Words you'll see
 
@@ -28,7 +28,7 @@ Built for Long Tail (CoinGecko API x Superteam, Solana), Consumer Apps track, De
   now?". Nothing is sold; it's only a question.
 - **If sold now:** what the sell quotes add up to, in dollars.
 - **% real:** if sold now / on screen. 100% means the screen is right; 26% means most of it isn't there.
-- **Exit door:** how much of a token you can sell before the price slips below 95% of the screen price.
+- **Clean sale:** how much of a token you can sell and still keep about 95% of the screen price.
 - **Statuses:** _Sells in full_ (keeps 95% or more), _Price slips_ (keeps less), _No buyers_ (no one to sell to right
   now), _Dead_ (no buyers and nearly nothing in its pools), _Lookalike_ (same name or symbol as a bigger coin, at a
   different address).
@@ -38,12 +38,12 @@ Built for Long Tail (CoinGecko API x Superteam, Solana), Consumer Apps track, De
 - **Check a wallet.** Paste an address or connect a wallet. You get one number (if sold now), the % real, where the gap
   comes from ("Price slips as you sell" and "No buyers right now"), the network fee on top, and every token with its
   status and the reasons in plain words. Big wallets fill in as the quotes arrive.
-- **Open a token.** See the exit door: 17 real quotes from a $1 sale up to the whole bag. Slide to a size, review what
+- **Open a token.** See its Clean sale: 17 real quotes from a $1 sale up to the whole bag. Slide to a size, review what
   it would pay, and open the same sale on Jupiter's own site with **Sell on Jupiter**. Lowtide never signs or sends
   anything.
 - **Check before you buy.** Pick a token and an amount. Lowtide quotes the buy and the sale straight back for $50, $100,
   $500, $1,000 and your amount, "if the price stays the same", and runs seven checks on the token (pool age, price move,
-  top holders, creator, lookalike name, transfer tax, mint and freeze).
+  top 10 wallets, creator, lookalike name, token fee, and token controls such as mint and freeze).
 - **Watch.** Get a push alert when a token stops finding buyers, its pools drop by half, a token leaves the wallet, or
   your % real falls under your line. No account and no app store; on iPhone it needs iOS 16.4+ and Add to Home Screen.
 - **Share.** "My wallet is 72% real." as a link with its own card, which can also name the biggest leak ("TED is 90%
@@ -77,7 +77,7 @@ a page loses it. The endpoints, batching, caching and rate limits are in
 
 - **Solana RPC** reads the wallet from its public address: SOL and token balances under both token programs (SPL Token
   and Token-2022), transfer-fee settings, empty accounts and their rent, and the network fee for a sale.
-- **Jupiter** quotes each token's whole amount into USDC (plus a $1 sale as a cross-check, the exit-door sizes and
+- **Jupiter** quotes each token's whole amount into USDC (plus a $1 sale as a cross-check, the Clean sale sizes and
   Check's round trip). Pool fees and Token-2022 transfer fees are already inside each quote, so they're shown, never
   taken off twice. No route means "No buyers right now"; a failed call means "Not available", never 0.
 - **Wallet connect** uses Solana wallet-adapter (Wallet Standard), Mobile Wallet Adapter on Android, and links that
@@ -106,10 +106,10 @@ sign up for the Demo plan on CoinGecko's [API pricing page](https://www.coingeck
 the [Developer Dashboard](https://www.coingecko.com/en/developers/dashboard). Restart `npm run dev` after adding it.
 `curl localhost:4310/api/health` then shows `"coingeckoPlan": "demo"` (or `"pro"`).
 
-**Without a key** every page still loads, and Lowtide doesn't guess a price. `/api/health` shows
-`"coingeckoPlan": "none"`. In `npm run dev` the wallet, token and Check screens say "No CoinGecko API key: Prices need
-a CoinGecko API key. Add one to .env.local and restart." The data API answers 503 with "No API key is set, so prices
-can’t load."
+**Without a key** every page still loads, and Lowtide doesn't guess a price. `/api/health` shows `"coingeckoPlan":
+"none"`. In `npm run dev` the wallet, token and Check screens say "No CoinGecko API key: Prices need a CoinGecko API
+key. Add one to .env.local and restart. The README shows how." The data API answers 503 with "No API key is set, so
+prices can’t load."
 
 **A production build:** `npm run build`, then `PORT=4310 npm start`.
 
@@ -137,7 +137,8 @@ Lighthouse). Docker, the optional settings and the test details are in
   then I'll move the hosted app to a Demo key, which shows the same screens at a slower pace for big wallets.
 - **Public endpoints.** The public Solana RPC allows about one new wallet every 2 seconds for the whole server, and
   keyless Jupiter about 100 quotes per 10 seconds. Past that, visitors wait and may see a report fill in. A dedicated
-  RPC (`SOLANA_RPC_URL`) lifts the first.
+  RPC (`SOLANA_RPC_URL`) lifts the first. When the live example can't load, the home page shows its recorded quotes
+  instead, labelled "recorded" with their date.
 - **Watch** fits 12 wallets at a 5-minute interval on the public endpoints, on one server.
 - **Few apps show Blinks**, so a post on X will most likely show the share page's card.
 - **Pool fees** are often not listed by CoinGecko, so the fee split can say "Not available"; the quotes include them
