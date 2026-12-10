@@ -392,9 +392,19 @@ try {
   const lab = await get("/lab/tokens", "text/html");
   check("token lab is not served (404) unless LOWTIDE_LAB=1", lab.status === 404, `status ${lab.status}`);
 
-  // Videos under /media/ answer byte ranges (Safari plays video only then): one GET for the first 100 bytes.
+  // Videos under /media/ answer byte ranges (Safari plays video only then): a HEAD of the file says it takes ranges,
+  // and one GET for the first 100 bytes gets them. Accept-Ranges is read from the HEAD, not the 206: a CDN in front of
+  // the server can drop it from a 206 it serves.
   try {
-    const res = await fetch(base + mediaUrl("shore-phone.webm"), {
+    const url = base + mediaUrl("shore-phone.webm");
+    const head = await fetch(url, {
+      method: "HEAD",
+      headers: auth,
+      redirect: "manual",
+      signal: AbortSignal.timeout(60_000),
+    });
+    const ar = head.headers.get("accept-ranges") ?? "";
+    const res = await fetch(url, {
       headers: { range: "bytes=0-99", ...auth },
       redirect: "manual",
       signal: AbortSignal.timeout(60_000),
@@ -403,13 +413,8 @@ try {
     const cr = res.headers.get("content-range") ?? "";
     check(
       "media: a Range request answers 206 with Content-Range and 100 bytes",
-      // The 206 with its Content-Range is the proof. Accept-Ranges may be missing: a CDN in front of the server can
-      // drop it from a 206 it serves (the server's own header is checked by media.test.ts and the e2e media spec).
-      res.status === 206 &&
-        /^bytes 0-99\/\d+$/.test(cr) &&
-        (res.headers.get("accept-ranges") ?? "bytes") === "bytes" &&
-        got === 100,
-      `status ${res.status}, content-range "${cr}", ${got} bytes`,
+      head.status === 200 && ar === "bytes" && res.status === 206 && /^bytes 0-99\/\d+$/.test(cr) && got === 100,
+      `HEAD ${head.status}, accept-ranges "${ar}"; range GET ${res.status}, content-range "${cr}", ${got} bytes`,
     );
   } catch (e) {
     check("media: a Range request answers 206 with Content-Range and 100 bytes", false, String((e as Error).message));
