@@ -289,7 +289,8 @@ test.describe("the tide goes out", () => {
       .first();
     await expect(v).toHaveText(String(pctOf(r)));
     await expect(v).toHaveAttribute("data-testid", "vessel");
-    await expect(v.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    // The drawing and the number (an svg of its own, inside the span) are both hidden; the name says the value.
+    await expect(v.locator(":scope > svg")).toHaveAttribute("aria-hidden", "true");
     await expect(v.locator(":scope > span")).toHaveAttribute("aria-hidden", "true");
   });
 

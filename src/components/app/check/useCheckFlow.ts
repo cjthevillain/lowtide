@@ -93,19 +93,20 @@ export function useCheckFlow({ mint: asked, usd }: { mint?: string; usd?: number
       : (held ?? { mint, token: check && check.token.mint === mint ? check.token : null, priceUsd: null })
     : null;
 
-  // Always fresh quotes for a review, a list tap or a recent check opened again.
-  const runCheck = (m: string, value: number) => {
+  // Always fresh quotes for a review, a list tap or a recent check opened again. A review of the same token keeps the
+  // page where it is (the answer updates in place); another token starts at the top.
+  const runCheck = (m: string, value: number, keepScroll = false) => {
     load(keys.check(m, value), (s) => api.check(m, value, s), true);
     carryAmount(String(value));
     setChecking(null);
     setPicker(false);
     setRedirected(null);
-    void navigate({ search: { mint: m, usd: value } });
+    void navigate({ search: { mint: m, usd: value }, resetScroll: !keepScroll });
   };
   const review = () => {
     const n = Number(amount);
     if (!mint || !(n > 0)) return;
-    runCheck(mint, Math.round(n * 100) / 100);
+    runCheck(mint, Math.round(n * 100) / 100, true);
   };
   const pick = (m: string, via: "field" | "list") => {
     setRedirected(null);

@@ -286,6 +286,28 @@ test.describe("check before you buy", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a new amount for the same token keeps the page where it is: the answer updates in place", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name.startsWith("mobile"), "the amount and the result side by side from 1024 px");
+    await page.setViewportSize({ width: 1440, height: 810 });
+    await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
+    await mockCheck(page, (usd: number) => roundTrip(usd));
+    await page.goto(`/check?mint=${DELIA}&usd=100`);
+    const result = page.getByTestId("round-trip");
+    await expect(result.getByRole("heading", { level: 2 }).first()).toContainText("Put in $100");
+    // Room under the fold, so the page can sit 80 px down whatever the result's height.
+    await page.evaluate(() => {
+      document.body.style.minHeight = `${document.documentElement.scrollHeight + 200}px`;
+      scrollTo({ top: 80, behavior: "instant" });
+    });
+    await page.getByRole("button", { name: "$500", exact: true }).click();
+    await page.getByTestId("review").click();
+    await expect(result.getByRole("heading", { level: 2 }).first()).toContainText("Put in $500");
+    await expect(page).toHaveURL(new RegExp(`/check\\?mint=${DELIA}&usd=500$`));
+    expect(await page.evaluate(() => Math.round(scrollY))).toBe(80);
+  });
+
   test("a failed check says why, never a 0", async ({ page }) => {
     await mockTokenInfo(page, DELIA, tokenInfo("DELIA"));
     await mockCheck(page, apiError.notAToken);

@@ -3,7 +3,7 @@
  * draw them the same: the Vessel filled to the % real (no number: the headline says it) and the status pill, on the
  * flat card. No hooks, no classes.
  */
-import { WATER_OPACITY, hasWater, levelY, vesselGeometry } from "@/components/app/ui/Vessel";
+import { hasWater, levelY, vesselGeometry } from "@/components/app/ui/Vessel";
 
 /** The landing's dark tokens (sea.css, :root[data-theme="dark"] .sg). */
 export const SEA_DARK = {
@@ -15,6 +15,12 @@ export const SEA_DARK = {
   /** The app's dark accent: the one accent, also the water. */
   water: "#62E0FF",
 } as const;
+
+/**
+ * The water body's strength on a card. A card is seen small (a feed, a Blink), so the body is stronger than the app's
+ * 12%: the accent at 45% on the card (#326C7B on #0B0D0F, 3.3:1), over the 3:1 a mark that carries meaning needs.
+ */
+export const CARD_WATER_OPACITY = 0.45;
 
 const f2 = (n: number) => (Math.round(n * 100) / 100).toString();
 
@@ -51,7 +57,7 @@ export function CardVessel({ id, size, pct, line }: { id: string; size: number; 
             </clipPath>
           </defs>
           <g clipPath={`url(#${id}-c)`}>
-            <path d={body} fill={SEA_DARK.water} fillOpacity={WATER_OPACITY} />
+            <path d={body} fill={SEA_DARK.water} fillOpacity={CARD_WATER_OPACITY} />
             <path d={front} fill="none" stroke={SEA_DARK.water} strokeWidth={f2(lw)} strokeLinecap="round" />
           </g>
         </>

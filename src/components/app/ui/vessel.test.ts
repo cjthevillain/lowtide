@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MiniVessel, Vessel, WATER_OPACITY, surfacePaths } from "./Vessel";
-import { CardVessel } from "@/components/share/CardParts";
+import { CARD_WATER_OPACITY, CardVessel, SEA_DARK } from "@/components/share/CardParts";
 import { ShareCard } from "@/components/landing/ShareCard";
 import { colors, contrast, lightColors, solid } from "@/design/tokens";
 
@@ -38,7 +38,7 @@ describe("the Vessel's water body", () => {
     const landing = clipped(html(createElement(ShareCard, { pct: { pct: 72, about: false }, variant: "wide" })));
     expect(landing[0]).toMatch(/fill="var\(--water\)" fill-opacity="0.12"/);
     const [water, surface] = clipped(html(createElement(CardVessel, { id: "t", size: 176, pct: 72, line: 2.5 })));
-    expect(water).toMatch(/fill="#62E0FF" fill-opacity="0.12"/);
+    expect(water).toMatch(/fill="#62E0FF" fill-opacity="0.45"/);
     expect(d(water!).startsWith(d(surface!))).toBe(true);
     expect(d(water!)).toMatch(/ 64L[\d.]+ 64Z$/);
   });
@@ -67,7 +67,7 @@ describe("the Vessel's water body", () => {
       // The ring is still drawn.
       expect(draw(0), `${name} ring`).toMatch(/<circle cx="32" cy="32" r="[\d.]+" fill="none"/);
       const [body, line] = clipped(draw(1));
-      expect(body, `${name} body at 1%`).toMatch(/fill-opacity="0.12"/);
+      expect(body, `${name} body at 1%`).toMatch(name === "card" ? /fill-opacity="0.45"/ : /fill-opacity="0.12"/);
       expect(line, `${name} line at 1%`).toMatch(/fill="none" stroke="/);
     }
   });
@@ -79,5 +79,37 @@ describe("the Vessel's water body", () => {
     const light = contrast(lightColors["fg-1"], water(lightColors.accent, lightColors["surface-1"]));
     expect(dark).toBeGreaterThanOrEqual(13.9);
     expect(light).toBeGreaterThanOrEqual(14.1);
+  });
+});
+
+describe("the surface line and the number", () => {
+  it("breaks around the number's glyphs: the number, drawn once, stroked in a mask on the line only", () => {
+    const markup = html(createElement(Vessel, { size: 96, level: 50, text: "59", numberClass: "text-title" }));
+    const mask = markup.match(/<mask id="([^"]+)"[^>]*>([\s\S]*?)<\/mask>/);
+    expect(mask).not.toBeNull();
+    const num = markup.match(/<text id="([^"]+)"[^>]*class="tnum text-title"[^>]*>59<\/text>/);
+    expect(num).not.toBeNull();
+    // White everywhere, black where the number is, grown by CLEAR_PX on each side plus half the line; the copy is
+    // scaled from px into the viewBox.
+    expect(mask![2]).toMatch(/<rect width="64" height="64" fill="white"><\/rect>/);
+    expect(mask![2]).toContain(
+      `<use href="#${num![1]}" transform="scale(0.67)" fill="black" stroke="black" stroke-width="8" stroke-linejoin="round">`,
+    );
+    const [body, line] = clipped(markup);
+    expect(line).toContain(`mask="url(#${mask![1]})"`);
+    expect(body).not.toContain("mask=");
+  });
+
+  it("holds the number's text once (the mask uses a copy), so the Vessel reads as its number", () => {
+    const markup = html(createElement(Vessel, { size: 64, level: 59, text: "59" }));
+    expect(markup.replace(/<[^>]+>/g, "")).toBe("59");
+  });
+});
+
+describe("the share card's water", () => {
+  it("is the accent at 45% on the card, 3:1 or better against it", () => {
+    expect(CARD_WATER_OPACITY).toBe(0.45);
+    const water = solid(`color-mix(in srgb, ${SEA_DARK.water} 45%, transparent)`, "#0B0D0F");
+    expect(contrast(water, "#0B0D0F")).toBeGreaterThanOrEqual(3);
   });
 });

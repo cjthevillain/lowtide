@@ -4,7 +4,8 @@
  * blur: the body is the data, not a glow). The level is linear in height
  * (75% sits at three quarters), and the surface is a sine with two waves across. At rest the wave is small (0.6 units)
  * and still; the wallet summary moves it while the tide goes out or quotes come in, by passing `amp` and `phase`.
- * The number sits on top, in tabular figures. Never a currency symbol.
+ * The number sits on top, in tabular figures. Never a currency symbol. The surface line breaks around the number's
+ * glyphs (CLEAR_PX clear of each), so a level near the middle never reads as a strike-through.
  *
  * Also here: the 16 px Vessel of the progress label, the water wash that holds a value's place while its quote is on
  * its way, and the Checking chip.
@@ -15,6 +16,12 @@ import { Pill } from "./primitives";
 
 /** The water body's strength under the surface line, the same in light and dark (the number on it stays over 13:1). */
 export const WATER_OPACITY = 0.12;
+
+/** The gap between the number's glyphs and the surface line's edge, in px. */
+export const CLEAR_PX = 3;
+
+/** The surface line's width, in px at any size. */
+export const LINE_PX = 2;
 
 /** The wave at rest, in viewBox units. */
 export const REST_AMP = 0.6;
@@ -83,7 +90,10 @@ export function Vessel({
   numberClass?: string;
   className?: string;
 }) {
-  const clip = `lt-vessel-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const clip = `lt-vessel-${id}`;
+  const mask = `lt-vessel-mask-${id}`;
+  const num = `lt-vessel-num-${id}`;
   const g = vesselGeometry(size);
   const water = hasWater(level) ? surfacePaths(level, amp, phase, g.rIn) : null;
   return (
@@ -91,7 +101,7 @@ export function Vessel({
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
+      className={`relative inline-flex shrink-0 ${className}`}
       style={{ width: size, height: size }}
       data-testid="vessel"
     >
@@ -100,6 +110,19 @@ export function Vessel({
           <clipPath id={clip}>
             <circle cx="32" cy="32" r={g.rIn} />
           </clipPath>
+          {/* The number itself (drawn once, below), scaled back into this viewBox and stroked, so the surface line
+              stops CLEAR_PX short of every glyph. */}
+          <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" data-testid="vessel-line-mask">
+            <rect width="64" height="64" fill="white" />
+            <use
+              href={`#${num}`}
+              transform={`scale(${f(64 / size)})`}
+              fill="black"
+              stroke="black"
+              strokeWidth={2 * CLEAR_PX + LINE_PX}
+              strokeLinejoin="round"
+            />
+          </mask>
         </defs>
         <circle cx="32" cy="32" r={g.r} fill="none" stroke="var(--color-surface-3)" strokeWidth={g.stroke} />
         {water ? (
@@ -107,23 +130,30 @@ export function Vessel({
             <path d={water.body} fill="var(--color-accent)" fillOpacity={WATER_OPACITY} />
             <path
               d={water.line}
+              mask={`url(#${mask})`}
               fill="none"
               stroke="var(--color-accent)"
-              strokeWidth={128 / size}
+              strokeWidth={(LINE_PX * 64) / size}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </g>
         ) : null}
       </svg>
-      {/* As wide as "100" (or the widest text it shows), so a number counting down never moves the box. */}
-      <span
-        aria-hidden
-        className={`lt-steady relative justify-items-center tnum text-fg-1 ${numberClass}`}
-        data-widest={text.length > 3 ? text : "100"}
-        data-count
-      >
-        <span>{text}</span>
+      {/* The number, centred in px, in tabular figures. Its colour comes from the svg, so the mask's copy can be black. */}
+      <span aria-hidden className="absolute inset-0 text-fg-1" data-count>
+        <svg width={size} height={size} fill="currentColor" className="block overflow-visible">
+          <text
+            id={num}
+            x={size / 2}
+            y={size / 2}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className={`tnum ${numberClass}`}
+          >
+            {text}
+          </text>
+        </svg>
       </span>
     </span>
   );
