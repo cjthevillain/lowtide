@@ -8,7 +8,7 @@ number isn't there. **In my research, the typical memecoin buyer's wallet was on
 checked, $1.00 on screen would have paid 34¢ if sold.** ([How I measured it](docs/RESEARCH.md))
 
 - **Live app:** <https://lowtide.cjv.app>
-- **Demo video:** (link coming)
+- **Demo video:** <https://iframe.mediadelivery.net/play/838409/57ee4301-02de-4dfc-944c-bd4d98011fcd>
 - **Try it:** press **Try the example** on the home page, or open [Simple](https://lowtide.cjv.app/w/example-basket)
   (six real tokens, from easy to sell to hard) or [Messy](https://lowtide.cjv.app/w/example-messy) (real tokens picked
   for the hard cases). Or paste any Solana address. Nothing to sign, no account.
