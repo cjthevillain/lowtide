@@ -15,6 +15,7 @@ import {
   countPills,
   OTHER_TOKENS,
   gapRowName,
+  gapRowSpoken,
   gapRows,
   gapTone,
   groupWords,
@@ -134,7 +135,7 @@ describe("where the gap comes from", () => {
   it("the example basket: the top three on their own rows, the rest on one, shares adding up to 100", () => {
     const r = example();
     const { rows, gapUsd, anyLoss } = gapRows(r);
-    expect(rows.map((x) => x.name)).toEqual(["Ted Crypto", "Delia", "FORTNITE INFINITE", "Jupiter, Bonk, Wrapped SOL"]);
+    expect(rows.map((x) => x.name)).toEqual(["Ted Crypto", "Delia", "FORTNITE INFINITE", "JUP, Bonk, SOL"]);
     expect(rows.map((x) => x.reason)).toEqual([
       "No buyers right now",
       "Price slips as you sell",
@@ -158,9 +159,9 @@ describe("where the gap comes from", () => {
     expect(rows[1]!.fillPct).toBeCloseTo((rows[1]!.lossUsd / rows[0]!.lossUsd) * 100, 6);
   });
 
-  it('a merged row of 4 or more tokens reads "Other tokens"; 2 or 3 keep their names (test data)', () => {
+  it('a merged row of 4 or more tokens reads "Other tokens"; 2 or 3 show their symbols (test data)', () => {
     const r = example();
-    expect(gapRows(r).rows[3]!.name).toBe("Jupiter, Bonk, Wrapped SOL");
+    expect(gapRows(r).rows[3]!.name).toBe("JUP, Bonk, SOL");
     // TEST DATA: a copy of Bonk under another name and a made-up mint, so the merged row holds four tokens.
     const bonk = row(r, "Bonk");
     r.holdings.push({
@@ -181,10 +182,30 @@ describe("where the gap comes from", () => {
     const tokens = example().holdings.slice(0, 5);
     const names = tokens.map((h) => h.token.name);
     expect(gapRowName(tokens.slice(0, 1))).toBe(names[0]);
-    expect(gapRowName(tokens.slice(0, 2))).toBe(names.slice(0, 2).join(", "));
-    expect(gapRowName(tokens.slice(0, 3))).toBe(names.slice(0, 3).join(", "));
+    // 2 or 3: their symbols in row order, as the data gives them (no case change); screen readers hear the names.
+    expect(gapRowName(tokens.slice(0, 2))).toBe("TED, DELIA");
+    expect(gapRowName(tokens.slice(0, 3))).toBe("TED, DELIA, INFINITE");
+    expect(gapRowName([tokens[4]!, tokens[3]!])).toBe("Bonk, JUP");
+    expect(gapRowSpoken(tokens.slice(0, 2))).toBe("Ted Crypto, Delia");
+    expect(gapRowSpoken(tokens.slice(0, 3))).toBe(names.slice(0, 3).join(", "));
+    expect(gapRowSpoken(tokens.slice(0, 1))).toBeNull();
+    expect(gapRowSpoken(tokens.slice(0, 4))).toBeNull();
     expect(gapRowName(tokens.slice(0, 4))).toBe("Other tokens");
     expect(gapRowName(tokens)).toBe("Other tokens");
+  });
+
+  it('a single row drops a trailing "(X)" only when X is its own symbol, ignoring case (test data)', () => {
+    const [h] = example().holdings;
+    const named = (name: string, symbol: string): Holding => ({ ...h!, token: { ...h!.token, name, symbol } });
+    expect(gapRowName([named("Marinade staked SOL (mSOL)", "mSOL")])).toBe("Marinade staked SOL");
+    expect(gapRowName([named("Marinade staked SOL (MSOL)", "mSOL")])).toBe("Marinade staked SOL");
+    // Any other parenthesis stays: another symbol, a word, or one that is not at the end.
+    expect(gapRowName([named("Wrapped Ether (Wormhole)", "WETH")])).toBe("Wrapped Ether (Wormhole)");
+    expect(gapRowName([named("Coin (ABC)", "XYZ")])).toBe("Coin (ABC)");
+    expect(gapRowName([named("Coin (ABC) v2", "ABC")])).toBe("Coin (ABC) v2");
+    expect(gapRowName([named("(ABC)", "ABC")])).toBe("(ABC)");
+    // A merged row is by symbol anyway: the rule only shortens single rows.
+    expect(gapRowName([named("Marinade staked SOL (mSOL)", "mSOL"), named("USD Coin", "USDC")])).toBe("mSOL, USDC");
   });
 
   it('a merged row that nets a gain: "+$x" with no share and no fill; the rows add up to the summary gap to the cent', () => {
@@ -192,7 +213,7 @@ describe("where the gap comes from", () => {
     const { rows } = gapRows(r);
     const merged = rows[3]!;
     expect(merged.merged).toBe(true);
-    expect(merged.name).toBe("Bonk, Jupiter, Wrapped SOL");
+    expect(merged.name).toBe("Bonk, JUP, SOL");
     expect(merged.kind).toBe("gain");
     // Net: Bonk 0, Jupiter +1% of $310.08, Wrapped SOL +2% of $201.98 (gains and losses of its tokens together).
     expect(formatLoss(merged.lossUsd)).toBe("+$7.14");
@@ -250,7 +271,7 @@ describe("where the gap comes from", () => {
     sellsAt(row(r, "FORTNITE INFINITE"), 100, "sells_in_full");
     retotal(r);
     const { rows } = gapRows(r);
-    expect(rows.map((x) => x.name)).toEqual(["Ted Crypto", "Delia", "FORTNITE INFINITE", "Bonk, Jupiter, Wrapped SOL"]);
+    expect(rows.map((x) => x.name)).toEqual(["Ted Crypto", "Delia", "FORTNITE INFINITE", "Bonk, JUP, SOL"]);
     expect(rows.map((x) => x.kind)).toEqual(["loss", "loss", "zero", "gain"]);
     expect(sum(rowCents(r))).toBe(summaryCents(r));
   });

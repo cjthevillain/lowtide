@@ -130,11 +130,11 @@ describe("the gap card slots", () => {
 });
 
 describe("the merged row's title while quotes come in", () => {
-  it('three tokens keep their names; four or more read "Other tokens" (test data)', () => {
+  it('three tokens show their symbols; four or more read "Other tokens" (test data)', () => {
     const three = tideRows(partial(2)).at(-1)!;
     expect(three.merged).toBe(true);
     expect(three.tokens).toHaveLength(3);
-    expect(three.name).toBe(three.tokens.map((h) => h.token.name).join(", "));
+    expect(three.name).toBe(three.tokens.map((h) => h.token.symbol).join(", "));
     // TEST DATA: a copy of the first holding under another name and a made-up mint, still checking.
     const r = partial(2);
     const h = r.holdings.find((x) => x.status === "checking")!;

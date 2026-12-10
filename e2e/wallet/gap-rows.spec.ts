@@ -8,7 +8,16 @@
 import type { Locator, Page } from "@playwright/test";
 import bs58 from "bs58";
 import type { Holding, WalletReport } from "../../src/contracts";
-import { TEST_WALLET, expect, expectNoSeriousA11y, expectTokenColor, resizeTo, test, visible } from "../fixtures";
+import {
+  TEST_WALLET,
+  expect,
+  expectNoSeriousA11y,
+  expectTokenColor,
+  resizeTo,
+  startWithPick,
+  test,
+  visible,
+} from "../fixtures";
 import {
   retotal,
   smallTokenLike,
@@ -100,8 +109,16 @@ function walletWithLongTail(sells: number, noBuyers: number, dead: number): Wall
   return retotal(r);
 }
 
+/** A gap name's text on screen, without what only screen readers get. */
+const onScreenText = (name: Locator) =>
+  name.evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".sr-only").forEach((n) => n.remove());
+    return copy.textContent;
+  });
+
 test.describe("wallet: the merged row's title", () => {
-  test('3 tokens keep their names; 24 read "Other tokens", the badge carries the count and screen readers hear it', async ({
+  test('3 tokens show their symbols and are heard by their names; 24 read "Other tokens", the badge carries the count and screen readers hear it', async ({
     page,
     errors,
   }) => {
@@ -111,7 +128,12 @@ test.describe("wallet: the merged row's title", () => {
     await mockWallet(page, TEST_WALLET, basket);
     await page.goto(`/w/${TEST_WALLET}`);
     const last = () => page.getByTestId("gap-card").getByTestId("gap-row").locator("visible=true").last();
-    await expect(last().getByTestId("gap-name")).toHaveText(three.tokens.map((h) => h.token.name).join(", "));
+    const symbols = three.tokens.map((h) => h.token.symbol).join(", ");
+    const names = three.tokens.map((h) => h.token.name).join(", ");
+    expect(symbols).toBe("JUP, Bonk, SOL");
+    expect(await onScreenText(last().getByTestId("gap-name"))).toBe(symbols);
+    await expect(last().getByTestId("gap-name").locator('[aria-hidden="true"]')).toHaveText(symbols);
+    await expect(last().getByTestId("gap-name").locator(".sr-only")).toHaveText(names);
 
     await page.unrouteAll({ behavior: "ignoreErrors" });
     const r = walletWithLongTail(18, 3, 0);
@@ -124,14 +146,55 @@ test.describe("wallet: the merged row's title", () => {
     await expect(name.locator(".sr-only")).toHaveText(`, ${merged.tokens.length} tokens`);
     await expect(last()).toContainText(`+${merged.tokens.length}`);
     // On screen it reads just "Other tokens": the count beside it is the badge.
-    const onScreen = await name.evaluate((el) => {
-      const copy = el.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll(".sr-only").forEach((n) => n.remove());
-      return copy.textContent;
-    });
-    expect(onScreen).toBe("Other tokens");
+    expect(await onScreenText(name)).toBe("Other tokens");
     expect(errors).toEqual([]);
   });
+
+  /**
+   * TEST DATA: the test wallet with long names, as on a real treasury: the third row "Marinade staked SOL (mSOL)"
+   * (its symbol in brackets) and a merged row of two whose joined names (279 px) are wider than the name column.
+   */
+  function walletWithLongNames(): WalletReport {
+    const r = walletReport();
+    r.holdings = r.holdings.filter((h) => h.token.symbol !== "Bonk");
+    const rename = (symbol: string, name: string, to: string) => {
+      const h = r.holdings.find((x) => x.token.symbol === symbol)!;
+      h.token = { ...h.token, name, symbol: to };
+    };
+    rename("INFINITE", "Marinade staked SOL (mSOL)", "mSOL");
+    rename("JUP", "Jupiter Perps Liquidity Provider Token", "JLP");
+    return retotal(r);
+  }
+
+  for (const theme of ["dark", "light"] as const)
+    test(`no name is cut at 1440 and 390 px (${theme}): a single row drops its own "(SYM)", a merged row of 2 shows its symbols`, async ({
+      page,
+      errors,
+    }, info) => {
+      const r = walletWithLongNames();
+      const { rows } = gapRows(r);
+      expect(rows).toHaveLength(4);
+      const merged = rows[3]!;
+      expect(merged.tokens).toHaveLength(2);
+      const want = ["Ted Crypto", "Delia", "Marinade staked SOL", merged.tokens.map((h) => h.token.symbol).join(", ")];
+      expect(want[3]).toMatch(/^(JLP, SOL|SOL, JLP)$/);
+      await startWithPick(page, theme);
+      await mockWallet(page, TEST_WALLET, r);
+      const width = info.project.name.startsWith("mobile") ? 390 : 1440;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/w/${TEST_WALLET}`);
+      const names = page.getByTestId("gap-card").getByTestId("gap-row").locator("visible=true").getByTestId("gap-name");
+      await expect(names).toHaveCount(4);
+      for (const [i, text] of want.entries())
+        expect(await onScreenText(names.nth(i)), `${width} px row ${i}`).toBe(text);
+      // Screen readers hear the names, in the same order.
+      await expect(names.nth(3).locator(".sr-only")).toHaveText(merged.tokens.map((h) => h.token.name).join(", "));
+      // Nothing cut: every name fits its column whole (no ellipsis).
+      const over = await names.evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
+      expect(over, `${width} px: no name cut`).toEqual([0, 0, 0, 0]);
+      await expectNoSeriousA11y(page);
+      expect(errors).toEqual([]);
+    });
 });
 
 test.describe("wallet: the merged row breaks only between its parts", () => {
@@ -194,7 +257,7 @@ test.describe("wallet: gap rows that gain or come to $0.00", () => {
 
       const gain = rows.nth(3);
       await expect(gain).toHaveAttribute("data-kind", "gain");
-      await expect(gain).toContainText("Bonk, Jupiter, Wrapped SOL");
+      expect(await onScreenText(gain.getByTestId("gap-name"))).toBe("Bonk, JUP, SOL");
       // A group that sells in full and nets a gain says so (a net loss keeps "small slips").
       await expect(gain).toContainText("Sell in full, above screen price");
       await expect(gain).not.toContainText("small slips");

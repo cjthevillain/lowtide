@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { colors, contrast, lightColors } from "@/design/tokens";
+import { colors, contrast, lightColors, solid } from "@/design/tokens";
+import { CARD_WATER_OPACITY } from "@/components/share/CardParts";
+import { WATER_OPACITY } from "@/components/app/ui/Vessel";
 
 /**
  * sea.css has one set of the landing's dark values, for the theme the head script sets (data-theme="dark"), for a
@@ -112,5 +114,34 @@ describe("the landing theme in sea.css", () => {
     expect(value(dark, "--bar-n")).toBe("var(--down-r)");
     // The old dark slip and no-buyers fills never come back.
     expect(css).not.toMatch(/#(e0a23a|f0705f)\b/i);
+  });
+
+  it("fills the example share cards' water as the real card in dark (45%) and at 30% in light, where the line still reads", () => {
+    const value = (lines: string[], name: string) =>
+      lines
+        .find((l) => l.startsWith(`${name}:`))
+        ?.slice(name.length + 1, -1)
+        .trim();
+    const light = block(".sg");
+    const dark = block(':root[data-theme="dark"] .sg');
+    expect(Number(value(dark, "--sg-water-body"))).toBe(CARD_WATER_OPACITY);
+    expect(Number(value(light, "--sg-water-body"))).toBe(0.3);
+    // The app's own Vessel keeps its 12%: its number sits in the water.
+    expect(WATER_OPACITY).toBe(0.12);
+    // The example card sits on the page colour: the body reads as water (3:1 in dark), and in light the 2 px line
+    // still reads on it (2.5:1) and on the card (3.6:1).
+    for (const [lines, minBody] of [
+      [dark, 3],
+      [light, 1.4],
+    ] as const) {
+      const water = value(lines, "--water")!;
+      const page = value(lines, "--page")!;
+      const body = solid(
+        `color-mix(in srgb, ${water} ${Number(value(lines, "--sg-water-body")) * 100}%, transparent)`,
+        page,
+      );
+      expect(contrast(body, page), `${water} body on ${page}`).toBeGreaterThanOrEqual(minBody);
+      expect(contrast(water, body), `${water} line on its body`).toBeGreaterThanOrEqual(2.5);
+    }
   });
 });

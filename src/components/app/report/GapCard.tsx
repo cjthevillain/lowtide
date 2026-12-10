@@ -29,7 +29,7 @@ import {
 } from "react";
 import type { WalletReport } from "@/contracts/client";
 import { formatLoss } from "@/lib/format";
-import { OTHER_TOKENS, type GapRow } from "../data/insights";
+import { OTHER_TOKENS, gapRowSpoken, type GapRow } from "../data/insights";
 import { TONE_FILL } from "../data/report";
 import {
   HISTORY_MIN_CHECKS,
@@ -231,11 +231,22 @@ function ViewSwitch({ view, checks, panelId }: { view: GapView; checks: number; 
   );
 }
 
-/** The row's title. "Other tokens" says its count to screen readers too, since the "+N" badge beside it is hidden. */
+/**
+ * The row's title. "Other tokens" says its count to screen readers too, since the "+N" badge beside it is hidden; a
+ * merged row shown by its symbols ("USDC, SOL") is heard by its names ("USD Coin, Solana").
+ */
 function RowName({ row }: { row: GapRow }) {
+  const spoken = gapRowSpoken(row.tokens);
   return (
     <span className="truncate text-callout font-regular text-fg-1" data-testid="gap-name">
-      {row.name}
+      {spoken ? (
+        <>
+          <span aria-hidden="true">{row.name}</span>
+          <span className="sr-only">{spoken}</span>
+        </>
+      ) : (
+        row.name
+      )}
       {row.name === OTHER_TOKENS ? <span className="sr-only">, {row.tokens.length} tokens</span> : null}
     </span>
   );

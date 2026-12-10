@@ -54,6 +54,9 @@ html:has(.sg) {
      brand files (lockup-ink, mark-ink): 3.6:1 on the page. */
   --acc: #086a86;
   --water: #0e8fb3;
+  /* The example share cards' water body (ShareCard.tsx): 30% on light, the strongest body the 2 px line still reads
+     on (2.5:1); there is no light share card to match. */
+  --sg-water-body: 0.3;
   --btn-bg: #101114;
   --btn-t: #ffffff;
   --btn-hover: #2b2e35;
@@ -153,6 +156,8 @@ html:has(.sg) {
   --nl: #c4c8d0;
   --acc: #62e0ff;
   --water: #62e0ff;
+  /* Dark: the real share card's own body (CardParts.tsx CARD_WATER_OPACITY), so the example and the shared image match. */
+  --sg-water-body: 0.45;
   --btn-bg: #f3f4f1;
   --btn-t: #0c0d10;
   --btn-hover: #ffffff;

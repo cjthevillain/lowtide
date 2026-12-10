@@ -97,14 +97,31 @@ function sellsInFullWords(lossCents: number): string {
 }
 
 /**
- * The gap row's title. A merged row of 4 or more tokens reads "Other tokens" and its "+N" badge carries the count:
- * a long list of names truncates mid-word into something that reads like one odd token. Two or three keep their names,
- * which still fit.
+ * A token's name without a trailing " (X)" that only repeats its own symbol (ignoring case): "Marinade staked SOL
+ * (mSOL)" is "Marinade staked SOL". Any other name stays as it is.
+ */
+export function plainName(h: Holding): string {
+  const m = /^(.*\S) \(([^()]+)\)$/.exec(h.token.name);
+  return m && m[2]!.toLowerCase() === h.token.symbol.toLowerCase() ? m[1]! : h.token.name;
+}
+
+/**
+ * The gap row's title, in its 200 px column. One token: its name (plainName). A merged row of 2 or 3: their symbols in
+ * row order ("mSOL, USDC"), as the share card names a token; joined names don't fit (279 px for two) and cut mid-word
+ * into what reads like one odd token. 4 or more: "Other tokens", and its "+N" badge carries the count. Screen readers
+ * hear the names (gapRowSpoken).
  */
 export const OTHER_TOKENS = "Other tokens";
 export const OTHER_TOKENS_FROM = 4;
 export function gapRowName(tokens: Holding[]): string {
-  return tokens.length >= OTHER_TOKENS_FROM ? OTHER_TOKENS : tokens.map((h) => h.token.name).join(", ");
+  if (tokens.length >= OTHER_TOKENS_FROM) return OTHER_TOKENS;
+  if (tokens.length === 1) return plainName(tokens[0]!);
+  return tokens.map((h) => h.token.symbol).join(", ");
+}
+
+/** What screen readers hear for a merged row of 2 or 3 tokens shown by symbol: their names ("USD Coin, Solana"). */
+export function gapRowSpoken(tokens: Holding[]): string | null {
+  return tokens.length > 1 && tokens.length < OTHER_TOKENS_FROM ? tokens.map((h) => h.token.name).join(", ") : null;
 }
 
 /** A row loses money, gains (sells above the screen price) or comes to $0.00. */

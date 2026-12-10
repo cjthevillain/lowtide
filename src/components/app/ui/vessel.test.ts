@@ -1,6 +1,7 @@
 /**
- * The Vessel's water: a flat body at 12% of the line's colour under the surface line, inside the ring's clip, on every
- * copy (the app gauge, the 16 px Vessel, the landing's card and the share card), with no gradient, blur or shadow.
+ * The Vessel's water: a flat body of the line's colour under the surface line, inside the ring's clip, on every copy,
+ * with no gradient, blur or shadow: 12% on the app gauge and the 16 px Vessel, 45% on the share card, and the theme's
+ * value on the landing's example cards (45% dark, 30% light).
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -35,8 +36,10 @@ describe("the Vessel's water body", () => {
     expect(mini).toMatch(
       /<g class="lt-mini-wave"><path d="[^"]+L13 16L-7 16Z" fill="var\(--color-accent\)" fill-opacity="0.12"/,
     );
+    // The landing's example cards: the theme's body (sea.css --sg-water-body: 45% dark as the share card, 30% light).
     const landing = clipped(html(createElement(ShareCard, { pct: { pct: 72, about: false }, variant: "wide" })));
-    expect(landing[0]).toMatch(/fill="var\(--water\)" fill-opacity="0.12"/);
+    expect(landing[0]).toMatch(/fill="var\(--water\)" style="fill-opacity:var\(--sg-water-body\)"/);
+    expect(landing[0]).not.toContain("fill-opacity=");
     const [water, surface] = clipped(html(createElement(CardVessel, { id: "t", size: 176, pct: 72, line: 2.5 })));
     expect(water).toMatch(/fill="#62E0FF" fill-opacity="0.45"/);
     expect(d(water!).startsWith(d(surface!))).toBe(true);
@@ -67,7 +70,11 @@ describe("the Vessel's water body", () => {
       // The ring is still drawn.
       expect(draw(0), `${name} ring`).toMatch(/<circle cx="32" cy="32" r="[\d.]+" fill="none"/);
       const [body, line] = clipped(draw(1));
-      expect(body, `${name} body at 1%`).toMatch(name === "card" ? /fill-opacity="0.45"/ : /fill-opacity="0.12"/);
+      expect(body, `${name} body at 1%`).toMatch(
+        { app: /fill-opacity="0.12"/, landing: /fill-opacity:var\(--sg-water-body\)/, card: /fill-opacity="0.45"/ }[
+          name
+        ]!,
+      );
       expect(line, `${name} line at 1%`).toMatch(/fill="none" stroke="/);
     }
   });

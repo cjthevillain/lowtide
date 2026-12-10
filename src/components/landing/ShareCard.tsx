@@ -5,7 +5,7 @@
  */
 import { useId } from "react";
 import { NOT_AVAILABLE, shareHeadline, sharePctOf, type WalletReport } from "@/contracts/client";
-import { WATER_OPACITY, hasWater, surfacePaths } from "@/components/app/ui/Vessel";
+import { hasWater, surfacePaths } from "@/components/app/ui/Vessel";
 import { Credit } from "./CreditLine";
 import { NoScriptLine } from "./NoScript";
 import { SeaMark } from "./SeaParts";
@@ -17,7 +17,9 @@ const RING = { stroke: 4, r: 30, rIn: 25 };
 
 /**
  * The Vessel in the landing's colours: the ring in the gauge track and the water, one solid line in the water colour at
- * 2 px whatever the card's scale over the app's flat water body. An unknown % or 0% draws the empty ring.
+ * 2 px whatever the card's scale over a flat water body at the theme's --sg-water-body (sea.css): the real share card's
+ * 45% in dark, 30% in light. The app's own Vessel keeps its 12%: its number sits in the water. An unknown % or 0% draws
+ * the empty ring.
  */
 function SeaVessel({ pct, size }: { pct: number | null; size: number }) {
   const clip = `sg-vessel-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -33,7 +35,7 @@ function SeaVessel({ pct, size }: { pct: number | null; size: number }) {
         <circle cx="32" cy="32" r={RING.r} fill="none" stroke="var(--g-track)" strokeWidth={RING.stroke} />
         {water ? (
           <g clipPath={`url(#${clip})`}>
-            <path d={water.body} fill="var(--water)" fillOpacity={WATER_OPACITY} />
+            <path d={water.body} fill="var(--water)" style={{ fillOpacity: "var(--sg-water-body)" }} />
             <path
               d={water.line}
               fill="none"
