@@ -403,7 +403,12 @@ try {
     const cr = res.headers.get("content-range") ?? "";
     check(
       "media: a Range request answers 206 with Content-Range and 100 bytes",
-      res.status === 206 && /^bytes 0-99\/\d+$/.test(cr) && res.headers.get("accept-ranges") === "bytes" && got === 100,
+      // The 206 with its Content-Range is the proof. Accept-Ranges may be missing: a CDN in front of the server can
+      // drop it from a 206 it serves (the server's own header is checked by media.test.ts and the e2e media spec).
+      res.status === 206 &&
+        /^bytes 0-99\/\d+$/.test(cr) &&
+        (res.headers.get("accept-ranges") ?? "bytes") === "bytes" &&
+        got === 100,
       `status ${res.status}, content-range "${cr}", ${got} bytes`,
     );
   } catch (e) {
